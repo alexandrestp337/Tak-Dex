@@ -120,6 +120,14 @@ const url=process.argv[2]||'http://localhost:8919/';
       ability:hydrated.selectedAbility,noivern:noivern.record.moves};
     },game);
     assert.deepEqual(parties,{count:22,form:'Pyroar Female',types:['fire','normal'],ability:'rivalry',noivern:['air-slash','dragon-pulse','flamethrower']});
+    await page.locator('#planMode').selectOption('story');
+    assert.equal(await page.locator('#planTrainer option').count(),40);
+    await page.locator('#planTrainer').selectOption('Lysandre · Secret HQ · final battle');
+    const gyarados=page.locator('#planOpp > details').nth(3);
+    assert.match(await gyarados.locator('summary').textContent(),/Gyarados/);
+    assert.equal(await gyarados.locator('[data-field="item"]').inputValue(),'gyaradosite');
+    await page.locator('#planTrainer').selectOption('Serena · Victory Road · Fennekin starter');
+    assert.match(await page.locator('#planOpp').textContent(),/Greninja/);
    }
    await page.locator('#moreTab').click();
    await page.locator('#td68OpenMove').click();
