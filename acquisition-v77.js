@@ -329,6 +329,24 @@
   [new Set(['snivy','tepig','oshawott']),'Postgame · Complete the Delta Episode, then choose one Unova starter.'],
   [new Set(['turtwig','chimchar','piplup']),'Postgame · Enter the Hall of Fame again, then choose one Sinnoh starter.']
  ];
+ function formAcquisition(game,species){
+  if(!isKalos(game)&&!isOras(game))return null;
+  if(isOras(game)){
+   if(species==='groudon-primal'||species==='kyogre-primal'){
+    const orb=species==='groudon-primal'?'Red Orb':'Blue Orb';
+    return {method:'Battle form',requirement:'Primal Reversion occurs in battle while holding the '+orb+'. The Pokémon is acquired in its base form.'};
+   }
+   if(species==='rayquaza-mega')return {method:'Battle form',requirement:'Rayquaza must know Dragon Ascent to Mega Evolve in battle. Catch the base form during the Delta Episode.'};
+   if(/^pikachu-(cosplay|rock-star|belle|pop-star|phd|libre)$/.test(species)){
+    return {method:'Contest gift',requirement:'Receive Cosplay Pikachu after your first Contest Spectacular. Change its costume in the Contest Hall dressing room.'};
+   }
+   if(species==='hoopa-unbound')return {method:'Form change',requirement:'Bring Hoopa to a Poké Mart to receive the Prison Bottle. Use it on Hoopa Confined. The form lasts three days.'};
+  }
+  if(/-mega(?:-|$)/.test(species)){
+   return {method:'Battle form',requirement:'Acquire the base Pokémon and use the matching Mega Stone with a Key Stone to Mega Evolve in battle.'};
+  }
+  return null;
+ }
  function conditionalEncounterNote(game,row,species){
   const [place,method,min,max,conditions=[]]=row;
   if(isOras(game)&&place==='southern-island'&&method==='static'&&species&&!nativeSouthernIslandGift(game,species)){
@@ -1871,5 +1889,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  }
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,transferOnly,documentedUnovaAlternative};
 })(globalThis);

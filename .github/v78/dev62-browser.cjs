@@ -63,6 +63,18 @@ async function openDex(page,game,name){
     const native=oras==='Omega Ruby'?!light:light;
     assert.match(await island.textContent(),native?/Gift.*Meet Steven/s:/Static.*Eon Ticket required/s);
     assert.equal(await island.locator('button').count(),0);
+    const allowed=await page.evaluate(()=>[
+     td7PokemonAllowed('charizard-mega-x',10034,'X'),
+     td7PokemonAllowed('rayquaza-mega',10079,'X'),
+     td7PokemonAllowed('rayquaza-mega',10079,'Omega Ruby'),
+     td7PokemonAllowed('greninja-ash',10117,'Alpha Sapphire'),
+     td7PokemonAllowed('groudon-primal',10078,'Y')
+    ]);
+    assert.deepEqual(allowed,[true,false,true,false,false]);
+    await openDex(page,oras,'Groudon Primal');
+    const form=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Primal Reversion/});
+    await form.waitFor({state:'attached'});
+    assert.match(await form.textContent(),/Battle form.*Red Orb.*base form/s);
     const machine=light?'hm06':'tm97';
     await page.locator('#moreTab').click();
     await page.locator('#td68OpenMove').click();
