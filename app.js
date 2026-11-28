@@ -1660,11 +1660,18 @@ const td61KalosGyms={
  Olympia:[["sigilyph",44,"magic-guard","",["psychic","air-slash","light-screen","reflect"]],["slowking",45,"oblivious","",["psychic","calm-mind","power-gem","yawn"]],["meowstic-female",48,"infiltrator","",["psychic","calm-mind","fake-out","shadow-ball"]]],
  Wulfric:[["abomasnow",56,"snow-warning","",["ice-beam","ice-shard","energy-ball"]],["cryogonal",55,"levitate","",["ice-beam","confuse-ray","flash-cannon","hail"]],["avalugg",59,"ice-body","",["avalanche","crunch","curse","gyro-ball"]]]
 };
-const td61KalosGymPresets=Object.fromEntries(Object.entries(td61KalosGyms).map(([trainer,rows])=>[
+const td63KalosLeague={
+ Malva:[["pyroar-female",63,"rivalry","",["hyper-voice","flamethrower","wild-charge","noble-roar"],668],["torkoal",63,"white-smoke","",["curse","earthquake","stone-edge","flame-wheel"]],["chandelure",63,"flame-body","",["flamethrower","shadow-ball","confuse-ray","confide"]],["talonflame",65,"flame-body","",["brave-bird","quick-attack","flare-blitz","flail"]]],
+ Wikstrom:[["klefki",63,"prankster","",["dazzling-gleam","flash-cannon","torment","spikes"]],["probopass",63,"sturdy","",["earth-power","power-gem","discharge","flash-cannon"]],["scizor",63,"technician","",["bullet-punch","x-scissor","iron-head","night-slash"]],["aegislash-shield",65,"stance-change","",["kings-shield","sacred-sword","shadow-claw","iron-head"]]],
+ Drasna:[["dragalge",63,"poison-point","",["dragon-pulse","surf","sludge-bomb","thunderbolt"]],["druddigon",63,"rough-skin","",["dragon-tail","revenge","retaliate","chip-away"]],["altaria",63,"natural-cure","",["moonblast","dragon-pulse","cotton-guard","sing"]],["noivern",65,"frisk","",["air-slash","dragon-pulse","flamethrower"]]],
+ Siebold:[["clawitzer",63,"mega-launcher","",["water-pulse","dark-pulse","dragon-pulse","aura-sphere"]],["gyarados",63,"intimidate","",["waterfall","ice-fang","earthquake","dragon-dance"]],["starmie",63,"illuminate","",["dazzling-gleam","psychic","surf","light-screen"]],["barbaracle",65,"tough-claws","",["cross-chop","stone-edge","razor-shell","x-scissor"]]],
+ Diantha:[["hawlucha",64,"limber","",["swords-dance","flying-press","x-scissor","poison-jab"]],["tyrantrum",65,"strong-jaw","",["head-smash","earthquake","dragon-claw","crunch"]],["aurorus",65,"refrigerate","",["thunder","blizzard","light-screen","reflect"]],["gourgeist-average",65,"pickup","",["trick-or-treat","phantom-force","seed-bomb","shadow-sneak"]],["goodra",66,"sap-sipper","",["dragon-pulse","muddy-water","fire-blast","focus-blast"]],["gardevoir",68,"","gardevoirite",["moonblast","psychic","shadow-ball","thunderbolt"]]]
+};
+const td63KalosPresets=rowsByTrainer=>Object.fromEntries(Object.entries(rowsByTrainer).map(([trainer,rows])=>[
  trainer,{v1:rows.map(([species,level,,,moves])=>[species,level,...moves])}
 ]));
 for(const game of ['X','Y']){
- trainerRostersV57[game]={gym:td61KalosGymPresets};
+ trainerRostersV57[game]={gym:td63KalosPresets(td61KalosGyms),elite:td63KalosPresets(td63KalosLeague)};
  trainerSourceV57[game]='https://pokemondb.net/x-y/gymleaders-elitefour';
 }
 
@@ -1979,7 +1986,7 @@ function td61SyncVersionOptions(sel){const control=$('planVersion');const option
 let td70TrainerRosterToken=0,td77OpponentContext="";
 function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
   const sequel=['Black 2','White 2'].includes(game);
-  const kalos=(game==='X'||game==='Y')&&mode==='gym'&&version==='v1'?td61KalosGyms[trainer]?.[i]:null;
+  const kalos=(game==='X'||game==='Y')&&version==='v1'?(mode==='gym'?td61KalosGyms:mode==='elite'?td63KalosLeague:null)?.[trainer]?.[i]:null;
   const oras=['Omega Ruby','Alpha Sapphire'].includes(game)?td62OrasTrainers[mode]?.[trainer]?.[version]?.[i]:null;
   const gen6=kalos||oras;
   const exact=sequel?window.takDexB2W2?.rosters?.[mode]?.[trainer]?.[version]?.[i]:(game==='Platinum'&&mode==='elite')?window.takDexPlatinumLeagueV77?.get(trainer,version,name):gen6?{name:gen6[0],ability:gen6[2],item:gen6[3],moves:gen6[4]}:null;
@@ -1996,8 +2003,8 @@ function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
    ['Bundled preset',moves]
   ].find(([,value])=>value!=null);
   const item=verified?.item??exact?.item;
-  return {record:{name,level,...challenge,id:window.takDexBWCoreV75?.ids?.[name]||null,
-   moves:attacks,item:item??'',ability,verifiedTrainerMoves:!!verified},
+  return {record:{name,level,...challenge,id:gen6?.[5]||window.takDexBWCoreV75?.ids?.[name]||null,
+   ...(gen6?.[5]?{trainerForm:name}:{}),moves:attacks,item:item??'',ability,verifiedTrainerMoves:!!verified},
    fields:{moves:attacks.some(Boolean)?movesSource:null,ability:ability?'Bundled ability evidence':null,
     item:typeof item==='string'?(verified?'Verified Unova table':'Bundled trainer variant'):null}};
 
@@ -2248,7 +2255,7 @@ async function loadPlannerPokemon(e,gen,game){
  }));
  const baseStats=Object.fromEntries(td76HistoricalStats(p,game).map(s=>[s.stat.name,s.base_stat]));
  const abilities=historicalAbilities(p,game);
- return {weight:p.weight??e.weight??null,id:p.id||e.id||bw?.ids?.[name],canonicalName:name,sourceMoves:td73MoveSignature(e.moves),name:pretty(p.name||name),types:historicalTypes(p,game),baseStats,
+ return {weight:p.weight??e.weight??null,id:p.id||e.id||bw?.ids?.[name],canonicalName:name,sourceMoves:td73MoveSignature(e.moves),name:pretty(e.trainerForm||p.name||name),types:historicalTypes(p,game),baseStats,
    battleStats:td74EntryStats(baseStats,e),currentHP:e.saveStats?.level===e.level?e.saveStats?.currentHP:undefined,friendship:e.saveStats?.friendship,statAdjustments:{...(e.statAdjustments||{})},
    abilities,level:e.level,moves,heldItem:e.item||'',status:td78ImportedStatus(e.saveStats,gen),
    selectedAbility:td2ResolveAbility({abilities},e.ability)||null};

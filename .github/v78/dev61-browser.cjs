@@ -104,6 +104,22 @@ const url=process.argv[2]||'http://localhost:8919/';
     assert.ok((await slot.locator('[data-field="move"]').all()).length===4);
     const records=await page.evaluate(()=>Object.values(td61KalosGyms).flat().length);
     assert.equal(records,22);
+    await page.locator('#planMode').selectOption('elite');
+    assert.deepEqual(await page.locator('#planTrainer option').allTextContents(),['Malva','Wikstrom','Drasna','Siebold','Diantha']);
+    await page.locator('#planTrainer').selectOption('Malva');
+    const lead=page.locator('#planOpp > details').first();
+    assert.match(await lead.locator('summary').textContent(),/Pyroar Female/);
+    assert.equal(await lead.locator('[data-td2-level]').inputValue(),'63');
+    assert.equal(await lead.locator('[data-field="move"][data-move-index="0"]').inputValue(),'Hyper Voice');
+    const parties=await page.evaluate(async edition=>{
+     const league=trainerPresetSet(edition,'elite');
+     const data=td79TrainerRecord(edition,'elite','Malva','v1',league.Malva.v1[0],0);
+     const hydrated=await loadPlannerPokemon(data.record,6,edition);
+     const noivern=td79TrainerRecord(edition,'elite','Drasna','v1',league.Drasna.v1[3],3);
+     return {count:Object.values(league).flatMap(t=>t.v1).length,form:hydrated.name,types:hydrated.types,
+      ability:hydrated.selectedAbility,noivern:noivern.record.moves};
+    },game);
+    assert.deepEqual(parties,{count:22,form:'Pyroar Female',types:['fire','normal'],ability:'rivalry',noivern:['air-slash','dragon-pulse','flamethrower']});
    }
    await page.locator('#moreTab').click();
    await page.locator('#td68OpenMove').click();
@@ -120,10 +136,10 @@ const url=process.argv[2]||'http://localhost:8919/';
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    assert.equal(await page.evaluate(()=>window.takDexAcquisitionV77.machineLocation('Sun','hm03')),null);
    if(width===412&&light){
-    await page.waitForFunction(async()=>navigator.serviceWorker.controller&&(await caches.keys()).some(key=>/^takdex-v78\.0\.0-dev6\.[12]\.\d+$/.test(key)));
+    await page.waitForFunction(async()=>navigator.serviceWorker.controller&&(await caches.keys()).some(key=>/^takdex-v78\.0\.0-dev6\.[123]\.\d+$/.test(key)));
     await page.context().setOffline(true);
     await page.reload();
-    assert.match(await page.locator('meta[name="takdex-version"]').getAttribute('content'),/^V78 DEV6\.[12]$/);
+    assert.match(await page.locator('meta[name="takdex-version"]').getAttribute('content'),/^V78 DEV6\.[123]$/);
     assert.match(await page.evaluate(()=>window.takDexAcquisitionV77.machineLocation('Y','tm99')),/Valerie/);
    }
    await page.close();
