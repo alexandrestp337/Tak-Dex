@@ -277,11 +277,12 @@ function bindStatEditor(host,record,refreshValues,changed=refreshValues,resetEnt
  host.addEventListener('focusin',e=>{if(e.target.matches('[data-td74-stat]'))e.target.select();});
  host.addEventListener('input',e=>{if(e.target.matches('[data-td74-stat]'))commit(e.target);});
  host.addEventListener('focusout',e=>{if(e.target.matches('[data-td74-stat]'))requestAnimationFrame(refreshValues);});
- host.addEventListener('click',e=>{
+ host.addEventListener('click',async e=>{
   const reset=e.target.closest('[data-td74-stat-reset]');
   const step=e.target.closest('[data-td76-stat-step]');
   if(reset){
    const {entry}=record(reset)||{};if(!entry)return;
+   if(!await td78Confirmation('Reset stats?','','Reset',true)||!reset.isConnected||record(reset)?.entry!==entry)return;
    if(resetEntry)void resetEntry(entry,reset);
    else{if(entry.saveStats&&!entry.saveStats.egg)entry.level=entry.saveStats.level;
     entry.statAdjustments={};changed();}

@@ -363,7 +363,7 @@ function search(input,results,choose,accept=()=>true){let token=0;input.addEvent
 // V71: independent collapsible cards; active editor remains a separate working panel.
 const td71ExpandedTeams=new Set();
 let td72DetailsTeam=null;
-function td78Confirmation(title,detail='',action='Confirm'){
+function td78Confirmation(title,detail='',action='Confirm',destructive=false){
  if($('td78Confirmation'))return Promise.resolve(false);
  const dialog=document.createElement('dialog');
  dialog.id='td78Confirmation';
@@ -373,7 +373,7 @@ function td78Confirmation(title,detail='',action='Confirm'){
  dialog.innerHTML=`<form method="dialog"><h3 id="td78ConfirmationTitle">${safe(title)}</h3>
   ${detail?`<p id="td78ConfirmationDetail">${safe(detail)}</p>`:''}<div class="buttons">
   ${action?`<button type="submit" value="cancel" class="td774-secondary" autofocus>Cancel</button>`:''}
-  <button type="submit" value="accept"${action?'':' autofocus'}>${safe(action||'OK')}</button></div></form>`;
+  <button type="submit" value="accept"${destructive?' class="td7-danger-button"':''}${action?'':' autofocus'}>${safe(action||'OK')}</button></div></form>`;
  document.body.append(dialog);
  return new Promise(resolve=>{
   dialog.addEventListener('close',()=>{
@@ -3699,30 +3699,19 @@ function td772BindFilter(button,panel,clear){
  const footer=document.querySelector('footer');if(footer&&footer.textContent.includes('optional full download'))footer.textContent=footer.textContent.replace('offline requires the optional full download','choose your game under More → Offline Data');
  const page=document.createElement('section');page.id='td59OfflinePage';page.hidden=true;
  page.innerHTML=`<div class="bar"><h2>Offline Data</h2><button type="button" id="td59Back">← More</button></div>
- <div class="tool-card"><label for="td59Game">Choose game<select id="td59Game"><option value="">Choose game…</option>${gameOptions}</select></label>
- <ul class="note" id="td59Legend" aria-label="Pack status legend"></ul></div>
- <ul id="td59Saved" class="note" aria-label="Downloaded game packs" hidden></ul>
- <div class="card td59-card"><h3 id="td59Name">Game data pack</h3>
-
- <p id="td59State" class="note" aria-live="polite">Checking downloaded data…</p>
- <p id="td59Progress" class="note" aria-live="polite"></p>
- <div class="td59-actions"><button type="button" class="td774-secondary" id="td59Download">Download pack</button><button type="button" class="td774-secondary" id="td59Delete">Remove pack</button></div></div>
- <div class="card td59-card">
- <button type="button" class="td59-delete td59-clear" id="td59Clear">Clear all downloaded packs and old offline data</button></div>`;
+ <div class="card td59-panel"><h3>Download game pack</h3>
+ <select id="td59Game" aria-label="Game"><option value="">Choose game…</option>${gameOptions}</select>
+ <button type="button" class="td774-secondary" id="td59Download">Download pack</button>
+ <ul id="td59Legend" aria-label="Pack status legend"></ul>
+ <p id="td59State" class="td773-sr-only" role="status"></p>
+ <p id="td59Progress" class="note" aria-live="polite"></p></div>
+ <div class="card td59-panel"><h3>Downloaded games</h3>
+ <ul id="td59Saved" aria-label="Downloaded game packs"></ul>
+ <p id="td59Empty" class="note">No downloaded game packs.</p>
+ <button type="button" class="td7-danger-button" id="td59Clear">Clear all downloaded packs and offline data</button></div>`;
  document.querySelector('main').appendChild(page);
- const css=document.createElement('style');css.textContent=`
- #td59OfflinePage .td59-card{margin:13px 0;padding:16px}
- #td59OfflinePage .td59-card h3{margin:0 0 9px;font-size:1.05rem}
- #td59OfflinePage .td59-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:stretch}
- #td59OfflinePage .td59-actions button{width:100%;min-width:0;height:44px;padding:8px;font-size:.9rem}
- #td59OfflinePage .td59-delete{background:transparent!important;color:var(--text,#eee)!important;border:1px solid var(--edge,#555)!important;box-shadow:none!important}
- #td59OfflinePage .td59-delete:disabled{opacity:.35}
- #td59OfflinePage .td59-card .note{overflow-wrap:anywhere}
- #td59OfflinePage #td59Saved>div{padding:7px 0;border-bottom:1px solid var(--edge,#444)}
- #td59OfflinePage .td59-clear{width:100%;margin-top:12px;padding:11px 9px;font-size:.9rem}
- `;document.head.appendChild(css);
  const game=$('td59Game'), state=$('td59State'), progress=$('td59Progress');
- const downloadBtn=$('td59Download'),deleteBtn=$('td59Delete'),clearBtn=$('td59Clear');
+ const downloadBtn=$('td59Download'),inventory=$('td59Saved'),clearBtn=$('td59Clear');
  const slug=g=>g.toLowerCase().replace(/[^a-z0-9]+/g,'-');
  const refCacheName=g=>REF_PREFIX+slug(g);
  const refKey=g=>new URL('takdex-reference-v58/'+slug(g)+'.json',/^https?:/.test(location.href)?location.href:'https://takdex.invalid/').href;
@@ -3940,8 +3929,8 @@ function td772BindFilter(button,panel,clear){
  async function removeReference(g){if('caches' in window)await caches.delete(refCacheName(g));window.dispatchEvent(new Event('td58-pack-update'))}
 
  const iconFor={ready:'🟢',partial:'🟠',missing:'⚪'};
- $('td59Legend').innerHTML=Object.entries(iconFor).map(([status,icon])=>
-  `<li><span aria-hidden="true">${icon}</span><span>${word(status)}</span></li>`).join('');
+ $('td59Legend').innerHTML=Object.keys(iconFor).map(status=>
+  `<li><i class="td59-dot ${status}" aria-hidden="true"></i><span>${word(status)}</span></li>`).join('');
  const packStates=new Map();
  const gameSelectIds=['game','editTeamGame','dexGame','planGame','tmGame','typeCheckGame','typeExplorerGame','td56Game','td59Game'];
  // Explicit option.value is critical: Team dialog options used to derive their value from text.
@@ -3951,7 +3940,7 @@ function td772BindFilter(button,panel,clear){
     if(!games.includes(name))continue;
     if(!option.dataset.td59Game){option.value=name;option.dataset.td59Game=name}
     const model=packStates.get(name);
-    const label=id==='td59Game'&&model?iconFor[model.status]+' '+name+' · '+word(model.status):name;
+    const label=id==='td59Game'?iconFor[model?.status||'missing']+' '+name+' · '+word(model?.status||'missing'):name;
     if(option.textContent!==label)option.textContent=label;
    }
   }
@@ -4053,35 +4042,36 @@ function td772BindFilter(button,panel,clear){
   }
   if(token!==taskState.token)return;
   const model=packStates.get(g);
-  $('td59Name').textContent='Game pack';
   if(model){
    const {status}=model;
    state.textContent=iconFor[status]+' '+word(status);
    downloadBtn.textContent=taskState.download?'Cancel download':status==='ready'?'✓ Downloaded':status==='partial'?'Resume download':'Download pack';
    downloadBtn.disabled=!taskState.download&&(taskState.busy||status==='ready');
-   deleteBtn.disabled=taskState.busy||!model.local;
   }else{
    state.textContent='Choose a game to manage its pack.';
    downloadBtn.textContent='Download pack';
-   downloadBtn.disabled=true;deleteBtn.disabled=true;
+   downloadBtn.disabled=true;
   }
   const names='caches'in window?await caches.keys():[];
   const hasData=names.some(name=>name.startsWith(REF_PREFIX)||name.startsWith(ART_PREFIX)||name==='takdex-encounter-catalog-v55'||name===TD70_PLATINUM_TRAINER_CACHE)||await hasLegacyCache();
   if(token!==taskState.token)return;
   clearBtn.disabled=taskState.busy||!hasData;
-  const candidates=games.filter(name=>name!==g&&(names.includes(refCacheName(name))||names.includes(artCacheName(name))));
-  for(const name of candidates){
-   const entry=await inspectPack(name,names).catch(()=>null);
-   if(token!==taskState.token)return;
-   if(entry)packStates.set(name,entry);
-  }
-  const downloaded=[g,...candidates].filter(name=>packStates.get(name)?.status==='ready').sort();
-  const inventory=$('td59Saved');
-  inventory.innerHTML=downloaded.map(name=>`<li>${safe(name)} · ${word('ready')}</li>`).join('');
-  inventory.hidden=!downloaded.length;
+  const encounters=names.includes('takdex-encounter-catalog-v55')?
+   new Set((await (await caches.open('takdex-encounter-catalog-v55')).keys()).map(key=>new URL(key.url).pathname.split('/').at(-1))):new Set();
+  const candidates=games.filter(name=>name===g||names.includes(refCacheName(name))||names.includes(artCacheName(name))||encounters.has(slug(name)+'.json'));
+  const results=await Promise.all(candidates.map(name=>name===g?model:inspectPack(name,names).catch(()=>null)));
+  if(token!==taskState.token)return;
+  packStates.clear();
+  candidates.forEach((name,i)=>{if(results[i])packStates.set(name,results[i]);});
+  const downloaded=candidates.filter(name=>packStates.get(name)?.status==='ready'&&packStates.get(name).local);
+  inventory.innerHTML=downloaded.map(name=>`<li><span><i class="td59-dot ready" aria-hidden="true"></i>${safe(name)}</span><button type="button" class="td7-danger-button" data-td59-remove="${safe(name)}" aria-label="Remove ${safe(name)}">Remove</button></li>`).join('');
+  $('td59Empty').hidden=downloaded.length>0;
   decorateGameSelects();
  }
- function setBusy(busy){taskState.busy=busy;game.disabled=busy;downloadBtn.disabled=busy;deleteBtn.disabled=busy;clearBtn.disabled=busy;}
+ function setBusy(busy){
+  taskState.busy=busy;game.disabled=busy;downloadBtn.disabled=busy;clearBtn.disabled=busy;
+  for(const button of inventory.querySelectorAll('button'))button.disabled=busy;
+ }
  async function downloadGame(){
   if(taskState.busy){taskState.download?.abort();return;}
   const g=game.value;if(!games.includes(g)){progress.textContent='Choose a game first.';return}
@@ -4110,20 +4100,20 @@ function td772BindFilter(button,panel,clear){
    setProgress(g,signal.aborted?'Download cancelled. Saved records can be reused.':errors.length?'⚠ '+errors.join(' | '):final.status==='ready'?'':'⚠ Pack is partial; some source data is missing. Retry to resume.',true);
   }finally{taskState.download=null;setBusy(false);await update()}
  }
- async function removeGame(){
-  if(taskState.busy)return;
-  const g=game.value;if(!games.includes(g))return;const existing=await getState(g);
+ async function removeGame(g){
+  if(taskState.busy||!games.includes(g))return;
+  const existing=await getState(g);
   if(!existing.local)return;
-  if(!await td78Confirmation('Remove the '+g+' offline pack?','This removes its reference and encounter records.','Remove'))return;
+  if(!await td78Confirmation('Remove the '+g+' offline pack?','This removes its reference and encounter records.','Remove',true))return;
   setBusy(true);
-  try{await removeReference(g);await window.takDexEncounterV55.remove(g);await removeArtwork(g);if(g==='Platinum'){await caches.delete(TD70_PLATINUM_TRAINER_CACHE);td70TrainerCatalogPromise=null}setProgress(g,'Pack removed.',true)}
+  try{await removeReference(g);await window.takDexEncounterV55.remove(g);await removeArtwork(g);if(g==='Platinum'){await caches.delete(TD70_PLATINUM_TRAINER_CACHE);td70TrainerCatalogPromise=null}setProgress(g,'Pack removed.',true);progress.textContent=g+' pack removed.'}
   catch(e){progress.textContent='⚠ Could not remove '+g+': '+(e.message||e)}
   finally{setBusy(false);await update()}
  }
  async function clearAll(){
   if(taskState.busy)return;
   const msg='Delete ALL downloaded game packs AND older offline databases?\n\nSaved teams, nicknames, movesets and preferences will NOT be deleted.\n\nThis cannot be undone.';
-  if(!await td78Confirmation('Delete offline packs?',msg,'Delete'))return;
+  if(!await td78Confirmation('Delete offline packs?',msg,'Delete',true))return;
   setBusy(true);progress.textContent='Removing game packs and old offline records…';
   try{
    // Clearing the catalog's in-memory map matters: otherwise removed games remain usable until reload.
@@ -4141,7 +4131,7 @@ function td772BindFilter(button,panel,clear){
   finally{setBusy(false);await update()}
  }
  downloadBtn.addEventListener('click',downloadGame);
- deleteBtn.addEventListener('click',removeGame);
+ inventory.addEventListener('click',event=>{const button=event.target.closest('[data-td59-remove]');if(button)void removeGame(button.dataset.td59Remove);});
  clearBtn.addEventListener('click',clearAll);
  game.onchange=()=>{progress.textContent=restoreProgress(game.value);update()};
  launch.onclick=()=>{window.takActivate(3);more.hidden=true;page.hidden=false;visible=true;
@@ -4688,7 +4678,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
    const historicEffects=(data.effect_changes||[]).map(x=>({version:x.version_group?.name,text:english(x.effect_entries)?.effect||english(x.effect_entries)?.short_effect||''})).filter(x=>x.text);
    const extra=historicEffects.length?'<h4>Older effect descriptions</h4>'+historicEffects.map(x=>`<p class="td68-minor"><b>${safe(pretty(x.version||'Historical version'))}:</b> ${safe(x.text.replace(/\$effect_chance/g,Number.isFinite(data.effect_chance)?data.effect_chance+'%':'conditional chance'))}</p>`).join(''):'';
    const contact=(data.flags||[]).some(f=>f.name==='contact');
-   res.innerHTML=`<article class="card"><h2>${safe(pretty(data.name))} ${pill(present.type)}</h2>${introducedYet?'':`<p class="note">${safe(game)} · Not yet introduced</p>`}<div class="td68-facts">${[['Power',present.powerLabel||statDesc(present.power)],['Accuracy',Number.isFinite(present.accuracy)?present.accuracy+'%':'—'],['PP',statDesc(present.pp)]].map(([label,val])=>`<div class="td68-fact"><strong>${val}</strong><small>${label}</small></div>`).join('')}</div><h3>What it does</h3><div class="td68-effect">${paragraphs(effectText)}</div>${extra}<p class="td68-minor">Target: ${safe(pretty(data.target?.name||'Unknown'))} · Priority: ${Number(data.priority)||0} · Contact: ${contact?'Yes':'No / unlisted'}</p><h3>Changes between generations</h3><div style="overflow-x:auto"><table class="td68-history"><thead><tr><th>Generation</th><th>PWR</th><th>ACC</th><th>PP</th><th>Category</th><th>Type</th></tr></thead><tbody>${rows.map(row=>`<tr class="${row.g===selectedGen?'td68-current':''}"><td>${row.g} ${row.g===selectedGen?'· '+safe(game):''}</td><td>${row.unavailable?'See game':row.powerLabel||statDesc(row.power)}</td><td>${Number.isFinite(row.accuracy)?row.accuracy+'%':'—'}</td><td>${statDesc(row.pp)}</td><td>${safe(pretty(row.damageClass))}</td><td>${safe(pretty(row.type))}</td></tr>`).join('')}</tbody></table></div></article>`;
+   res.innerHTML=`<article class="card"><h2>${safe(pretty(data.name))} ${pill(present.type)}</h2>${introducedYet?'':`<p class="note">${safe(game)} · Not yet introduced</p>`}<div class="td68-facts">${[['Power',present.powerLabel||statDesc(present.power)],['Accuracy',Number.isFinite(present.accuracy)?present.accuracy+'%':'—'],['PP',statDesc(present.pp)]].map(([label,val])=>`<div class="td68-fact"><strong>${val}</strong><small>${label}</small></div>`).join('')}</div><h3>What it does</h3><div class="td68-effect">${paragraphs(effectText)}</div>${extra}<p class="td68-minor">Target: ${safe(pretty(data.target?.name||'Unknown'))} · Priority: ${Number(data.priority)||0} · Contact: ${contact?'Yes':'No / unlisted'}</p><h3>Changes between generations</h3><div style="overflow-x:auto"><table class="td68-history${name==='hidden-power'?' td72-hidden-power':''}"><thead><tr><th>Generation</th><th>PWR</th><th>ACC</th><th>PP</th><th>Category</th><th>Type</th></tr></thead><tbody>${rows.map(row=>`<tr class="${row.g===selectedGen?'td68-current':''}"><td>${row.g} ${row.g===selectedGen?'· '+safe(game):''}</td><td>${row.unavailable?'See game':row.powerLabel||statDesc(row.power)}</td><td>${Number.isFinite(row.accuracy)?row.accuracy+'%':'—'}</td><td>${statDesc(row.pp)}</td><td>${safe(pretty(row.damageClass))}</td><td>${safe(pretty(row.type))}</td></tr>`).join('')}</tbody></table></div></article>`;
 
     // Move acquisition guide — reuse verified TM/HM locations.
     const locationBox = document.createElement('details');
@@ -4985,7 +4975,7 @@ document.addEventListener('keydown',event=>{
  const records=new Map();let state=null,pack=null,token=0,rankRun=0,ranked=[],chosenSlot=0,lookup=null,manualCandidate=null,manualRun=0; const moveInfo=new Map(),leagueInfo=new Map(),temporaryHmCache=new Map(),acquisitionMethods=new Map(),eggSources=new Map(); let moveRun=0;
  const more=$('morePage'),page=document.createElement('section');page.id='td4TeamPlannerPage';page.hidden=true;
  more.after(page);
- page.innerHTML=`<div class="bar"><h2>Team Planner</h2><button type="button" id="td4Back">← My Team</button></div><div class="tool-card"><h3 id="td41TeamTitle"></h3><div hidden><select id="td4Game"><option value="">Choose game…</option>${gameOptions}</select><select id="td4Team"></select></div><small id="td77ActualProgress" hidden></small><label>Planning deadline<select id="td77Availability"></select></label><div class="td44-reset"><button id="td4Seed" class="delete-team-link" type="button">Reset plan</button></div><small id="td4Status" role="status"></small></div><div id="td77MoveViews" class="bar" role="tablist" aria-label="Planning mode"><button type="button" role="tab" data-view="during">During game</button><button type="button" role="tab" data-view="final">Final</button></div><div class="card"><h3>Planned team</h3><div id="td4Slots" class="td4-plan-grid"></div><div id="td4PlanProgress"></div></div><div id="td4Edit" class="card" hidden><div id="td72MoveHeading" hidden><h4 id="td72MoveTitle"></h4><div class="td7-reset-top"><button type="button" id="td77Lock" aria-pressed="false" hidden>Lock Pokémon</button><button type="button" class="td774-secondary" id="td4Clear">Reset</button><button type="button" class="td774-secondary td78-remove-stage" id="td78RemovePlan" data-td78-remove-stage hidden>Remove</button></div></div><div id="td77FinalForm" hidden></div><div id="td77SlotRoute"></div><div id="td41MoveSlots"></div><details class="td42-settings"><summary><span>Change Pokémon</span><span id="td63SelectedReplacement"></span></summary><small id="td775ReplacementLocked" hidden></small><div class="td77-candidate-search td772-filter-line"><div class="search"><input id="td4Search" autocomplete="off" placeholder="Search Pokémon…"></div>${td772FilterButton("td77TypeFilter","Filter Pokémon by type","td77TypeOptions")}<span id="td77ActiveTypes"></span><div id="td4SearchResults" class="suggestions" hidden></div><div id="td78AddOwned"></div><div id="td77TypeOptions" class="td772-filter-panel" role="group" aria-label="Pokémon type filter" hidden></div></div><div id="td63ManualCandidate"></div><label class="td77-inline-check"><input id="td77Legendary" type="checkbox"> <span>Include Legendary and Mythical Pokémon</span></label><div id="td4CandidateStatus" role="status"></div><div id="td4Candidates"></div><button type="button" class="td774-secondary" id="td79SearchReturn" aria-label="Return to Pokémon search" hidden>⌃</button></details><details id="td5TeamOptimize" class="td42-settings" hidden><summary id="td77SuggestMoves">Suggested moves</summary><div id="td5TeamProposals" hidden></div></details></div><details class="card"><summary class="td77-analysis-summary"><strong>Recommended improvements</strong><small id="td77ImprovementSummary">Review team changes</small></summary><div id="td77Improvements"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Team coverage</strong><small id="td77CoverageSummary"></small></summary><div id="td4Coverage"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>HM overview</strong><small id="td77HmSummary"></small></summary><div id="td4HM"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Gym readiness</strong><small id="td77GymSummary"></small></summary><div id="td77Gyms"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Elite Four readiness</strong><small id="td77LeagueSummary"></small></summary><div id="td4League"></div></details>`;
+ page.innerHTML=`<div class="bar"><h2>Team Planner</h2><button type="button" id="td4Back">← My Team</button></div><div class="tool-card"><h3 id="td41TeamTitle"></h3><div hidden><select id="td4Game"><option value="">Choose game…</option>${gameOptions}</select><select id="td4Team"></select></div><small id="td77ActualProgress" hidden></small><div class="td72-deadline"><span id="td72DeadlineLabel">Planning deadline</span><button type="button" id="td72Deadline" class="td774-secondary" aria-haspopup="dialog" aria-labelledby="td72DeadlineLabel td72Deadline"></button><select id="td77Availability" hidden></select></div><div class="td44-reset"><button id="td4Seed" class="delete-team-link" type="button">Reset plan</button></div><small id="td4Status" role="status"></small></div><div id="td77MoveViews" class="bar" role="tablist" aria-label="Planning mode"><button type="button" role="tab" data-view="during">During game</button><button type="button" role="tab" data-view="final">Final</button></div><div class="card"><h3>Planned team</h3><div id="td4Slots" class="td4-plan-grid"></div><div id="td4PlanProgress"></div></div><div id="td4Edit" class="card" hidden><div id="td72MoveHeading" hidden><h4 id="td72MoveTitle"></h4><div class="td7-reset-top"><button type="button" id="td77Lock" aria-pressed="false" hidden>Lock Pokémon</button><button type="button" class="td774-secondary" id="td4Clear">Reset</button><button type="button" class="td774-secondary td78-remove-stage" id="td78RemovePlan" data-td78-remove-stage hidden>Remove</button></div></div><div id="td77FinalForm" hidden></div><div id="td77SlotRoute"></div><div id="td41MoveSlots"></div><details class="td42-settings"><summary><span>Change Pokémon</span><span id="td63SelectedReplacement"></span></summary><small id="td775ReplacementLocked" hidden></small><div class="td77-candidate-search td772-filter-line"><div class="search"><input id="td4Search" autocomplete="off" placeholder="Search Pokémon…"></div>${td772FilterButton("td77TypeFilter","Filter Pokémon by type","td77TypeOptions")}<span id="td77ActiveTypes"></span><div id="td4SearchResults" class="suggestions" hidden></div><div id="td78AddOwned"></div><div id="td77TypeOptions" class="td772-filter-panel" role="group" aria-label="Pokémon type filter" hidden></div></div><div id="td63ManualCandidate"></div><label class="td77-inline-check"><input id="td77Legendary" type="checkbox"> <span>Include Legendary and Mythical Pokémon</span></label><div id="td4CandidateStatus" role="status"></div><div id="td4Candidates"></div><button type="button" class="td774-secondary" id="td79SearchReturn" aria-label="Return to Pokémon search" hidden>⌃</button></details><details id="td5TeamOptimize" class="td42-settings" hidden><summary id="td77SuggestMoves">Suggested moves</summary><div id="td5TeamProposals" hidden></div></details></div><details class="card"><summary class="td77-analysis-summary"><strong>Recommended improvements</strong><small id="td77ImprovementSummary">Review team changes</small></summary><div id="td77Improvements"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Team coverage</strong><small id="td77CoverageSummary"></small></summary><div id="td4Coverage"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>HM overview</strong><small id="td77HmSummary"></small></summary><div id="td4HM"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Gym readiness</strong><small id="td77GymSummary"></small></summary><div id="td77Gyms"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Elite Four readiness</strong><small id="td77LeagueSummary"></small></summary><div id="td4League"></div></details>`;
  const actual=()=>teams.find(t=>t.id===$('td4Team').value&&t.game===$('td4Game').value);
  const effectiveProgress=()=>window.td62Progress.detected(actual()?.saveLink?.progression);
  function renderActualProgress(){
@@ -7040,6 +7030,34 @@ document.addEventListener('keydown',event=>{
   }
   return quality+m.covered.length*4+defense-overlap*10+Math.min(roles.physical,roles.special,2)*5;
  }
+ const deadlineSelect=$('td77Availability'),deadlineButton=$('td72Deadline');
+ function showSelectedDeadline(){deadlineButton.textContent=deadlineSelect.selectedOptions[0]?.textContent||'';}
+ deadlineSelect.addEventListener('change',showSelectedDeadline);
+ deadlineButton.onclick=()=>{
+  const dialog=document.createElement('dialog');
+  dialog.id='td72DeadlineDialog';dialog.className='td71-quick-dialog';
+  dialog.setAttribute('aria-labelledby','td72DeadlineTitle');
+  dialog.innerHTML=`<h3 id="td72DeadlineTitle">Planning deadline</h3><div class="td72-deadline-options">${[...deadlineSelect.options].map(option=>
+   `<button type="button" class="td774-secondary" data-value="${safe(option.value)}" aria-pressed="${option.selected}">${safe(option.textContent)}</button>`).join('')}</div>
+   <button type="button" class="td774-secondary" data-cancel>Cancel</button>`;
+  dialog.addEventListener('close',()=>{dialog.remove();deadlineButton.focus({preventScroll:true});},{once:true});
+  dialog.onclick=event=>{
+   const choice=event.target.closest('[data-value]');
+   if(choice){
+    deadlineSelect.value=choice.dataset.value;
+    deadlineSelect.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+   if(choice||event.target.closest('[data-cancel]'))dialog.close();
+  };
+  dialog.onkeydown=event=>{
+   const buttons=[...dialog.querySelectorAll('[data-value]')],index=buttons.indexOf(document.activeElement);
+   const next={ArrowUp:index-1,ArrowDown:index+1,Home:0,End:buttons.length-1}[event.key];
+   if(next===undefined||index<0)return;
+   event.preventDefault();buttons[Math.min(buttons.length-1,Math.max(0,next))]?.focus();
+  };
+  document.body.append(dialog);dialog.showModal();
+  dialog.querySelector('[aria-pressed=true]')?.focus();
+ };
  function setDeadlineOptions(game){
   const milestones=milestoneOptions(game).filter(([key])=>!['post-league','postgame'].includes(key));
   const unova=['Black','White','Black 2','White 2'].includes(game);
@@ -7059,6 +7077,7 @@ document.addEventListener('keydown',event=>{
    deadlines.map(([key,label])=>`<option value="${key}">${safe(label)}</option>`).join('')+'<option value="postgame">Including postgame</option>';
   const selected=state.stageDeadlines?.[movesetView]??state.deadline;
   $('td77Availability').value=deadlines.some(([key])=>key===selected)?selected:selected==='actual'||selected==='postgame'?selected:'pre-league';
+  showSelectedDeadline();
   $('td77Legendary').checked=!!state.includeLegendary;
  }
  function deadlineRank(){
