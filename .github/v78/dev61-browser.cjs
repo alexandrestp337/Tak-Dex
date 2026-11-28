@@ -116,10 +116,13 @@ const url=process.argv[2]||'http://localhost:8919/';
      const data=td79TrainerRecord(edition,'elite','Malva','v1',league.Malva.v1[0],0);
      const hydrated=await loadPlannerPokemon(data.record,6,edition);
      const noivern=td79TrainerRecord(edition,'elite','Drasna','v1',league.Drasna.v1[3],3);
+     const gardevoir=td79TrainerRecord(edition,'elite','Diantha','v1',league.Diantha.v1[5],5);
      return {count:Object.values(league).flatMap(t=>t.v1).length,form:hydrated.name,types:hydrated.types,
-      ability:hydrated.selectedAbility,noivern:noivern.record.moves};
+      ability:hydrated.selectedAbility,noivern:noivern.record.moves,gardevoir:(await loadPlannerPokemon(gardevoir.record,6,edition)).selectedAbility,
+      mienfoo:td61KalosGyms.Korrina[0][2],jumpluff:td61KalosGyms.Ramos[0][4]};
     },game);
-    assert.deepEqual(parties,{count:22,form:'Pyroar Female',types:['fire','normal'],ability:'rivalry',noivern:['air-slash','dragon-pulse','flamethrower']});
+    assert.deepEqual(parties,{count:22,form:'Pyroar Female',types:['fire','normal'],ability:'rivalry',
+     noivern:['air-slash','dragon-pulse','flamethrower','super-fang'],gardevoir:'trace',mienfoo:'inner-focus',jumpluff:['acrobatics','leech-seed','grass-knot']});
     await page.locator('#planMode').selectOption('story');
     assert.equal(await page.locator('#planTrainer option').count(),40);
     await page.locator('#planTrainer').selectOption('Lysandre · Secret HQ · final battle');
