@@ -30,7 +30,14 @@ async function openDex(page,game,name){
      const pack=await takDexDB74.encounter(game);
      return Object.values(pack.entries).flat().filter(row=>takDexAcquisitionV77.encounterRoute(game,row)).length;
     },game);
-    assert.equal(later,361);
+    assert.equal(later,353);
+    await openDex(page,game,'Froakie');
+    const egg=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Egg Move · Camouflage/i});
+    await egg.waitFor({state:'attached'});
+    const expectedParent=game==='X'?/male Stunfisk.*Route 7.*Route 14.*Surf/s:/male Skrelp.*Route 7.*Route 8.*Good Rod/s;
+    assert.match(await egg.textContent(),expectedParent);
+    assert.equal(await egg.count(),1);
+    assert.equal(await egg.locator('button').count(),0);
     const oras=width===360?'Omega Ruby':'Alpha Sapphire';
     const routeCheck=await page.evaluate(async game=>{
      const pack=await takDexDB74.encounter(game),provider=takDexAcquisitionV77;
@@ -121,6 +128,13 @@ async function openDex(page,game,name){
     assert.equal(await slot.locator('[data-td2-level]').inputValue(),'79');
     assert.equal(await slot.locator('[data-field="item"]').inputValue(),'metagrossite');
     assert.ok((await slot.locator('[data-field="move"]').evaluateAll(inputs=>inputs.map(input=>input.value))).every(Boolean));
+    if(width===412&&light){
+     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.5'));
+     await page.context().setOffline(true);
+     await page.reload();
+     const cached=await page.evaluate(()=>takDexDB74.eggParentRoutes('Y','froakie'));
+     assert.equal(cached.find(row=>row.move==='camouflage').parent,'skrelp');
+    }
     console.log(width,light?'light':'dark',game,name,oras,machine,'and League rematch passed');
    }finally{await page.close();}
   }

@@ -30,3 +30,18 @@ The PokéAPI form table was checked by the first version group attached to each 
 The existing Pokédex acquisition area now shows Mega Evolution as temporary, the Red/Blue Orb for Primal Reversion, Dragon Ascent for Mega Rayquaza, Cosplay Pikachu's first Contest Spectacular gift, and Hoopa's Prison Bottle change. Added no permanent Mega or Primal encounter. [Pinned form table](https://github.com/PokeAPI/pokeapi/blob/de6760be38b60a3024f1d9054330ff265f0dc619/data/v2/csv/pokemon_forms.csv) · [Mega Evolution](https://bulbapedia.bulbagarden.net/wiki/Mega_Evolution) · [Cosplay Pikachu](https://bulbapedia.bulbagarden.net/wiki/Cosplay_Pikachu) · [Prison Bottle](https://bulbapedia.bulbagarden.net/wiki/Prison_Bottle)
 
 The Chromium suite passed version legality cases for Mega Charizard X, Mega Rayquaza, Primal Groudon and Ash-Greninja, and the rendered Primal Groudon acquisition row in both ORAS editions and themes. This verifies data visibility and form filtering, not Mega battle transitions.
+
+## Checkpoint 5 · Direct Egg move parent examples
+
+Added a compact, separately validated offline data pack for 152 direct Egg move examples. Each result links a selected recipient and Egg move to a male parent in a compatible Egg Group, the parent's level-up learn method for that edition, and a documented local encounter with method, level range and access condition. The existing Pokédex acquisition rows display the correct Day Care and mention relearning a past level-up move. The pack is staged with the shell and does not invalidate existing reference packs.
+
+| Edition | Documented examples | Pinned Egg moves for the reviewed recipient set |
+| --- | ---: | ---: |
+| X | 40 | 63 |
+| Y | 37 | 63 |
+| Omega Ruby | 38 | 110 |
+| Alpha Sapphire | 37 | 107 |
+
+The reviewed recipients include the native starters and selected local families. The generator requires same-version level-up data, a compatible group, a possible male parent, and a locally timed catch. Cases that would need tutors, chained breeding, incense, event/transfer evidence, or unverified local encounters remain outside this subset. The validation also caught an overbroad earlier Route 22 assumption. Only the verified upper-path walking rows retain the initial-area gate, reducing the final X/Y timed total from 361 to 353 each.
+
+Reproduction runs `node .github/v78/dev63-egg-parents.cjs /workspace/scratch/dev61-source`. Sources include the [pinned gender and Egg Group tables](https://github.com/PokeAPI/pokeapi/tree/de6760be38b60a3024f1d9054330ff265f0dc619/data/v2/csv), [Gen VI Egg move inheritance](https://bulbapedia.bulbagarden.net/wiki/Egg_Move#Generation_VI), and the verified route gates documented in this and the prior reports. Chromium checked Camouflage via Stunfisk in X versus Skrelp in Y, including the rendered method, and loaded the Egg move pack after a browser reload offline. Syntax and release metadata parity passed.

@@ -46,6 +46,11 @@
   if(file==='moves.json')return Object.keys(value).length>0&&Object.values(value).every(row=>apiShape('move/'+row?.id,row));
   if(file==='gen5-save-names.json')return ['items','abilities'].every(k=>Array.isArray(value[k])&&value[k].length>1);
   if(/^p\d+\.json$/.test(file))return Object.keys(value).length>0&&Object.values(value).every(row=>Array.isArray(row)&&text(row[0])&&[4,6,8,10].every(i=>Array.isArray(row[i])));
+  if(file==='egg-parents-gen6.json')return ['X','Y','Omega Ruby','Alpha Sapphire'].every(game=>object(value[game])&&
+   Object.values(value[game]).every(rows=>list(rows,row=>object(row)&&
+    ['move','parent','dayCare','place','method'].every(key=>text(row[key]))&&
+    ['level','min','max','rank'].every(key=>Number.isInteger(row[key]))&&
+    row.min>0&&row.max>=row.min&&row.level>=1&&row.level<=100&&row.rank>=0&&row.rank<=7&&typeof row.access==='string')));
   if(file==='planner-v77.json')return Object.keys(value).length>0&&Object.values(value).every(row=>Array.isArray(row)&&Array.isArray(row[1])&&row[1].length===6);
   return true;
  }

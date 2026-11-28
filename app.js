@@ -1610,6 +1610,15 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
      entries.push(...window.takDexAcquisitionV64.details(pack,pokemon.id).notes.filter(n=>n.text)
       .map(n=>({method:n.kind,detail:n.text})));
     }
+    const eggRoutes=await window.takDexDB74?.eggParentRoutes(game,pokemon.name).catch(()=>[])||[];
+    for(const route of eggRoutes){
+     const levels='Lv '+route.min+(route.max===route.min?'':'–'+route.max);
+     const parent=td41PokemonLabel(route.parent);
+     entries.push({method:'Egg move · '+pretty(route.move),
+      detail:'Breed a female '+td41PokemonLabel(pokemon.name)+' with a male '+parent+' at '+route.dayCare+
+       '. '+parent+' learns it at Lv '+route.level+'; use the Move Reminder if needed. Catch the parent at '+
+       route.place+' · '+pretty(route.method)+' · '+levels+(route.access?'. '+route.access:'')});
+    }
     const formatted=cat.format(records,game,matching,pokemon.name);
     renderEncounter(entries.map(r=>td77AcquisitionEntry(r,game)).join('')+(formatted||(!entries.length?noRecords:''))+sourceFoot);
    }else{
