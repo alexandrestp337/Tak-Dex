@@ -3015,7 +3015,9 @@ update();
  async function count(){let total=0;for(const g of games)if(await cached(g))total++;return total}
  function format(records,game,routes=[],species){
   return (records||[]).map(raw=>{
-   const r=window.takDexAcquisitionV77?.encounterDisplay(game,raw)||raw;
+   const provider=window.takDexAcquisitionV77;
+   const r=provider?.encounterDisplay?provider.encounterDisplay(game,raw,species):raw;
+   if(!r)return '';
    const progress=window.td62Progress;
    const audited=routes.find(route=>td77SameAcquisition(r,route,game));
    const detail=audited?[progress.milestone(audited.rank),audited.note].filter(Boolean).join(' · '):

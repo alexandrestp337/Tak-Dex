@@ -26,6 +26,11 @@ async function openDex(page,game,name){
     assert.equal(await fossil.locator('button').count(),0);
     assert.doesNotMatch(await panel.textContent(),/Glittering Cave · Gift/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    const later=await page.evaluate(async game=>{
+     const pack=await takDexDB74.encounter(game);
+     return Object.values(pack.entries).flat().filter(row=>takDexAcquisitionV77.encounterRoute(game,row)).length;
+    },game);
+    assert.equal(later,361);
     const oras=width===360?'Omega Ruby':'Alpha Sapphire';
     const routeCheck=await page.evaluate(async game=>{
      const pack=await takDexDB74.encounter(game),provider=takDexAcquisitionV77;
@@ -36,7 +41,7 @@ async function openDex(page,game,name){
       early:provider.encounterRoute(game,['hoenn-route-102','walk',2,3,[]]).rank,
       surf:provider.encounterRoute(game,['hoenn-route-102','surf',20,30,[]]).rank};
     },oras);
-    assert.equal(routeCheck.count,92);
+    assert.equal(routeCheck.count,161);
     assert.equal(routeCheck.legendary.rank,7);
     assert.equal(routeCheck.other,false);
     assert.deepEqual([routeCheck.early,routeCheck.surf],[0,5]);
@@ -51,6 +56,13 @@ async function openDex(page,game,name){
      return [groudon,kyogre,rayquaza].map(form=>[historicalTypes(form,game),historicalAbilities(form,game)[0].ability.name]);
     },oras);
     assert.deepEqual(historical,[[['ground','fire'],'desolate-land'],[['water'],'primordial-sea'],[['dragon','flying'],'delta-stream']]);
+    await openDex(page,oras,light?'Latias':'Latios');
+    const island=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Southern Island/});
+    await island.waitFor({state:'attached'});
+    assert.equal(await island.count(),1);
+    const native=oras==='Omega Ruby'?!light:light;
+    assert.match(await island.textContent(),native?/Gift.*Meet Steven/s:/Static.*Eon Ticket required/s);
+    assert.equal(await island.locator('button').count(),0);
     const machine=light?'hm06':'tm97';
     await page.locator('#moreTab').click();
     await page.locator('#td68OpenMove').click();

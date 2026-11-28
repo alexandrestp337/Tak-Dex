@@ -270,7 +270,7 @@
   'super-rod':[6,'Clear the Poké Ball Factory and obtain the Super Rod at the Route 16 Fishing Shack.']
  };
  // Area access and encounter-method access are separate gates.
- const kalosEarlyRoutes={
+ const kalosAreaRoutes={
   'kalos-route-4':[1,'Earn the Bug Badge to leave Santalune City northward.','red-flowers yellow-flowers'],
   'kalos-route-5':[1,'Continue from Lumiose City toward Camphrier Town.','walk purple-flowers horde'],
   'kalos-route-6':[1,'Take the side paths of Palais Lane from Parfum Palace.','rough-terrain rustling-bush-ambush'],
@@ -279,7 +279,16 @@
   'kalos-route-9':[1,'Reach Ambrette Town and ride Rhyhorn toward Glittering Cave.','rough-terrain'],
   'kalos-route-10':[2,'Earn the Cliff Badge.','walk yellow-flowers horde'],
   'kalos-route-11':[2,'Travel east from Geosenge Town toward Reflection Cave.','walk horde'],
-  'kalos-route-12':[3,'Earn the Rumble Badge and cross from Shalour City using Surf.','walk yellow-flowers horde']
+  'kalos-route-12':[3,'Earn the Rumble Badge and cross from Shalour City using Surf.','walk yellow-flowers horde'],
+  'kalos-route-13':[4,'Leave Coumarine City after earning the Plant Badge.','rough-terrain ground-ambush'],
+  'kalos-route-14':[5,'Restore power at the Kalos Power Plant and defeat Clemont.','walk horde rough-terrain'],
+  'kalos-route-15':[6,'Earn the Fairy Badge and clear the Poké Ball Factory.','walk red-flowers horde'],
+  'kalos-route-16':[6,'Defeat Bryony and Celosia in the Poké Ball Factory.','yellow-flowers rough-terrain horde'],
+  'kalos-route-17':[6,'Rescue Abomasnow in Frost Cavern, then ride Mamoswine through the snow.','rough-terrain'],
+  'kalos-route-18':[7,'Stop Team Flare in Geosenge Town, then leave Anistar City toward Couriway.','walk red-flowers horde rustling-bush-ambush'],
+  'kalos-route-19':[7,'Continue south from Couriway Town.','yellow-flowers purple-flowers horde rough-terrain'],
+  'kalos-route-20':[7,'Reach Snowbelle City and enter Winding Woods.','walk red-flowers horde'],
+  'kalos-route-22':[0,'Use the upper path east of Santalune City.','walk yellow-flowers']
  };
  const kalosStoryEncounters={
   'kalos-route-12':{gift:[3,'Receive Lapras west of the water after leaving Shalour City.']},
@@ -292,17 +301,22 @@
   if(conditions.length)return null;
   const story=kalosStoryEncounters[place]?.[method];
   if(story)return {...early(story[0],placeName(place),method,story[1]),source:'xy-story-gift-and-static'};
-  const opening=kalosOpeningAreas.has(place),area=kalosEarlyRoutes[place];
+  const opening=kalosOpeningAreas.has(place),area=kalosAreaRoutes[place];
   if(!opening&&!area)return null;
-  const water=['kalos-route-3','kalos-route-8','kalos-route-12'].includes(place)?kalosWaterMethods[method]:null;
-  const rock=['kalos-route-8','kalos-route-12'].includes(place)&&method==='rock-smash'?[1,'Obtain TM94 in Ambrette Town and use Rock Smash.']:null;
+  const water=['kalos-route-3','kalos-route-8','kalos-route-12','kalos-route-14','kalos-route-15','kalos-route-16','kalos-route-19'].includes(place)?kalosWaterMethods[method]:null;
+  const rock=['kalos-route-8','kalos-route-12','kalos-route-13','kalos-route-18'].includes(place)&&method==='rock-smash'?[1,'Obtain TM94 in Ambrette Town and use Rock Smash.']:null;
   if(!water&&!rock&&!(opening&&method==='walk')&&!area?.[2].split(' ').includes(method))return null;
   const gate=water||rock||[0,''];
   const note=[area?.[1],gate[1]].filter(Boolean).join(' ');
   return {...early(Math.max(area?.[0]??0,gate[0]),placeName(place),method,note),source:'xy-opening-area-and-method'};
  }
  // The bundled X/Y fossil rows describe the fossil pickup rather than Pokémon revival.
- function encounterDisplay(game,row){
+ function nativeSouthernIslandGift(game,species){
+  return game==='Omega Ruby'&&species==='latios'||game==='Alpha Sapphire'&&species==='latias';
+ }
+ function encounterDisplay(game,row,species){
+  // The source contains a duplicate battle row for the edition's story gift.
+  if(row[0]==='southern-island'&&row[1]==='static'&&nativeSouthernIslandGift(game,species))return null;
   if(isKalos(game)&&row[0]==='glittering-cave · unknown-area-303'&&row[1]==='gift'&&row[2]===20&&row[3]===20){
    return ['ambrette-town','fossil',...row.slice(2)];
   }
@@ -317,6 +331,12 @@
  ];
  function conditionalEncounterNote(game,row,species){
   const [place,method,min,max,conditions=[]]=row;
+  if(isOras(game)&&place==='southern-island'&&method==='static'&&species&&!nativeSouthernIslandGift(game,species)){
+   return 'Eon Ticket required · Receive the ticket, obtain the Mega Bracelet, then speak to Norman in Petalburg Gym.';
+  }
+  if(isOras(game)&&/^mirage-spot-(cave|forest|island|mountain)(?: · |$)/.test(place)&&method!=='static'){
+   return 'Obtain the Eon Flute and soar to the matching Mirage spot while it is active. Daily spots rotate and can also be shared through StreetPass.';
+  }
   if(isOras(game)&&place==='hoenn-route-101'&&method==='gift'&&min===5&&max===5){
    return orasStarterGifts.find(([names])=>names.has(species))?.[1]||'';
   }
@@ -344,6 +364,11 @@
   'hoenn-route-103':[0,'Access the west bank from Oldale Town.'],
   'hoenn-route-104 · south-oras':[0,'Reach Route 104 from Petalburg City.'],
   'hoenn-route-104 · north-oras':[0,'Cross Petalburg Woods from the south.'],
+  'hoenn-route-105':[5,'Obtain Surf to leave the shore for this sea route.'],
+  'hoenn-route-106':[1,'Reach the shore west of Dewford Town.'],
+  'hoenn-route-107':[5,'Obtain Surf to leave the shore for this sea route.'],
+  'hoenn-route-108':[5,'Obtain Surf to reach the waters near Sea Mauville.'],
+  'hoenn-route-109':[1,'Reach the beach south of Slateport City.'],
   'hoenn-route-110':[1,'Take Mr. Briney’s boat to Slateport, then head north.']
  };
  const orasOpeningMethods={
@@ -357,9 +382,20 @@
   'granite-cave · 1f':[1,'Take Mr. Briney’s boat to Dewford and enter from Route 106.'],
   'fiery-path':[3,'Use Rock Smash on Route 111 after earning the Dynamo Badge.'],
   'meteor-falls':[3,'Approach the main cavern from Route 114.'],
-  'jagged-pass':[3,'Descend from Mt. Chimney after the Team Magma or Team Aqua battle.']
+  'jagged-pass':[3,'Descend from Mt. Chimney after the Team Magma or Team Aqua battle.'],
+  'hoenn-route-111':[4,'Earn the Heat Badge and receive the Go-Goggles before entering the desert.'],
+  'hoenn-route-112':[3,'Use Rock Smash to reach the north side of Route 111.'],
+  'hoenn-route-113':[3,'Pass through Fiery Path to reach Route 113.'],
+  'hoenn-route-114':[3,'Reach Fallarbor Town from Route 113.'],
+  'hoenn-route-116':[0,'Leave Rustboro City through its eastern exit.'],
+  'hoenn-route-117':[1,'Head west from Mauville City.'],
+  'hoenn-route-118':[5,'Cross the water east of Mauville City using Surf.'],
+  'hoenn-route-119':[5,'Cross Route 118 using Surf and take the north path.'],
+  'hoenn-route-120':[5,'Reach Fortree City, then continue east toward Steven’s bridge.'],
+  'hoenn-route-121':[5,'Continue east from Route 120 after receiving the Devon Scope.']
  };
  const orasStoryEncounters={
+  'southern-island':{gift:[5,'Meet Steven on Route 118 after obtaining Surf, then defeat the villainous team on Southern Island.']},
   'hoenn-route-119 · weather-institute':{gift:[5,'Defeat Team Magma or Team Aqua at the Weather Institute and leave an empty party slot.']},
   'mossdeep-city · stevens-house':{gift:[10,'Enter the Hall of Fame, then visit Steven’s house.']},
   'cave-of-origin · b4f':{static:[7,'After the Mind Badge, stop Team Magma or Team Aqua at Seafloor Cavern.']}
@@ -369,6 +405,9 @@
   if(conditions.length)return null;
   if(place==='sky-pillar · apex'&&method==='static'&&min===max&&min===70){
    return {...early(10,placeName(place),method,'Reach Sky Pillar during the Delta Episode.'),source:'oras-story-encounter'};
+  }
+  if(place==='hoenn-route-107 · underwater'&&method==='seaweed'){
+   return {...early(7,placeName(place),method,'Obtain Dive in Mossdeep City and earn the Mind Badge for field use.'),source:'oras-reviewed-dive'};
   }
   const story=orasStoryEncounters[place]?.[method];
   if(story)return {...early(story[0],placeName(place),method,story[1]),source:'oras-story-encounter'};
