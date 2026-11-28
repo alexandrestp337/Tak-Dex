@@ -42,6 +42,11 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(bundleShape('egg-parents-gen6.json',{X:{}}),false);
  assert.equal(data.X.froakie.find(row=>row.move==='camouflage').parent,'stunfisk');
  assert.equal(data.Y.froakie.find(row=>row.move==='camouflage').parent,'skrelp');
+ assert.equal(data.X.gible.some(row=>row.move==='sand-tomb'&&row.parent==='trapinch'),false);
+ assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
+ assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
+ assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[634,622,209,201]);
  assert.equal(Object.hasOwn(data['Omega Ruby'],'lotad'),false);
  assert.equal(Object.hasOwn(data['Alpha Sapphire'],'seedot'),false);
 });

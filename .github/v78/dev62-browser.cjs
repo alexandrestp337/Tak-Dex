@@ -114,6 +114,10 @@ async function openDex(page,game,name){
      return [raw.entries[328]?.some(row=>row[0]==='hoenn-route-111 · desert')||false,merged.supplementalGroups,merged.records];
     },oras);
     assert.deepEqual(delta,[false,oras==='Omega Ruby'?177:175,526]);
+    await openDex(page,oras,'Poochyena');
+    const covet=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Egg Move · Covet/i});
+    await covet.waitFor({state:'attached'});
+    assert.match(await covet.textContent(),/male Slakoth.*Route 117 Pokémon Day Care.*Lv 22.*Petalburg Woods/s);
     await openDex(page,oras,'Phantump');
     const dexnav=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Petalburg Woods.*DexNav/s});
     await dexnav.waitFor({state:'attached'});
@@ -177,7 +181,7 @@ async function openDex(page,game,name){
     await page.locator('#planTrainer').selectOption('Zinnia · Sky Pillar');
     assert.match(await page.locator('#planOpp').textContent(),/Salamence/);
     if(width===412&&light){
-     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.10'));
+     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.11'));
      await page.context().setOffline(true);
      await page.reload();
      const cached=await page.evaluate(()=>takDexDB74.eggParentRoutes('Y','froakie'));

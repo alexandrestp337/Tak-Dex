@@ -86,3 +86,16 @@ The shell stages the small supplemental asset and merges it at read time with bu
 Added game-specific Pokédex acquisition records for fossil revivals and selected fixed NPC trades. X/Y shows the Hall of Fame excavation gate and the correct source edition for Helix, Dome, Root and Claw Fossils. ORAS identifies the Route 111 fossil choice, Mirage unlock, version-specific fossils and the required held-item trade for Jaw or Sail. Revivals are level 20. Fixed trades distinguish Shauna's opposing starter based on the player's original choice, game-specific hotel trades and the three ORAS in-game trades. These records supplement the displayed acquisition details without making conditional NPC trades unconditional planner recommendations.
 
 The data assertions and four Chromium viewports/themes passed, including the rendered difference between X's cross-edition trade requirement and Y's Glittering Cave Helix Fossil. [Fossils](https://bulbapedia.bulbagarden.net/wiki/Fossil) · [Glittering Cave](https://bulbapedia.bulbagarden.net/wiki/Glittering_Cave) · [In-game trades](https://bulbapedia.bulbagarden.net/wiki/In-game_trade#Generation_VI) · [X/Y trade details](https://www.serebii.net/xy/ingametrade.shtml)
+
+## Checkpoint 11 · Historical Egg Group and learnset verification
+
+Expanded the direct-parent search to selected native starters and local families plus breedable first stages with a named catch route by milestone 4. The generator now uses the original X/Y or ORAS Pokémon personal table for gender and Egg Groups and requires the recipient Egg move and the donor's level-up move and level to agree with PKHeX. This removed cases that relied on later group changes, including Gible receiving Sand Tomb from Trapinch and Ralts receiving Confuse Ray from Volbeat. The shown route is one verified option per move. The search does not establish the fastest route or cover chain breeding, incense-required babies, form-dependent paths, event donors or transfers.
+
+| Edition | Families assessed | Pinned Egg moves assessed | Verified direct parent examples |
+| --- | ---: | ---: | ---: |
+| X | 91 | 894 | 634 |
+| Y | 91 | 898 | 622 |
+| Omega Ruby | 37 | 441 | 209 |
+| Alpha Sapphire | 37 | 436 | 201 |
+
+The bundle is 365 KB uncompressed and 26 KB gzip. Data and rendered Chromium checks passed, including Poochyena's Covet from a male Slakoth from Petalburg Woods in both ORAS editions, and the separate native Camouflage donors in X and Y. Reproduce with `node .github/v78/dev63-egg-parents.cjs /workspace/scratch/dev61-source /workspace/work/PKHeX`. [Pinned PKHeX sources](https://github.com/kwsch/PKHeX/tree/a5311f9f55a84376fd2e2499b25d9fb9640d9f2d/PKHeX.Core/Resources/byte) · [Egg Group historical changes](https://bulbapedia.bulbagarden.net/wiki/Egg_Group#Changes)

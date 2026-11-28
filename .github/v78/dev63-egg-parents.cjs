@@ -1,11 +1,12 @@
-/* Generate direct Gen VI Egg move examples from the pinned PokéAPI CSV snapshot. */
+/* Generate direct Gen VI Egg move examples from the pinned PokéAPI and PKHeX data. */
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'../..');
 const source=process.argv[2];
-assert.ok(source,'Pass the pinned PokéAPI CSV directory');
+const pkhex=process.argv[3];
+assert.ok(source&&pkhex,'Pass the pinned PokéAPI CSV directory and PKHeX checkout');
 const read=name=>JSON.parse(fs.readFileSync(path.join(root,'db74',name+'.json'),'utf8'));
 function csv(name){
  const [header,...lines]=fs.readFileSync(path.join(source,name+'.csv'),'utf8').trim().split(/\r?\n/);
@@ -16,11 +17,38 @@ const context={};
 vm.runInNewContext(fs.readFileSync(path.join(root,'acquisition-v77.js'),'utf8'),context);
 const index=read('index'),provider=context.takDexAcquisitionV77;
 const baseSpecies=new Map(csv('pokemon_species').map(row=>[Number(row.id),row]));
-const groups=new Map();
-for(const row of csv('pokemon_egg_groups')){
- const id=Number(row.species_id),group=Number(row.egg_group_id);
- if(!groups.has(id))groups.set(id,new Set());
- groups.get(id).add(group);
+const assets=path.join(pkhex,'PKHeX.Core','Resources','byte');
+function entries(file,tag,readEntry){
+ const data=fs.readFileSync(path.join(assets,file));
+ assert.equal(data.toString('ascii',0,2),tag);
+ const count=data.readUInt16LE(2);
+ assert.ok(count>=715);
+ return Array.from({length:count},(_,id)=>{
+  const offset=4+id*2;
+  const from=data.readUInt16LE(offset),to=data.readUInt16LE(offset+2);
+  assert.ok(from>=4+(count+1)*2&&to>=from&&to<=data.length);
+  return readEntry(data.subarray(from,to));
+ });
+}
+function words(bytes){
+ assert.equal(bytes.length%2,0);
+ return Array.from({length:bytes.length/2},(_,i)=>bytes.readUInt16LE(2*i));
+}
+function reference(tag,size){
+ const personal=fs.readFileSync(path.join(assets,'personal','personal_'+tag));
+ assert.equal(personal.length%size,0);
+ assert.ok(personal.length>=722*size);
+ const traits=Array.from({length:722},(_,id)=>({
+  gender:personal[id*size+0x12],
+  groups:new Set([personal[id*size+0x16],personal[id*size+0x17]])
+ }));
+ const eggs=entries('eggmove/eggmove_'+tag+'.pkl',tag,bytes=>new Set(words(bytes)));
+ const levelUp=entries('levelup/lvlmove_'+tag+'.pkl',tag,bytes=>{
+  assert.equal(bytes.length%3,0);
+  const count=bytes.length/3;
+  return words(bytes.subarray(0,count*2)).map((move,i)=>[move,bytes[count*2+i]]);
+ });
+ return {traits,eggs,levelUp};
 }
 const starterChildren={15:['chespin','fennekin','froakie'],16:['treecko','torchic','mudkip']};
 const localChildren={
@@ -34,33 +62,43 @@ const dayCare={
  16:'Route 117 Pokémon Day Care'
 };
 const additions=read('oras-encounter-additions');
+const historical={15:reference('xy',0x40),16:reference('ao',0x50)};
 const output={};
 const coverage={};
 for(const [game,group] of Object.entries(versionGroups)){
+ const {traits,eggs,levelUp}=historical[group];
  const encounters=read('e-'+game.toLowerCase().replaceAll(' ','-'));
  const parents=[];
  const entries={...encounters.entries};
  for(const [id,rows] of Object.entries(additions[game]||{}))entries[id]=[...(entries[id]||[]),...rows];
  for(const [idText,rows] of Object.entries(entries)){
-  const id=Number(idText),species=baseSpecies.get(id),eggGroups=groups.get(id);
-  if(!species||!eggGroups||eggGroups.has(13)||eggGroups.has(15)||!['0','1','2','3','4','5','6','7'].includes(species.gender_rate))continue;
+  const id=Number(idText),trait=traits[id];
+  if(!trait||trait.groups.has(13)||trait.groups.has(15)||trait.gender>=254)continue;
   const route=rows.map(row=>({row,gate:provider.encounterRoute(game,row)}))
    .filter(({row,gate})=>gate&&gate.rank<=7&&row[2]>0&&!['gift','static','gift-egg'].includes(row[1]))
    .sort((a,b)=>a.gate.rank-b.gate.rank||a.row[2]-b.row[2]||a.row[0].localeCompare(b.row[0]))[0];
-  if(route)parents.push({id,route,eggGroups});
+  if(route)parents.push({id,route,eggGroups:trait.groups});
  }
  output[game]={};
- coverage[game]={eligible:0,documented:0};
+ coverage[game]={recipients:0,eligible:0,documented:0};
  const native=new Set(parents.map(({id})=>id));
- const children=[...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name]))];
+ const earlyChildren=parents.filter(({id,route})=>{
+  const species=baseSpecies.get(id);
+  return route.gate.rank<=4&&traits[id].gender>0&&species&&!species.evolves_from_species_id&&
+   !['nidoran-f','illumise','volbeat'].includes(species.identifier);
+ }).map(({id})=>index.species[id]);
+ const children=new Set([...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name])),...earlyChildren]);
  for(const child of children){
-  const childId=index.pokemon[child],eggGroups=groups.get(childId);
+  const childId=index.pokemon[child],eggGroups=traits[childId].groups;
   const eggMoves=new Set(learnsets.get(childId).filter(([,version,method])=>version===group&&method===2).map(([move])=>move));
+  if(!eggMoves.size)continue;
   const routes=[];
   for(const move of eggMoves){
+   if(!eggs[childId]?.has(move))continue;
    const donors=parents.flatMap(({id,route,eggGroups:parentGroups})=>{
     if(id===childId||![...eggGroups].some(g=>parentGroups.has(g)))return [];
-    const levels=learnsets.get(id)?.filter(([m,v,method,level])=>m===move&&v===group&&method===1&&level>0).map(row=>row[3]);
+    const levels=learnsets.get(id)?.filter(([m,v,method,level])=>m===move&&v===group&&method===1&&level>0&&
+     levelUp[id]?.some(([referenceMove,referenceLevel])=>referenceMove===m&&referenceLevel===level)).map(row=>row[3]);
     if(!levels?.length)return [];
     const level=Math.min(...levels);
     const parent=index.species[id];
@@ -69,7 +107,8 @@ for(const [game,group] of Object.entries(versionGroups)){
    }).sort((a,b)=>a.rank-b.rank||a.level-b.level||a.parent.localeCompare(b.parent));
    if(donors.length)routes.push({move:index.moves[move],dayCare:dayCare[group],...donors[0]});
   }
-  output[game][child]=routes.sort((a,b)=>a.move.localeCompare(b.move));
+  if(routes.length)output[game][child]=routes.sort((a,b)=>a.move.localeCompare(b.move));
+  coverage[game].recipients++;
   coverage[game].eligible+=eggMoves.size;
   coverage[game].documented+=routes.length;
  }
