@@ -39,13 +39,13 @@ async function openDex(page,game,name){
      const pack=await takDexDB74.encounter(game);
      return Object.values(pack.entries).flat().filter(row=>takDexAcquisitionV77.encounterRoute(game,row)).length;
     },game);
-    assert.equal(later,502);
+    assert.equal(later,510);
     await openDex(page,game,'Froakie');
     await page.locator('#td77DexAbility').selectOption('protean');
     assert.match(await page.locator('#td77HiddenAbility').innerText(),/Frogadier.*Water Friend Safari.*Breed/);
-    const egg=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Egg Move · Camouflage/i});
+    const egg=page.locator('#td56DexEncounters .td74-dex-method').filter({hasText:/Egg Move · Camouflage/i});
     await egg.waitFor({state:'attached'});
-    const expectedParent=game==='X'?/male Stunfisk.*Route 7.*Route 14.*Surf/s:/male Skrelp.*Route 7.*Route 8.*Good Rod/s;
+    const expectedParent=game==='X'?/Route 7.*male Stunfisk.*Route 14.*Surf/s:/Route 7.*male Skrelp.*Route 8.*Good Rod/s;
     assert.match(await egg.textContent(),expectedParent);
     assert.equal(await egg.count(),1);
     assert.equal(await egg.locator('button').count(),0);
@@ -121,9 +121,9 @@ async function openDex(page,game,name){
     },oras);
     assert.deepEqual(delta,[false,oras==='Omega Ruby'?401:398,526]);
     await openDex(page,oras,'Poochyena');
-    const covet=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Egg Move · Covet/i});
+    const covet=page.locator('#td56DexEncounters .td74-dex-method').filter({hasText:/Egg Move · Covet/i});
     await covet.waitFor({state:'attached'});
-    assert.match(await covet.textContent(),/male Slakoth.*Route 117 Pokémon Day Care.*Lv 22.*Petalburg Woods/s);
+    assert.match(await covet.textContent(),/Route 117 Pokémon Day Care.*male Slakoth.*Lv 22.*Petalburg Woods/s);
     await openDex(page,oras,'Phantump');
     const dexnav=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Petalburg Woods.*DexNav/s});
     await dexnav.waitFor({state:'attached'});

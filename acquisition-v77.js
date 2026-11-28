@@ -311,9 +311,13 @@
   'kalos-route-7':{static:[1,'Retrieve the Poké Flute from Parfum Palace to wake Snorlax.']},
   'team-flare-secret-hq':{static:[7,'After the Psychic Badge, progress through Team Flare’s Secret HQ.']}
  };
+ const kalosRoute22LowerAccess='Use Surf and Waterfall to reach lower Route 22 after earning the Iceberg Badge.';
  function kalosEncounterRoute(row){
   const [place,method,,,conditions=[]]=row;
   if(conditions.length)return null;
+  if(place==='kalos-route-22'&&method==='yellow-flowers'){
+   return {...early(8,placeName(place),method,kalosRoute22LowerAccess),source:'xy-route-22-waterfall-patch'};
+  }
   const story=kalosStoryEncounters[place]?.[method];
   if(story)return {...early(story[0],placeName(place),method,story[1]),source:'xy-story-gift-and-static'};
   const opening=kalosOpeningAreas.has(place),area=kalosAreaRoutes[place];
@@ -654,6 +658,7 @@
    return 'Get the Devon Scope from Steven on Route 120 and use it to reveal the invisible Pokémon.';
   }
   if(!isKalos(game))return '';
+  if(place==='kalos-route-22'&&method==='yellow-flowers')return conditions.length?'':kalosRoute22LowerAccess;
   if(place==='kalos-route-21'||place==='kalos-route-22'){
    const gate=kalosWaterMethods[method];
    if(gate)return (place==='kalos-route-21'?'Head west from Snowbelle City. ':'Reach the stream east of Santalune City. ')+gate[1]+
@@ -895,6 +900,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   tm91:[10],tm92:[10,'Requires Surf to reach Abundant Shrine'],tm95:[3,'Talk to the Backpacker in the northern forest']
  };
  function machineGate(game,item){
+  if(isKalos(game)&&item==='tm26')return [8,kalosRoute22LowerAccess+' Use Strength to reach the TM.'];
   if(game==='Black 2'||game==='White 2')return sequelMachines[item];
   if(game==='Black'||game==='White')return originalMachines[item];
  }
@@ -1845,7 +1851,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   tm23:'Battle Maison · 32 BP · postgame',
   tm24:'Lumiose Gym · defeat Clemont',
   tm25:'Anistar City Poké Mart · ₽70,000',
-  tm26:'Route 22',
+  tm26:'Route 22 · lower section · Surf, Waterfall and Strength · Iceberg Badge',
   tm27:'Lumiose City gate · Dexio',
   tm28:'Shalour City Poké Mart · ₽10,000',
   tm29:'Pokémon Village · Waterfall',

@@ -13,7 +13,7 @@ function pack(game){
 
 test('All visible X/Y and ORAS grouped encounters have a timing gate or a sourced note',()=>{
  const expected={
-  X:[502,445,0],Y:[502,444,0],
+  X:[510,437,0],Y:[510,436,0],
   'Omega Ruby':[212,189,6],'Alpha Sapphire':[212,189,6]
  };
  for(const [game,sizes] of Object.entries(expected)){
@@ -117,4 +117,33 @@ test('Reviewed Gen VI hidden abilities name their real acquisition methods',()=>
  assert.equal(acquisition.hidden('Y','braixen','blaze'),'');
  assert.match(acquisition.hidden('Omega Ruby','shroomish','quick-feet'),/Petalburg Woods.*DexNav/);
  assert.equal(acquisition.hidden('X','shroomish','quick-feet'),'');
+});
+
+test('Route 22 Waterfall timing applies to the lower yellow flowers and TM26 in X and Y',()=>{
+ const cohort=['azumarill','bibarel','diggersby','dunsparce','farfetchd','litleo','psyduck','riolu'];
+ for(const game of ['X','Y']){
+  const data=pack(game),names=new Map(data.mons.map(([id,name])=>[id,name]));
+  const seen=[];
+  for(const [id,rows] of Object.entries(data.entries)){
+   for(const row of rows.filter(row=>row[0]==='kalos-route-22')){
+    const gate=acquisition.encounterRoute(game,row);
+    if(row[1]==='yellow-flowers'){
+     seen.push(names.get(Number(id)));
+     assert.equal(gate.rank,8);
+     assert.match(gate.note,/Surf and Waterfall.*Iceberg Badge/);
+     assert.equal(acquisition.conditionalEncounterNote(game,row),gate.note);
+    }else if(row[1]==='walk')assert.equal(gate.rank,0);
+    else assert.equal(gate,null,game+' '+row[1]);
+   }
+  }
+  assert.deepEqual(seen.sort(),cohort);
+  assert.equal(acquisition.machineGate(game,'tm26')[0],8);
+  assert.match(acquisition.machineLocation(game,'tm26'),/lower section.*Surf, Waterfall and Strength.*Iceberg Badge/);
+  assert.equal(acquisition.encounterRoute(game,['kalos-route-22','yellow-flowers',25,26,['unknown-condition']]),null);
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire','Emerald']){
+  assert.equal(acquisition.encounterRoute(game,['kalos-route-22','yellow-flowers',25,26,[]]),null);
+  assert.equal(acquisition.machineGate(game,'tm26'),undefined);
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire'])assert.equal(acquisition.machineLocation(game,'tm26'),'Seafloor Cavern');
 });
