@@ -431,6 +431,123 @@
   }
   return {place,method:'Fossil revival',levels:'Lv 20',detail};
  }
+ const kalosKantoStones={
+  'venusaur-mega':'Venusaurite', 'charizard-mega-x':'Charizardite X',
+  'charizard-mega-y':'Charizardite Y', 'blastoise-mega':'Blastoisinite'
+ };
+ const kalosStoneEdition={
+  'charizard-mega-x':'X','charizard-mega-y':'Y','mewtwo-mega-x':'X','mewtwo-mega-y':'Y',
+  'pinsir-mega':'X','manectric-mega':'X','tyranitar-mega':'X',
+  'heracross-mega':'Y','houndoom-mega':'Y','aggron-mega':'Y'
+ };
+ const kalosHiddenStones={
+  'alakazam-mega':'Alakazite in the depths of Reflection Cave',
+  'kangaskhan-mega':'Kangaskhanite near the front of Glittering Cave',
+  'pinsir-mega':'Pinsirite in Santalune Forest',
+  'gyarados-mega':'Gyaradosite by the waterfalls in Couriway Town',
+  'scizor-mega':'Scizorite behind the Abomasnow spot in Frost Cavern',
+  'heracross-mega':'Heracronite in Santalune Forest',
+  'houndoom-mega':'Houndoominite by the skaters on Route 16',
+  'tyranitar-mega':'Tyranitarite in Cyllage Gym',
+  'mawile-mega':'Mawilite in Shabboneau Castle, Camphrier Town',
+  'aggron-mega':'Aggronite in Cyllage Gym',
+  'medicham-mega':'Medichamite near the Laverre City well',
+  'manectric-mega':'Manectite by the skaters on Route 16',
+  'banette-mega':'Banettite in the Chamber of Emptiness',
+  'garchomp-mega':'Garchompite near the rival battle site in Victory Road'
+ };
+ const kalosOtherStones={
+  'gengar-mega':'Get Gengarite from the Hex Maniac in Laverre City after registering a sighting of Gastly, Haunter or Gengar.',
+  'aerodactyl-mega':'Get Aerodactylite from the Ambrette Fossil Lab after returning from Glittering Cave.',
+  'ampharos-mega':'Speak to the man on the small island in Azure Bay for Ampharosite.',
+  'gardevoir-mega':'After entering the Hall of Fame, trade any Pokémon to Diantha at Café Soleil in Lumiose City. Her Ralts holds Gardevoirite.',
+  'absol-mega':'After entering the Hall of Fame, try a Battle Maison battle and defeat the rival in Kiloude City for Absolite.',
+  'lucario-mega':'Korrina’s Lucario holds Lucarionite when it joins at the Tower of Mastery.',
+  'abomasnow-mega':'Rescue Abomasnow in Frost Cavern and speak to it for Abomasite.',
+  'blaziken-mega':'Blazikenite came with the original Torchic distribution. The event has ended. Trade for the held stone if you do not have it.',
+  'latias-mega':'Trade Latiasite from Omega Ruby or Alpha Sapphire.',
+  'latios-mega':'Trade Latiosite from Omega Ruby or Alpha Sapphire.'
+ };
+ const orasMegaStones={
+  'venusaur-mega':'Venusaurite near the Route 119 Rest House after the Cave of Origin story.',
+  'charizard-mega-x':'Charizardite X in Fiery Path after the Cave of Origin story. Bring Strength.',
+  'charizard-mega-y':'Charizardite Y in Scorched Slab B2F after the Cave of Origin story.',
+  'blastoise-mega':'Blastoisinite on the S.S. Tidal after the Delta Episode.',
+  'alakazam-mega':'Alakazite at Slateport Market.',
+  'gengar-mega':'Gengarite in the Battle Resort after the Delta Episode.',
+  'kangaskhan-mega':'Kangaskhanite behind the Pokémon Center sign in Pacifidlog Town after the Cave of Origin story. Bring Surf.',
+  'pinsir-mega':'Pinsirite underwater on Route 124. Bring Dive.',
+  'gyarados-mega':'Gyaradosite from the Poochyena in the Route 123 fishing shop. Approach from the eastern dock and bring Cut.',
+  'aerodactyl-mega':'Aerodactylite in Meteor Falls after the Cave of Origin story. Bring Waterfall.',
+  'mewtwo-mega-x':'Mewtwonite X outside Professor Birch’s lab in Littleroot Town after the Cave of Origin story.',
+  'mewtwo-mega-y':'Mewtwonite Y outside the Pokémon League entrance.',
+  'ampharos-mega':'Ampharosite in New Mauville after the Cave of Origin story. Visit Wattson in Mauville Hills for access.',
+  'scizor-mega':'Scizorite in Petalburg Woods after the Cave of Origin story. Bring Cut.',
+  'heracross-mega':'Heracronite in the southwest of Route 127.',
+  'houndoom-mega':'Houndoominite near the Lavaridge Pokémon Center after the Cave of Origin story.',
+  'tyranitar-mega':'Tyranitarite in Jagged Pass after the Cave of Origin story. Bring the Acro Bike.',
+  'gardevoir-mega':'After the Cave of Origin story, clear the Rusturf Tunnel boulders with Rock Smash and speak to Wanda at her house in Verdanturf.',
+  'mawile-mega':'Mawilite on the west side of Route 117.',
+  'aggron-mega':'Clear the Rusturf Tunnel boulders with Rock Smash for Aggronite.',
+  'medicham-mega':'Medichamite on Mt. Pyre 4F.',
+  'manectric-mega':'Manectite by the Route 110 Cycling Road entrance.',
+  'banette-mega':'Banettite on the summit of Mt. Pyre.',
+  'absol-mega':'Absolite in the western Safari Zone. Bring the Acro Bike.',
+  'garchomp-mega':'Collect 1,000 Secret Base flags and reach Platinum rank. Speak to Aarune at Fortree’s Secret Base Guild for Garchompite.',
+  'lucario-mega':'Win all five Master Rank Contest categories, then defeat Lisia for Lucarionite.',
+  'abomasnow-mega':'Abomasite near the Berry Master on Route 123 after the Cave of Origin story.',
+  'sableye-mega':'Sablenite near the Cave of Origin entrance in Sootopolis City.',
+  'altaria-mega':'Show Altaria to the Collector outside the Lilycove Contest fan club for Altarianite.',
+  'gallade-mega':'From Professor Cozmo in Fallarbor Town after the Delta Episode.',
+  'audino-mega':'From Looker at the Battle Resort after the Delta Episode.',
+  'slowbro-mega':'Give the man in Shoal Cave four Shoal Salts from low tide and four Shoal Shells from high tide to get Slowbronite.',
+  'steelix-mega':'Steelixite in Granite Cave B2F. Bring the Mach Bike.',
+  'pidgeot-mega':'Find the girl’s Shroomish in Verdanturf Town, then take her Intriguing Stone to Mr. Stone at Devon Corporation.',
+  'glalie-mega':'Glalitite on the ice floor in Shoal Cave at low tide. Bring the Mach Bike.',
+  'diancie-mega':'Enter a Pokémon Center with Diancie to obtain Diancite. Bring a Diancie from a distribution or trade.',
+  'metagross-mega':'Defeat Steven’s League rematch after the Delta Episode for Metagrossite.',
+  'lopunny-mega':'Lopunnite from the man outside Apartment 12 in Mauville Hills after the Cave of Origin story.',
+  'salamence-mega':'From Zinnia’s grandmother in Meteor Falls after the Delta Episode.',
+  'beedrill-mega':'Beedrillite in Sea Mauville’s storage room. Bring Surf and Dive.'
+ };
+ const orasStarterStones={
+  'blaziken-mega':['Torchic','Blazikenite'],
+  'sceptile-mega':['Treecko','Sceptilite'],
+  'swampert-mega':['Mudkip','Swampertite']
+ };
+ const orasVersionStones={
+  'latias-mega':{
+   'Omega Ruby':'Get Latiasite from your mother in Littleroot Town after the Delta Episode.',
+   'Alpha Sapphire':'The story-gift Latias holds Latiasite on Southern Island.'
+  },
+  'latios-mega':{
+   'Omega Ruby':'The story-gift Latios holds Latiosite on Southern Island.',
+   'Alpha Sapphire':'Get Latiosite from your mother in Littleroot Town after the Delta Episode.'
+  },
+  'camerupt-mega':{
+   'Omega Ruby':'Get Cameruptite from Tabitha in Team Magma’s hideout during the Delta Episode.',
+   'Alpha Sapphire':'Get Cameruptite from Maxie when arriving at the Battle Resort.'
+  },
+  'sharpedo-mega':{
+   'Omega Ruby':'Get Sharpedonite from Archie when arriving at the Battle Resort.',
+   'Alpha Sapphire':'Get Sharpedonite in Team Aqua’s hideout during the Delta Episode.'
+  }
+ };
+ function megaStoneRequirement(game,species){
+  if(isOras(game)){
+   const starter=orasStarterStones[species];
+   if(starter)return 'Choose '+starter[0]+' to receive '+starter[1]+' from Steven on Route 120. Otherwise buy it from the Route 114 Stone Salesman.';
+   return orasVersionStones[species]?.[game]||orasMegaStones[species]||'';
+  }
+  const edition=kalosStoneEdition[species];
+  if(edition&&edition!==game)return 'Trade for the held Mega Stone from '+edition+'.';
+  const kanto=kalosKantoStones[species];
+  if(kanto)return 'Get '+kanto+' by choosing its Kanto starter from Sycamore, or buy it at the Lumiose Stone Emporium.';
+  const hidden=kalosHiddenStones[species];
+  if(hidden)return 'After the Hall of Fame and Kiloude rival battle, upgrade the Mega Ring at the Anistar sundial. Find '+hidden+' between 8:00 and 8:59 PM.';
+  if(species==='mewtwo-mega-x'||species==='mewtwo-mega-y')return 'After entering the Hall of Fame, catch Mewtwo in the Unknown Dungeon at Pokémon Village for Mewtwonite '+game+'.';
+  return kalosOtherStones[species]||'';
+ }
  function formAcquisition(game,species){
   if(!isKalos(game)&&!isOras(game))return null;
   if(isOras(game)){
@@ -444,8 +561,19 @@
    }
    if(species==='hoopa-unbound')return {method:'Form change',requirement:'Bring Hoopa to a Poké Mart to receive the Prison Bottle. Use it on Hoopa Confined. The form lasts three days.'};
   }
+  if(/^rotom-(heat|wash|frost|fan|mow)$/.test(species)){
+   const lab=isKalos(game)?'on 2F of Sycamore’s lab in Lumiose City':'in Professor Birch’s lab in Littleroot Town';
+   return {method:'Form change',requirement:'Bring Rotom to the appliances '+lab+' and select the matching appliance.'};
+  }
+  if(/^deoxys-(attack|defense|speed)$/.test(species)){
+   const meteorite=isKalos(game)?'in the Ambrette Fossil Lab':'at Professor Cozmo’s house in Fallarbor Town';
+   const origin=isKalos(game)?'Bring Deoxys from a trade or transfer.':'Catch Deoxys during the Delta Episode or trade for it.';
+   return {method:'Form change',requirement:origin+' Use the meteorite '+meteorite+' with Deoxys in your party.'};
+  }
+  if(species==='aegislash-blade')return {method:'Battle form',requirement:'Aegislash switches from Shield to Blade Forme with Stance Change when using a damaging move. King’s Shield switches it back.'};
   if(/-mega(?:-|$)/.test(species)){
-   return {method:'Battle form',requirement:'Acquire the base Pokémon and use the matching Mega Stone with a Key Stone to Mega Evolve in battle.'};
+   const source=megaStoneRequirement(game,species);
+   return {method:'Battle form',requirement:[source,'Use the stone and a Key Stone to Mega Evolve the base Pokémon in battle.'].filter(Boolean).join(' ')};
   }
   return null;
  }

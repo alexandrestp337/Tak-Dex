@@ -83,3 +83,24 @@ test('Fossil and in-game trade conditions stay edition specific',()=>{
  assert.match(get('Alpha Sapphire','makuhita').detail,/Trade Slakoth.*Petalburg Woods/);
  assert.equal(get('Emerald','kabuto'),null);
 });
+
+test('Every supported Gen VI Mega form has a sourced acquisition requirement',()=>{
+ const {pokemon}=require(path.join(root,'db74','index.json'));
+ for(const [game,[maximum,count]] of Object.entries({X:[10063,30],Y:[10063,30],'Omega Ruby':[10090,48],'Alpha Sapphire':[10090,48]})){
+  const forms=Object.entries(pokemon).filter(([name,id])=>name.includes('-mega')&&id<=maximum);
+  assert.equal(forms.length,count);
+  for(const [form] of forms){
+   const source=acquisition.formAcquisition(game,form);
+   assert.equal(source?.method,'Battle form',game+' / '+form);
+   assert.ok(!source.requirement.startsWith('Use the stone'),game+' / '+form);
+  }
+ }
+ const note=(game,form)=>acquisition.formAcquisition(game,form).requirement;
+ assert.match(note('Y','charizard-mega-x'),/Trade.*from X/);
+ assert.match(note('X','aggron-mega'),/Trade.*from Y/);
+ assert.match(note('Y','aggron-mega'),/Cyllage Gym.*8:00 and 8:59 PM/);
+ assert.match(note('Omega Ruby','latios-mega'),/story-gift.*Southern Island/);
+ assert.match(note('Alpha Sapphire','latios-mega'),/Littleroot Town.*Delta Episode/);
+ assert.match(note('Omega Ruby','deoxys-speed'),/Delta Episode.*Professor Cozmo/);
+ assert.match(note('Y','rotom-wash'),/Sycamore.*Lumiose City/);
+});
