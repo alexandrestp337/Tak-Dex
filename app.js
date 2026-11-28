@@ -1722,11 +1722,11 @@ const td63KalosStory={
  "Lysandre · Secret HQ · final battle":[["mienshao",49,"inner-focus","",["swords-dance","high-jump-kick","acrobatics"]],["honchkrow",49,"super-luck","",["night-slash","aerial-ace","retaliate","steel-wing"]],["pyroar-male",51,"unnerve","",["hyper-voice","fire-blast","dark-pulse"]],["gyarados",53,"intimidate","gyaradosite",["aqua-tail","earthquake","iron-head","outrage"]]],
  "AZ · post-League parade":[["torkoal",60,"white-smoke","",["lava-plume","stone-edge","body-slam","return"]],["golurk",60,"no-guard","",["phantom-force","heavy-slam","mega-punch","return"]],["sigilyph",60,"magic-guard","",["psychic","air-slash","cosmic-power","return"]]]
 };
-const td63KalosPresets=rowsByTrainer=>Object.fromEntries(Object.entries(rowsByTrainer).map(([trainer,rows])=>[
+const td63FirstChallengePresets=rowsByTrainer=>Object.fromEntries(Object.entries(rowsByTrainer).map(([trainer,rows])=>[
  trainer,{v1:rows.map(([species,level,,,moves])=>[species,level,...moves])}
 ]));
 for(const game of ['X','Y']){
- trainerRostersV57[game]={gym:td63KalosPresets(td61KalosGyms),elite:td63KalosPresets(td63KalosLeague),story:td63KalosPresets(td63KalosStory)};
+ trainerRostersV57[game]={gym:td63FirstChallengePresets(td61KalosGyms),elite:td63FirstChallengePresets(td63KalosLeague),story:td63FirstChallengePresets(td63KalosStory)};
  trainerSourceV57[game]='https://pokemondb.net/x-y/gymleaders-elitefour';
 }
 
@@ -1757,8 +1757,66 @@ const td62OrasPresets=Object.fromEntries(Object.entries(td62OrasTrainers).map(([
   ]))
  ]))
 ]));
+// ORAS single opponents from the retail story and documented rival rematches.
+const td63OrasCommonStory={
+ "Brendan · Route 103 · Treecko starter":[["torchic",5,"blaze","",["scratch"]]],
+ "Brendan · Route 103 · Torchic starter":[["mudkip",5,"torrent","",["tackle"]]],
+ "Brendan · Route 103 · Mudkip starter":[["treecko",5,"overgrow","",["pound"]]],
+ "Brendan · Route 103 · after the Delta Episode · Treecko starter":[["swellow",48,"guts","",["aerial-ace","quick-attack","u-turn","steel-wing"]],["raichu",48,"static","",["thunder-wave","thunderbolt","quick-attack","light-screen"]],["wailord",48,"water-veil","",["surf","heavy-slam","bulldoze","ice-beam"]],["breloom",48,"effect-spore","",["seed-bomb","force-palm","venoshock","rock-tomb"]],["blaziken",50,"blaze","blazikenite",["blaze-kick","brick-break","quick-attack","shadow-claw"]]],
+ "Brendan · Route 103 · after the Delta Episode · Torchic starter":[["swellow",48,"guts","",["aerial-ace","quick-attack","u-turn","steel-wing"]],["raichu",48,"static","",["thunder-wave","thunderbolt","quick-attack","light-screen"]],["breloom",48,"effect-spore","",["seed-bomb","force-palm","venoshock","rock-tomb"]],["magcargo",48,"magma-armor","",["earth-power","lava-plume","body-slam","rock-slide"]],["swampert",50,"torrent","swampertite",["earthquake","muddy-water","rock-slide","brick-break"]]],
+ "Brendan · Route 103 · after the Delta Episode · Mudkip starter":[["swellow",48,"guts","",["aerial-ace","quick-attack","u-turn","steel-wing"]],["raichu",48,"static","",["thunder-wave","thunderbolt","quick-attack","light-screen"]],["magcargo",48,"magma-armor","",["earth-power","lava-plume","body-slam","rock-slide"]],["wailord",48,"water-veil","",["surf","heavy-slam","bulldoze","ice-beam"]],["sceptile",50,"overgrow","sceptilite",["leaf-blade","x-scissor","dual-chop","night-slash"]]],
+ "Brendan · Route 110 · Treecko starter":[["wailmer",18,"water-veil","",["water-gun","rollout","whirlpool","astonish"]],["shroomish",18,"effect-spore","",["stun-spore","leech-seed","mega-drain","headbutt"]],["combusken",20,"blaze","",["sand-attack","peck","double-kick","flame-charge"]]],
+ "Brendan · Route 110 · Torchic starter":[["shroomish",18,"effect-spore","",["stun-spore","leech-seed","mega-drain","headbutt"]],["slugma",18,"magma-armor","",["ember","rock-throw","harden","incinerate"]],["marshtomp",20,"torrent","",["mud-slap","foresight","mud-bomb","bide"]]],
+ "Brendan · Route 110 · Mudkip starter":[["slugma",18,"magma-armor","",["ember","rock-throw","harden","incinerate"]],["wailmer",18,"water-veil","",["water-gun","rollout","whirlpool","astonish"]],["grovyle",20,"overgrow","",["quick-attack","mega-drain","fury-cutter","pursuit"]]],
+ "Brendan · Route 119 · Treecko starter":[["wailmer",31,"water-veil","",["water-pulse","mist","brine","rest"]],["shroomish",31,"effect-spore","",["poison-powder","worry-seed","giga-drain","growth"]],["combusken",33,"blaze","",["double-kick","flame-charge","quick-attack","bulk-up"]]],
+ "Brendan · Route 119 · Torchic starter":[["shroomish",31,"effect-spore","",["poison-powder","worry-seed","giga-drain","growth"]],["slugma",31,"magma-armor","",["clear-smog","ancient-power","flame-burst","rock-slide"]],["marshtomp",33,"torrent","",["bide","mud-bomb","rock-slide","protect"]]],
+ "Brendan · Route 119 · Mudkip starter":[["slugma",31,"magma-armor","",["clear-smog","ancient-power","flame-burst","rock-slide"]],["wailmer",31,"water-veil","",["water-pulse","mist","brine","rest"]],["grovyle",33,"overgrow","",["pursuit","leaf-blade","agility","slam"]]],
+ "Brendan · Lilycove City · Treecko starter":[["swellow",37,"guts","",["double-team","aerial-ace","quick-guard","agility"]],["wailord",37,"water-veil","",["rest","brine","water-spout","amnesia"]],["breloom",37,"effect-spore","",["counter","mach-punch","force-palm","mind-reader"]],["blaziken",39,"blaze","",["quick-attack","bulk-up","blaze-kick","focus-energy"]]],
+ "Brendan · Lilycove City · Torchic starter":[["swellow",37,"guts","",["double-team","aerial-ace","quick-guard","agility"]],["breloom",37,"effect-spore","",["counter","mach-punch","force-palm","mind-reader"]],["magcargo",37,"magma-armor","",["flame-burst","rock-slide","lava-plume","amnesia"]],["swampert",39,"torrent","",["mud-bomb","rock-slide","protect","muddy-water"]]],
+ "Brendan · Lilycove City · Mudkip starter":[["swellow",37,"guts","",["double-team","aerial-ace","quick-guard","agility"]],["magcargo",37,"magma-armor","",["flame-burst","rock-slide","lava-plume","amnesia"]],["wailord",37,"water-veil","",["rest","brine","water-spout","amnesia"]],["sceptile",39,"overgrow","",["agility","slam","dual-chop","detect"]]],
+ "May · Route 103 · Treecko starter":[["torchic",5,"blaze","",["scratch"]]],
+ "May · Route 103 · Torchic starter":[["mudkip",5,"torrent","",["tackle"]]],
+ "May · Route 103 · Mudkip starter":[["treecko",5,"overgrow","",["pound"]]],
+ "May · Route 103 · after the Delta Episode · Treecko starter":[["swellow",48,"guts","",["aerial-ace","quick-attack","u-turn","steel-wing"]],["raichu",48,"static","",["thunder-wave","thunderbolt","quick-attack","light-screen"]],["wailord",48,"water-veil","",["surf","heavy-slam","bulldoze","ice-beam"]],["breloom",48,"effect-spore","",["seed-bomb","force-palm","venoshock","rock-tomb"]],["blaziken",50,"blaze","blazikenite",["blaze-kick","brick-break","quick-attack","shadow-claw"]]],
+ "May · Route 103 · after the Delta Episode · Torchic starter":[["swellow",48,"guts","",["aerial-ace","quick-attack","u-turn","steel-wing"]],["raichu",48,"static","",["thunder-wave","thunderbolt","quick-attack","light-screen"]],["breloom",48,"effect-spore","",["seed-bomb","force-palm","venoshock","rock-tomb"]],["magcargo",48,"magma-armor","",["earth-power","lava-plume","body-slam","rock-slide"]],["swampert",50,"torrent","swampertite",["earthquake","muddy-water","rock-slide","brick-break"]]],
+ "May · Route 103 · after the Delta Episode · Mudkip starter":[["swellow",48,"guts","",["aerial-ace","quick-attack","u-turn","steel-wing"]],["raichu",48,"static","",["thunder-wave","thunderbolt","quick-attack","light-screen"]],["magcargo",48,"magma-armor","",["earth-power","lava-plume","body-slam","rock-slide"]],["wailord",48,"water-veil","",["surf","heavy-slam","bulldoze","ice-beam"]],["sceptile",50,"overgrow","sceptilite",["leaf-blade","x-scissor","dual-chop","night-slash"]]],
+ "May · Route 110 · Treecko starter":[["wailmer",18,"water-veil","",["water-gun","rollout","whirlpool","astonish"]],["shroomish",18,"effect-spore","",["stun-spore","leech-seed","mega-drain","headbutt"]],["combusken",20,"blaze","",["sand-attack","peck","double-kick","flame-charge"]]],
+ "May · Route 110 · Torchic starter":[["shroomish",18,"effect-spore","",["stun-spore","leech-seed","mega-drain","headbutt"]],["slugma",18,"magma-armor","",["ember","rock-throw","harden","incinerate"]],["marshtomp",20,"torrent","",["mud-slap","foresight","mud-bomb","bide"]]],
+ "May · Route 110 · Mudkip starter":[["slugma",18,"magma-armor","",["ember","rock-throw","harden","incinerate"]],["wailmer",18,"water-veil","",["water-gun","rollout","whirlpool","astonish"]],["grovyle",20,"overgrow","",["quick-attack","mega-drain","fury-cutter","pursuit"]]],
+ "May · Route 119 · Treecko starter":[["wailmer",31,"water-veil","",["water-pulse","mist","brine","rest"]],["shroomish",31,"effect-spore","",["poison-powder","worry-seed","giga-drain","growth"]],["combusken",33,"blaze","",["double-kick","flame-charge","quick-attack","bulk-up"]]],
+ "May · Route 119 · Torchic starter":[["shroomish",31,"effect-spore","",["poison-powder","worry-seed","giga-drain","growth"]],["slugma",31,"magma-armor","",["clear-smog","ancient-power","flame-burst","rock-slide"]],["marshtomp",33,"torrent","",["bide","mud-bomb","rock-slide","protect"]]],
+ "May · Route 119 · Mudkip starter":[["slugma",31,"magma-armor","",["clear-smog","ancient-power","flame-burst","rock-slide"]],["wailmer",31,"water-veil","",["water-pulse","mist","brine","rest"]],["grovyle",33,"overgrow","",["pursuit","leaf-blade","agility","slam"]]],
+ "May · Lilycove City · Treecko starter":[["swellow",37,"guts","",["double-team","aerial-ace","quick-guard","agility"]],["wailord",37,"water-veil","",["rest","brine","water-spout","amnesia"]],["breloom",37,"effect-spore","",["counter","mach-punch","force-palm","mind-reader"]],["blaziken",39,"blaze","",["quick-attack","bulk-up","blaze-kick","focus-energy"]]],
+ "May · Lilycove City · Torchic starter":[["swellow",37,"guts","",["double-team","aerial-ace","quick-guard","agility"]],["breloom",37,"effect-spore","",["counter","mach-punch","force-palm","mind-reader"]],["magcargo",37,"magma-armor","",["flame-burst","rock-slide","lava-plume","amnesia"]],["swampert",39,"torrent","",["mud-bomb","rock-slide","protect","muddy-water"]]],
+ "May · Lilycove City · Mudkip starter":[["swellow",37,"guts","",["double-team","aerial-ace","quick-guard","agility"]],["magcargo",37,"magma-armor","",["flame-burst","rock-slide","lava-plume","amnesia"]],["wailord",37,"water-veil","",["rest","brine","water-spout","amnesia"]],["sceptile",39,"overgrow","",["agility","slam","dual-chop","detect"]]],
+ "Wally · Mauville City":[["ralts",17,"synchronize","",["teleport","lucky-chant","magical-leaf","disarming-voice"]]],
+ "Wally · Victory Road":[["altaria",46,"natural-cure","",["aerial-ace","safeguard","dragon-pulse","cotton-guard"]],["delcatty",46,"cute-charm","",["sing","disarming-voice","charm","feint-attack"]],["roselia",46,"poison-point","",["synthesis","leech-seed","petal-blizzard","toxic"]],["magneton",46,"sturdy","",["screech","discharge","tri-attack","flash-cannon"]],["gallade",48,"steadfast","galladite",["psycho-cut","close-combat","slash","swords-dance"]]],
+ "Wally · Battle Resort · after Super Battle Chatelaine":[["altaria",64,"natural-cure","",["aerial-ace","safeguard","dragon-pulse","cotton-guard"]],["delcatty",64,"cute-charm","",["sing","disarming-voice","charm","feint-attack"]],["roserade",64,"poison-point","",["synthesis","leech-seed","petal-blizzard","toxic"]],["magnezone",64,"sturdy","",["screech","discharge","tri-attack","flash-cannon"]],["gallade",66,"steadfast","galladite",["psycho-cut","close-combat","slash","swords-dance"]]],
+ "Wally · Battle Resort · follow-up":[["roserade",79,"poison-point","bright-powder",["shadow-ball","leech-seed","petal-blizzard","poison-jab"]],["talonflame",79,"gale-wings","life-orb",["brave-bird","flare-blitz","steel-wing","tailwind"]],["azumarill",79,"huge-power","assault-vest",["aqua-jet","play-rough","aqua-tail","iron-tail"]],["magnezone",79,"sturdy","air-balloon",["thunder-wave","discharge","reflect","flash-cannon"]],["garchomp",79,"rough-skin","rocky-helmet",["dragon-claw","crunch","earthquake","stone-edge"]],["gallade",81,"steadfast","galladite",["psycho-cut","close-combat","leaf-blade","swords-dance"]]],
+ "Zinnia · Granite Cave":[["tyrantrum",55,"strong-jaw","",["dragon-claw","crunch","earthquake","stone-edge"]],["altaria",55,"natural-cure","",["dragon-pulse","moonblast","flamethrower","hyper-voice"]],["salamence",57,"intimidate","",["dragon-claw","crunch","fire-fang","thunder-fang"]]],
+ "Zinnia · Sky Pillar":[["goodra",60,"sap-sipper","",["dragon-pulse","muddy-water","thunderbolt","ice-beam"]],["tyrantrum",60,"strong-jaw","",["dragon-claw","crunch","earthquake","stone-edge"]],["altaria",60,"natural-cure","",["dragon-pulse","moonblast","flamethrower","hyper-voice"]],["noivern",60,"infiltrator","",["dragon-pulse","air-slash","shadow-ball","super-fang"]],["salamence",62,"intimidate","salamencite",["dragon-claw","crunch","fire-fang","thunder-fang"]]]
+};
+const td63OrasStoryByGame={
+ "Omega Ruby":{
+  "Maxie · Mt. Chimney":[["mightyena",25,"intimidate","",["roar","snarl","swagger","assurance"]],["golbat",25,"inner-focus","",["wing-attack","confuse-ray","air-cutter","swift"]],["camerupt",27,"solid-rock","",["flame-burst","amnesia","lava-plume","earth-power"]]],
+  "Maxie · Seafloor Cavern":[["mightyena",41,"quick-feet","",["scary-face","take-down","taunt","embargo"]],["weezing",41,"levitate","",["haze","double-hit","sludge-bomb","explosion"]],["crobat",41,"inner-focus","",["poison-fang","mean-look","acrobatics","haze"]],["camerupt",43,"magma-armor","cameruptite",["curse","take-down","rock-slide","yawn"]]],
+  "Courtney · Southern Island":[["camerupt",31,"solid-rock","",["lava-plume","earth-power","curse","take-down"]],["koffing",29,"levitate","",["sludge","self-destruct","haze","gyro-ball"]]],
+  "Courtney · Mt. Pyre":[["camerupt",38,"solid-rock","",["earth-power","curse","take-down","rock-slide"]]],
+  "Courtney · Team Magma Hideout":[["camerupt",39,"solid-rock","",["curse","take-down","rock-slide","yawn"]]],
+  "Courtney · Petalburg City":[["camerupt",53,"solid-rock","",["rock-slide","yawn","earthquake","eruption"]]]
+ },
+ "Alpha Sapphire":{
+  "Archie · Mt. Chimney":[["mightyena",25,"quick-feet","",["roar","snarl","swagger","assurance"]],["golbat",25,"inner-focus","",["wing-attack","confuse-ray","air-cutter","swift"]],["sharpedo",27,"rough-skin","",["assurance","screech","swagger","ice-fang"]]],
+  "Archie · Seafloor Cavern":[["mightyena",41,"quick-feet","",["scary-face","take-down","taunt","embargo"]],["muk",41,"stench","",["sludge-wave","screech","venom-drench","gunk-shot"]],["crobat",41,"inner-focus","",["poison-fang","mean-look","acrobatics","haze"]],["sharpedo",43,"rough-skin","sharpedonite",["scary-face","slash","poison-fang","crunch"]]],
+  "Matt · Southern Island":[["sharpedo",31,"rough-skin","",["swagger","scary-face","ice-fang","slash"]],["grimer",29,"stench","",["mud-bomb","minimize","fling","sludge-bomb"]]],
+  "Matt · Mt. Pyre":[["sharpedo",38,"rough-skin","",["ice-fang","scary-face","slash","poison-fang"]]],
+  "Matt · Team Aqua Hideout":[["sharpedo",39,"rough-skin","",["ice-fang","scary-face","slash","poison-fang"]]],
+  "Matt · Petalburg City":[["sharpedo",53,"rough-skin","",["poison-fang","crunch","agility","skull-bash"]]]
+ }
+};
 for(const game of ['Omega Ruby','Alpha Sapphire']){
- trainerRostersV57[game]=td62OrasPresets;
+ trainerRostersV57[game]={...td62OrasPresets,
+  story:td63FirstChallengePresets({...td63OrasCommonStory,...td63OrasStoryByGame[game]})};
  trainerSourceV57[game]='https://pokemondb.net/omega-ruby-alpha-sapphire/gymleaders-elitefour';
 }
 // DEV6.1: independent B2/W2 opponent data. v1 normal, v2 normal rematch, v3 first Challenge Mode, v4 Challenge Mode rematch.
@@ -2042,7 +2100,9 @@ let td70TrainerRosterToken=0,td77OpponentContext="";
 function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
   const sequel=['Black 2','White 2'].includes(game);
   const kalos=(game==='X'||game==='Y')&&version==='v1'?(mode==='gym'?td61KalosGyms:mode==='elite'?td63KalosLeague:mode==='story'?td63KalosStory:null)?.[trainer]?.[i]:null;
-  const oras=['Omega Ruby','Alpha Sapphire'].includes(game)?td62OrasTrainers[mode]?.[trainer]?.[version]?.[i]:null;
+  const oras=td63OrasStoryByGame[game]?(mode==='story'&&version==='v1'?
+   (td63OrasStoryByGame[game][trainer]||td63OrasCommonStory[trainer])?.[i]:
+   td62OrasTrainers[mode]?.[trainer]?.[version]?.[i]):null;
   const gen6=kalos||oras;
   const exact=sequel?window.takDexB2W2?.rosters?.[mode]?.[trainer]?.[version]?.[i]:(game==='Platinum'&&mode==='elite')?window.takDexPlatinumLeagueV77?.get(trainer,version,name):gen6?{name:gen6[0],ability:gen6[2],item:gen6[3],moves:gen6[4]}:null;
   const verified=window.takDexUnovaTrainerReference?.(game,trainer,version,td51NameKey(name),level);

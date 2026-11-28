@@ -138,8 +138,20 @@ async function openDex(page,game,name){
     assert.equal(await slot.locator('[data-td2-level]').inputValue(),'79');
     assert.equal(await slot.locator('[data-field="item"]').inputValue(),'metagrossite');
     assert.ok((await slot.locator('[data-field="move"]').evaluateAll(inputs=>inputs.map(input=>input.value))).every(Boolean));
+    await page.locator('#planMode').selectOption('story');
+    const names=await page.locator('#planTrainer option').allTextContents();
+    assert.equal(names.length,42);
+    const boss=oras==='Omega Ruby'?'Maxie':'Archie';
+    const other=boss==='Maxie'?'Archie':'Maxie';
+    assert.ok(names.includes(boss+' · Seafloor Cavern'));
+    assert.ok(!names.includes(other+' · Seafloor Cavern'));
+    await page.locator('#planTrainer').selectOption('Wally · Victory Road');
+    const wally=await page.locator('#planOpp').textContent();
+    assert.match(wally,/Gallade/);
+    await page.locator('#planTrainer').selectOption('Zinnia · Sky Pillar');
+    assert.match(await page.locator('#planOpp').textContent(),/Salamence/);
     if(width===412&&light){
-     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.6'));
+     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.7'));
      await page.context().setOffline(true);
      await page.reload();
      const cached=await page.evaluate(()=>takDexDB74.eggParentRoutes('Y','froakie'));

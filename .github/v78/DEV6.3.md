@@ -53,3 +53,9 @@ Reproduction runs `node .github/v78/dev63-egg-parents.cjs /workspace/scratch/dev
 - Regenerating parent routes from the newly timed catch records increased coverage to 41 X, 38 Y, 41 Omega Ruby and 40 Alpha Sapphire examples. The eligible reviewed denominators remain 63, 63, 110 and 107 respectively.
 
 Chromium passed exact timing counts and the rendered Regice, Cobalion and Uxie acquisition checks, as well as prior fossil, Eon, tutor, form and Egg move fixtures at 360/412 px in both themes. Manifest parity passed. These counts describe bundled grouped rows and can include partial subarea notes. They do not establish total retail coverage.
+
+## Checkpoint 7 · ORAS story opponent presets
+
+Added 42 story presets and 133 party slots per edition. The shared cohort has all five opponent locations for Brendan and May with three starter choices each, four Wally fights, and two Zinnia fights. The editions add their own villain bosses and admins (Maxie/Courtney in Omega Ruby, Archie/Matt in Alpha Sapphire). Ally parties and multi-battles with additional trainers remain outside these singles presets. Identifiers were checked against the bundled Pokémon and move indexes. [Brendan](https://bulbapedia.bulbagarden.net/wiki/Brendan_(game)) · [May](https://bulbapedia.bulbagarden.net/wiki/May_(game)) · [Wally](https://bulbapedia.bulbagarden.net/wiki/Wally) · [Zinnia](https://bulbapedia.bulbagarden.net/wiki/Zinnia) · [Maxie](https://bulbapedia.bulbagarden.net/wiki/Maxie) · [Archie](https://bulbapedia.bulbagarden.net/wiki/Archie) · [Courtney](https://bulbapedia.bulbagarden.net/wiki/Courtney) · [Matt](https://bulbapedia.bulbagarden.net/wiki/Matt)
+
+Chromium checked both version-specific selectors, Wally's Victory Road Gallade, Zinnia's Sky Pillar Salamence, and the preceding acquisition and offline checks at both widths and themes. Mega Stones are verified held items. Mid-battle form changes use the existing simulator's limits.
