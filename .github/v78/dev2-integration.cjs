@@ -81,7 +81,8 @@ async function storage(browser){
   assert.equal(resetBox.width,32);
   assert.ok(sourceBox.x+sourceBox.width<=resetBox.x);
   await reset.tap();
-  assert.equal(await attack.inputValue(),initialAttack);
+  await a.locator('#td78Confirmation').getByRole('button',{name:'Reset',exact:true}).tap();
+  await a.waitForFunction(value=>document.querySelector('#td77BuilderBattle [data-td74-stat="attack"]').value===value,initialAttack);
   await a.locator('[data-td74-builder-team="trade"][data-td74-builder-slot="0"]').click();
   await a.locator('#td71UnsavedPokemon').getByRole('button',{name:'Discard'}).click();
   await a.locator('#teamsTab').click();

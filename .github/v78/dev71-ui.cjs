@@ -75,6 +75,12 @@ async function auditTools(page,label,details=false){
   await audit(page,label+'-'+key);await snap(page,label+'-'+key);
  };
  await page.locator('#teamsTab').click();await page.locator('#addTeam').click();
+ if(details){
+  const normal=page.locator('#newDialog .buttons button');
+  const styles=await normal.evaluateAll(buttons=>buttons.map(b=>getComputedStyle(b).backgroundColor));
+  assert.ok(styles.every(style=>style===styles[0]));
+  assert.ok(await page.locator('#newDialog #importTeam').isEnabled());
+ }
  await audit(page,label+'-new-team');await snap(page,label+'-new-team');await page.locator('#cancelNew').click();
  await page.locator('[data-edit-card="team-ui"]').click();
  await page.locator('#editTeamDialog').waitFor();
@@ -96,6 +102,19 @@ async function auditTools(page,label,details=false){
   if(id==='td7FeedbackOpen')await page.locator('#td7FeedbackClose').click();
  }
  if(details){
+  await page.locator('#td68MoveInput').fill('Hidden Power');
+  await page.locator('#td68MoveInput').press('Enter');
+  const table=page.locator('table.td72-hidden-power');
+  await table.waitFor();
+  const bounds=await table.evaluate(table=>{
+   const wrapper=table.parentElement;
+   return {width:wrapper.clientWidth,scroll:wrapper.scrollWidth,rows:[...table.tBodies[0].rows].map(row=>row.cells[1].textContent),
+    rangeLines:[...table.querySelectorAll('tbody td:nth-child(2)')].map(cell=>getComputedStyle(cell).whiteSpace)};
+  });
+  assert.equal(bounds.width,bounds.scroll);
+  assert.ok(bounds.rows.includes('31–70')&&bounds.rows.includes('30–70'));
+  assert.ok(bounds.rangeLines.every(line=>line==='nowrap'));
+  await table.screenshot({path:path.join(evidence,label+'-hidden-power.png')});
   await page.locator('[data-move-catalog="machines"]').click();
   await page.locator('#tmGame').selectOption('Violet');
   await page.locator('#tmMoveSearch').fill('229');
@@ -119,6 +138,19 @@ async function auditTools(page,label,details=false){
     await before.close();
     const page=await newPage(context,url,light);
     const changed=await builder(page,'after-'+label);
+    const themed=await page.locator('#addTeam,#evolvePoke,#savePoke,#removePoke').evaluateAll(buttons=>buttons.map(el=>{
+     const css=getComputedStyle(el);return {id:el.id,color:css.color,border:css.borderTopColor,background:css.backgroundColor};
+    }));
+    const destructive=themed.find(row=>row.id==='removePoke');
+    assert.equal(destructive.color,destructive.border);
+    assert.notEqual(destructive.color,themed.find(row=>row.id==='savePoke').color);
+    assert.equal(themed.find(row=>row.id==='savePoke').background,themed.find(row=>row.id==='addTeam').background);
+    await page.locator('[data-td74-builder-slot="2"]').click();
+    assert.ok(await page.locator('#savePoke').isDisabled());
+    assert.ok(!await page.locator('#evolvePoke').isVisible()&&!await page.locator('#removePoke').isVisible());
+    await snap(page,'after-'+label+'-empty-builder');
+    await page.locator('[data-td74-builder-slot="2"]').click();
+    await page.locator('[data-td74-builder-slot="0"]').click();
     await page.locator('[data-td74-builder-slot="0"]').click();
     await encounter(page);
     assert.equal(await page.locator('#td76BattleStrip [data-td3-battle-slot="0"] small').count(),0);
@@ -180,7 +212,7 @@ async function auditTools(page,label,details=false){
     assert.ok(await select.locator('option').count()>30);
     await select.selectOption('Sapphire');
     await waitText(page.locator('#td59State'),/Not downloaded/);
-    assert.equal(await page.locator('#td59Saved').isVisible(),false);
+    assert.equal(await page.locator('#td59Saved li').count(),0);
     assert.equal(await page.getByText('Artwork downloads can use significant storage.').count(),0);
     await audit(page,'after-'+label+'-offline');await snap(page,'after-'+label+'-offline');
     const key=row=>row.id||row.label.replace(/^⌖\s*/, '');

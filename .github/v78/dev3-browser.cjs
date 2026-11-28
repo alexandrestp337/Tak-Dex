@@ -204,7 +204,8 @@ async function ui(browser,width,light){
  assert.equal(await reset.evaluate(el=>el.querySelector('svg').getBoundingClientRect().width),15);
  await snapshot(page,sample+'-stat-reset',profile.locator('.td75-stat-footer'));
  await activate(reset);
- assert.equal(await stat.inputValue(),original);
+ await activate(page.locator('#td78Confirmation').getByRole('button',{name:'Reset',exact:true}));
+ await page.waitForFunction(value=>document.querySelector('#td77BuilderBattle [data-td74-stat="attack"]').value===value,original);
  await widthCheck();
  assert.deepEqual(errors,[]);
  console.log(sample+': grouped paths, independent map links, single-row Back, move name/selection targets, exact editor return, and compact stat reset passed');

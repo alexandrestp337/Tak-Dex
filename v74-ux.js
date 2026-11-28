@@ -282,6 +282,7 @@ function bindStatEditor(host,record,refreshValues,changed=refreshValues,resetEnt
   const step=e.target.closest('[data-td76-stat-step]');
   if(reset){
    const {entry}=record(reset)||{};if(!entry)return;
+   reset.focus({preventScroll:true});
    if(!await td78Confirmation('Reset stats?','','Reset',true)||!reset.isConnected||record(reset)?.entry!==entry)return;
    if(resetEntry)void resetEntry(entry,reset);
    else{if(entry.saveStats&&!entry.saveStats.egg)entry.level=entry.saveStats.level;

@@ -106,6 +106,18 @@ const geometry=selector=>Array.from(document.querySelectorAll(selector),el=>{
     await openBuilder(page);await modifyStats(page);
     const previous=await stored(page),expectedStats=previous.saveStats.stats;
     await stats.locator('[data-td74-stat-reset]').click();
+    const confirm=page.locator('#td78Confirmation');
+    assert.equal(await confirm.locator('h3').innerText(),'Reset stats?');
+    assert.equal(await confirm.locator('p').count(),0);
+    await confirm.getByRole('button',{name:'Cancel'}).click();
+    assert.equal(await page.locator('#td77BuilderLevel').inputValue(),'65');
+    assert.equal(await stats.locator('[data-td74-stat="attack"]').inputValue(),'199');
+    await stats.locator('[data-td74-stat-reset]').click();
+    await page.keyboard.press('Escape');await confirm.waitFor({state:'hidden'});
+    assert.equal((await stored(page)).level,65);
+    await stats.locator('[data-td74-stat-reset]').click();
+    if(evidence)await confirm.screenshot({path:path.join(evidence,'reset-'+width+'-'+light+'.png')});
+    await confirm.getByRole('button',{name:'Reset',exact:true}).click();
     await waitLevel(page,4);
     assert.equal(await page.locator('#td77BuilderLevel').inputValue(),'4');
     for(const [key,value] of Object.entries(expectedStats)){

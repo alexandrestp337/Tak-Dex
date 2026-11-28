@@ -68,6 +68,10 @@ async function populateRedPack(page){
   }));
   for(const [url,name] of dependencies)await put(ref,url,await takDexDB74.api('move/'+name));
   await put(ref,'/takdex-reference-v58/red.json',{schema:58,game:'Red',complete:true,machines:await takDexDB74.machines('red-blue')});
+  await put(catalog,'/takdex-encounters-v55/blue.json',await takDexDB74.encounter('Blue'));
+  const blue=await caches.open('takdex-reference-v58-blue');
+  for(const request of await ref.keys())if(request.url.startsWith(base))await blue.put(request,await ref.match(request));
+  await put(blue,'/takdex-reference-v58/blue.json',{schema:58,game:'Blue',complete:true,machines:await takDexDB74.machines('red-blue')});
   await put(images,'/takdex-artwork-v60/red.json',{schema:60,game:'Red',complete:true,expected:302});
  },species);
 }
@@ -164,18 +168,43 @@ const appServer=http.createServer(async(req,res)=>{
    const selector=p.locator('#td59Game');
    await selector.selectOption('Red');
    await p.locator('#td59State').filter({hasText:/Downloaded/}).waitFor();
-   await p.locator('#td59Saved li').filter({hasText:/Red · Downloaded/}).waitFor();
-   assert.deepEqual(await p.locator('#td59Saved li').allTextContents(),['Red · Downloaded']);
+   await p.locator('[data-td59-remove=Blue]').waitFor();
+   assert.deepEqual((await p.locator('#td59Saved li > span').allTextContents()).sort(),['Blue','Red']);
    await selector.selectOption('Sapphire');
    // The complete Red pack shares reference records and artwork with Sapphire.
    await p.locator('#td59State').filter({hasText:/Partial download/}).waitFor();
-   assert.deepEqual(await p.locator('#td59Saved li').allTextContents(),['Red · Downloaded']);
+   assert.deepEqual((await p.locator('#td59Saved li > span').allTextContents()).sort(),['Blue','Red']);
    const archived=await p.evaluate(async()=>{
     const ref=await caches.open('takdex-reference-v58-red'),art=await caches.open('takdex-artwork-v60-red');
     return [(await ref.keys()).length,(await art.keys()).length];
    });
    assert.ok(archived[0]>450&&archived[1]===303,JSON.stringify(archived));
-   console.log('Populated Red reference, encounters and 302 artwork entries survived the upgrade. Only Red appeared in the downloaded inventory.');
+   if(process.env.TAKDEX_EVIDENCE){
+    const reference=await ctx.newPage();
+    await reference.setContent(await fs.readFile(path.join(candidate,'.github/v78/Tak-Dex_Offline_Data_Design_R2.html'),'utf8'));
+    for(const width of [360,412])for(const light of [false,true]){
+     for(const tab of [p,reference])await tab.setViewportSize({width,height:800});
+     await p.evaluate(light=>document.body.classList.toggle('light',light),light);
+     await reference.locator('.preview').evaluate((el,light)=>el.classList.toggle('light',light),light);
+     await p.locator('#td59OfflinePage').evaluate(el=>el.scrollIntoView());
+     await p.screenshot({path:path.join(process.env.TAKDEX_EVIDENCE,'offline-'+width+'-'+light+'.png')});
+     await reference.screenshot({path:path.join(process.env.TAKDEX_EVIDENCE,'offline-reference-'+width+'-'+light+'.png')});
+    }
+    await reference.close();
+   }
+   await p.locator('[data-td59-remove=Blue]').click();
+   const confirm=p.locator('#td78Confirmation');
+   assert.match(await confirm.innerText(),/Remove the Blue offline pack/);
+   await confirm.getByRole('button',{name:'Remove',exact:true}).click();
+   await p.locator('[data-td59-remove=Blue]').waitFor({state:'detached'});
+   assert.deepEqual(await p.locator('#td59Saved li > span').allTextContents(),['Red']);
+   assert.match(await selector.locator('option[value=Blue]').innerText(),/Not downloaded/);
+   await p.locator('#td59Clear').click();
+   await confirm.getByRole('button',{name:'Delete',exact:true}).click();
+   await p.locator('#td59Empty').waitFor();
+   assert.equal(await p.locator('#td59Saved li').count(),0);
+   assert.equal(await p.evaluate(()=>localStorage.getItem('dev5-worker-team-fixture')),'preserved');
+   console.log('Populated Red and Blue retained across upgrade. Changing selection, removing Blue and clearing all passed.');
   }
   assert.ok(await p.evaluate(name=>caches.has(name),before.cache));
   assert.match(await p.locator('footer').innerText(),/Developed by WHOASP/);
