@@ -59,3 +59,16 @@ Chromium passed exact timing counts and the rendered Regice, Cobalion and Uxie a
 Added 42 story presets and 133 party slots per edition. The shared cohort has all five opponent locations for Brendan and May with three starter choices each, four Wally fights, and two Zinnia fights. The editions add their own villain bosses and admins (Maxie/Courtney in Omega Ruby, Archie/Matt in Alpha Sapphire). Ally parties and multi-battles with additional trainers remain outside these singles presets. Identifiers were checked against the bundled Pokémon and move indexes. [Brendan](https://bulbapedia.bulbagarden.net/wiki/Brendan_(game)) · [May](https://bulbapedia.bulbagarden.net/wiki/May_(game)) · [Wally](https://bulbapedia.bulbagarden.net/wiki/Wally) · [Zinnia](https://bulbapedia.bulbagarden.net/wiki/Zinnia) · [Maxie](https://bulbapedia.bulbagarden.net/wiki/Maxie) · [Archie](https://bulbapedia.bulbagarden.net/wiki/Archie) · [Courtney](https://bulbapedia.bulbagarden.net/wiki/Courtney) · [Matt](https://bulbapedia.bulbagarden.net/wiki/Matt)
 
 Chromium checked both version-specific selectors, Wally's Victory Road Gallade, Zinnia's Sky Pillar Salamence, and the preceding acquisition and offline checks at both widths and themes. Mega Stones are verified held items. Mid-battle form changes use the existing simulator's limits.
+
+## Checkpoint 8 · Full annotation of the pinned encounter snapshot
+
+| Edition | Raw grouped rows | Verified timing | Conditional or partial notes | Displayed duplicates removed |
+| --- | ---: | ---: | ---: | ---: |
+| X | 947 | 502 | 445 | 0 |
+| Y | 946 | 502 | 444 | 0 |
+| Omega Ruby | 407 | 212 | 189 | 6 |
+| Alpha Sapphire | 407 | 212 | 189 | 6 |
+
+Every displayed group now has a milestone gate or a sourced note. Conditional and partial notes still include unknown first-access timing, particularly for lower Route 22, some cave branches and special encounters with variable schedules. Newly audited examples include Berry Fields pests, both sides of Lost Hotel, the remaining Terminus Rock Smash groups, Granite Cave's Mach Bike floors, Meteor Falls, route-specific Devon Scope encounters, Heatran, and Spiritomb. Spiritomb's conflicting duplicate is collapsed to one sourced row. [Kalos Berry Fields](https://bulbapedia.bulbagarden.net/wiki/Berry_fields_(Kalos)) · [Granite Cave](https://bulbapedia.bulbagarden.net/wiki/Granite_Cave) · [Scorched Slab](https://bulbapedia.bulbagarden.net/wiki/Scorched_Slab) · [Sea Mauville](https://bulbapedia.bulbagarden.net/wiki/Sea_Mauville) · [Mossdeep Space Center](https://bulbapedia.bulbagarden.net/wiki/Mossdeep_Space_Center)
+
+The final count is for the existing snapshot plus the known display corrections. Retail routes absent from that snapshot remain a separate database gap. `dev63-data.test.cjs` checks all displayed rows, version-scoped Egg move data and offline schema. Targeted Chromium and release metadata assertions passed.

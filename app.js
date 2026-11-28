@@ -3087,10 +3087,16 @@ update();
  async function clearAll(){MEM.clear();if('caches' in window)await caches.delete(CACHE);window.dispatchEvent(new Event('td58-pack-update'))}
  async function count(){let total=0;for(const g of games)if(await cached(g))total++;return total}
  function format(records,game,routes=[],species){
+  const correctedRows=new Set();
   return (records||[]).map(raw=>{
    const provider=window.takDexAcquisitionV77;
    const r=provider?.encounterDisplay?provider.encounterDisplay(game,raw,species):raw;
    if(!r)return '';
+   if(r!==raw){
+    const key=JSON.stringify(r);
+    if(correctedRows.has(key))return '';
+    correctedRows.add(key);
+   }
    const progress=window.td62Progress;
    const audited=routes.find(route=>td77SameAcquisition(r,route,game));
    const detail=audited?[progress.milestone(audited.rank),audited.note].filter(Boolean).join(' · '):

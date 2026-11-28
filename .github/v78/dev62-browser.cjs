@@ -30,7 +30,7 @@ async function openDex(page,game,name){
      const pack=await takDexDB74.encounter(game);
      return Object.values(pack.entries).flat().filter(row=>takDexAcquisitionV77.encounterRoute(game,row)).length;
     },game);
-    assert.equal(later,491);
+    assert.equal(later,502);
     await openDex(page,game,'Froakie');
     const egg=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Egg Move · Camouflage/i});
     await egg.waitFor({state:'attached'});
@@ -48,7 +48,7 @@ async function openDex(page,game,name){
       early:provider.encounterRoute(game,['hoenn-route-102','walk',2,3,[]]).rank,
       surf:provider.encounterRoute(game,['hoenn-route-102','surf',20,30,[]]).rank};
     },oras);
-    assert.equal(routeCheck.count,197);
+    assert.equal(routeCheck.count,212);
     assert.equal(routeCheck.legendary.rank,7);
     assert.equal(routeCheck.other,false);
     assert.deepEqual([routeCheck.early,routeCheck.surf],[0,5]);
@@ -151,7 +151,7 @@ async function openDex(page,game,name){
     await page.locator('#planTrainer').selectOption('Zinnia · Sky Pillar');
     assert.match(await page.locator('#planOpp').textContent(),/Salamence/);
     if(width===412&&light){
-     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.7'));
+     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.8'));
      await page.context().setOffline(true);
      await page.reload();
      const cached=await page.evaluate(()=>takDexDB74.eggParentRoutes('Y','froakie'));

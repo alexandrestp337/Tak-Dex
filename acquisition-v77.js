@@ -289,6 +289,7 @@
   'kalos-route-19':[7,'Continue south from Couriway Town.','yellow-flowers purple-flowers horde rough-terrain'],
   'kalos-route-20':[7,'Reach Snowbelle City and enter Winding Woods.','walk red-flowers horde'],
   'kalos-route-22':[0,'Use the upper path east of Santalune City.','walk'],
+  'lost-hotel':[6,'Clear the Poké Ball Factory and enter from Route 15 or Route 16.','walk'],
   'connecting-cave':[1,'Clear the Snorlax bridge on Route 7 and enter Connecting Cave.','walk horde'],
   'parfum-palace':[1,'Enter the palace grounds from Route 6.',''],
   'ambrette-town':[1,'Continue south from Route 8 to the coast.',''],
@@ -318,7 +319,8 @@
   const opening=kalosOpeningAreas.has(place),area=kalosAreaRoutes[place];
   if(!opening&&!area)return null;
   const water=['kalos-route-3','kalos-route-8','kalos-route-12','kalos-route-14','kalos-route-15','kalos-route-16','kalos-route-19','parfum-palace','ambrette-town','cyllage-city','shalour-city','azure-bay','laverre-city','couriway-town','pokemon-village'].includes(place)?kalosWaterMethods[method]:null;
-  const rock=['kalos-route-8','kalos-route-12','kalos-route-13','kalos-route-18','ambrette-town','cyllage-city','azure-bay'].includes(place)&&method==='rock-smash'?[1,'Obtain TM94 in Ambrette Town and use Rock Smash.']:null;
+  const rockyArea=['kalos-route-8','kalos-route-12','kalos-route-13','kalos-route-18','ambrette-town','cyllage-city','azure-bay'].includes(place)||place.startsWith('terminus-cave · ');
+  const rock=rockyArea&&method==='rock-smash'?[1,'Obtain TM94 in Ambrette Town and use Rock Smash.']:null;
   if(!water&&!rock&&!(opening&&method==='walk')&&!area?.[2].split(' ').includes(method))return null;
   const gate=water||rock||[0,''];
   const note=[area?.[1],gate[1]].filter(Boolean).join(' ');
@@ -329,9 +331,9 @@
   return game==='Omega Ruby'&&species==='latios'||game==='Alpha Sapphire'&&species==='latias';
  }
  const orasRingWindows={
-  cobalion:['pathless-plain','Wednesday, Friday or Sunday','weekday-wednesday'],
-  terrakion:['pathless-plain','Tuesday or Saturday','weekday-tuesday'],
-  virizion:['pathless-plain','Monday or Thursday','weekday-monday'],
+  cobalion:['pathless-plain','Wednesday, Friday or Sunday',true],
+  terrakion:['pathless-plain','Tuesday or Saturday',true],
+  virizion:['pathless-plain','Monday or Thursday',true],
   raikou:['trackless-forest','minutes 00–19 of the hour'],
   entei:['trackless-forest','minutes 20–39 of the hour'],
   suicune:['trackless-forest','minutes 40–59 of the hour'],
@@ -345,6 +347,7 @@
   'nameless-cavern':'three Pokémon at maximum friendship'
  };
  const orasFixedRingNotes={
+  'crescent-isle':{cresselia:'Use the Eon Flute and land when the rare daily Crescent Isle spot is active.'},
   'fabled-cave':{reshiram:'Soar with a level 100 Pokémon in your party.',zekrom:'Soar with a level 100 Pokémon in your party.'},
   'gnarled-den':{kyurem:'Soar with both Reshiram and Zekrom in your party.'},
   'soaring-in-the-sky':{
@@ -355,7 +358,9 @@
    'thundurus-incarnate':'Soar with Castform in your party to find the storm cloud above Fortree.',
    'landorus-incarnate':'Soar with both Tornadus and Thundurus in your party.'
   },
-  'sea-mauville · inside':{lugia:'Trade the Scanner to Captain Stern for the Tidal Bell, then return to the submerged control room.'},
+  'sea-mauville · inside':{
+   spiritomb:'Resolve the Cave of Origin story, then visit the southeast dry-corridor room. When the game says you are being watched, stand in the northwest corner and open and close a menu.',
+   lugia:'Trade the Scanner to Captain Stern for the Tidal Bell, then return to the submerged control room.'},
   'sea-mauville · outside':{'ho-oh':'Trade the Scanner to Captain Stern for the Clear Bell, then return to the exposed beam.'}
  };
  function encounterDisplay(game,row,species){
@@ -363,10 +368,7 @@
   if(row[0]==='southern-island'&&row[1]==='static'&&nativeSouthernIslandGift(game,species))return null;
   if(isOras(game)&&row[1]==='static'){
    const schedule=orasRingWindows[species];
-   if(schedule?.[0]===row[0]){
-    if(schedule[2]&&!row[4]?.includes(schedule[2]))return null;
-    return [...row.slice(0,4),[]];
-   }
+   if(schedule?.[0]===row[0])return [...row.slice(0,4),[]];
    const place=species==='ho-oh'&&row[0]==='sea-mauville · inside'?'sea-mauville · outside':row[0];
    if(orasFixedRingNotes[place]?.[species])return [place,...row.slice(1,4),[]];
   }
@@ -446,7 +448,32 @@
   if(isOras(game)&&method==='super-rod'&&orasOpeningRoutes[place]){
    return 'Obtain the Super Rod in Mossdeep City. Surf is needed for the offshore sea routes.';
   }
+  if(isOras(game)&&/^cave-of-origin · (entrance|1f|b[1-3]f)$/.test(place)){
+   return 'Reach the Cave of Origin during the Sootopolis story. The traversable branch depends on story progress.';
+  }
+  if(isOras(game)&&/^granite-cave · b[12]f$/.test(place))return 'Use the Mach Bike from Mauville City to descend into the lower floors.';
+  if(isOras(game)&&/^meteor-falls · (b1f|back|backsmall-room)$/.test(place)){
+   return 'Return with Surf and Waterfall to explore the upper waterfall and rear caverns.';
+  }
+  if(isOras(game)&&species==='heatran'&&place==='scorched-slab · b3f'&&method==='static'){
+   return 'Resolve the Cave of Origin story, use Surf to enter from Route 120, and reach the deepest floor.';
+  }
+  if(isOras(game)&&species==='kecleon'&&method==='devon-scope'){
+   if(place==='mossdeep-space-center')return 'Finish the Delta Episode and use the Devon Scope at the astronaut face board.';
+   if(place==='lavaridge-town')return 'Resolve the Cave of Origin story, then use the Devon Scope at the hot springs.';
+   return 'Get the Devon Scope from Steven on Route 120 and use it to reveal the invisible Pokémon.';
+  }
   if(!isKalos(game))return '';
+  if(place==='kalos-route-21'||place==='kalos-route-22'){
+   const gate=kalosWaterMethods[method];
+   if(gate)return (place==='kalos-route-21'?'Head west from Snowbelle City. ':'Reach the stream east of Santalune City. ')+gate[1]+
+    (place==='kalos-route-22'?' Lower stream access can require Waterfall.':'');
+   return place==='kalos-route-21'?'Reach Route 21 west of Snowbelle City. Exact first access is unverified.':
+    'The higher-level flowers use a separate area from the initial Route 22 grass. Exact field access is unverified.';
+  }
+  if(place==='kalos-berry-fields'&&method==='berry-trees'){
+   return 'Grow berries in the Berry Fields off Route 7. Check shaking trees for Pokémon; the species depends on the berry color.';
+  }
   if(place.startsWith('kalos-victory-road · '))return 'Earn all eight badges and defeat the entrance guard. Check this subarea’s field-move requirements.';
   if(place.startsWith('reflection-cave · '))return 'Reach Reflection Cave via Route 11 after the Cliff Badge. Exact subarea access is unverified.';
   if(place.startsWith('frost-cavern · '))return 'Enter Frost Cavern from Dendemille Town after the Poké Ball Factory. Exact subarea access is unverified.';
@@ -503,9 +530,19 @@
   'hoenn-route-118':[5,'Cross the water east of Mauville City using Surf.'],
   'hoenn-route-119':[5,'Cross Route 118 using Surf and take the north path.'],
   'hoenn-route-120':[5,'Reach Fortree City, then continue east toward Steven’s bridge.'],
-  'hoenn-route-121':[5,'Continue east from Route 120 after receiving the Devon Scope.']
+  'hoenn-route-121':[5,'Continue east from Route 120 after receiving the Devon Scope.'],
+  'hoenn-route-115':[5,'Use Surf to reach the northern grassy section.'],
+  'hoenn-route-123':[5,'Cross Route 118 using Surf and reach Route 123.'],
+  'hoenn-victory-road · 1f':[8,'Earn the Rain Badge and use Waterfall to enter from Ever Grande City.'],
+  'hoenn-victory-road · b1f':[8,'Earn the Rain Badge and follow the lower route from Ever Grande City.'],
+  'scorched-slab · b1f':[5,'Use Surf to enter the cave from Route 120.'],
+  'scorched-slab · b2f':[5,'Use Surf to enter the cave from Route 120.'],
+  'scorched-slab · b3f':[5,'Use Surf to enter the cave from Route 120.'],
+  'seafloor-cavern':[7,'Use Dive on Route 128 after earning the Mind Badge.']
  };
  const orasStoryEncounters={
+  'team-magma-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
+  'team-aqua-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
   'southern-island':{gift:[5,'Meet Steven on Route 118 after obtaining Surf, then defeat the villainous team on Southern Island.']},
   'hoenn-route-119 · weather-institute':{gift:[5,'Defeat Team Magma or Team Aqua at the Weather Institute and leave an empty party slot.']},
   'mossdeep-city · stevens-house':{gift:[10,'Enter the Hall of Fame, then visit Steven’s house.']},
