@@ -117,3 +117,42 @@ Supplemental coverage is 182 timed and 170 conditional or partial groups in Omeg
 All 30 Mega forms in the bundled X/Y form set and all 48 in the ORAS form set now have an edition-appropriate acquisition explanation. The X/Y data distinguishes the Hall of Fame and sundial upgrade, the daily 8 PM window for hidden stones, native edition versus trade, and the expired Torchic distribution. ORAS lists the correct starter and story gift editions, alternate stone seller, Delta Episode sources, and relevant HM or bike requirements. Rayquaza retains its Dragon Ascent requirement. This describes acquisition and in-game transformations using the existing Pokédex rows. It does not simulate them.
 
 Added the edition-specific labs or meteorites for Rotom and Deoxys, and a battle-only note for Blade Forme Aegislash. Per-form data assertions and rendered X versus Y Charizardite X checks passed in all four mobile/theme runs along with the existing Primal, trainer, encounters and offline cases. [Official Pokémon X/Y Mega Stone guide](https://assets.pokemon.com/assets/cms2-en-uk/pdf/video-game/pokemon-xy/MegaStoneGuide_LowRez.pdf) · [Serebii ORAS Mega guide](https://www.serebii.net/omegarubyalphasapphire/megaevolutions.shtml) · [ORAS location cross-check](https://oraswiki.com/items/mega-stones/) · [X/Y form changes](https://www.serebii.net/xy/forms.shtml) · [ORAS form changes](https://www.serebii.net/omegarubyalphasapphire/formchange.shtml)
+
+## Checkpoint 15 · Dive, coastal DexNav and selected hidden abilities
+
+Added 49 more supplemental groups per ORAS edition, including 21 Dive/seaweed groups and 28 coastal or opening-route DexNav groups. Route 128 now distinguishes underwater Relicanth at level 35 from surface fishing. Route 104 retains separate north and south base levels. Routes 105–109 identify the Cave of Origin and Surf conditions and retain the Skrelp/Clauncher version difference. The base levels describe the reference slots and do not include DexNav chaining bonuses. [Underwater locations](https://bulbapedia.bulbagarden.net/wiki/Underwater) · [Route 128 data](https://pokemondb.net/location/hoenn-route-128) · [Route 104 subareas](https://oraswiki.com/locations/routes/route-104/) · [Skrelp](https://oraswiki.com/pokemon/skrelp/) · [Clauncher](https://oraswiki.com/pokemon/clauncher/)
+
+The existing Pokédex ability selector shows Friend Safari and breeding requirements for the X/Y starter families' first and middle stages, plus documented DexNav sources for ORAS Ralts and Shroomish. No general availability claim was added for other hidden abilities. [X/Y hidden abilities](https://www.serebii.net/xy/hiddenability.shtml) · [Friend Safari unlocks](https://bulbapedia.bulbagarden.net/wiki/Friend_Safari) · [ORAS DexNav](https://bulbapedia.bulbagarden.net/wiki/DexNav)
+
+## Consolidated coverage
+
+Timing and note counts compare the DEV6.2 baseline against DEV6.3. Notes include access conditions with uncertain exact timing. Each row is a grouped species, subarea and encounter method record. The supplemental denominator comprises only the source-verified addition, not all retail encounters.
+
+| Edition | Timed in DEV6.2 → DEV6.3 | Conditional or partial in DEV6.2 → DEV6.3 | New supplemental groups | Documented direct Egg move routes |
+| --- | ---: | ---: | ---: | ---: |
+| X | 191 → 502 | 210 → 445 | 0 | 634 / 894 |
+| Y | 191 → 502 | 210 → 444 | 0 | 622 / 898 |
+| Omega Ruby | 92 → 415 | 13 → 387 | 401 | 235 / 462 |
+| Alpha Sapphire | 92 → 412 | 13 → 387 | 398 | 215 / 445 |
+
+There are five new X/Y League and 40 X/Y story presets per edition plus 42 ORAS story presets per edition. All four disputed X/Y trainer fields from the prior checkpoints now have corroborating evidence. The public bundle grew by 408 KB uncompressed across the two additive data packs. No original bundled encounter pack changed.
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| Gen VI records, acquisition counts, Mega forms, historical breeding, offline data shapes and metadata | Pass. 10 Node tests across the data and offline suites. Syntax, footer credit and explicit shell manifest assertions passed. |
+| DEV6.1 and DEV6.2 Chromium suites | Pass. Eight runs at 360 and 412 CSS px across light and dark themes. Verified the new League, story, acquisition, form, hidden ability and breeding cases through the existing controls, plus historical move and machine checks. |
+| Offline upgrade from the original DEV6.2 checkpoint | Pass. Essential-asset failure kept the old worker. The new shell activated with a missing optional map, repaired invalid optional JSON and reloaded offline with saved state. Chromium also read both new packs after reload. |
+| Both data generators | Pass. Both regenerated outputs match the committed JSON byte for byte. |
+| Import compatibility | Pass. Three tests exercised legacy/v1/v2 and independent During/Final plan choices. |
+| Native Android and complete retail encounter verification | Not tested. Outside this checkpoint's evidence. |
+
+Cache namespace `takdex-v78.0.0-dev6.3.16`. The private preview's `preview-build.json` is generated from the exact reviewed source commit. No data migration, production publish or branch merge is needed for private acceptance.
+
+## Remaining work
+
+- Extend the retail encounter inventory beyond the checked snapshot and overlay, especially anonymous cave rooms, remaining special methods, DexNav cases with conflicting tables, individual Mirage rotations and exact access on some southern sea routes.
+- Expand the remaining hidden-ability and breeding cohorts, including chain breeding, incense, alternate breeding forms, version-exclusive event parents and transfers. Direct paths listed here are verified options. They are not a fastest-path guarantee.
+- Ordinary trainer rosters and multi-battle variants remain partial. The pre-Mega and Shield Forme preset data do not change existing battle simulation. Female Pyroar uses the shared artwork.
+- Gen I inventory remains unstarted. Gen VI has documented retail gaps and takes priority under this assignment.

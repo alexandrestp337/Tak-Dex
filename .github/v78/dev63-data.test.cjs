@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[634,622,230,210]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[634,622,235,215]);
  assert.equal(Object.hasOwn(data['Omega Ruby'],'lotad'),false);
  assert.equal(Object.hasOwn(data['Alpha Sapphire'],'seedot'),false);
 });
@@ -59,7 +59,7 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
  for(const [game,entries] of Object.entries(data)){
   const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
   const rows=Object.values(entries).flat();
-  assert.equal(rows.length,game==='Omega Ruby'?352:349);
+  assert.equal(rows.length,game==='Omega Ruby'?401:398);
   for(const [id,group] of Object.entries(entries)){
    assert.ok(members.has(id));
    assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
@@ -68,6 +68,12 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
     assert.ok(acquisition.encounterRoute(game,row)||acquisition.conditionalEncounterNote(game,row));
    }
   }
+  assert.deepEqual(entries[441].filter(row=>row[0].startsWith('hoenn-route-104')).map(row=>[row[0],row[2]]),
+   [['hoenn-route-104 · north-oras',7],['hoenn-route-104 · south-oras',5]]);
+  const relicanth=entries[369].find(row=>row[0]==='hoenn-route-128 · underwater');
+  assert.deepEqual(relicanth,['hoenn-route-128 · underwater','seaweed',35,35,[]]);
+  assert.match(acquisition.encounterRoute(game,relicanth).note,/Dive.*Mind Badge/);
+  assert.ok(entries[game==='Omega Ruby'?690:692].some(row=>row[0]==='hoenn-route-105'&&row[1]==='dexnav'));
  }
 });
 
@@ -103,4 +109,12 @@ test('Every supported Gen VI Mega form has a sourced acquisition requirement',()
  assert.match(note('Alpha Sapphire','latios-mega'),/Littleroot Town.*Delta Episode/);
  assert.match(note('Omega Ruby','deoxys-speed'),/Delta Episode.*Professor Cozmo/);
  assert.match(note('Y','rotom-wash'),/Sycamore.*Lumiose City/);
+});
+
+test('Reviewed Gen VI hidden abilities name their real acquisition methods',()=>{
+ assert.match(acquisition.hidden('X','froakie','protean'),/Frogadier.*Water Friend Safari.*Breed/);
+ assert.match(acquisition.hidden('Y','braixen','magician'),/Braixen.*Fire Friend Safari/);
+ assert.equal(acquisition.hidden('Y','braixen','blaze'),'');
+ assert.match(acquisition.hidden('Omega Ruby','shroomish','quick-feet'),/Petalburg Woods.*DexNav/);
+ assert.equal(acquisition.hidden('X','shroomish','quick-feet'),'');
 });

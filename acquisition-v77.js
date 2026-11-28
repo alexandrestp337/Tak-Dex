@@ -626,6 +626,9 @@
     method==='super-rod'?'Obtain the Super Rod in Mossdeep City.':orasOpeningMethods[method][1];
    return [sea.note,requirement].filter(Boolean).join(' ');
   }
+  if(isOras(game)&&method==='dexnav'&&/^hoenn-route-10[5-9]$/.test(place)){
+   return 'Resolve the Cave of Origin story, then use DexNav while surfing on this sea route.';
+  }
   if(isOras(game)&&method==='dexnav'){
    return 'Resolve the Cave of Origin story to unlock additional DexNav species, then search this area while using the DexNav.';
   }
@@ -763,7 +766,7 @@
   if(place==='sky-pillar · apex'&&method==='static'&&min===max&&min===70){
    return {...early(10,placeName(place,game),method,'Reach Sky Pillar during the Delta Episode.'),source:'oras-story-encounter'};
   }
-  if(place==='hoenn-route-107 · underwater'&&method==='seaweed'){
+  if(/^hoenn-route-(107|124|126|128|129|130) · underwater$/.test(place)&&method==='seaweed'){
    return {...early(7,placeName(place,game),method,'Obtain Dive in Mossdeep City and earn the Mind Badge for field use.'),source:'oras-reviewed-dive'};
   }
   const sea=orasOpenSea[place];
@@ -895,9 +898,27 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   if(game==='Black 2'||game==='White 2')return sequelMachines[item];
   if(game==='Black'||game==='White')return originalMachines[item];
  }
+ const kalosStarterHidden={
+  chespin:['bulletproof','Quilladin','Grass'],fennekin:['magician','Braixen','Fire'],
+  froakie:['protean','Frogadier','Water']
+ };
+ const orasDexNavHidden={
+  ralts:['telepathy','Route 102'],shroomish:['quick-feet','Petalburg Woods']
+ };
  function hidden(game,name,ability){
   if((game==='Black 2'||game==='White 2')&&name==='minccino'&&ability==='skill-link')
    return 'Route 5 Hidden Grotto · Bianca’s tutorial after Elesa.';
+  if(isKalos(game)){
+   const route=kalosStarterHidden[name]||Object.values(kalosStarterHidden).find(([,middle])=>name===middle.toLowerCase());
+   if(route?.[0]===ability){
+    const [,middle,type]=route;
+    const safari='Postgame · '+middle+' in slot 3 of a '+type+' Friend Safari in Kiloude City. Slot 3 must be unlocked.';
+    return name===middle.toLowerCase()?safari:safari+' Breed from a parent with the hidden ability.';
+   }
+  }
+  if(isOras(game)&&orasDexNavHidden[name]?.[0]===ability){
+   return orasDexNavHidden[name][1]+' · Find this ability in hidden encounters with DexNav as its Search Level rises.';
+  }
   return '';
  }
  const fossils={omanyte:'Helix Fossil',kabuto:'Dome Fossil',aerodactyl:'Old Amber',lileep:'Root Fossil',
