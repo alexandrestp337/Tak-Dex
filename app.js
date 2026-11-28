@@ -1698,8 +1698,10 @@ function td77AcquisitionLinks(text,game){
  }).join('');
 }
 function td77MoveAcquisitionRow(label,place,requirements,game){
- return `<div class="td77-dex-acquisition"><small>${safe(label)}${place?' · '+td77AcquisitionLinks(place,game):''}</small>
-  ${requirements.filter(Boolean).map(detail=>`<small>${td77AcquisitionLinks(detail,game)}</small>`).join('')}</div>`;
+ const lines=[place,...requirements].filter(Boolean);
+ if(!lines.length)return `<small>${safe(label)}</small>`;
+ return `<details class="td77-dex-acquisition td74-dex-method"><summary data-inline-disclosure>${safe(label)}<span class="td74-method-chevron" aria-hidden="true"></span></summary>
+ <div class="td74-method-body">${lines.map(detail=>`<div>${td77AcquisitionLinks(detail,game)}</div>`).join('')}</div></details>`;
 }
 function td773ReminderRoute(reminder){
  return {label:'Move Reminder',place:reminder.place,resource:'1 Heart Scale',rank:reminder.rank,
@@ -1826,13 +1828,15 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
     for(const route of eggRoutes){
      const levels='Lv '+route.min+(route.max===route.min?'':'–'+route.max);
      const parent=td41PokemonLabel(route.parent);
-     entries.push({method:'Egg move · '+pretty(route.move),
-      detail:'Breed a female '+td41PokemonLabel(pokemon.name)+' with a male '+parent+' at '+route.dayCare+
-       '. '+td71EggDayCareAccess(game)+' The move is inherited by a new offspring. '+parent+' learns it at Lv '+route.level+'; use the Move Reminder if needed. Catch the parent at '+
-       route.place+' · '+pretty(route.method)+' · '+levels+(route.access?'. '+route.access:'')});
+     entries.push({markup:td77MoveAcquisitionRow('Egg move · '+pretty(route.move),route.dayCare,[
+      td71EggDayCareAccess(game),
+      'Breed a female '+td41PokemonLabel(pokemon.name)+' with a male '+parent+'. The move is inherited by a new offspring.',
+      parent+' learns it at Lv '+route.level+'; use the Move Reminder if needed.',
+      route.place+' · '+pretty(route.method)+' · '+levels,route.access
+     ],game)});
     }
     const formatted=cat.format(records,game,matching,pokemon.name);
-    renderEncounter(entries.map(r=>td77AcquisitionEntry(r,game)).join('')+(formatted||(!entries.length?noRecords:''))+sourceFoot);
+    renderEncounter(entries.map(r=>r.markup||td77AcquisitionEntry(r,game)).join('')+(formatted||(!entries.length?noRecords:''))+sourceFoot);
    }else{
     // An ordinary Pokédex search must not trigger the massive 34-game bulk download.
     const records=game==='All Games'?[]:await api('pokemon/'+pokemon.id+'/encounters');
@@ -4765,33 +4769,48 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
 
     if (mine !== req) return;
 
-    const body=locationBox.querySelector('.td66-section-body');
+    const known = locations.filter(Boolean);
+    const body = locationBox.querySelector('.td66-section-body');
+    const td73Tutors = window.takDexTutorV73?.find(game, data.name)||[];
+    body.innerHTML = known.length
+      ? known.map(acquisition => `
+          <div style="margin-bottom:14px">
+            <p><b>${safe(acquisition.game)}</b></p>
+            <p>${safe(String(acquisition.item).toUpperCase())} ·
+              ${['Emerald','Platinum','Black','White','Black 2','White 2'].includes(acquisition.game)?
+                `<button type="button" class="td74-dex-map-link" data-td74-machine-location="${safe(acquisition.location)}" data-td74-machine-game="${safe(acquisition.game)}">${safe(acquisition.location)} <span aria-hidden="true">⌖</span></button>`:safe(acquisition.location)}</p>
+            <p class="note">${safe(acquisition.reuse)}</p>
+            ${window.td62Progress?.moveAccess(acquisition.game,data.name,'machine').map(note=>`<small>${safe(note)}</small>`).join('')||''}
+          </div>
+        `).join('')
+      : `<div class="td68-acquisition-empty" role="status" style="padding:6px 0 3px">
+           <p style="margin:0 0 6px"><strong>No acquisition information available yet.</strong></p>
+           <p class="note" style="margin:0">${game
+             ? 'We don\'t have a verified location for this move in the selected game.'
+             : 'No verified acquisition locations are currently available for this move.'}</p>
+         </div>`;
+    if(td73Tutors.length){
+      if(!known.length)body.innerHTML='';
+      body.insertAdjacentHTML('beforeend',td73Tutors.map(tutor=>`<div class="td73-move-tutor"><p><b>${safe(tutor.game)} · Move Tutor</b></p><p>${gameGeneration(tutor.game)>=6?safe(tutor.place):
+       `<button type="button" class="td74-dex-map-link" data-td73-map-link="${safe(tutor.place)}" data-td73-map-game="${safe(tutor.game)}">${safe(tutor.place)} <span aria-hidden="true">⌖</span></button>`} · ${safe(tutor.detail)}</p><p class="note">Cost: ${safe(tutor.cost)}${tutor.condition?' · '+safe(tutor.condition):''}</p></div>`).join(''));
+    }
+
+    const contextual=[];
     const links=(text,g)=>td77AcquisitionLinks(text,g).replaceAll('data-td74-dex-map=',
      'data-td78-move-game="'+safe(g)+'" data-td78-move-map=');
-    const method=(label,lines)=>lines.length?`<details class="td73-move-method"><summary>${safe(label)}<span aria-hidden="true"></span></summary>
-     <div class="td73-method-body">${lines.map(line=>`<div>${line}</div>`).join('')}</div></details>`:`<small>${safe(label)}</small>`;
-    const known=locations.filter(Boolean).map(route=>method(String(route.item).toUpperCase()+(game?'':' · '+route.game),[
-     ['Emerald','Platinum','Black','White','Black 2','White 2'].includes(route.game)?
-      `<button type="button" class="td74-dex-map-link" data-td74-machine-location="${safe(route.location)}" data-td74-machine-game="${safe(route.game)}">${safe(route.location)} <span aria-hidden="true">⌖</span></button>`:safe(route.location),
-     route.reuse&&safe(route.reuse),...(window.td62Progress?.moveAccess(route.game,name,'machine')||[]).map(safe)
-    ].filter(Boolean)));
-    for(const tutor of window.takDexTutorV73?.find(game,name)||[]){
-     known.push(method('Move Tutor',[
-      gameGeneration(tutor.game)>=6?safe(tutor.place):`<button type="button" class="td74-dex-map-link" data-td73-map-link="${safe(tutor.place)}" data-td73-map-game="${safe(tutor.game)}">${safe(tutor.place)} <span aria-hidden="true">⌖</span></button>`,
-      tutor.detail&&safe(tutor.detail),tutor.cost&&safe('Cost: '+tutor.cost),tutor.condition&&safe(tutor.condition)
-     ].filter(Boolean)));
-    }
+    const method=(label,lines)=>`<div><p><b>${safe(game)} · ${safe(label)}</b></p>
+     ${lines.map(line=>`<p class="note">${line}</p>`).join('')}</div>`;
     const context=moveAcquisitionContext;
     if(context?.name===name&&context.game===game){
      const text=context.text||'';
      const reminder=/(?:Move Reminder|Relearner)\s*·\s*/i.exec(text);
      const alternative=reminder?text.slice(0,reminder.index).replace(/ · $/,''):text;
-     if(alternative)known.unshift(`<p class="note">${links(alternative,game)}</p>`);
-     if(reminder)known.unshift(method('Move Reminder',text.slice(reminder.index+reminder[0].length).split(' · ').map(line=>links(line,game)).filter(Boolean)));
+     if(alternative)contextual.unshift(`<p class="note">${links(alternative,game)}</p>`);
+     if(reminder)contextual.unshift(method('Move Reminder',text.slice(reminder.index+reminder[0].length).split(' · ').map(line=>links(line,game)).filter(Boolean)));
      const species=normal(context.species||'');
      const egg=species?(await window.takDexDB74?.eggParentRoutes(game,species).catch(()=>[])||[]).filter(route=>route.move===name):[];
      for(const route of egg){
-      known.unshift(method('Egg move',[
+      contextual.unshift(method('Egg move',[
        links(route.dayCare,game),safe(td71EggDayCareAccess(game)),
        safe('Breed a female '+pretty(species)+' with a compatible male '+pretty(route.parent)+'. A new offspring inherits the move.'),
        safe(pretty(route.parent)+' learns it at Lv. '+route.level+'. Use the Move Reminder if needed.'),
@@ -4801,7 +4820,10 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
      }
     }
     if(mine!==req)return;
-    body.innerHTML=known.join('')||'<p class="note">No verified acquisition locations are currently available for this move.</p>';
+    if(contextual.length){
+     if(!known.length&&!td73Tutors.length)body.textContent='';
+     body.insertAdjacentHTML('afterbegin',contextual.join(''));
+    }
 
   }catch(e){if(mine===req)res.innerHTML='<p class="error">Could not load that move. Check spelling or reconnect to download its record.</p>'}
  }

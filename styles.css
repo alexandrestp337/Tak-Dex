@@ -2182,7 +2182,7 @@ button:is(#removePoke,#td59Clear,[data-td59-remove],#td78Confirmation .td7-dange
 #td59Progress:empty{display:none}
 #td59OfflinePage #td59Game{height:36px;padding:6px 10px;font-size:13px}
 
-/* DEV7.3 · Battle selector appearance and a scoped proportional disclosure. */
+/* Owner-approved planning deadline selector. */
 #td4TeamPlannerPage #td72Deadline{
  background:var(--bg)!important;color:var(--text)!important;border:1px solid var(--edge)!important;box-shadow:none;
  font:inherit;font-size:.9rem;font-weight:400;border-radius:9px;padding:9px 12px;
@@ -2191,17 +2191,20 @@ button:is(#removePoke,#td59Clear,[data-td59-remove],#td78Confirmation .td7-dange
  content:'';width:.42em;height:.42em;border:solid currentColor;border-width:0 1px 1px 0;
  transform:rotate(45deg);margin:.3em 2px 0 8px;
 }
-.td73-move-method>summary{
+/* DEV7.4 · Pokédex-only acquisition details. */
+#dexResult .td74-dex-method{font-size:smaller}
+#dexResult .td74-dex-method:not([open])>.td74-method-body{display:none}
+#dexResult .td74-dex-method>summary{
  display:flex;align-items:center;justify-content:flex-start;gap:.375em;list-style:none;cursor:pointer;
 }
-.td73-move-method>summary::-webkit-details-marker{display:none}
-.td73-move-method>summary::after{content:none}
-.td73-move-method>summary>span{
- display:block;box-sizing:border-box;flex:none;width:.5em;height:.5em;
+#dexResult .td74-dex-method>summary::-webkit-details-marker{display:none}
+#dexResult .td74-dex-method>summary::after{content:none}
+.td74-method-chevron{
+ display:block;flex:none;width:.5em;height:.5em;
  border:solid var(--muted);border-width:0 .125em .125em 0;transform:translateY(-.03125em) rotate(-45deg);
 }
-.td73-move-method[open]>summary>span{transform:translateY(-.075em) rotate(45deg)}
-.td73-method-body{display:grid;gap:3px;padding:3px 0 4px}
+.td74-dex-method[open]>summary>.td74-method-chevron{transform:translateY(-.075em) rotate(45deg)}
+.td74-method-body{display:grid;gap:3px;padding:3px 0 4px}
 #td41MoveSlots .td79-move-choice, #td41MoveSlots .td79-move-choice *{-webkit-tap-highlight-color:transparent}
 #td41MoveSlots .td79-move-choice .td77-move-option:active{background:transparent;box-shadow:none}
 @media (hover:none){

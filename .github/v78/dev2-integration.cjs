@@ -168,7 +168,6 @@ async function navigation(browser){
  const tutorDetails=page.locator('#td68MoveResult summary').getByText('Where to get Ice Punch');
  await tutorDetails.click();
  const tutor=page.locator('#td68MoveResult [data-td73-map-link="Driftveil City"]').first();
- await tutor.locator('xpath=ancestor::details[1]').locator('summary').click();
  await fromMap(movePage,tutor);
  assert.equal(await tutorDetails.locator('xpath=../..').evaluate(el=>el.open),true);
  assert.equal(await page.locator('#td68MoveInput').inputValue(),'Ice Punch');
@@ -179,7 +178,6 @@ async function navigation(browser){
  await page.locator('#tmMoveResults button').filter({hasText:'Earthquake'}).click();
  await page.locator('#td68MoveResult summary').getByText('Where to get Earthquake').click();
  const machine=page.locator('#td68MoveResult [data-td74-machine-location^="Route 15"]').first();
- await machine.locator('xpath=ancestor::details[1]').locator('summary').click();
  await fromMap(movePage,machine);
  assert.match(await page.locator('#td68MoveResult h2').first().innerText(),/Earthquake/);
 
@@ -187,7 +185,6 @@ async function navigation(browser){
  await page.locator('#tmMoveResults button').filter({hasText:'Surf'}).click();
  await page.locator('#td68MoveResult summary').getByText('Where to get Surf').click();
  const surf=page.locator('#td68MoveResult [data-td74-machine-location^="Route 6"]').first();
- await surf.locator('xpath=ancestor::details[1]').locator('summary').click();
  await fromMap(movePage,surf);
  assert.match(await page.locator('#td68MoveResult h2').first().innerText(),/Surf/);
 

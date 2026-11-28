@@ -1,0 +1,66 @@
+{
+  "before": {
+    "expected": {
+      "tag": "SELECT",
+      "appearance": "auto",
+      "width": 342,
+      "height": 44,
+      "left": "12px",
+      "right": "12px",
+      "radius": "9px",
+      "font": "14.4px",
+      "weight": "400",
+      "fill": "rgb(246, 243, 243)",
+      "after": "none"
+    },
+    "actual": {
+      "tag": "BUTTON",
+      "appearance": "auto",
+      "width": 312,
+      "height": 44,
+      "left": "12px",
+      "right": "12px",
+      "radius": "9px",
+      "font": "14.4px",
+      "weight": "400",
+      "fill": "rgb(246, 243, 243)",
+      "after": "\"\""
+    }
+  },
+  "after": {
+    "expected": {
+      "tag": "SELECT",
+      "appearance": "auto",
+      "width": 342,
+      "height": 44,
+      "left": "12px",
+      "right": "12px",
+      "radius": "9px",
+      "font": "14.4px",
+      "weight": "400",
+      "fill": "rgb(246, 243, 243)",
+      "after": "none"
+    },
+    "actual": {
+      "tag": "BUTTON",
+      "appearance": "auto",
+      "width": 312,
+      "height": 44,
+      "left": "12px",
+      "right": "12px",
+      "radius": "9px",
+      "font": "14.4px",
+      "weight": "400",
+      "fill": "rgb(246, 243, 243)",
+      "after": "\"\""
+    }
+  },
+  "chevron": {
+    "generated": 0,
+    "inline": 1,
+    "size": 6.65625,
+    "font": 13.3333,
+    "gap": 5,
+    "rotation": "matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, -1)"
+  }
+}

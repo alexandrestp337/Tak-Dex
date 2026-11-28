@@ -120,7 +120,6 @@ async function auditTools(page,label,details=false){
   await page.locator('#tmMoveSearch').fill('229');
   await page.locator('#tmMoveResults button').filter({hasText:/Upper Hand/}).click();
   await page.locator('#td68MoveResult summary').getByText('Where to get Upper Hand',{exact:true}).click();
-  await page.locator('.td73-move-method summary').getByText('TM229',{exact:true}).click();
   await waitText(page.locator('#td68MoveResult details.card'),/Savanna Biome.*Indigo Disk.*1,500 LP/s);
   await audit(page,label+'-machine');await snap(page,label+'-machine');
  }
