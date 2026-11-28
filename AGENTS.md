@@ -6,3 +6,4 @@
 - Use game- and version-specific evidence for mechanics, availability and timing. Preserve genuine unknowns. Keep new source evidence, acceptance results and limitations in the existing release report under `.github/`.
 - Verify corrections through normal browser flows and run the relevant shared regressions. Keep browser and physical-device results distinct. Record failures and untested requirements explicitly.
 - Bump cache keys for changed deployed assets. Keep release documentation out of the preview package and public asset lists.
+- Follow the [source-verified visual design standard](.github/v78/VISUAL_DESIGN_STANDARD.md). Owner-approved component geometry takes precedence over shared defaults. Obtain explicit owner approval before changing a protected variant.
