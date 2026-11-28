@@ -30,7 +30,7 @@ async function openDex(page,game,name){
      const pack=await takDexDB74.encounter(game);
      return Object.values(pack.entries).flat().filter(row=>takDexAcquisitionV77.encounterRoute(game,row)).length;
     },game);
-    assert.equal(later,353);
+    assert.equal(later,491);
     await openDex(page,game,'Froakie');
     const egg=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Egg Move · Camouflage/i});
     await egg.waitFor({state:'attached'});
@@ -48,7 +48,7 @@ async function openDex(page,game,name){
       early:provider.encounterRoute(game,['hoenn-route-102','walk',2,3,[]]).rank,
       surf:provider.encounterRoute(game,['hoenn-route-102','surf',20,30,[]]).rank};
     },oras);
-    assert.equal(routeCheck.count,161);
+    assert.equal(routeCheck.count,197);
     assert.equal(routeCheck.legendary.rank,7);
     assert.equal(routeCheck.other,false);
     assert.deepEqual([routeCheck.early,routeCheck.surf],[0,5]);
@@ -82,6 +82,16 @@ async function openDex(page,game,name){
     const form=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Primal Reversion/});
     await form.waitFor({state:'attached'});
     assert.match(await form.textContent(),/Battle form.*Red Orb.*base form/s);
+    await openDex(page,oras,'Regice');
+    const regi=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Island Cave/});
+    await regi.waitFor({state:'attached'});
+    assert.match(await regi.textContent(),/Sealed Chamber.*Relicanth first.*Wailord last.*two minutes/s);
+    assert.equal(await regi.locator('button').count(),0);
+    await openDex(page,oras,light?'Uxie':'Cobalion');
+    const ring=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:light?/Nameless Cavern/:/Pathless Plain/});
+    await ring.waitFor({state:'attached'});
+    assert.equal(await ring.count(),1);
+    assert.match(await ring.textContent(),light?/maximum friendship.*8:00 PM–8:59 PM/s:/maximum EVs.*Wednesday, Friday or Sunday/s);
     const machine=light?'hm06':'tm97';
     await page.locator('#moreTab').click();
     await page.locator('#td68OpenMove').click();
@@ -129,7 +139,7 @@ async function openDex(page,game,name){
     assert.equal(await slot.locator('[data-field="item"]').inputValue(),'metagrossite');
     assert.ok((await slot.locator('[data-field="move"]').evaluateAll(inputs=>inputs.map(input=>input.value))).every(Boolean));
     if(width===412&&light){
-     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.5'));
+     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.6'));
      await page.context().setOffline(true);
      await page.reload();
      const cached=await page.evaluate(()=>takDexDB74.eggParentRoutes('Y','froakie'));

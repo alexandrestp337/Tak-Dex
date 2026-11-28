@@ -288,7 +288,21 @@
   'kalos-route-18':[7,'Stop Team Flare in Geosenge Town, then leave Anistar City toward Couriway.','walk red-flowers horde rustling-bush-ambush'],
   'kalos-route-19':[7,'Continue south from Couriway Town.','yellow-flowers purple-flowers horde rough-terrain'],
   'kalos-route-20':[7,'Reach Snowbelle City and enter Winding Woods.','walk red-flowers horde'],
-  'kalos-route-22':[0,'Use the upper path east of Santalune City.','walk yellow-flowers']
+  'kalos-route-22':[0,'Use the upper path east of Santalune City.','walk'],
+  'connecting-cave':[1,'Clear the Snorlax bridge on Route 7 and enter Connecting Cave.','walk horde'],
+  'parfum-palace':[1,'Enter the palace grounds from Route 6.',''],
+  'ambrette-town':[1,'Continue south from Route 8 to the coast.',''],
+  'cyllage-city':[1,'Reach the coast north of Ambrette Town.',''],
+  'shalour-city':[2,'Pass through Reflection Cave from Route 11.',''],
+  'azure-bay':[3,'Use Surf to reach Azure Bay from Route 12.','walk horde'],
+  'laverre-city':[5,'Reach Laverre City from Route 14.',''],
+  'couriway-town':[7,'Reach Couriway Town from Route 18 after the Secret HQ battles.',''],
+  'pokemon-village':[7,'Follow Winding Woods from Snowbelle City.','yellow-flowers purple-flowers horde'],
+  'terminus-cave · 1f':[7,'Enter Terminus Cave from Route 18.','walk horde ceiling-ambush'],
+  'terminus-cave · b1f-left':[7,'Reach the B1F side cavern from Route 18.','walk horde ceiling-ambush'],
+  'terminus-cave · b1f-right':[7,'Reach the B1F side cavern from Route 18.','walk horde ceiling-ambush'],
+  'terminus-cave · b2f':[7,'Reach the main cavern and descend to B2F.','walk horde ceiling-ambush'],
+  'terminus-cave · zygardes-chamber':[10,'Enter the Hall of Fame to pass the guard.','walk horde ceiling-ambush']
  };
  const kalosStoryEncounters={
   'kalos-route-12':{gift:[3,'Receive Lapras west of the water after leaving Shalour City.']},
@@ -303,8 +317,8 @@
   if(story)return {...early(story[0],placeName(place),method,story[1]),source:'xy-story-gift-and-static'};
   const opening=kalosOpeningAreas.has(place),area=kalosAreaRoutes[place];
   if(!opening&&!area)return null;
-  const water=['kalos-route-3','kalos-route-8','kalos-route-12','kalos-route-14','kalos-route-15','kalos-route-16','kalos-route-19'].includes(place)?kalosWaterMethods[method]:null;
-  const rock=['kalos-route-8','kalos-route-12','kalos-route-13','kalos-route-18'].includes(place)&&method==='rock-smash'?[1,'Obtain TM94 in Ambrette Town and use Rock Smash.']:null;
+  const water=['kalos-route-3','kalos-route-8','kalos-route-12','kalos-route-14','kalos-route-15','kalos-route-16','kalos-route-19','parfum-palace','ambrette-town','cyllage-city','shalour-city','azure-bay','laverre-city','couriway-town','pokemon-village'].includes(place)?kalosWaterMethods[method]:null;
+  const rock=['kalos-route-8','kalos-route-12','kalos-route-13','kalos-route-18','ambrette-town','cyllage-city','azure-bay'].includes(place)&&method==='rock-smash'?[1,'Obtain TM94 in Ambrette Town and use Rock Smash.']:null;
   if(!water&&!rock&&!(opening&&method==='walk')&&!area?.[2].split(' ').includes(method))return null;
   const gate=water||rock||[0,''];
   const note=[area?.[1],gate[1]].filter(Boolean).join(' ');
@@ -314,9 +328,48 @@
  function nativeSouthernIslandGift(game,species){
   return game==='Omega Ruby'&&species==='latios'||game==='Alpha Sapphire'&&species==='latias';
  }
+ const orasRingWindows={
+  cobalion:['pathless-plain','Wednesday, Friday or Sunday','weekday-wednesday'],
+  terrakion:['pathless-plain','Tuesday or Saturday','weekday-tuesday'],
+  virizion:['pathless-plain','Monday or Thursday','weekday-monday'],
+  raikou:['trackless-forest','minutes 00–19 of the hour'],
+  entei:['trackless-forest','minutes 20–39 of the hour'],
+  suicune:['trackless-forest','minutes 40–59 of the hour'],
+  mesprit:['nameless-cavern','4:00 AM–7:59 PM'],
+  uxie:['nameless-cavern','8:00 PM–8:59 PM'],
+  azelf:['nameless-cavern','9:00 PM–3:59 AM']
+ };
+ const orasRingRequirements={
+  'pathless-plain':'three Pokémon with maximum EVs',
+  'trackless-forest':'Ho-Oh or Lugia',
+  'nameless-cavern':'three Pokémon at maximum friendship'
+ };
+ const orasFixedRingNotes={
+  'fabled-cave':{reshiram:'Soar with a level 100 Pokémon in your party.',zekrom:'Soar with a level 100 Pokémon in your party.'},
+  'gnarled-den':{kyurem:'Soar with both Reshiram and Zekrom in your party.'},
+  'soaring-in-the-sky':{
+   palkia:'Soar with Uxie, Mesprit and Azelf together to find the dimensional rift south of Dewford.',
+   dialga:'Soar with Uxie, Mesprit and Azelf together to find the dimensional rift south of Dewford.',
+   'giratina-altered':'Soar with both Dialga and Palkia in your party. If the other rift takes priority, land and soar again.',
+   'tornadus-incarnate':'Soar with Castform in your party to find the storm cloud above Fortree.',
+   'thundurus-incarnate':'Soar with Castform in your party to find the storm cloud above Fortree.',
+   'landorus-incarnate':'Soar with both Tornadus and Thundurus in your party.'
+  },
+  'sea-mauville · inside':{lugia:'Trade the Scanner to Captain Stern for the Tidal Bell, then return to the submerged control room.'},
+  'sea-mauville · outside':{'ho-oh':'Trade the Scanner to Captain Stern for the Clear Bell, then return to the exposed beam.'}
+ };
  function encounterDisplay(game,row,species){
   // The source contains a duplicate battle row for the edition's story gift.
   if(row[0]==='southern-island'&&row[1]==='static'&&nativeSouthernIslandGift(game,species))return null;
+  if(isOras(game)&&row[1]==='static'){
+   const schedule=orasRingWindows[species];
+   if(schedule?.[0]===row[0]){
+    if(schedule[2]&&!row[4]?.includes(schedule[2]))return null;
+    return [...row.slice(0,4),[]];
+   }
+   const place=species==='ho-oh'&&row[0]==='sea-mauville · inside'?'sea-mauville · outside':row[0];
+   if(orasFixedRingNotes[place]?.[species])return [place,...row.slice(1,4),[]];
+  }
   if(isKalos(game)&&row[0]==='glittering-cave · unknown-area-303'&&row[1]==='gift'&&row[2]===20&&row[3]===20){
    return ['ambrette-town','fossil',...row.slice(2)];
   }
@@ -347,6 +400,11 @@
   }
   return null;
  }
+ const orasRegiPuzzles={
+  'desert-ruins · area':'Read the Braille, move two steps right and two down, then use Strength.',
+  'island-cave · area':'Read the Braille and stand still for two minutes.',
+  'ancient-tomb · area':'Use Fly in the middle of the room.'
+ };
  function conditionalEncounterNote(game,row,species){
   const [place,method,min,max,conditions=[]]=row;
   if(isOras(game)&&place==='southern-island'&&method==='static'&&species&&!nativeSouthernIslandGift(game,species)){
@@ -361,7 +419,42 @@
   if(isOras(game)&&place==='sky-pillar · apex'&&method==='static'&&min===80&&max===80){
    return 'Postgame · First battle in space during the Delta Episode. If missed, enter the Hall of Fame again to retry at Sky Pillar.';
   }
+  if(isOras(game)&&method==='static'){
+   const schedule=orasRingWindows[species];
+   if(schedule?.[0]===place)return 'Soar with '+orasRingRequirements[place]+' in your party. Land '+(schedule[2]?'on ':'during ')+schedule[1]+' on the 3DS clock.';
+   const ring=orasFixedRingNotes[place]?.[species];
+   if(ring)return ring;
+  }
+  if(isOras(game)&&place.endsWith(' · contest-hall')&&species==='pikachu'&&method==='gift'){
+   return 'Cosplay Pikachu gift after the first Contest Spectacular. The gift is available only once across the Contest Halls.';
+  }
+  if(isOras(game)&&place==='lavaridge-town'&&method==='gift-egg'){
+   if(species==='wynaut')return 'Receive the Wynaut Egg from the woman near the hot springs.';
+   if(species==='togepi')return 'Return to the hot springs after resolving the Cave of Origin story to receive the Togepi Egg.';
+  }
+  if(isOras(game)&&method==='static'&&min===40&&max===40&&orasRegiPuzzles[place]){
+   return 'Requires Dive to reach the Sealed Chamber. Use Dig there with Relicanth first and Wailord last. '+orasRegiPuzzles[place];
+  }
+  if(isOras(game)&&species==='regigigas'&&place==='island-cave · area'&&method==='static'){
+   return 'Resolve the Cave of Origin story and catch all three giants in this save. Ask the girl in Pacifidlog Town, and return during daylight on a later day. Bring the trio, with Regice nicknamed and holding an ice-based item.';
+  }
+  if(isOras(game)&&place.startsWith('shoal-cave · ')){
+   if(place.endsWith('high-tide'))return 'Reach Shoal Cave north of Mossdeep City and use Surf while the tide is high.';
+   if(place.endsWith('low-tide'))return 'Reach Shoal Cave north of Mossdeep City and visit at low tide.';
+   return 'Reach Shoal Cave north of Mossdeep City. Access to the cave’s lower areas depends on the tide.';
+  }
+  if(isOras(game)&&method==='super-rod'&&orasOpeningRoutes[place]){
+   return 'Obtain the Super Rod in Mossdeep City. Surf is needed for the offshore sea routes.';
+  }
   if(!isKalos(game))return '';
+  if(place.startsWith('kalos-victory-road · '))return 'Earn all eight badges and defeat the entrance guard. Check this subarea’s field-move requirements.';
+  if(place.startsWith('reflection-cave · '))return 'Reach Reflection Cave via Route 11 after the Cliff Badge. Exact subarea access is unverified.';
+  if(place.startsWith('frost-cavern · '))return 'Enter Frost Cavern from Dendemille Town after the Poké Ball Factory. Exact subarea access is unverified.';
+  if(place.startsWith('glittering-cave · ')&&(method==='walk'||method==='ceiling-ambush'||method==='rock-smash')){
+   return 'Ride Rhyhorn from Route 9.'+(method==='rock-smash'?' Use Rock Smash from Ambrette Town.':' Exact subarea access is unverified.');
+  }
+  if(method==='trash-can-ambush'&&place==='lost-hotel')return 'Reach the Lost Hotel from Route 15 or 16. Some trash cans shake daily; others only on Tuesdays.';
+  if(method==='trash-can-ambush'&&place==='pokemon-village')return 'Reach Pokémon Village through Winding Woods. Some trash cans shake daily; others only on Thursdays.';
   if(method==='fossil'&&place==='ambrette-town')return 'After badge 1 · Choose the matching Jaw or Sail Fossil in Glittering Cave and revive it at the Ambrette Fossil Lab.';
   if(method==='gift'&&place==='aquacorde-town')return 'Start of game · Choose one Kalos starter.';
   if(method==='gift'&&place==='lumiose-city')return 'After badge 1 · Battle Professor Sycamore and choose one Kanto starter.';
@@ -416,7 +509,10 @@
   'southern-island':{gift:[5,'Meet Steven on Route 118 after obtaining Surf, then defeat the villainous team on Southern Island.']},
   'hoenn-route-119 · weather-institute':{gift:[5,'Defeat Team Magma or Team Aqua at the Weather Institute and leave an empty party slot.']},
   'mossdeep-city · stevens-house':{gift:[10,'Enter the Hall of Fame, then visit Steven’s house.']},
-  'cave-of-origin · b4f':{static:[7,'After the Mind Badge, stop Team Magma or Team Aqua at Seafloor Cavern.']}
+  'cave-of-origin · b4f':{static:[7,'After the Mind Badge, stop Team Magma or Team Aqua at Seafloor Cavern.']},
+  'battle-resort':{gift:[10,'Complete the Delta Episode. Visit the two former grunts’ cabin, then leave and re-enter.']},
+  'new-mauville':{horde:[7,'Resolve the Cave of Origin story and obtain access by visiting Wattson in Mauville Hills.'],
+   static:[7,'Resolve the Cave of Origin story and obtain access by visiting Wattson in Mauville Hills.']}
  };
  function orasEncounterRoute(row){
   const [place,method,min,max,conditions=[]]=row;
@@ -429,6 +525,18 @@
   }
   const story=orasStoryEncounters[place]?.[method];
   if(story)return {...early(story[0],placeName(place),method,story[1]),source:'oras-story-encounter'};
+  if(method==='horde'){
+   if(/^mt-pyre · (1f|2f|3f|4f|outside|summit)$/.test(place)){
+    return {...early(5,placeName(place),method,'Use Surf from Route 122 to enter Mt. Pyre.'),source:'oras-reviewed-horde-areas'};
+   }
+   if(/^sky-pillar · (1f|3f|5f)$/.test(place)){
+    return {...early(10,placeName(place),method,'Visit Sky Pillar during or after the Delta Episode.'),source:'oras-reviewed-horde-areas'};
+   }
+   if(/^hoenn-safari-zone · (neacro-bike-area|nwmach-bike-area|se|sw)$/.test(place)){
+    const bike=place.includes('acro')?' Take the Acro Bike.':place.includes('mach')?' Take the Mach Bike.':'';
+    return {...early(5,placeName(place),method,'Enter from Route 121.'+bike),source:'oras-reviewed-horde-areas'};
+   }
+  }
   const horde=method==='horde'?orasHordeAreas[place]:null;
   if(horde)return {...early(horde[0],placeName(place),method,horde[1]),source:'oras-reviewed-horde-areas'};
   const area=orasOpeningRoutes[place],field=orasOpeningMethods[method];
@@ -1888,6 +1996,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   return rules;
  }
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
+  isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
   lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,transferOnly,documentedUnovaAlternative};
 })(globalThis);
