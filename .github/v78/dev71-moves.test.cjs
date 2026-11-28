@@ -40,6 +40,16 @@ const speciesById=new Map(Object.entries(index.pokemon).map(([name,id])=>[id,nam
 
 test('All supported bundled learnset records resolve category, type, PP and accuracy metadata',()=>{
  assert.equal(toRecord.size,938);
+ const bundledLearnable=new Set([...byGroup.values()].flatMap(methods=>[...methods.values()].flat().map(row=>row[1])));
+ const absentFromLearnsets=[];
+ for(const [id,record] of toRecord){
+  assert.equal(index.moves[id],record.name);
+  assert.ok(record.generation?.name&&record.type?.name&&record.damage_class?.name,record.name);
+  const resolved=context.moveGenerationData(record,9);
+  assert.equal(resolved.damageClass==='status'?resolved.power:null,null);
+  if(!bundledLearnable.has(id))absentFromLearnsets.push(record.name);
+ }
+ if(process.env.TAKDEX_AUDIT)console.log('ABSENT_FROM_LEARNSETS '+JSON.stringify(absentFromLearnsets.sort()));
  const counts={};
  for(const game of context.games){
   const gen=context.gameGeneration(game),group=context.groups[game];

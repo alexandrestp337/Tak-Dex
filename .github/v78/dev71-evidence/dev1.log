@@ -1,0 +1,9 @@
+Same-origin tabs: distinct create/edit/delete, same-team and same-plan conflict/recovery, independent plans and atomic deletion passed.
+Sequence and manual override checks passed.
+Invalid manual overlap and team switch passed.
+Reverse hydration completion passed.
+Cross-tab team edit conflict passed.
+Delete during hydration passed.
+Linked save: equivalent watermark, stale/equal conflict, provider time, trainer, manual override, wrap, progression, invalid overlap, order, switch/edit/delete/relink races passed.
+Defense Curl: normal file picker, exporter, reimport, distinct IDs and persisted plan passed.
+Native Web contract and recovery: absent/corrupt/empty quarantine, restored association, cancel/ack/retry, older relink, quota/restart, atomic import with projection fault, invalid/oversized JSON and safe fallback passed.
