@@ -62,6 +62,10 @@ td77RegisterHold(selector,element=>{
  const game=(inExplorer?$('typeExplorerGame').value:$('dexGame').value)||td66SavedGame();
  if(name)window.tdDev2QuickCompare?.(name,game,inExplorer?'type-explorer':'dex');
 });
+td77RegisterHold('#battlePage [data-td73-context="battle"],#battlePage [data-td3-battle-slot]:not(:disabled)',element=>{
+ const name=element.dataset.td73Mon||current?.pokemon?.[Number(element.dataset.td3BattleSlot)]?.name;
+ if(name)window.tdDev2QuickCompare?.(name,current?.game||td66SavedGame(),'battle');
+});
 document.addEventListener('click',event=>{
  const link=event.target?.closest?.('.td73-poke-link[data-td73-mon]');
  if(link){event.preventDefault();event.stopImmediatePropagation();showDex(link.dataset.td73Mon,link.dataset.td73Context,{id:link.dataset.td73Id});}

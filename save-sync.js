@@ -8,7 +8,6 @@
   646:[10023,10022],647:[10024],648:[10018]
  };
  const natureNames=['Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','Relaxed','Impish','Lax','Timid','Hasty','Serious','Jolly','Naive','Modest','Mild','Quiet','Bashful','Rash','Calm','Gentle','Sassy','Careful','Quirky'];
- const hiddenPowerTypes=['fighting','flying','poison','ground','rock','bug','ghost','steel','fire','water','grass','electric','psychic','ice','dragon','dark'];
  const intents = new Map();
  let namesRequest;
  async function names() {
@@ -25,12 +24,7 @@
    if (!move) return null;
    const m=await api('move/'+move.id);
    const historical=moveGenerationData(m,5,game);
-   if(m.name==='hidden-power'){
-    const order=['hp','attack','defense','speed','special-attack','special-defense'];
-    const typeBits=order.reduce((bits,key,i)=>bits|((record.ivs[key]&1)<<i),0);
-    historical.type=hiddenPowerTypes[Math.floor(typeBits*15/63)];
-   }
-   return {...historical,name:pretty(m.name),...move};
+   return td71MoveInstance({...historical,name:pretty(m.name),...move},5,game,record.ivs);
   }));
   const evolutions=encounters?.mons.filter(row=>row[4]===record.species).map(row=>({id:row[0],name:row[1]}))??null;
   return {id,level:record.level,name:pretty(p.name),canonicalName:p.name,image:p.sprites.other?.['official-artwork']?.front_default||p.sprites.front_default,
@@ -65,6 +59,22 @@
  }
  function moveIdentity(move){
   return [td73MoveKey(move),move?.id,move?.type,move?.ppUps,move?.remainingPP,move?.pp];
+ }
+ function equivalentNeedsRepair(team,mark){
+  // A manual import from a different observation remains selected until the
+  // linked source publishes new party/progression data. A manual stat edit is
+  // only an overlay on the same observation.
+  return team.saveLink?.signature===mark.signature&&team.pokemon.some(mon=>
+   mon?.saveStats&&(mon.level!==mon.saveStats.level||Object.values(mon.statAdjustments||{}).some(Boolean)));
+ }
+ function carryNicknames(before,after){
+  const imported=before.filter(mon=>Number.isInteger(mon?.saveStats?.pid));
+  return after.map(mon=>{
+   if(!mon)return mon;
+   const matches=imported.filter(old=>old.saveStats.pid===mon.saveStats.pid);
+   const nickname=matches.length===1?matches[0].nickname:'';
+   return nickname?{...mon,nickname}:mon;
+  });
  }
  function invalid(message,code='INVALID_SAVE'){return td78Store.fault(code,message);}
  async function observation(parsed,bytes){
@@ -148,7 +158,7 @@
     const verdict=linkedRead?classify(link.mark,next):'new';
     if(verdict==='stale')return {code:'stale'};
     if(verdict==='retry')return {code:'unchanged'};
-    if(verdict==='equivalent'){
+    if(verdict==='equivalent'&&!equivalentNeedsRepair(team,link.mark)){
      td78Store.replace(state,'links',teamId,{...link,mark:next});
      return {code:'unchanged'};
     }
@@ -158,7 +168,8 @@
     const progress={...previousProgress,...next.progression};
     const actualChanged=!partyMatches(team.pokemon,hydrated);
     const progressChanged=!td78Store.same(progress,previous?.progression||{});
-    const updated={...team,pokemon:actualChanged?hydrated:team.pokemon,saveLink:hydratedLink({...next,progression:progress},modifiedAt)};
+    const pokemon=actualChanged?(previous?.trainerKey===next.trainerKey?carryNicknames(team.pokemon,hydrated):hydrated):team.pokemon;
+    const updated={...team,pokemon,saveLink:hydratedLink({...next,progression:progress},modifiedAt)};
     if(linked||relink)updated.nativeSaveCheckpoint=updated.saveLink;
     const saved=td78Store.replace(state,'teams',teamId,updated);
     const lifecycle=relink?{generation:generation+1,intent:'linked',pending:null,

@@ -37,6 +37,18 @@ const appServer=http.createServer(async(req,res)=>{
   await p.waitForFunction(()=>navigator.serviceWorker.controller,{},{timeout:35000});
   assert.equal(await p.locator('meta[name=takdex-version]').getAttribute('content'),before.label);
   await p.evaluate(()=>localStorage.setItem('dev5-worker-team-fixture','preserved'));
+  await p.evaluate(async()=>{
+   for(const [game,key,cache] of [
+    ['Black 2','black-2','takdex-v58-legacy-a'],
+    ['Omega Ruby','omega-ruby','takdex-v58-legacy-b']
+   ]){
+    const actual=await takDexDB74.encounter(game);
+    const stored=await caches.open(cache);
+    await stored.put('/db74/e-'+key+'.json',new Response(JSON.stringify(actual),{headers:{'content-type':'application/json'}}));
+    const downloaded=await caches.open('takdex-encounter-catalog-v55');
+    await downloaded.put('/takdex-encounters-v55/'+key+'.json',new Response(JSON.stringify(actual),{headers:{'content-type':'application/json'}}));
+   }
+  });
   state='essential-failure';
   const failed=await p.evaluate(async()=>{
    const registration=await navigator.serviceWorker.ready;
@@ -77,6 +89,19 @@ const appServer=http.createServer(async(req,res)=>{
   await ctx.setOffline(true);await p.reload();
   assert.equal(await p.locator('meta[name=takdex-version]').getAttribute('content'),after.label);
   assert.equal(await p.evaluate(()=>localStorage.getItem('dev5-worker-team-fixture')),'preserved');
+  const packs=await p.evaluate(async()=>{
+   const result=[];
+   for(const [game,key,cache] of [
+    ['Black 2','black-2','takdex-v58-legacy-a'],
+    ['Omega Ruby','omega-ruby','takdex-v58-legacy-b']
+   ]){
+    const legacy=await caches.has(cache)&&await (await caches.open(cache)).match('/db74/e-'+key+'.json');
+    const downloaded=await takDexEncounterV55.cached(game,{storedOnly:true});
+    result.push([Boolean(legacy),downloaded?.hasSource,downloaded?.records>0]);
+   }
+   return result;
+  });
+  assert.deepEqual(packs,[[true,true,true],[true,true,true]]);
   assert.ok(await p.evaluate(name=>caches.has(name),before.cache));
   assert.match(await p.locator('footer').innerText(),/Developed by WHOASP/);
   console.log('Prior offline rollback after essential failure, candidate upgrade with missing map, corrupt optional JSON repair and offline reload passed.');

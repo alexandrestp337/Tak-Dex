@@ -2102,3 +2102,46 @@ button.td74-dex-map-link{color:var(--td-selected-ink)!important}
 #td4TeamPlannerPage #td77TypeOptions .td78-filter-header button{
  grid-column:3;width:100%;height:30px;min-height:30px;padding:3px 2px;font-size:.73rem;border-radius:7px
 }
+
+/* DEV7.1 · Owner-approved R2 unsaved Pokémon action row. */
+#td71UnsavedPokemon{
+ width:min(calc(100vw - 20px),392px);max-width:none;margin:auto;padding:10px;
+ border:1px solid #393d46;border-radius:10px;background:#181b22;color:#f5f5f7;
+ font:13px system-ui,sans-serif;--td71-button:#252830;--td71-border:#50545e;--td71-red:#f05c66;--td71-muted:#a4a6ae
+}
+body.light #td71UnsavedPokemon{
+ border-color:#d1d5db;background:#fff;color:#20232a;
+ --td71-button:#f4f5f7;--td71-border:#9298a2;--td71-red:#b42335;--td71-muted:#555d69
+}
+#td71UnsavedPokemon p{margin:8px 0;color:var(--td71-muted)}
+#td71UnsavedPokemon .td71-unsaved-actions{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#td71UnsavedPokemon button{
+ width:100%;height:28px;min-width:0;min-height:0;margin:0;padding:0 3px;
+ border:1px solid var(--td71-border);border-radius:6px;background:var(--td71-button);color:inherit;
+ font:600 12px/1.1 system-ui,sans-serif;white-space:nowrap;box-shadow:none
+}
+#td71UnsavedPokemon .td71-unsaved-discard{background:transparent;color:var(--td71-red);border-color:currentColor}
+#td71UnsavedPokemon button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* DEV7.1 · Share color roles while retaining the geometry of each control. */
+button:is([data-edit-card],[data-export-card],.td74-builder-move-link,#evolvePoke,
+ #td71QuickClose,#td77QuickOpen,[data-td71-quick-side],[data-td76-species-map],
+ [data-td74-dex-battle],[data-td74-stat-reset]){
+ background:var(--td-secondary-bg)!important;color:var(--text)!important;
+ border-color:var(--edge)!important;box-shadow:none
+}
+button:is(#removePoke,#td59Clear,#td59Delete){
+ background:transparent!important;color:var(--danger)!important;
+ border-color:var(--danger)!important;box-shadow:none
+}
+#td4TeamPlannerPage #td41MoveSlots .td78-move-filter-panel .td78-filter-header{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0;padding:0
+}
+#td4TeamPlannerPage #td41MoveSlots .td78-move-filter-panel .td78-filter-header button{
+ grid-column:3;width:100%;height:30px;min-height:30px;padding:3px 2px;font-size:.73rem;border-radius:7px
+}
+:is(.td68-move-link,[data-td76-move],.td78-suggestion-name,.td77-move-option,.td74-builder-move-link,[data-td3-battle-slot]){
+ -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;touch-action:pan-y
+}
+#td59Game option{background:var(--card);color:var(--text)}
+#td59Saved{padding-inline-start:20px}

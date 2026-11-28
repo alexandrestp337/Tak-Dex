@@ -169,7 +169,7 @@ window.td76RenderBattleStrip=function(team,ranked=[]){
  if(!team)return;
  const rows=team.pokemon||[],ranks=new Map(ranked.map((row,i)=>[row.p,i+1]));
  battleStrip.innerHTML=`<div class="td74-strip-heading"><strong>My Team</strong></div><div class="td74-mon-row">${Array.from({length:6},(_,i)=>{
-  const p=rows[i];return teamChip(p,i,ranks.get(p),i===battleOwnIndex,`data-td3-battle-slot="${i}"`,!p,p?.level??p?.saveStats?.level,!!(p?.level??p?.saveStats?.level));
+  const p=rows[i];return teamChip(p,i,ranks.get(p),i===battleOwnIndex,`data-td3-battle-slot="${i}"`,!p,null,false);
  }).join('')}</div>`;
 };
 window.td3RenderSingleBattle=function(team,target,ranked,gen){
@@ -265,7 +265,7 @@ function renderStatEditor(host,entry,base){
   if(document.activeElement!==field)field.value=String(Math.round(values[key]));
  }
 }
-function bindStatEditor(host,record,refreshValues,changed=refreshValues){
+function bindStatEditor(host,record,refreshValues,changed=refreshValues,resetEntry){
  const commit=input=>{
   const {entry,base}=record(input)||{};
   if(!entry||!base||!/^\d{1,3}$/.test(input.value)||Number(input.value)<1)return;
@@ -281,7 +281,9 @@ function bindStatEditor(host,record,refreshValues,changed=refreshValues){
   const step=e.target.closest('[data-td76-stat-step]');
   if(reset){
    const {entry}=record(reset)||{};if(!entry)return;
-   entry.statAdjustments={};changed();
+   if(resetEntry)void resetEntry(entry,reset);
+   else{if(entry.saveStats&&!entry.saveStats.egg)entry.level=entry.saveStats.level;
+    entry.statAdjustments={};changed();}
   }else if(step){
    const input=step.parentElement.querySelector('input');
    input.value=String(Math.max(1,Math.min(999,(Number(input.value)||1)+Number(step.dataset.td76StatStep))));
@@ -304,12 +306,33 @@ for(const side of ['own','opp']){
   const slot=element.closest('.td63-slot');if(!slot)return;
   const i=Number(slot.dataset.i),entry=roster(side)[i];
   return {entry,base:loaded(side,i)?.baseStats||entry?.baseStats};
- },refresh);
+ },refresh,refresh,async(entry,button)=>{
+  if(side==='own'&&td73PlannerSourceTeam&&entry.saveStats&&!entry.saveStats.egg){
+   const team=teams.find(t=>t.id===td73PlannerSourceTeam),i=Number(button.closest('.td63-slot').dataset.i);
+   if(team&&await td71RestoreImportedStats(team,i,team.pokemon[i])){
+    renderPlannerSlots('planOwn',plannerOwn,true);
+    scheduleAnalyze();
+   }
+  }else{entry.statAdjustments={};scheduleAnalyze();}
+ });
 }
 const builder=$('td77BuilderBattle');
 let draft=null,original=null;
 const renderBuilderStats=()=>{if(draft)renderStatEditor(builder,draft,draft.baseStats);};
-bindStatEditor(builder,()=>draft?{entry:draft,base:draft.baseStats}:null,renderBuilderStats,()=>{td74DraftDirty=true;renderBuilderStats();});
+bindStatEditor(builder,()=>draft?{entry:draft,base:draft.baseStats}:null,renderBuilderStats,()=>{td74DraftDirty=true;renderBuilderStats();},async(entry,button)=>{
+ if(!entry.saveStats||entry.saveStats.egg){
+  entry.statAdjustments={};td74DraftDirty=true;renderBuilderStats();return;
+ }
+ const team=current,index=slotIndex;
+ button.disabled=true;
+ try{
+  if(!await td71RestoreImportedStats(team,index,original)||draft!==entry)return;
+  original=team.pokemon[index];
+  entry.level=original.saveStats.level;entry.statAdjustments={};
+  $('td77BuilderLevel').value=String(entry.level);
+  renderBuilderStats();window.td77BuilderProfile.summary();
+ }finally{button.disabled=false;}
+});
 td77ItemAutocomplete(builder,()=>current?.game,()=>draft?.item||'');
 builder.addEventListener('change',e=>{
  if(draft&&e.target.dataset.field==='item'&&e.target.dataset.td31Commit==='1'){draft.item=e.target.value;td74DraftDirty=true;window.td77BuilderProfile.summary();}
@@ -351,7 +374,7 @@ window.td77BuilderProfile={
   const source=td71StoredArt(chosen);
   $('pokePreview').innerHTML=`${source?`<img class="td77-builder-art" src="${escape(source)}" alt="" onerror="this.hidden=true">`:''}<div><div class="pills">${typeBadges(chosen)}</div><div class="td77-builder-summary"><strong>Lv ${draft.level}</strong>${shiny?'<span aria-label="Shiny">✨</span>':''}${ability?`<span>${escape(pretty(ability))}</span>`:''}${draft.item?`<span>${escape(draft.item)}</span>`:''}</div></div>`;
  },
- stale(member){return !!draft&&member!==original&&member?.saveStats!==original?.saveStats;},
+ stale(member){return !!draft&&member!==original&&(!td73SamePokemon(member,original)||!td78Store.same(member?.saveStats,original?.saveStats));},
  read(){return draft?{level:draft.level,item:draft.item,statAdjustments:draft.statAdjustments}:{};}
 };
 // Level +/- buttons do not emit an input/change event: refresh the estimates immediately.

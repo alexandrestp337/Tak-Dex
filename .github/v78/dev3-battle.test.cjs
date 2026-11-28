@@ -15,7 +15,7 @@ vm.runInContext([
  between(app,'function analyze(','const spreadTargets'),
  between(app,'function td33BaseBattleMon(','function showBattle('),
  app.split('\n').find(line=>line.startsWith('const td74TypeItems=')),
- between(app,'function td78ImportedStatus(','function plannerDamageLabel('),
+ between(app,'function td78ImportedStatus(','let td70PlannerRequest=0;'),
  between(read('v74-ux.js'),'function quickOrder(','function potentialThreat('),
  'const tdDev1Level=(value,fallback)=>value||fallback;',
  'const td73MoveKey=value=>String(value||"").toLowerCase().replaceAll(" ","-");',

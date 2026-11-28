@@ -142,6 +142,25 @@ function td78TeamWriteState(id){
  const queued=td78TeamWrites.get(id);
  return queued?.pending?queued.pending:Promise.resolve(queued?.row||{revision:0,value:null});
 }
+async function td71RestoreImportedStats(team,index,expected){
+ if(!expected?.saveStats||expected.saveStats.egg)return false;
+ try{
+  const basis=await td78TeamWriteState(team.id);
+  const result=await td78Store.commit(state=>{
+   td78Store.expect(state,'teams',team.id,basis);
+   const saved=td78Store.entry(state,'teams',team.id).value,member=saved?.pokemon[index];
+   if(!member||!td78Store.same(member.saveStats,expected.saveStats)||member.id!==expected.id)
+    throw Error('The saved Pokémon changed while the stat reset was pending.');
+   const pokemon=saved.pokemon.slice();
+   pokemon[index]={...member,level:member.saveStats.level,statAdjustments:{}};
+   td78Store.replace(state,'teams',team.id,{...saved,pokemon});
+  });
+  td78AcceptTeam(result.state,team.id);
+  td78ProjectionWarning(result);
+  td78NotifyTeamSaved([team.id]);
+  return true;
+ }catch(error){td78WriteWarning(error);return false;}
+}
 // CacheStorage is larger than localStorage and survives network outages for downloaded records.
 const OFFLINE_CACHE='takdex-pokeapi-records-v1';
 // V27: resolve name-based lookups to the numbered records stored by the offline downloader.
@@ -368,10 +387,41 @@ function td78Confirmation(title,detail='',action='Confirm'){
 }
 let td74InlineSlot=null,td74InlineTeam=null,td74DraftDirty=false,td75Preview=null;
 function td71NewTeamId(){return globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(36).slice(2)}
+function td71ResolveUnsavedPokemon(){
+ if($('td71UnsavedPokemon'))return Promise.resolve('cancel');
+ const dialog=document.createElement('dialog'),previous=document.activeElement;
+ dialog.id='td71UnsavedPokemon';
+ dialog.setAttribute('aria-labelledby','td71UnsavedTitle');
+ dialog.setAttribute('aria-describedby','td71UnsavedPrompt');
+ dialog.innerHTML=`<form method="dialog"><strong id="td71UnsavedTitle">Unsaved changes</strong>
+  <p id="td71UnsavedPrompt">Save your Pokémon changes before leaving?</p><div class="td71-unsaved-actions">
+  <button type="submit" value="cancel" autofocus>Cancel</button>
+  <button type="submit" value="discard" class="td71-unsaved-discard">Discard</button>
+  <button type="submit" value="save">Save</button></div></form>`;
+ document.body.append(dialog);
+ return new Promise(resolve=>{
+  dialog.addEventListener('close',()=>{
+   const action=dialog.returnValue;
+   dialog.remove();
+   if(previous?.isConnected)previous.focus({preventScroll:true});
+   resolve(action||'cancel');
+  },{once:true});
+  dialog.showModal();
+ });
+}
 async function td74ConfirmCloseInline(){
- if(td74DraftDirty&&!await td78Confirmation('Discard unsaved Pokémon changes?', '', 'Discard'))return false;
+ if(td74DraftDirty){
+  const action=await td71ResolveUnsavedPokemon();
+  if(action==='cancel'||action==='save'&&!await td71SavePokemonDraft())return false;
+ }
  return td74CloseInline();
 }
+document.addEventListener('click',async event=>{
+ const navigation=event.target.closest('#battleTab,#dexTab,#moreTab,#addTeam');
+ if(!navigation||!td74DraftDirty||$('teamsPage').hidden)return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(await td74ConfirmCloseInline()){showTeams();navigation.click();}
+},true);
 function td74CloseInline(){
  ++lookupVersion;td74InlineSlot=null;td74InlineTeam=null;td74DraftDirty=false;td75Preview=null;
  const form=$('pokeForm');if(form&&form.parentElement!==$('pokeDialog'))$('pokeDialog').appendChild(form);
@@ -470,15 +520,49 @@ function td70OpenSlotDex(index){
 
 function clearForm(){++lookupVersion;chosen=null;window.td77BuilderProfile?.clear();td75UpdateBuilderPreview(null);$('pokeResults').hidden=true;$('pokeResults').innerHTML='';validMoves=[];selectedMoves=[null,null,null,null];$('pokeInput').value='';$('pokeNickname').value='';$('pokePreview').innerHTML='';$('td31TeamAbilityHost').innerHTML='';$('moveNote').textContent='Select a Pokémon to load its moves.';$('error').hidden=true;$('savePoke').disabled=true;drawMoves()}
 function editSlot(i){slotIndex=i;clearForm();$('pokeHeading').textContent=current.pokemon[i]?td41PokemonLabel(current.pokemon[i].name):'Add Pokémon';$('removePoke').hidden=!current.pokemon[i];$('evolvePoke').hidden=!current.pokemon[i]||evolutionStatus.get(current.pokemon[i]?.id+':'+current.game)===false;if(!$('pokeDialog').open&&(td74InlineTeam!==current.id||td74InlineSlot!==i))$('pokeDialog').showModal();const p=current.pokemon[i];$('td74BuilderDex').hidden=!p;td74DraftDirty=false;if(p){$('pokeInput').value=td41PokemonLabel(p.name);$('pokeNickname').value=p.nickname||'';selectedMoves=(p.moves||[]).concat([null,null,null,null]).slice(0,4);drawMoves();loadPokemon(p.id,p.moves)}}
-async function loadPokemon(name,old=[]){const version=++lookupVersion;chosen=null;$('savePoke').disabled=true;$('moveNote').textContent='Loading moves…';try{const p=await api('pokemon/'+name);if(version!==lookupVersion)return;if(!td7PokemonAllowed(p.name,p.id,current.game))throw Error('Pokémon form unavailable in selected game');const types=historicalTypes(p,current.game);const image=p.sprites.other?.['official-artwork']?.front_default||p.sprites.front_default||'';chosen={id:p.id,name:String(p.name).split('-').map(w=>w?w[0].toUpperCase()+w.slice(1):'').join(' '),types,image,baseSpeed:td76HistoricalStats(p,current.game).find(s=>s.stat.name==='speed')?.base_stat,baseStats:Object.fromEntries(td76HistoricalStats(p,current.game).map(s=>[s.stat.name,s.base_stat])),abilities:historicalAbilities(p,current.game),weight:p.weight??null,canonicalName:p.name};window.td77BuilderProfile?.mount(chosen,current.pokemon[slotIndex]);validMoves=p.moves.filter(m=>m.version_group_details.some(d=>d.version_group.name===vg[current.game])).map(m=>m.move.name);selectedMoves=old.concat([null,null,null,null]).slice(0,4);$('pokeHeading').textContent=td41PokemonLabel(chosen.name);$('td74BuilderDex').hidden=false;$('evolvePoke').hidden=current.pokemon[slotIndex]?.id!==p.id||evolutionStatus.get(p.id+':'+current.game)===false;td75UpdateBuilderPreview({...chosen,nickname:$('pokeNickname').value.trim()});$('td31TeamAbilityHost').innerHTML=gameGeneration(current.game)>=3?`<label for="td2TeamAbility">Actual ability</label><select id="td2TeamAbility">${td2AbilityOptions(chosen,current.pokemon[slotIndex]?.id===p.id?current.pokemon[slotIndex]?.ability:'')}</select>${td3AbilityDescriptionHtml(td2ResolveAbility(chosen,current.pokemon[slotIndex]?.id===p.id?current.pokemon[slotIndex]?.ability:''),current.game)}`:'';$('td2TeamAbility')?.addEventListener('change',e=>{td3UpdateAbilityDescription(e.target,current.game);window.td77BuilderProfile?.summary();});window.td77BuilderProfile?.summary();$('td31TeamAbilityHost').querySelectorAll('[data-td3-ability-description]').forEach(td3FillAbilityDescription);drawMoves();Promise.all(selectedMoves.map(async (m,i)=>{if(m){const next=await enrichMove(m,gameGeneration(current.game),current.game);if(version===lookupVersion&&selectedMoves[i]===m)selectedMoves[i]=next}})).then(()=>{if(version===lookupVersion&&!td74DraftDirty)drawMoves()});$('moveNote').textContent=`Moves listed for ${current.game}. Select each attack from the dropdown.`;$('savePoke').disabled=false}catch(e){if(version!==lookupVersion)return;$('error').hidden=false;$('error').textContent='Could not load Pokémon. Check your connection.'}}
+async function loadPokemon(name,old=[]){const version=++lookupVersion;chosen=null;$('savePoke').disabled=true;$('moveNote').textContent='Loading moves…';try{const p=await api('pokemon/'+name);if(version!==lookupVersion)return;if(!td7PokemonAllowed(p.name,p.id,current.game))throw Error('Pokémon form unavailable in selected game');const types=historicalTypes(p,current.game);const image=p.sprites.other?.['official-artwork']?.front_default||p.sprites.front_default||'';chosen={id:p.id,name:String(p.name).split('-').map(w=>w?w[0].toUpperCase()+w.slice(1):'').join(' '),types,image,baseSpeed:td76HistoricalStats(p,current.game).find(s=>s.stat.name==='speed')?.base_stat,baseStats:Object.fromEntries(td76HistoricalStats(p,current.game).map(s=>[s.stat.name,s.base_stat])),abilities:historicalAbilities(p,current.game),weight:p.weight??null,canonicalName:p.name};window.td77BuilderProfile?.mount(chosen,current.pokemon[slotIndex]);validMoves=p.moves.filter(m=>m.version_group_details.some(d=>d.version_group.name===vg[current.game])).map(m=>m.move.name);selectedMoves=old.concat([null,null,null,null]).slice(0,4);$('pokeHeading').textContent=td41PokemonLabel(chosen.name);$('td74BuilderDex').hidden=false;$('evolvePoke').hidden=current.pokemon[slotIndex]?.id!==p.id||evolutionStatus.get(p.id+':'+current.game)===false;td75UpdateBuilderPreview({...chosen,nickname:$('pokeNickname').value.trim()});$('td31TeamAbilityHost').innerHTML=gameGeneration(current.game)>=3?`<label for="td2TeamAbility">Actual ability</label><select id="td2TeamAbility">${td2AbilityOptions(chosen,current.pokemon[slotIndex]?.id===p.id?current.pokemon[slotIndex]?.ability:'')}</select>${td3AbilityDescriptionHtml(td2ResolveAbility(chosen,current.pokemon[slotIndex]?.id===p.id?current.pokemon[slotIndex]?.ability:''),current.game)}`:'';$('td2TeamAbility')?.addEventListener('change',e=>{td3UpdateAbilityDescription(e.target,current.game);window.td77BuilderProfile?.summary();});window.td77BuilderProfile?.summary();$('td31TeamAbilityHost').querySelectorAll('[data-td3-ability-description]').forEach(td3FillAbilityDescription);drawMoves();Promise.all(selectedMoves.map(async (m,i)=>{if(m){const next=await enrichMove(m,gameGeneration(current.game),current.game);if(version===lookupVersion&&selectedMoves[i]===m)selectedMoves[i]=td71MoveInstance(next,gameGeneration(current.game),current.game,current.pokemon[slotIndex]?.id===p.id?current.pokemon[slotIndex]?.saveStats?.ivs:null)}})).then(()=>{if(version===lookupVersion&&!td74DraftDirty)drawMoves()});$('moveNote').textContent=`Moves listed for ${current.game}. Select each attack from the dropdown.`;$('savePoke').disabled=false}catch(e){if(version!==lookupVersion)return;$('error').hidden=false;$('error').textContent='Could not load Pokémon. Check your connection.'}}
 function drawMoves(){$('moveFields').innerHTML=Array.from({length:4},(_,i)=>`<div class="moveRow"><b>${i+1}</b><div><div class="search"><input data-move-input="${i}" autocomplete="off" placeholder="Search attack ${i+1}" value="${safe(selectedMoves[i]?.name||'')}"><div class="suggestions" data-results="${i}" hidden></div></div><div class="moveType" data-type="${i}">${selectedMoves[i]?(selectedMoves[i].type?pill(selectedMoves[i].type):'')+moveStats(selectedMoves[i])+`<button type="button" class="td74-builder-move-link" data-td74-builder-move="${safe(selectedMoves[i].name)}">Details</button>`:''}</div></div><button type="button" class="clear" data-clear="${i}">×</button></div>`).join('')}
 $('moveFields').addEventListener('input',e=>{const i=e.target.dataset.moveInput;if(i===undefined)return;selectedMoves[+i]=null;const results=document.querySelector(`[data-results="${i}"]`),q=e.target.value.toLowerCase();document.querySelector(`[data-type="${i}"]`).innerHTML='';results.hidden=!q;results.innerHTML=validMoves.filter(n=>n.includes(q.replace(/\s+/g,'-'))).slice(0,12).map(n=>`<button type="button" data-pick="${i}" data-name="${safe(n)}">${safe(td41PokemonLabel(n))}</button>`).join('')||'<p class="note">No matching move for this game</p>'});
-$('moveFields').onclick=async e=>{const c=e.target.closest('[data-clear]'),b=e.target.closest('[data-pick]');if(c){td74DraftDirty=true;const i=+c.dataset.clear;selectedMoves[i]=null;drawMoves()}if(b){td74DraftDirty=true;const version=lookupVersion,team=current,slot=slotIndex,i=+b.dataset.pick,n=b.dataset.name;document.querySelector(`[data-results="${i}"]`).hidden=true;$('savePoke').disabled=true;try{const m=await api('move/'+n);if(version!==lookupVersion||current!==team||slotIndex!==slot)return;selectedMoves[i]={name:pretty(n),...moveGenerationData(m,gameGeneration(current.game),current.game),metaGeneration:gameGeneration(current.game),historicalRevision:3,historicalGame:current.game};drawMoves()}catch{if(version!==lookupVersion)return;$('error').hidden=false;$('error').textContent='Could not load move type.'}finally{if(version===lookupVersion&&current===team&&slotIndex===slot)$('savePoke').disabled=!chosen}}};
+$('moveFields').onclick=async e=>{const c=e.target.closest('[data-clear]'),b=e.target.closest('[data-pick]');if(c){td74DraftDirty=true;const i=+c.dataset.clear;selectedMoves[i]=null;drawMoves()}if(b){td74DraftDirty=true;const version=lookupVersion,team=current,slot=slotIndex,i=+b.dataset.pick,n=b.dataset.name;document.querySelector(`[data-results="${i}"]`).hidden=true;$('savePoke').disabled=true;try{const m=await api('move/'+n);if(version!==lookupVersion||current!==team||slotIndex!==slot)return;selectedMoves[i]=td71MoveInstance({name:pretty(n),...moveGenerationData(m,gameGeneration(current.game),current.game)},gameGeneration(current.game),current.game,chosen?.id===team.pokemon[slot]?.id?team.pokemon[slot]?.saveStats?.ivs:null);drawMoves()}catch{if(version!==lookupVersion)return;$('error').hidden=false;$('error').textContent='Could not load move type.'}finally{if(version===lookupVersion&&current===team&&slotIndex===slot)$('savePoke').disabled=!chosen}}};
 $('pokeInput').addEventListener('focus',e=>{if(e.target.value)e.target.select()});
 $('pokeInput').addEventListener('input',()=>{++lookupVersion;chosen=null;$('savePoke').disabled=true;$('td74BuilderDex').hidden=true;});
 $('tdDev1PokeClear').onclick=()=>{const nickname=$('pokeNickname').value;clearForm();$('pokeNickname').value=nickname;$('pokeResults').hidden=true;$('pokeInput').dispatchEvent(new Event('input',{bubbles:true}));$('pokeInput').focus();};
 $('pokeForm').addEventListener('input',e=>{td74DraftDirty=true;if(e.target.id==='pokeNickname'&&chosen)td75UpdateBuilderPreview({...chosen,nickname:e.target.value.trim()});});$('pokeForm').addEventListener('change',()=>{td74DraftDirty=true});$('td74BuilderDex').onclick=()=>td70OpenSlotDex(slotIndex);
-$('pokeForm').onsubmit=e=>{e.preventDefault();if(!chosen||!current||$('savePoke').disabled)return;if(window.td77BuilderProfile?.stale(current.pokemon[slotIndex])){editSlot(slotIndex);return;}current.pokemon[slotIndex]={...(current.pokemon[slotIndex]?.id===chosen.id?current.pokemon[slotIndex]:{}),...chosen,...window.td77BuilderProfile?.read(),ability:td2AllAbilities(chosen).includes($('td2TeamAbility')?.value)?$('td2TeamAbility').value:'',nickname:$('pokeNickname').value.trim(),moves:selectedMoves.filter(Boolean)};td74CloseInline();save();showSlots();showTeams();if($('pokeDialog').open)$('pokeDialog').close();};$('evolvePoke').onclick=()=>evolveSlot(slotIndex);$('removePoke').onclick=async()=>{const team=current,i=slotIndex;if(!await td78Confirmation('Remove this Pokémon from the team?','','Remove')||team!==current||i!==slotIndex)return;current.pokemon[slotIndex]=null;td74CloseInline();save();showSlots();showTeams();if($('pokeDialog').open)$('pokeDialog').close()};$('cancelPoke').onclick=async()=>{if(!await td74ConfirmCloseInline())return;showTeams();if($('pokeDialog').open)$('pokeDialog').close()};
+async function td71SavePokemonDraft(){
+ const form=$('pokeForm'),error=$('error'),team=current,i=slotIndex;
+ const unselected=[...form.querySelectorAll('[data-move-input]')].find(input=>input.value.trim()&&!selectedMoves[+input.dataset.moveInput]);
+ if(!form.reportValidity())return false;
+ if(!chosen||!team||$('savePoke').disabled||unselected){
+  error.textContent=unselected?'Select a move from the results or clear the search.':'Select a Pokémon and wait for its data to load before saving.';
+  error.hidden=false;
+  (unselected||$('pokeInput')).focus();
+  return false;
+ }
+ const previous=team.pokemon[i];
+ if(window.td77BuilderProfile?.stale(previous)){
+  error.textContent='This Pokémon changed while you were editing. Close and reopen it before saving.';
+  error.hidden=false;
+  return false;
+ }
+ const next={...(previous?.id===chosen.id?previous:{}),...chosen,...window.td77BuilderProfile?.read(),
+  ability:td2AllAbilities(chosen).includes($('td2TeamAbility')?.value)?$('td2TeamAbility').value:'',
+  nickname:$('pokeNickname').value.trim(),moves:selectedMoves.filter(Boolean)};
+ team.pokemon[i]=next;
+ $('savePoke').disabled=true;
+ const saved=await save();
+ if(!saved){
+  if(team.pokemon[i]===next)team.pokemon[i]=previous;
+  error.textContent='The Pokémon could not be saved. Your edits are still open.';
+  error.hidden=false;
+  $('savePoke').disabled=false;
+  return false;
+ }
+ td74CloseInline();showSlots();showTeams();if($('pokeDialog').open)$('pokeDialog').close();
+ return true;
+}
+$('pokeForm').onsubmit=e=>{e.preventDefault();void td71SavePokemonDraft();};
+$('pokeDialog').addEventListener('cancel',e=>{e.preventDefault();$('cancelPoke').click();});
+$('evolvePoke').onclick=()=>evolveSlot(slotIndex);$('removePoke').onclick=async()=>{const team=current,i=slotIndex;if(!await td78Confirmation('Remove this Pokémon from the team?','','Remove')||team!==current||i!==slotIndex)return;current.pokemon[slotIndex]=null;td74CloseInline();save();showSlots();showTeams();if($('pokeDialog').open)$('pokeDialog').close()};$('cancelPoke').onclick=async()=>{if(!await td74ConfirmCloseInline())return;showTeams();if($('pokeDialog').open)$('pokeDialog').close()};
 $('game').innerHTML='<option value="">Choose game…</option>'+games.map(g=>`<option>${g}</option>`).join('');$('game').value='';$('game').required=true;const td71TeamName=$('teamName');function td71UpdateTeamPlaceholder(){td71TeamName.placeholder=games.includes($('game').value)?'My '+$('game').value+' team':'My Pokémon team'}$('game').addEventListener('change',td71UpdateTeamPlaceholder);td71UpdateTeamPlaceholder();$('addTeam').onclick=()=>{$('game').value='';td71UpdateTeamPlaceholder();$('newDialog').showModal()};$('cancelNew').onclick=()=>$('newDialog').close();$('newForm').onsubmit=async e=>{
  e.preventDefault();
  const game=$('game').value,name=$('teamName').value.trim();
@@ -636,6 +720,7 @@ function gameGeneration(game){
 }
 function matchup(attack,defenders,gen){
  if(!attack)return 1;
+ if(attack==='variable')return null;
  if((gen<6&&(attack==='fairy'||defenders.includes('fairy')))||(gen<2&&(attack==='steel'||attack==='dark'||defenders.includes('steel')||defenders.includes('dark'))))return null;
  let result=defenders.reduce((v,d)=>v*(chart[attack]?.[d]??1),1);
  // Steel resisted Ghost and Dark in Generations 2–5.
@@ -681,7 +766,9 @@ function td77MoveStatsText(move,comparison){
  const fixed=/^(dragon-rage|sonic-boom|night-shade|seismic-toss|psywave|super-fang|endeavor|counter|mirror-coat|metal-burst|bide|final-gambit|fissure|guillotine|horn-drill|sheer-cold)$/;
  const neverMiss=/^(aerial-ace|aura-sphere|faint-attack|feint-attack|magical-leaf|magnet-bomb|shadow-punch|shock-wave|swift|vital-throw)$/;
  const multiHit=Number(move?.meta?.max_hits)>1||name==='triple-kick';
- const power=status?'—':Number.isFinite(move?.power)?String(move.power)+(multiHit?' per hit':''):fixed.test(name)?'Special damage':'Variable';
+ const range=move?.name&&movePowerRange({...move,name:pretty(td73MoveKey(move))});
+ const power=status?'—':move?.powerLabel||(fixed.test(name)?'Special damage':range?
+  (range.min===range.max?String(range.min):range.min+'–'+range.max)+(multiHit?' per hit':''):'Variable');
  const accuracy=Number.isFinite(move?.accuracy)?move.accuracy+'%':(move?.alwaysHit||neverMiss.test(name))?'Always hits':'—';
  if(!comparison)return 'PWR '+power+' · ACC '+accuracy;
  const color=stat=>Number.isFinite(move[stat])&&Number.isFinite(comparison[stat])?
@@ -712,6 +799,33 @@ function td77HydrateMoveRows(host,key,game){
  host.moveObserver=observer;
  for(const row of host.querySelectorAll('button'))if(row.dataset[key])observer.observe(row);
 }
+function td71HiddenPower(gen,ivs,game){
+ const types='fighting flying poison ground rock bug ghost steel fire water grass electric psychic ice dragon dark'.split(' ');
+ if(game==='Legends: Arceus'||game==='Legends Arceus')return {type:'variable',power:50,damageClass:'special',powerLabel:'50'};
+ if(gen>=8&&!['Brilliant Diamond','Shining Pearl'].includes(game))return {
+  type:'variable',power:null,damageClass:'special',unavailable:true,powerLabel:game?'Unavailable':'Game-specific'
+ };
+ const order=['hp','attack','defense','speed','special-attack','special-defense'];
+ const values=order.map(key=>ivs?.[key]);
+ const known=values.every(iv=>Number.isInteger(iv)&&iv>=0&&iv<=31);
+ if(gen===2&&known){
+  const [attack,defense,speed,special]=values.slice(1,5).map(iv=>iv>>1);
+  const type=types[4*(attack&3)+(defense&3)];
+  const bits=(attack>>3)*8+(defense>>3)*4+(speed>>3)*2+(special>>3);
+  const power=31+Math.floor((5*bits+(special&3))/2);
+  return {type,power,damageClass:td71TypeCategory(type),powerLabel:String(power)};
+ }
+ const type=known?types[Math.floor(values.reduce((bits,iv,i)=>bits|((iv&1)<<i),0)*15/63)]:'variable';
+ const power=gen>=6?60:known?30+Math.floor(values.reduce((bits,iv,i)=>bits|(((iv>>1)&1)<<i),0)*40/63):null;
+ return {type,power,damageClass:gen<=3?(known?td71TypeCategory(type):'variable'):'special',
+  powerLabel:power!==null?String(power):gen===2?'31–70':'30–70'};
+}
+function td71TypeCategory(type){
+ return ['fire','water','electric','grass','ice','psychic','dragon','dark'].includes(type)?'special':'physical';
+}
+function td71MoveInstance(move,gen,game,ivs){
+ return td73MoveKey(move)==='hidden-power'?{...move,...td71HiddenPower(gen,ivs,game)}:move;
+}
 function moveGenerationData(data,gen,game){
  let power=data.power,accuracy=data.accuracy,pp=data.pp,type=data.type?.name,damageClass=data.damage_class?.name,priority=data.priority||0,target=data.target?.name;
  const point=game&&TD72_MOVE_GROUP_TIME[vg[game]]!==undefined
@@ -733,11 +847,12 @@ function moveGenerationData(data,gen,game){
  }
  // Pre-Gen4 physical/special was determined by elemental move type.
  if(gen<=3&&damageClass!=='status'){
-  const special=['fire','water','electric','grass','ice','psychic','dragon','dark'];
-  damageClass=special.includes(type)?'special':'physical';
+  damageClass=td71TypeCategory(type);
  }
  if(data.name==='assurance'&&gen>=4&&gen<=5)power=50;
- return {power,accuracy,pp,type,damageClass,metaGeneration:gen,historicalRevision:3,historicalGame:game||null,priority,meta:data.meta||null,statChanges:data.stat_changes||[],target};
+ if(damageClass==='status')power=null;
+ const normalized={power,accuracy,pp,type,damageClass,metaGeneration:gen,historicalRevision:4,historicalGame:game||null,priority,meta:data.meta||null,statChanges:data.stat_changes||[],target};
+ return data.name==='hidden-power'?{...normalized,...td71HiddenPower(gen,null,game)}:normalized;
 }
 // Guard against saved team records produced by the older historical parser.
 // These four moves changed ONLY in the Gen 7 Let's Go spin-offs.
@@ -849,9 +964,13 @@ function td72RiskLabel(move,defender,gen,attacker){
 }
 function movePowerRange(m){
  const n=m.name;
+ if(m.damageClass==='status'||m.unavailable)return null;
+ if(n==='Hidden Power'){
+  const gen=m.metaGeneration||5,power=m.power>1?m.power:null;
+  return power?{min:power,max:power}:gen>=6?{min:60,max:60}:{min:gen===2?31:30,max:70,note:'IVs'};
+ }
  if(n==='Assurance'&&m.metaGeneration>=4&&m.metaGeneration<=5)return {min:50,max:100,note:'target damaged'};
  const ranges={Return:[1,102,'friendship 0–255'],Frustration:[1,102,'friendship 255–0'],Magnitude:[10,150,'random magnitude'],Present:[0,120,'random; may heal'], 'Hidden Power':[30,70,'IVs (generations 2–5)'],Flail:[20,200,'remaining HP'],Reversal:[20,200,'remaining HP'],'Low Kick':[20,120,'target weight'],'Grass Knot':[20,120,'target weight'],'Gyro Ball':[1,150,'relative Speed'],'Electro Ball':[40,150,'relative Speed'],'Heavy Slam':[40,120,'weight ratio'],'Heat Crash':[40,120,'weight ratio'],Eruption:[1,150,'remaining HP'],'Water Spout':[1,150,'remaining HP'],Facade:[70,140,'status condition'],Brine:[65,130,'target HP'],Payback:[50,100,'turn order'],Avalanche:[60,120,'damage received'],Revenge:[60,120,'damage received'],Assurance:[60,120,'target damaged'],Acrobatics:[55,110,'held item'],Hex:[65,130,'target status'],Venoshock:[65,130,'target poisoned'],'Stored Power':[20,860,'stat boosts'],Punishment:[60,200,'target boosts'],Rollout:[30,480,'consecutive hits'],'Ice Ball':[30,480,'consecutive hits'],'Fury Cutter':[10,160,'consecutive hits']};
- if(n==='Hidden Power'&&m.metaGeneration>=6)return {min:60,max:60,note:'fixed in generations 6+'};
  const r=ranges[n];if(r){const base=Number.isFinite(m.power)&&m.power>0?m.power:r[0];return ['Assurance','Payback','Avalanche','Revenge','Facade','Brine','Hex','Venoshock','Acrobatics'].includes(n)?{min:base,max:base*2,note:r[2]}:{min:r[0],max:r[1],note:r[2]};}
  if(Number.isFinite(m.power)&&m.power>0)return {min:m.power,max:m.power,note:''};
  return null;
@@ -944,7 +1063,7 @@ function accuracyLabel(m){
  if(m.accuracy===null&&m.damageClass==='status'&&m.target==='user')return 'N/A (self)';
  return 'N/A / conditional';
 }
-function movePowerText(m){if(['Rollout','Ice Ball'].includes(m.name))return '30 first hit; doubles if consecutive (max 480 on turn 5)';const r=movePowerRange(m);return r?(r.min===r.max?String(r.min):r.min+'–'+r.max)+(r.note?' ('+r.note+')':''):'Variable / special';}
+function movePowerText(m){if(m.damageClass==='status')return '—';if(['Rollout','Ice Ball'].includes(m.name))return '30 first hit; doubles if consecutive (max 480 on turn 5)';const r=movePowerRange(m);return r?(r.min===r.max?String(r.min):r.min+'–'+r.max)+(r.note?' ('+r.note+')':''):'Variable / special';}
 function expectedPower(m,attacker,target,gen,bound='min',policy=attacker?.level&&target?.level?'context':'base'){
  if(!attacker||!target||!m?.type||!['physical','special'].includes(m.damageClass)||!target.types?.length||!attacker.types?.length)return null;
  const eff=defensiveEffect(m,target,gen,attacker),r=td2Power(m,attacker,target,gen,policy),acc=td2Accuracy(m);
@@ -960,10 +1079,10 @@ function moveStats(m){return `<span class="move-stats">PWR ${safe(movePowerText(
 async function enrichMove(m,gen,game){
  if(!m)return m;
  if(typeof m==='string')m={name:pretty(m)};
- if(m.metaGeneration===gen&&m.historicalRevision===3&&m.historicalGame===game&&m.power!==undefined&&m.accuracy!==undefined&&m.target!==undefined&&m.type&&m.damageClass)return m;
+ if(m.metaGeneration===gen&&m.historicalRevision===4&&m.historicalGame===game&&m.power!==undefined&&m.accuracy!==undefined&&m.target!==undefined&&m.type&&m.damageClass)return m;
  try{
   const data=await api('move/'+String(m.name).toLowerCase().replace(/\s+/g,'-'));
-  const historical=moveGenerationData(data,gen,game);return {...m,...historical,alwaysHit:ALWAYS_HIT_MOVES.has(pretty(data.name)),metaGeneration:gen,historicalRevision:3,historicalGame:game};
+  const historical=moveGenerationData(data,gen,game);return {...m,...historical,alwaysHit:ALWAYS_HIT_MOVES.has(pretty(data.name)),metaGeneration:gen,historicalRevision:4,historicalGame:game};
  }catch{td72MainlineCorrection(m,gen);return m}
 }
 async function enrichTeamMoves(){
@@ -974,8 +1093,8 @@ async function enrichTeamMoves(){
   if(!p.baseStats||!p.abilities){try{const info=await api('pokemon/'+p.id);p.baseStats=Object.fromEntries(td76HistoricalStats(info,team.game).map(s=>[s.stat.name,s.base_stat]));p.abilities=historicalAbilities(info,team.game);updated=true}catch{}}
   for(let i=0;i<p.moves.length;i++){
    const m=p.moves[i];
-   if(m&&(typeof m==='string'||m.metaGeneration!==gen||m.historicalRevision!==3||m.historicalGame!==team.game||m.accuracy===undefined||m.target===undefined||!m.type||!m.damageClass)){
-    const next=await enrichMove(m,gen,team.game);
+   if(m&&(typeof m==='string'||m.metaGeneration!==gen||m.historicalRevision!==4||m.historicalGame!==team.game||m.accuracy===undefined||m.target===undefined||!m.type||!m.damageClass)){
+    const next=td71MoveInstance(await enrichMove(m,gen,team.game),gen,team.game,p.saveStats?.ivs);
     if(next!==m){p.moves[i]=next;updated=true}
    }
   }
@@ -2365,9 +2484,11 @@ async function loadPlannerPokemon(e,gen,game){
   // Gen 5 fallback holds exact move properties only for audited moves;
   // other moves are explicitly marked unresolved, never assigned fake power.
   const known=bw?.moves?.[key];
-  const saved=(e.savedMoveMeta||[]).find(m=>td73MoveKey(m)===key&&m.metaGeneration===gen&&m.historicalRevision===3&&m.historicalGame===game&&m.type&&m.damageClass&&m.power!==undefined&&m.accuracy!==undefined);
-  if(saved){const next={...saved};td72MainlineCorrection(next,gen);return next;}
-  try{const m=await api('move/'+encodeURIComponent(key));return {name:pretty(m.name),...moveGenerationData(m,gen,game)};}
+  const saved=(e.savedMoveMeta||[]).find(m=>td73MoveKey(m)===key&&m.metaGeneration===gen&&m.historicalGame===game);
+  if(saved?.historicalRevision===4&&saved.type&&saved.damageClass&&saved.power!==undefined&&saved.accuracy!==undefined){
+   const next={...saved};td72MainlineCorrection(next,gen);return td71MoveInstance(next,gen,game,e.saveStats?.ivs);
+  }
+  try{const m=await api('move/'+encodeURIComponent(key));return td71MoveInstance({...saved,name:pretty(m.name),...moveGenerationData(m,gen,game)},gen,game,e.saveStats?.ivs);}
   catch{return known?{...known,priority:['quick-attack','aqua-jet'].includes(key)?1:0}:{name:pretty(key),type:null,power:null,damageClass:null,unresolved:true};}
  }));
  const baseStats=Object.fromEntries(td76HistoricalStats(p,game).map(s=>[s.stat.name,s.base_stat]));
@@ -3496,7 +3617,7 @@ function td772BindFilter(button,panel,clear){
    const g=games.includes(chosenGame)?chosenGame:game.value;
    if(!pair.A||!pair.B||!games.includes(g))return;
    quickGame=g;launch.click();
-   td73CompareReturn={origin:context==='type-explorer'?'dex-type':'dex',scroll};
+   td73CompareReturn={origin:context==='type-explorer'?'dex-type':context==='battle'?'battle':'dex',scroll};
    $('td56Back').textContent='← Back';await pick('A',pair.A);await pick('B',pair.B);scrollToComparison();
   },
   openForBattle:async(name,chosenGame,origin,side='A',scroll=window.scrollY)=>{if(!['A','B'].includes(side))return;const other=side==='A'?'B':'A',retained=values[other];launch.click();if(games.includes(chosenGame)&&game.value!==chosenGame){game.value=chosenGame;game.onchange?.()}td73CompareReturn={origin,scroll};if(retained&&values[other]!==retained)await pick(other,retained);await pick(side,name);}
@@ -3527,14 +3648,14 @@ function td772BindFilter(button,panel,clear){
  page.innerHTML=`<div class="bar"><h2>Offline Data</h2><button type="button" id="td59Back">← More</button></div>
  <div class="tool-card"><label for="td59Game">Choose game<select id="td59Game"><option value="">Choose game…</option>${gameOptions}</select></label>
  <ul class="note" id="td59Legend" aria-label="Pack status legend"></ul></div>
+ <ul id="td59Saved" class="note" aria-label="Downloaded game packs" hidden></ul>
  <div class="card td59-card"><h3 id="td59Name">Game data pack</h3>
 
  <p id="td59State" class="note" aria-live="polite">Checking downloaded data…</p>
  <p id="td59Progress" class="note" aria-live="polite"></p>
  <div class="td59-actions"><button type="button" class="td774-secondary" id="td59Download">Download pack</button><button type="button" class="td774-secondary" id="td59Delete">Remove pack</button></div></div>
  <div class="card td59-card">
- <button type="button" class="td59-delete td59-clear" id="td59Clear">Clear all downloaded packs and old offline data</button></div>
- <p class="note">Artwork downloads can use significant storage.</p>`;
+ <button type="button" class="td59-delete td59-clear" id="td59Clear">Clear all downloaded packs and old offline data</button></div>`;
  document.querySelector('main').appendChild(page);
  const css=document.createElement('style');css.textContent=`
  #td59OfflinePage .td59-card{margin:13px 0;padding:16px}
@@ -3891,8 +4012,21 @@ function td772BindFilter(button,panel,clear){
    downloadBtn.textContent='Download pack';
    downloadBtn.disabled=true;deleteBtn.disabled=true;
   }
-  const hasData=('caches'in window&&(await caches.keys()).some(name=>name.startsWith(REF_PREFIX)||name.startsWith(ART_PREFIX)||name==='takdex-encounter-catalog-v55'||name===TD70_PLATINUM_TRAINER_CACHE))||await hasLegacyCache();
-  if(token===taskState.token)clearBtn.disabled=taskState.busy||!hasData;
+  const names='caches'in window?await caches.keys():[];
+  const hasData=names.some(name=>name.startsWith(REF_PREFIX)||name.startsWith(ART_PREFIX)||name==='takdex-encounter-catalog-v55'||name===TD70_PLATINUM_TRAINER_CACHE)||await hasLegacyCache();
+  if(token!==taskState.token)return;
+  clearBtn.disabled=taskState.busy||!hasData;
+  const candidates=games.filter(name=>name!==g&&(names.includes(refCacheName(name))||names.includes(artCacheName(name))));
+  for(const name of candidates){
+   const entry=await inspectPack(name,names).catch(()=>null);
+   if(token!==taskState.token)return;
+   if(entry)packStates.set(name,entry);
+  }
+  const downloaded=[g,...candidates].filter(name=>packStates.get(name)?.status==='ready').sort();
+  const inventory=$('td59Saved');
+  inventory.innerHTML=downloaded.map(name=>`<li>${safe(name)} · ${word('ready')}</li>`).join('');
+  inventory.hidden=!downloaded.length;
+  decorateGameSelects();
  }
  function setBusy(busy){taskState.busy=busy;game.disabled=busy;downloadBtn.disabled=busy;deleteBtn.disabled=busy;clearBtn.disabled=busy;}
  async function downloadGame(){
@@ -4475,6 +4609,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  function english(rows){return (rows||[]).find(r=>r.language?.name==='en')||null}
  function paragraphs(s){return String(s||'').split(/\n+/).map(t=>t.trim()).filter(Boolean).map(t=>`<p>${safe(t)}</p>`).join('')}
  const guidance={
+  'hidden-power':'Type is determined by IVs in Generations II–VII. In Generation II power ranges from 31–70, in III–V from 30–70, and in VI–VII it is 60. Category follows type through Generation III. Hidden Power is unavailable in most later games. In Brilliant Diamond and Shining Pearl, Unown can use it. In Legends: Arceus, its power is 50 and the type is chosen for the target.',
   'future-sight':'Deals delayed damage two turns after it is used. Switching the target before impact does not cancel the attack. In Generations 2–4, delayed damage is typeless and ignores STAB/type effectiveness, including Dark immunity; from Generation 5 onward it uses Psychic effectiveness.',
   'rollout':'Attacks up to five turns in a row. Base power starts at 30, then doubles to 60, 120, 240 and 480 only if every preceding hit connects. A miss or interruption ends the sequence. Defense Curl doubles that power while the user remains in battle.',
   'ice-ball':'Ice-type counterpart of Rollout: five successive turns, power doubles only after a successful preceding hit. A miss ends the sequence.',
@@ -4487,10 +4622,10 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  async function load(value){const name=normal(value),mine=++req;if(!name)return;query.value=pretty(name);res.innerHTML='<p class="note">Loading move details…</p>';
   try{const compatible=await filterRecords();if(mine!==req)return;if(!filterNames(compatible,name)){res.textContent='No confirmed compatible move for this filter.';return}const data=await api('move/'+encodeURIComponent(name));if(mine!==req)return;const game=td72MoveGameOverride||current?.game||td66SavedGame()||null,selectedGen=game ? gameGeneration(game) : null,intro=generationFromName(data.generation?.name?.replace('generation-','')||'');
    const introduced=({'generation-i':1,'generation-ii':2,'generation-iii':3,'generation-iv':4,'generation-v':5,'generation-vi':6,'generation-vii':7,'generation-viii':8,'generation-ix':9})[data.generation?.name]||1;
-   const globalLatest={power:data.power,accuracy:data.accuracy,pp:data.pp,damageClass:data.damage_class?.name,type:data.type?.name};
+   const globalLatest=moveGenerationData(data,9);
    const introducedYet=!selectedGen||selectedGen>=introduced;
    const present=introducedYet?(selectedGen?statsAt(data,selectedGen,game):globalLatest):{power:null,accuracy:null,pp:null,damageClass:null,type:null};
-   const rows=[];for(let g=introduced;g<=9;g++){const item=statsAt(data,g);rows.push({...item,g})}
+   const rows=[];for(let g=introduced;g<=9;g++){const item=statsAt(data,g);rows.push({...item,g,unavailable:data.name==='hidden-power'&&g>=8})}
    const desc=english(data.effect_entries),flavor=english([...(data.flavor_text_entries||[])].reverse());
    let effectText=guidance[data.name]||desc?.short_effect||flavor?.flavor_text||'A verified effect description is not available in this record.';
    // PokeAPI's effect placeholders must never be displayed literally as numbers.
@@ -4500,14 +4635,14 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
    const historicEffects=(data.effect_changes||[]).map(x=>({version:x.version_group?.name,text:english(x.effect_entries)?.effect||english(x.effect_entries)?.short_effect||''})).filter(x=>x.text);
    const extra=historicEffects.length?'<h4>Older effect descriptions</h4>'+historicEffects.map(x=>`<p class="td68-minor"><b>${safe(pretty(x.version||'Historical version'))}:</b> ${safe(x.text.replace(/\$effect_chance/g,Number.isFinite(data.effect_chance)?data.effect_chance+'%':'conditional chance'))}</p>`).join(''):'';
    const contact=(data.flags||[]).some(f=>f.name==='contact');
-   res.innerHTML=`<article class="card"><h2>${safe(pretty(data.name))} ${pill(present.type)}</h2>${introducedYet?'':`<p class="note">${safe(game)} · Not yet introduced</p>`}<div class="td68-facts">${[['Power',statDesc(present.power)],['Accuracy',Number.isFinite(present.accuracy)?present.accuracy+'%':'—'],['PP',statDesc(present.pp)]].map(([label,val])=>`<div class="td68-fact"><strong>${val}</strong><small>${label}</small></div>`).join('')}</div><h3>What it does</h3><div class="td68-effect">${paragraphs(effectText)}</div>${extra}<p class="td68-minor">Target: ${safe(pretty(data.target?.name||'Unknown'))} · Priority: ${Number(data.priority)||0} · Contact: ${contact?'Yes':'No / unlisted'}</p><h3>Changes between generations</h3><div style="overflow-x:auto"><table class="td68-history"><thead><tr><th>Generation</th><th>PWR</th><th>ACC</th><th>PP</th><th>Category</th><th>Type</th></tr></thead><tbody>${rows.map(row=>`<tr class="${row.g===selectedGen?'td68-current':''}"><td>${row.g} ${row.g===selectedGen?'· '+safe(game):''}</td><td>${statDesc(row.power)}</td><td>${Number.isFinite(row.accuracy)?row.accuracy+'%':'—'}</td><td>${statDesc(row.pp)}</td><td>${safe(pretty(row.damageClass))}</td><td>${safe(pretty(row.type))}</td></tr>`).join('')}</tbody></table></div></article>`;
+   res.innerHTML=`<article class="card"><h2>${safe(pretty(data.name))} ${pill(present.type)}</h2>${introducedYet?'':`<p class="note">${safe(game)} · Not yet introduced</p>`}<div class="td68-facts">${[['Power',present.powerLabel||statDesc(present.power)],['Accuracy',Number.isFinite(present.accuracy)?present.accuracy+'%':'—'],['PP',statDesc(present.pp)]].map(([label,val])=>`<div class="td68-fact"><strong>${val}</strong><small>${label}</small></div>`).join('')}</div><h3>What it does</h3><div class="td68-effect">${paragraphs(effectText)}</div>${extra}<p class="td68-minor">Target: ${safe(pretty(data.target?.name||'Unknown'))} · Priority: ${Number(data.priority)||0} · Contact: ${contact?'Yes':'No / unlisted'}</p><h3>Changes between generations</h3><div style="overflow-x:auto"><table class="td68-history"><thead><tr><th>Generation</th><th>PWR</th><th>ACC</th><th>PP</th><th>Category</th><th>Type</th></tr></thead><tbody>${rows.map(row=>`<tr class="${row.g===selectedGen?'td68-current':''}"><td>${row.g} ${row.g===selectedGen?'· '+safe(game):''}</td><td>${row.unavailable?'See game':row.powerLabel||statDesc(row.power)}</td><td>${Number.isFinite(row.accuracy)?row.accuracy+'%':'—'}</td><td>${statDesc(row.pp)}</td><td>${safe(pretty(row.damageClass))}</td><td>${safe(pretty(row.type))}</td></tr>`).join('')}</tbody></table></div></article>`;
 
     // Move acquisition guide — reuse verified TM/HM locations.
     const locationBox = document.createElement('details');
     locationBox.className = 'card';
     locationBox.style.margin = '12px 0';
     locationBox.innerHTML = `
-      <summary><b>Where to get ${safe(pretty(data.name))}</b></summary>
+      <summary><b>Acquisition</b></summary>
       <div class="td66-section-body">
         <p class="note">Looking up acquisition information…</p>
       </div>`;
@@ -4794,7 +4929,7 @@ document.addEventListener('keydown',event=>{
  const clean=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,'-');
  const six=()=>Array.from({length:6},()=>null);
  const planWrites=new Map();
- const records=new Map();let state=null,pack=null,token=0,rankRun=0,ranked=[],chosenSlot=0,lookup=null,manualCandidate=null,manualRun=0; const moveInfo=new Map(),leagueInfo=new Map(),temporaryHmCache=new Map(); let moveRun=0;
+ const records=new Map();let state=null,pack=null,token=0,rankRun=0,ranked=[],chosenSlot=0,lookup=null,manualCandidate=null,manualRun=0; const moveInfo=new Map(),leagueInfo=new Map(),temporaryHmCache=new Map(),acquisitionMethods=new Map(),eggSources=new Map(); let moveRun=0;
  const more=$('morePage'),page=document.createElement('section');page.id='td4TeamPlannerPage';page.hidden=true;
  more.after(page);
  page.innerHTML=`<div class="bar"><h2>Team Planner</h2><button type="button" id="td4Back">← My Team</button></div><div class="tool-card"><h3 id="td41TeamTitle"></h3><div hidden><select id="td4Game"><option value="">Choose game…</option>${gameOptions}</select><select id="td4Team"></select></div><small id="td77ActualProgress" hidden></small><label>Planning deadline<select id="td77Availability"></select></label><div class="td44-reset"><button id="td4Seed" class="delete-team-link" type="button">Reset plan</button></div><small id="td4Status" role="status"></small></div><div id="td77MoveViews" class="bar" role="tablist" aria-label="Planning mode"><button type="button" role="tab" data-view="during">During game</button><button type="button" role="tab" data-view="final">Final</button></div><div class="card"><h3>Planned team</h3><div id="td4Slots" class="td4-plan-grid"></div><div id="td4PlanProgress"></div></div><div id="td4Edit" class="card" hidden><div id="td72MoveHeading" hidden><h4 id="td72MoveTitle"></h4><div class="td7-reset-top"><button type="button" id="td77Lock" aria-pressed="false" hidden>Lock Pokémon</button><button type="button" class="td774-secondary" id="td4Clear">Reset</button><button type="button" class="td774-secondary td78-remove-stage" id="td78RemovePlan" data-td78-remove-stage hidden>Remove</button></div></div><div id="td77FinalForm" hidden></div><div id="td77SlotRoute"></div><div id="td41MoveSlots"></div><details class="td42-settings"><summary><span>Change Pokémon</span><span id="td63SelectedReplacement"></span></summary><small id="td775ReplacementLocked" hidden></small><div class="td77-candidate-search td772-filter-line"><div class="search"><input id="td4Search" autocomplete="off" placeholder="Search Pokémon…"></div>${td772FilterButton("td77TypeFilter","Filter Pokémon by type","td77TypeOptions")}<span id="td77ActiveTypes"></span><div id="td4SearchResults" class="suggestions" hidden></div><div id="td78AddOwned"></div><div id="td77TypeOptions" class="td772-filter-panel" role="group" aria-label="Pokémon type filter" hidden></div></div><div id="td63ManualCandidate"></div><label class="td77-inline-check"><input id="td77Legendary" type="checkbox"> <span>Include Legendary and Mythical Pokémon</span></label><div id="td4CandidateStatus" role="status"></div><div id="td4Candidates"></div><button type="button" class="td774-secondary" id="td79SearchReturn" aria-label="Return to Pokémon search" hidden>⌃</button></details><details id="td5TeamOptimize" class="td42-settings" hidden><summary id="td77SuggestMoves">Suggested moves</summary><div id="td5TeamProposals" hidden></div></details></div><details class="card"><summary class="td77-analysis-summary"><strong>Recommended improvements</strong><small id="td77ImprovementSummary">Review team changes</small></summary><div id="td77Improvements"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Team coverage</strong><small id="td77CoverageSummary"></small></summary><div id="td4Coverage"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>HM overview</strong><small id="td77HmSummary"></small></summary><div id="td4HM"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Gym readiness</strong><small id="td77GymSummary"></small></summary><div id="td77Gyms"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Elite Four readiness</strong><small id="td77LeagueSummary"></small></summary><div id="td4League"></div></details>`;
@@ -4930,7 +5065,15 @@ document.addEventListener('keydown',event=>{
  }
  const hmsByGen={1:['cut','fly','surf','strength','flash'],2:['cut','fly','surf','strength','flash','whirlpool','waterfall'],3:['cut','fly','surf','strength','flash','rock-smash','waterfall','dive'],4:['cut','fly','surf','strength','rock-smash','waterfall','rock-climb','defog'],5:['cut','fly','surf','strength','waterfall','dive'],6:['cut','fly','surf','strength','waterfall','rock-smash','dive']};
  function hms(game){if(game==='HeartGold'||game==='SoulSilver')return ['cut','fly','surf','strength','whirlpool','rock-smash','waterfall','rock-climb'];if(game==='FireRed'||game==='LeafGreen')return ['cut','fly','surf','strength','flash','rock-smash','waterfall'];if(game==='X'||game==='Y')return ['cut','fly','surf','strength','waterfall'];if(game==='Omega Ruby'||game==='Alpha Sapphire')return ['cut','fly','surf','strength','waterfall','rock-smash','dive'];if(game==='Brilliant Diamond'||game==='Shining Pearl')return [];return hmsByGen[gameGeneration(game)]||[]}
- async function details(name,game){const k=game+':'+clean(name);if(records.has(k))return records.get(k);const n=clean(name);let p;try{p=await api('pokemon/'+encodeURIComponent(n))}catch{const id=window.takDexBWCoreV75?.ids?.[n]||window.takDexSpriteIdsV77?.[n]||(n==='jellicent'?593:0);if(id){p=await api('pokemon/'+id).catch(()=>null)}if(!p){const species=await api('pokemon-species/'+encodeURIComponent(n));const variety=species.varieties?.find(v=>v.is_default)?.pokemon;const ref=variety?.name||species.id;if(!ref)throw Error('Species form unavailable');p=await api('pokemon/'+ref)}}const types=historicalTypes(p,game);const stats=Object.fromEntries(td76HistoricalStats(p,game).map(x=>[x.stat.name,x.base_stat]));const compatible=hms(game).filter(h=>(p.moves||[]).some(m=>m.move.name===h&&m.version_group_details.some(d=>d.version_group.name===vg[game]&&d.move_learn_method.name==='machine')));const v={id:p.id,name:clean(p.name),types,baseStats:stats,abilities:historicalAbilities(p,game),image:p.sprites?.other?.['official-artwork']?.front_default||p.sprites?.front_default||'',hms:compatible,learnMethods:Object.fromEntries((p.moves||[]).map(m=>[m.move.name,(m.version_group_details||[]).filter(d=>d.version_group.name===vg[game]).map(d=>[d.move_learn_method.name,d.level_learned_at])]).filter(([,v])=>v.length)),legalMoves:(p.moves||[]).filter(m=>m.version_group_details.some(d=>d.version_group.name===vg[game])).map(m=>m.move.name).sort()};records.set(k,v);return v;}
+ async function details(name,game){const k=game+':'+clean(name);if(records.has(k))return records.get(k);const n=clean(name);let p;try{p=await api('pokemon/'+encodeURIComponent(n))}catch{const id=window.takDexBWCoreV75?.ids?.[n]||window.takDexSpriteIdsV77?.[n]||(n==='jellicent'?593:0);if(id){p=await api('pokemon/'+id).catch(()=>null)}if(!p){const species=await api('pokemon-species/'+encodeURIComponent(n));const variety=species.varieties?.find(v=>v.is_default)?.pokemon;const ref=variety?.name||species.id;if(!ref)throw Error('Species form unavailable');p=await api('pokemon/'+ref)}}const types=historicalTypes(p,game);const stats=Object.fromEntries(td76HistoricalStats(p,game).map(x=>[x.stat.name,x.base_stat]));const compatible=hms(game).filter(h=>(p.moves||[]).some(m=>m.move.name===h&&m.version_group_details.some(d=>d.version_group.name===vg[game]&&d.move_learn_method.name==='machine')));const v={id:p.id,name:clean(p.name),types,baseStats:stats,abilities:historicalAbilities(p,game),image:p.sprites?.other?.['official-artwork']?.front_default||p.sprites?.front_default||'',hms:compatible,learnMethods:Object.fromEntries((p.moves||[]).map(m=>[m.move.name,(m.version_group_details||[]).filter(d=>d.version_group.name===vg[game]).map(d=>[d.move_learn_method.name,d.level_learned_at])]).filter(([,v])=>v.length)),legalMoves:(p.moves||[]).filter(m=>m.version_group_details.some(d=>d.version_group.name===vg[game])).map(m=>m.move.name).sort()};if(!acquisitionMethods.has(game)){
+   const guide=await window.takDexReferenceV58?.machinesFor(game).catch(()=>null);
+   acquisitionMethods.set(game,new Map((guide||[]).map(row=>[row.move,row.item])));
+  }
+  if(Object.values(v.learnMethods).some(methods=>methods.some(([method])=>method==='egg'))){
+   const egg=await window.takDexDB74?.eggParentRoutes(game,v.name).catch(()=>[]);
+   if(egg)eggSources.set(game+':'+v.name,egg);
+  }
+  records.set(k,v);return v;}
  const typesFor=game=>Object.keys(colors).filter(t=>matchup(t,['normal'],gameGeneration(game))!==null);
  function matchupDefense(p,type,gen){
   const move={type,damageClass:'physical'};
@@ -5164,14 +5307,37 @@ document.addEventListener('keydown',event=>{
   return {rank:Math.min(timing?.rank??Infinity,reminder.rank),text:[timing?.text,reminder.text].filter(Boolean).join(' · '),
    displayRoutes:[...(timing?.displayRoutes||[]),td773ReminderRoute(reminder)]};
  }
- function moveTimingMarkup(p,target){
+ function moveTimingMarkup(p,target,{mode=movesetView,later=false}={}){
   const plan=state.slots[chosenSlot];
-  if(!target||retainsMove(plan,p,target,chosenSlot))return '';
+  if(!target||!later&&retainsMove(plan,p,target,chosenSlot))return '';
   const game=state.game,before=p.learnBefore?.[target],timing=plannerMoveTiming(p,target);
   const member=ownedFor(plan,chosenSlot);
   const level=member&&sameMon(member,p)&&!before?Number(member.level)||null:null;
   const methods=p.learnMethods?.[target]||[];
   const routes=[...(timing?.displayRoutes||[])];
+  if(methods.some(([method])=>method==='machine')&&!routes.some(r=>/^[TH]M\d/.test(r.label))){
+   const item=acquisitionMethods.get(game)?.get(target);
+   const place=item&&window.takDexMachineGuideV65?.label(game,item);
+   const gate=item&&window.takDexAcquisitionV77?.machineGate(game,item);
+   routes.push({label:item?.toUpperCase()||'Machine',place,rank:gate?.[0],uncertain:gate?.[0]==null,details:gate?.[1]?[gate[1]]:[]});
+  }
+  if(methods.some(([method])=>method==='tutor')&&!routes.some(r=>r.label==='Tutor')){
+   const tutors=window.takDexTutorV73?.find(game,target)||[];
+   for(const tutor of tutors)routes.push({label:'Tutor',place:tutor.place,resource:tutor.cost,uncertain:true,
+    details:[tutor.detail,tutor.condition].filter(Boolean)});
+   if(!tutors.length)routes.push({label:'Tutor',uncertain:true});
+  }
+  if(methods.some(([method])=>method==='egg')){
+   const egg=(eggSources.get(game+':'+moveKey(before||p.name))||[]).find(route=>route.move===target);
+   const eggRoute={label:'Egg move',uncertain:true,details:egg?[
+    egg.dayCare,
+    'Breed a female '+pretty(before||p.name)+' with a compatible male '+pretty(egg.parent)+'. The move is inherited by a new offspring.',
+    pretty(egg.parent)+' learns it at Lv. '+egg.level+'. Use the Move Reminder if the parent has already passed that level.',
+    'Parent encounter: '+egg.place+' · '+pretty(egg.method)+' · Lv. '+egg.min+(egg.max>egg.min?'–'+egg.max:'')+'. '+egg.access
+   ]:['Requires a compatible parent and a new offspring. A direct parent route is unverified for this game.']};
+   const expected=routes.findIndex(r=>r.label==='Egg move');
+   if(expected<0)routes.push(eggRoute);else routes[expected]=eggRoute;
+  }
   const availableHM=hms(game).includes(target)&&window.td62Progress.hm(game,target,effectiveProgress());
   if(availableHM){
    const item=(['Black','White'].includes(game)?window.takDexUnovaV74:window.takDexB2W2)?.machines
@@ -5180,9 +5346,9 @@ document.addEventListener('keydown',event=>{
    routes.push({label:item?.item.toUpperCase()||'HM',place,rank:availableHM.rank,
     details:availableHM.used?[...requirements,'Mandatory use completed']:requirements});
   }
+  const best=Math.min(...methods.filter(([method,n])=>method==='level-up'&&n>0).map(([,n])=>n));
+  if(Number.isFinite(best)&&!routes.some(r=>r.label==='Level up'))routes.push({label:'Level up',level:best});
   if(!routes.length){
-   const best=Math.min(...methods.filter(([method,n])=>method==='level-up'&&n>0).map(([,n])=>n));
-   if(Number.isFinite(best))routes.push({label:'Level up',level:best});
    if(timing?.text)routes.push({label:'Acquisition requirements',rank:timing.rank,details:timing.requirements||[timing.text]});
    if(!routes.length&&methods.length)routes.push({label:'Acquisition timing unverified'});
   }
@@ -5194,29 +5360,29 @@ document.addEventListener('keydown',event=>{
   const heading=route=>{
    if(route.label==='Tutor')return 'Move Tutor';
    if(route.label==='Move Reminder')return route.label;
-   if(!route.level)return [route.label,route.place].filter(Boolean).join(' · ');
-   if(level!=null&&level>=route.level)return 'Level-up at Lv. '+route.level+' · Level reached';
-   return 'Learns at Lv. '+route.level+(level!=null?' · '+(route.level-level)+' to go':'');
+   if(!route.level)return route.label;
+   return 'Lv. '+route.level;
   };
   const current=window.td62Progress.rank(effectiveProgress()),deadline=deadlineRank();
-  const late=rank=>rank!=null&&(current!=null&&rank>current||deadline!=null&&rank>deadline);
+  const scope=mode==='during'?current:deadline;
+  const unavailable=route=>route.rank!=null&&scope!=null?route.rank>scope:
+   mode==='during'&&route.level!=null&&level!=null?route.level>level:null;
   const extra=before?'Learn as '+pretty(before)+' before evolving':'';
   const lead=routes[0];
-  const title=lead?heading(lead):extra;
-  const tone=late(lead?.rank)?'td63-danger':'';
+  const title=(later?pretty(p.name)+' · ':'')+(lead?heading(lead):extra);
+  const assessments=routes.map(unavailable);
+  const tone=assessments.length&&assessments.every(value=>value===true)?'td63-danger':'';
   const line=text=>`<small>${td77AcquisitionLinks(text,game)}</small>`;
   const detail=routes.map((route,i)=>{
-   const shown=i||route.place||route.resource||route.rank!=null||route.uncertain||route.details?.length;
-   if(!shown)return '';
    const place=[route.place,route.resource].filter(Boolean).join(' · ');
    const gate=route.rank!=null?window.td62Progress.milestone(route.rank):route.uncertain?'Timing unverified':'';
    const requirements=route.details||[];
    return `<div class="td773-move-route">${i?line(route.level?heading(route):route.label):''}${place?line(place):''}
     ${gate?line(gate):''}${requirements.map(line).join('')}
-    ${route.rank!=null&&deadline!=null&&route.rank>deadline?'<small class="td63-danger">After planning deadline</small>':''}</div>`;
-  }).join('')+(lead&&extra?line(extra):'');
-  return detail?`<details class="td78-disclosure td62-move-timing td773-disclosure"><summary class="${tone}"><span>${safe(title)}</span></summary>${detail}</details>`:
-   `<small class="${tone} td62-move-timing">${safe(title)}</small>`;
+    ${route.level?line(level!=null&&level>=route.level?'Level reached':'Learn by leveling up.'):''}
+    ${unavailable(route)?'<small class="td63-danger">'+(mode==='during'?'Unavailable now':'After planning deadline')+'</small>':''}</div>`;
+  }).join('')+(lead&&extra?line(extra):'')+(later?line('Evolve to '+pretty(p.name)+'. '+(chosenRoute(plan)?.steps?.map(step=>step.requirement).join(' · ')||'Check the evolution requirements.')):'');
+  return `<details class="td78-disclosure td62-move-timing td773-disclosure"><summary class="${tone}"><span>${safe(title)}</span></summary>${detail}</details>`;
  }
 
  function goal(m){return m?.purpose==='temporary'?(m.replacement||''):(m?.move||'')}
@@ -5293,7 +5459,7 @@ document.addEventListener('keydown',event=>{
  }
 
  function sameMon(a,p){return !!a&&!!p&&(Number(a.id)===Number(p.id)||clean(a.name)===p.name)}
- function sprite(p){return p?.image|| (p?.id?`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${p.id}.png`:'')}
+ function sprite(p){return td71StoredArt(p);}
  function info(name){return moveInfo.get(state.game+':'+moveKey(name))}
  function moveChip(name,detailed=false,against,learner){if(!name)return '<span class="td42-empty-move">—</span>';const m=info(name);if(detailed&&m){
   const timing=learner&&plannerMoveTiming(learner,moveKey(name));
@@ -5628,7 +5794,7 @@ document.addEventListener('keydown',event=>{
   const display=p?(isDuring?during:p):(isDuring?final:during)||owned;
   const route=p&&chosenRoute(p,true,i),transition=p&&owned&&!sameMon(owned,display);
   const explicit=Boolean(pair||p?.duringTargetId),dual=explicit&&during&&final&&!sameMon(during,final);
-  const artwork=dual?planArtwork(during,isDuring)+evolutionArrow(during,final,route)+planArtwork(final,!isDuring):
+  const artwork=dual?planArtwork(during,isDuring)+evolutionArrow(during,final,chosenRoute(final,true,i)||route)+planArtwork(final,!isDuring):
    transition&&!explicit?planArtwork(owned)+evolutionArrow(owned,display,route)+planArtwork(display,true):
    planArtwork(display,Boolean(p));
   const actualCue=owned&&(dual?!sameMon(owned,during)&&!sameMon(owned,final):transition&&explicit)?
@@ -5677,7 +5843,7 @@ document.addEventListener('keydown',event=>{
  }).join(' · ')||'No indexed roster';
  renderReadiness($('td77Gyms'),true);renderReadiness($('td4League'),false);renderHM();
  renderImprovements(m);}
- async function refreshMoveInfo(){if(!state)return;const g=state.game,run=++moveRun,stamp=token;const owned=(actual()?.pokemon||[]).flatMap(p=>p?.moves||[]);for(const m of owned){if(m?.type&&m?.damageClass&&!moveInfo.has(g+':'+moveKey(m)))moveInfo.set(g+':'+moveKey(m),m)}const names=[...new Set([...knownMoves(),...state.slots.flatMap(p=>(p?.duringMoves||[]).map(goal)),...owned.map(moveKey),...state.slots.flatMap(p=>(p?.plannedMoves||[]).map(m=>m.warningFrom))].filter(Boolean))];await Promise.all(names.filter(n=>!moveInfo.has(g+':'+n)).map(async n=>{const m=await enrichMove({name:pretty(n)},gameGeneration(g),g);if(m?.type&&m?.damageClass)moveInfo.set(g+':'+n,m)}));if(run===moveRun&&stamp===token&&state?.game===g){
+ async function refreshMoveInfo(){if(!state)return;const g=state.game,run=++moveRun,stamp=token;const owned=(actual()?.pokemon||[]).flatMap(p=>p?.moves||[]);for(const m of owned){if(m?.historicalRevision===4&&m.historicalGame===g&&m?.type&&m?.damageClass&&moveKey(m)!=='hidden-power'&&!moveInfo.has(g+':'+moveKey(m)))moveInfo.set(g+':'+moveKey(m),m)}const names=[...new Set([...knownMoves(),...state.slots.flatMap(p=>(p?.duringMoves||[]).map(goal)),...owned.map(moveKey),...state.slots.flatMap(p=>(p?.plannedMoves||[]).map(m=>m.warningFrom))].filter(Boolean))];await Promise.all(names.filter(n=>!moveInfo.has(g+':'+n)).map(async n=>{const m=await enrichMove({name:pretty(n)},gameGeneration(g),g);if(m?.type&&m?.damageClass)moveInfo.set(g+':'+n,m)}));if(run===moveRun&&stamp===token&&state?.game===g){
    const editing=$('td41MoveSlots').contains(document.activeElement)||$('td41MoveSlots').querySelector('.suggestions:not([hidden])');
    if(editing)return;
    render();
@@ -6306,7 +6472,7 @@ document.addEventListener('keydown',event=>{
     return `<div class="td79-move-choice">
      <button type="button" class="td78-suggestion-name" data-td77-plan-move="${safe(n)}" data-td77-reminder="${safe(timing?.text||'')}" aria-label="Open ${safe(pretty(n))} in Move Checker">${safe(pretty(n))}</button>
      <button type="button" class="td77-move-option" data-td45-pick="${safe(n)}" aria-label="Select ${safe(pretty(n))}"><span class="td77-move-result-lines">${render(n,info(n))}</span></button>
-     ${learned?moveTimingMarkup(learner,n):'<small>Learn on a later planned form</small>'}</div>`;
+     ${moveTimingMarkup(learned?learner:finalLearner(p),n,{mode,later:!learned})}</div>`;
    }).join('')+(names.length?'':'<p class="note">No compatible moves</p>');
    list.scrollTop=scroll;
   };
