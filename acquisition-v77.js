@@ -492,6 +492,12 @@
    if(place.endsWith('low-tide'))return 'Reach Shoal Cave north of Mossdeep City and visit at low tide.';
    return 'Reach Shoal Cave north of Mossdeep City. Access to the cave’s lower areas depends on the tide.';
   }
+  if(isOras(game)&&orasOpenSea[place]&&['surf','old-rod','good-rod','super-rod','dexnav'].includes(method)){
+   const sea=orasOpenSea[place];
+   const requirement=method==='dexnav'?'Resolve the Cave of Origin story, then use DexNav while surfing.':
+    method==='super-rod'?'Obtain the Super Rod in Mossdeep City.':orasOpeningMethods[method][1];
+   return [sea.note,requirement].filter(Boolean).join(' ');
+  }
   if(isOras(game)&&method==='dexnav'){
    return 'Resolve the Cave of Origin story to unlock additional DexNav species, then search this area while using the DexNav.';
   }
@@ -600,6 +606,18 @@
   'hoenn-route-120 · west':orasHordeAreas['hoenn-route-120']
  };
  const orasAdditionalArea=place=>orasAdditionalSubareas[place]||orasHordeAreas[place];
+ const orasOpenSea={
+  'hoenn-route-122':{timed:true,note:'Surf south from Route 121 toward Mt. Pyre.'},
+  ...Object.fromEntries([124,125,126,127].map(route=>['hoenn-route-'+route,{
+   timed:true,note:'Clear the Lilycove villain hideout, then Surf east from Lilycove City.'
+  }])),
+  ...Object.fromEntries([128,129,130,131].map(route=>['hoenn-route-'+route,{
+   note:'Surf south from Mossdeep City through the connecting sea routes.'
+  }])),
+  ...Object.fromEntries([132,133,134].map(route=>['hoenn-route-'+route,{
+   note:'Surf west of Pacifidlog Town and follow the ocean currents.'
+  }]))
+ };
  const orasStoryEncounters={
   'team-magma-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
   'team-aqua-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
@@ -619,6 +637,11 @@
   }
   if(place==='hoenn-route-107 · underwater'&&method==='seaweed'){
    return {...early(7,placeName(place,game),method,'Obtain Dive in Mossdeep City and earn the Mind Badge for field use.'),source:'oras-reviewed-dive'};
+  }
+  const sea=orasOpenSea[place];
+  if(sea?.timed&&['surf','old-rod','good-rod'].includes(method)){
+   const note=[sea.note,method==='surf'?'':orasOpeningMethods[method][1]].filter(Boolean).join(' ');
+   return {...early(5,placeName(place,game),method,note),source:'oras-reviewed-open-sea'};
   }
   const story=orasStoryEncounters[place]?.[method];
   if(story)return {...early(story[0],placeName(place,game),method,story[1]),source:'oras-story-encounter'};

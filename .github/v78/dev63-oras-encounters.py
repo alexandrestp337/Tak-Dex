@@ -16,12 +16,15 @@ METHODS = {'Walking': ('walk', (0, 1)), 'Surfing': ('surf', (0, 2)),
 AREAS = {
     'hoenn-route-111': {'Desert': 'desert', 'South': 'south'},
     'hoenn-route-113': {'': ''}, 'hoenn-route-114': {'': ''},
+    'hoenn-route-115': {'': ''},
     'hoenn-route-116': {'': ''}, 'hoenn-route-117': {'': ''},
     'hoenn-route-118': {'': ''},
     'hoenn-route-119': {'Main': '', 'Weather Institute': 'weather-institute'},
     'hoenn-route-120': {'East': 'east', 'West': 'west'},
-    'hoenn-route-121': {'': ''}, 'hoenn-route-123': {'': ''},
-    'hoenn-petalburg-woods': {'': ''}, 'hoenn-rusturf-tunnel': {'': ''}
+    'hoenn-route-121': {'': ''}, 'hoenn-route-122': {'': ''}, 'hoenn-route-123': {'': ''},
+    **{f'hoenn-route-{route}': {'': '', 'Main': ''} for route in range(124, 135)},
+    'hoenn-petalburg-woods': {'': ''}, 'hoenn-rusturf-tunnel': {'': ''},
+    'hoenn-fiery-path': {'': ''}, 'hoenn-jagged-pass': {'': ''}
 }
 INDEX = json.loads((ROOT / 'index.json').read_text())['pokemon']
 
@@ -90,6 +93,8 @@ def additions(game, edition):
         label = place.removeprefix('hoenn-').replace('-', ' ').title()
         for pokemon, part, method, codes, low, high, editions in candidates(HTML / ('db-' + slug + '.html'), areas):
             if edition not in editions or pokemon not in members:
+                continue
+            if re.fullmatch(r'hoenn-route-(122|12[4-9]|13[0-4])', place) and method == 'walk':
                 continue
             actual = set().union(*(known[(label, code, pokemon)] for code in codes))
             if not {low, high} <= actual:

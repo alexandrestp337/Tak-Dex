@@ -113,7 +113,7 @@ async function openDex(page,game,name){
      const raw=await takDexDB74.encounter(game),merged=await takDexEncounterV55.get(game);
      return [raw.entries[328]?.some(row=>row[0]==='hoenn-route-111 · desert')||false,merged.supplementalGroups,merged.records];
     },oras);
-    assert.deepEqual(delta,[false,oras==='Omega Ruby'?177:175,526]);
+    assert.deepEqual(delta,[false,oras==='Omega Ruby'?352:349,526]);
     await openDex(page,oras,'Poochyena');
     const covet=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Egg Move · Covet/i});
     await covet.waitFor({state:'attached'});
@@ -122,6 +122,10 @@ async function openDex(page,game,name){
     const dexnav=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Petalburg Woods.*DexNav/s});
     await dexnav.waitFor({state:'attached'});
     assert.match(await dexnav.textContent(),/Resolve the Cave of Origin story/);
+    await openDex(page,oras,'Horsea');
+    const current=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Route 132.*Super Rod/s});
+    await current.waitFor({state:'attached'});
+    assert.match(await current.textContent(),/Pacifidlog Town.*ocean currents.*Super Rod in Mossdeep/s);
     const machine=light?'hm06':'tm97';
     await page.locator('#moreTab').click();
     await page.locator('#td68OpenMove').click();
@@ -181,13 +185,13 @@ async function openDex(page,game,name){
     await page.locator('#planTrainer').selectOption('Zinnia · Sky Pillar');
     assert.match(await page.locator('#planOpp').textContent(),/Salamence/);
     if(width===412&&light){
-     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.12'));
+     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.13'));
      await page.context().setOffline(true);
      await page.reload();
      const cached=await page.evaluate(()=>takDexDB74.eggParentRoutes('Y','froakie'));
      assert.equal(cached.find(row=>row.move==='camouflage').parent,'skrelp');
      const offline=await page.evaluate(()=>takDexEncounterV55.get('Alpha Sapphire'));
-     assert.equal(offline.supplementalGroups,175);
+     assert.equal(offline.supplementalGroups,349);
     }
     console.log(width,light?'light':'dark',game,name,oras,machine,'and League rematch passed');
    }finally{await page.close();}

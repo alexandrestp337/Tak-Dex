@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[634,622,209,201]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[634,622,230,210]);
  assert.equal(Object.hasOwn(data['Omega Ruby'],'lotad'),false);
  assert.equal(Object.hasOwn(data['Alpha Sapphire'],'seedot'),false);
 });
@@ -59,7 +59,7 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
  for(const [game,entries] of Object.entries(data)){
   const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
   const rows=Object.values(entries).flat();
-  assert.equal(rows.length,game==='Omega Ruby'?177:175);
+  assert.equal(rows.length,game==='Omega Ruby'?352:349);
   for(const [id,group] of Object.entries(entries)){
    assert.ok(members.has(id));
    assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
