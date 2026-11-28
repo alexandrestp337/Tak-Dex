@@ -2183,8 +2183,8 @@ button:is(#removePoke,#td59Clear,[data-td59-remove],#td78Confirmation .td7-dange
 #td59OfflinePage #td59Game{height:36px;padding:6px 10px;font-size:13px}
 
 /* DEV7.3 · Battle selector appearance and a scoped proportional disclosure. */
-#td72Deadline{
- background:var(--bg)!important;color:var(--text)!important;border-color:var(--edge)!important;
+#td4TeamPlannerPage #td72Deadline{
+ background:var(--bg)!important;color:var(--text)!important;border:1px solid var(--edge)!important;box-shadow:none;
  font:inherit;font-size:.9rem;font-weight:400;border-radius:9px;padding:9px 12px;
 }
 #td72Deadline::after{

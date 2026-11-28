@@ -1,0 +1,23 @@
+{
+  "geom": {
+    "height": 44,
+    "fill": "rgb(12, 14, 18)",
+    "font": "14.4px",
+    "weight": "400",
+    "radius": "9px"
+  },
+  "actual": {
+    "font": 16,
+    "icon": 8,
+    "stroke": 2,
+    "gap": 6,
+    "rotation": "matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, -1.2)"
+  },
+  "approval": {
+    "font": 14,
+    "icon": 7,
+    "stroke": 1,
+    "gap": 5.25,
+    "rotation": "matrix(0.707107, 0.707107, -0.707107, 0.707107, 0, -1.05)"
+  }
+}

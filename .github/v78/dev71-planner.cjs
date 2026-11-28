@@ -113,7 +113,13 @@ const snap=(page,name)=>evidence&&page.screenshot({path:path.join(evidence,name+
     await late.getByText(/Evolve to Zebstrika/).waitFor();
     await snap(page,'later-form-'+width+'-'+light);
     await modes.getByRole('tab',{name:'Final'}).tap();
-    await page.locator('#td72Deadline').tap();
+    const deadline=page.locator('#td72Deadline');
+    if(evidence)await deadline.screenshot({path:path.join(evidence,'deadline-trigger-'+width+'-'+light+'.png')});
+    if(process.env.TAKDEX_DEV73){
+     const style=await deadline.evaluate(el=>{const css=getComputedStyle(el);return [el.offsetHeight,css.borderRadius,css.fontWeight,css.fontSize,css.backgroundColor];});
+     assert.deepEqual(style,[44,'9px','400','14.4px',light?'rgb(246, 243, 243)':'rgb(12, 14, 18)']);
+    }
+    await deadline.tap();
     const deadlines=page.locator('#td72DeadlineDialog');
     await deadlines.waitFor();
     assert.equal(await deadlines.locator('[aria-pressed=true]').count(),1);
