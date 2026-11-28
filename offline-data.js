@@ -46,6 +46,10 @@
   if(file==='moves.json')return Object.keys(value).length>0&&Object.values(value).every(row=>apiShape('move/'+row?.id,row));
   if(file==='gen5-save-names.json')return ['items','abilities'].every(k=>Array.isArray(value[k])&&value[k].length>1);
   if(/^p\d+\.json$/.test(file))return Object.keys(value).length>0&&Object.values(value).every(row=>Array.isArray(row)&&text(row[0])&&[4,6,8,10].every(i=>Array.isArray(row[i])));
+  if(file==='oras-encounter-additions.json')return ['Omega Ruby','Alpha Sapphire'].every(game=>object(value[game])&&
+   Object.entries(value[game]).every(([id,rows])=>/^\d+$/.test(id)&&list(rows,row=>Array.isArray(row)&&row.length===5&&
+    text(row[0])&&['walk','tall-grass','rock-smash','dexnav','surf','old-rod','good-rod','super-rod'].includes(row[1])&&Number.isInteger(row[2])&&
+    Number.isInteger(row[3])&&row[2]>0&&row[3]>=row[2]&&row[3]<=100&&list(row[4],text))));
   if(file==='egg-parents-gen6.json')return ['X','Y','Omega Ruby','Alpha Sapphire'].every(game=>object(value[game])&&
    Object.values(value[game]).every(rows=>list(rows,row=>object(row)&&
     ['move','parent','dayCare','place','method'].every(key=>text(row[key]))&&

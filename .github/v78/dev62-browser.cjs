@@ -92,6 +92,27 @@ async function openDex(page,game,name){
     await ring.waitFor({state:'attached'});
     assert.equal(await ring.count(),1);
     assert.match(await ring.textContent(),light?/maximum friendship.*8:00 PM–8:59 PM/s:/maximum EVs.*Wednesday, Friday or Sunday/s);
+    if(light){
+     await page.evaluate(async game=>{
+      const raw=await takDexDB74.encounter(game);
+      const key='takdex-encounters-v55/'+raw.version+'.json';
+      await (await caches.open('takdex-encounter-catalog-v55')).put(key,new Response(JSON.stringify(raw)));
+     },oras);
+     await page.reload();
+    }
+    await openDex(page,oras,'Trapinch');
+    const desert=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Route 111 · Desert/});
+    await desert.waitFor({state:'attached'});
+    assert.match(await desert.textContent(),/Walking · Lv 20–22.*Go-Goggles/s);
+    const delta=await page.evaluate(async game=>{
+     const raw=await takDexDB74.encounter(game),merged=await takDexEncounterV55.get(game);
+     return [raw.entries[328]?.some(row=>row[0]==='hoenn-route-111 · desert')||false,merged.supplementalGroups,merged.records];
+    },oras);
+    assert.deepEqual(delta,[false,oras==='Omega Ruby'?177:175,526]);
+    await openDex(page,oras,'Phantump');
+    const dexnav=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Petalburg Woods.*DexNav/s});
+    await dexnav.waitFor({state:'attached'});
+    assert.match(await dexnav.textContent(),/Resolve the Cave of Origin story/);
     const machine=light?'hm06':'tm97';
     await page.locator('#moreTab').click();
     await page.locator('#td68OpenMove').click();
@@ -151,11 +172,13 @@ async function openDex(page,game,name){
     await page.locator('#planTrainer').selectOption('Zinnia · Sky Pillar');
     assert.match(await page.locator('#planOpp').textContent(),/Salamence/);
     if(width===412&&light){
-     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.8'));
+     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.9'));
      await page.context().setOffline(true);
      await page.reload();
      const cached=await page.evaluate(()=>takDexDB74.eggParentRoutes('Y','froakie'));
      assert.equal(cached.find(row=>row.move==='camouflage').parent,'skrelp');
+     const offline=await page.evaluate(()=>takDexEncounterV55.get('Alpha Sapphire'));
+     assert.equal(offline.supplementalGroups,175);
     }
     console.log(width,light?'light':'dark',game,name,oras,machine,'and League rematch passed');
    }finally{await page.close();}

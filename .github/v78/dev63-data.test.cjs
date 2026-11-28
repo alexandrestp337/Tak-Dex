@@ -45,3 +45,23 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(Object.hasOwn(data['Omega Ruby'],'lotad'),false);
  assert.equal(Object.hasOwn(data['Alpha Sapphire'],'seedot'),false);
 });
+
+
+test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
+ const {bundleShape}=require(path.join(root,'offline-data.js'));
+ const data=require(path.join(root,'db74','oras-encounter-additions.json'));
+ assert.ok(bundleShape('oras-encounter-additions.json',data));
+ for(const [game,entries] of Object.entries(data)){
+  const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
+  const rows=Object.values(entries).flat();
+  assert.equal(rows.length,game==='Omega Ruby'?177:175);
+  for(const [id,group] of Object.entries(entries)){
+   assert.ok(members.has(id));
+   assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
+   for(const row of group){
+    assert.ok(!(raw.entries[id]||[]).some(p=>p[0]===row[0]&&p[1]===row[1]&&!p[4]?.length));
+    assert.ok(acquisition.encounterRoute(game,row)||acquisition.conditionalEncounterNote(game,row));
+   }
+  }
+ }
+});

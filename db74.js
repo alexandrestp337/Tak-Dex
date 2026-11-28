@@ -45,9 +45,27 @@
  }
  async function encounter(game){const name=game.toLowerCase().replace(/ /g,'-');const ix=await read('index.json');if(!Object.hasOwn(ix.coverage,name))return null;const pack=await read('e-'+name+'.json');if(pack.schema!==65||pack.version!==name)throw Error('Invalid bundled encounter index');return {...pack,game};}
  async function machines(group){const rows=(await read('machines.json'))[group];return rows?rows.slice().sort((a,b)=>a.item.localeCompare(b.item,undefined,{numeric:true})):null;}
+ const encounterAdditions=new WeakMap();
+ async function withEncounterAdditions(pack){
+  if(!pack||!['Omega Ruby','Alpha Sapphire'].includes(pack.game))return pack;
+  if(!encounterAdditions.has(pack)){
+   encounterAdditions.set(pack,read('oras-encounter-additions.json').then(data=>{
+    const members=new Set(pack.mons.map(row=>String(row[0]))),entries={...pack.entries};
+    let supplementalGroups=0;
+    for(const [id,additions] of Object.entries(data[pack.game])){
+     if(!members.has(id))continue;
+     const prior=entries[id]||[];
+     const fresh=additions.filter(row=>!prior.some(other=>other[0]===row[0]&&other[1]===row[1]&&!(other[4]?.length)));
+     if(fresh.length){entries[id]=[...prior,...fresh];supplementalGroups+=fresh.length;}
+    }
+    return {...pack,entries,supplementalGroups};
+   }).catch(()=>pack));
+  }
+  return encounterAdditions.get(pack);
+ }
  async function eggParentRoutes(game,species){
   if(!['X','Y','Omega Ruby','Alpha Sapphire'].includes(game))return [];
   return (await read('egg-parents-gen6.json'))[game]?.[species]||[];
  }
- window.takDexDB74={api,encounter,machines,inventory,eggParentRoutes};
+ window.takDexDB74={api,encounter,machines,inventory,eggParentRoutes,withEncounterAdditions};
 })();

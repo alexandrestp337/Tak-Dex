@@ -445,8 +445,14 @@
    if(place.endsWith('low-tide'))return 'Reach Shoal Cave north of Mossdeep City and visit at low tide.';
    return 'Reach Shoal Cave north of Mossdeep City. Access to the cave’s lower areas depends on the tide.';
   }
-  if(isOras(game)&&method==='super-rod'&&orasOpeningRoutes[place]){
-   return 'Obtain the Super Rod in Mossdeep City. Surf is needed for the offshore sea routes.';
+  if(isOras(game)&&method==='dexnav'){
+   return 'Resolve the Cave of Origin story to unlock additional DexNav species, then search this area while using the DexNav.';
+  }
+  if(isOras(game)&&method==='super-rod'){
+   return 'Obtain the Super Rod in Mossdeep City. Surf is needed for offshore routes.';
+  }
+  if(isOras(game)&&method==='old-rod'&&orasAdditionalArea(place)){
+   return 'Obtain the Old Rod in Dewford Town. Check whether the fishing spot can be reached from the shore.';
   }
   if(isOras(game)&&/^cave-of-origin · (entrance|1f|b[1-3]f)$/.test(place)){
    return 'Reach the Cave of Origin during the Sootopolis story. The traversable branch depends on story progress.';
@@ -540,6 +546,13 @@
   'scorched-slab · b3f':[5,'Use Surf to enter the cave from Route 120.'],
   'seafloor-cavern':[7,'Use Dive on Route 128 after earning the Mind Badge.']
  };
+ const orasAdditionalSubareas={
+  'hoenn-route-111 · desert':orasHordeAreas['hoenn-route-111'],
+  'hoenn-route-111 · south':[1,'Travel north from Mauville City.'],
+  'hoenn-route-120 · east':orasHordeAreas['hoenn-route-120'],
+  'hoenn-route-120 · west':orasHordeAreas['hoenn-route-120']
+ };
+ const orasAdditionalArea=place=>orasAdditionalSubareas[place]||orasHordeAreas[place];
  const orasStoryEncounters={
   'team-magma-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
   'team-aqua-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
@@ -551,37 +564,42 @@
   'new-mauville':{horde:[7,'Resolve the Cave of Origin story and obtain access by visiting Wattson in Mauville Hills.'],
    static:[7,'Resolve the Cave of Origin story and obtain access by visiting Wattson in Mauville Hills.']}
  };
- function orasEncounterRoute(row){
+ function orasEncounterRoute(game,row){
   const [place,method,min,max,conditions=[]]=row;
   if(conditions.length)return null;
   if(place==='sky-pillar · apex'&&method==='static'&&min===max&&min===70){
-   return {...early(10,placeName(place),method,'Reach Sky Pillar during the Delta Episode.'),source:'oras-story-encounter'};
+   return {...early(10,placeName(place,game),method,'Reach Sky Pillar during the Delta Episode.'),source:'oras-story-encounter'};
   }
   if(place==='hoenn-route-107 · underwater'&&method==='seaweed'){
-   return {...early(7,placeName(place),method,'Obtain Dive in Mossdeep City and earn the Mind Badge for field use.'),source:'oras-reviewed-dive'};
+   return {...early(7,placeName(place,game),method,'Obtain Dive in Mossdeep City and earn the Mind Badge for field use.'),source:'oras-reviewed-dive'};
   }
   const story=orasStoryEncounters[place]?.[method];
-  if(story)return {...early(story[0],placeName(place),method,story[1]),source:'oras-story-encounter'};
+  if(story)return {...early(story[0],placeName(place,game),method,story[1]),source:'oras-story-encounter'};
   if(method==='horde'){
    if(/^mt-pyre · (1f|2f|3f|4f|outside|summit)$/.test(place)){
-    return {...early(5,placeName(place),method,'Use Surf from Route 122 to enter Mt. Pyre.'),source:'oras-reviewed-horde-areas'};
+    return {...early(5,placeName(place,game),method,'Use Surf from Route 122 to enter Mt. Pyre.'),source:'oras-reviewed-horde-areas'};
    }
    if(/^sky-pillar · (1f|3f|5f)$/.test(place)){
-    return {...early(10,placeName(place),method,'Visit Sky Pillar during or after the Delta Episode.'),source:'oras-reviewed-horde-areas'};
+    return {...early(10,placeName(place,game),method,'Visit Sky Pillar during or after the Delta Episode.'),source:'oras-reviewed-horde-areas'};
    }
    if(/^hoenn-safari-zone · (neacro-bike-area|nwmach-bike-area|se|sw)$/.test(place)){
     const bike=place.includes('acro')?' Take the Acro Bike.':place.includes('mach')?' Take the Mach Bike.':'';
-    return {...early(5,placeName(place),method,'Enter from Route 121.'+bike),source:'oras-reviewed-horde-areas'};
+    return {...early(5,placeName(place,game),method,'Enter from Route 121.'+bike),source:'oras-reviewed-horde-areas'};
    }
   }
+  const additional=orasAdditionalArea(place);
+  if(additional&&['walk','tall-grass','rock-smash','surf','good-rod'].includes(method)){
+   const field=method==='rock-smash'?[3,'Use Rock Smash after earning the Dynamo Badge.']:orasOpeningMethods[method]||[0,''];
+   return {...early(Math.max(additional[0],field[0]),placeName(place,game),method,[additional[1],field[1]].filter(Boolean).join(' ')),source:'oras-reviewed-area'};
+  }
   const horde=method==='horde'?orasHordeAreas[place]:null;
-  if(horde)return {...early(horde[0],placeName(place),method,horde[1]),source:'oras-reviewed-horde-areas'};
+  if(horde)return {...early(horde[0],placeName(place,game),method,horde[1]),source:'oras-reviewed-horde-areas'};
   const area=orasOpeningRoutes[place],field=orasOpeningMethods[method];
   if(!area||!field)return null;
-  return {...early(Math.max(area[0],field[0]),placeName(place),method,[area[1],field[1]].filter(Boolean).join(' ')),source:'oras-opening-area-and-method'};
+  return {...early(Math.max(area[0],field[0]),placeName(place,game),method,[area[1],field[1]].filter(Boolean).join(' ')),source:'oras-opening-area-and-method'};
  }
  function encounterRoute(game,row){
-  if(isOras(game))return orasEncounterRoute(row);
+  if(isOras(game))return orasEncounterRoute(game,row);
   if(isKalos(game))return kalosEncounterRoute(row);
   if(isKanto(game))return kantoRoute(game,row);
   if(isJohto(game))return johtoRoute(game,row);

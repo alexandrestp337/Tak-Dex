@@ -33,12 +33,15 @@ const dayCare={
  15:'Route 7 Pokémon Day Care',
  16:'Route 117 Pokémon Day Care'
 };
+const additions=read('oras-encounter-additions');
 const output={};
 const coverage={};
 for(const [game,group] of Object.entries(versionGroups)){
  const encounters=read('e-'+game.toLowerCase().replaceAll(' ','-'));
  const parents=[];
- for(const [idText,rows] of Object.entries(encounters.entries)){
+ const entries={...encounters.entries};
+ for(const [id,rows] of Object.entries(additions[game]||{}))entries[id]=[...(entries[id]||[]),...rows];
+ for(const [idText,rows] of Object.entries(entries)){
   const id=Number(idText),species=baseSpecies.get(id),eggGroups=groups.get(id);
   if(!species||!eggGroups||eggGroups.has(13)||eggGroups.has(15)||!['0','1','2','3','4','5','6','7'].includes(species.gender_rate))continue;
   const route=rows.map(row=>({row,gate:provider.encounterRoute(game,row)}))

@@ -3070,13 +3070,14 @@ update();
   }
   progress('Encounter index downloaded for '+selected.length+' selected game(s)');window.dispatchEvent(new Event('td58-pack-update'));return packs;
  }
+ const withEncounterAdditions=pack=>window.takDexDB74?.withEncounterAdditions(pack)||pack;
  async function get(game,cb){
-  const ready=await cached(game);if(ready?.schema===65&&ready.hasSource)return ready;
-  try{const local=await window.takDexDB74?.encounter(game);if(local?.hasSource||local&&!ready?.hasSource){MEM.set(game,local);return local}}catch(e){console.warn('Bundled encounter fallback:',e.message)}
-  if(ready)return ready;
+  const ready=await cached(game);if(ready?.schema===65&&ready.hasSource)return withEncounterAdditions(ready);
+  try{const local=await window.takDexDB74?.encounter(game);if(local?.hasSource||local&&!ready?.hasSource){MEM.set(game,local);return withEncounterAdditions(local)}}catch(e){console.warn('Bundled encounter fallback:',e.message)}
+  if(ready)return withEncounterAdditions(ready);
   if(!games.includes(game))throw Error('Unsupported game: '+game);
   if(!IN_FLIGHT.has(game))IN_FLIGHT.set(game,buildSelected([game],m=>{lastProgress(m);if(cb)cb(m)}).finally(()=>IN_FLIGHT.delete(game)));
-  await IN_FLIGHT.get(game);const pack=await cached(game);if(!pack)throw Error('No encounter pack for '+game);return pack;
+  await IN_FLIGHT.get(game);const pack=await cached(game);if(!pack)throw Error('No encounter pack for '+game);return withEncounterAdditions(pack);
  }
  async function refresh(game,cb,signal){if(!games.includes(game))throw Error('Select a supported game');
   const local=await window.takDexDB74?.encounter(game).catch(()=>null);if(signal?.aborted)throw signal.reason;if(local?.hasSource){const cache=await caches.open(CACHE);await cache.put(key(game),new Response(JSON.stringify(local),{headers:{'content-type':'application/json'}}));MEM.set(game,local);window.dispatchEvent(new Event('td58-pack-update'));return local;}
@@ -3113,7 +3114,7 @@ update();
  window.takDexEncounterV55={get,cached,count,format,refresh,remove,clearAll};
 })();
 
-const TD77_ACQUISITION_METHOD_LABELS={walk:'Walking','grass-spots':'Rustling grass','surf-spots':'Rippling water (Surf)',
+const TD77_ACQUISITION_METHOD_LABELS={walk:'Walking',dexnav:'DexNav','tall-grass':'Tall grass','grass-spots':'Rustling grass','surf-spots':'Rippling water (Surf)',
  'super-rod-spots':'Super Rod (rippling water)','bridge-spots':'Bridge shadows','cave-spots':'Dust cloud','npc-trade':'In-game trade'};
 function td77SameAcquisition(row,timing,game){
  const label=value=>(window.takDexAcquisitionV77?.placeName(value,game)||value||'').split(' · ')[0].toLowerCase();
