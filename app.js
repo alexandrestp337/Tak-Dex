@@ -1596,6 +1596,8 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
     const entries=[];
     const form=window.takDexAcquisitionV77?.formAcquisition(game,pokemon.name);
     if(form)entries.push({method:form.method,detail:form.requirement});
+    const special=window.takDexAcquisitionV77?.specialAcquisition(game,pokemon.name);
+    if(special)entries.push(special);
     if(path)entries.push({place:source.place,method:source.method,
      detail:[engine.milestone(source.rank),source.note,path.stage+' → '+pretty(pokemon.name)+' · '+path.requirement].filter(Boolean).join(' · ')});
     for(const route of routes){

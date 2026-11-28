@@ -65,3 +65,16 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
   }
  }
 });
+
+
+test('Fossil and in-game trade conditions stay edition specific',()=>{
+ const get=(game,species)=>acquisition.specialAcquisition(game,species);
+ assert.match(get('X','omanyte').detail,/found in Y.*Trade/);
+ assert.match(get('Y','omanyte').detail,/Hall of Fame.*Glittering Cave/);
+ assert.match(get('Omega Ruby','kabuto').detail,/Cave of Origin.*Mirage spots/);
+ assert.match(get('Alpha Sapphire','kabuto').detail,/found in Omega Ruby/);
+ assert.match(get('Omega Ruby','amaura').detail,/held item from X or Y/);
+ assert.match(get('X','froakie').detail,/Shauna.*if you chose Chespin/);
+ assert.match(get('Alpha Sapphire','makuhita').detail,/Trade Slakoth.*Petalburg Woods/);
+ assert.equal(get('Emerald','kabuto'),null);
+});

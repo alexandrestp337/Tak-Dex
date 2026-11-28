@@ -384,6 +384,53 @@
   [new Set(['snivy','tepig','oshawott']),'Postgame · Complete the Delta Episode, then choose one Unova starter.'],
   [new Set(['turtwig','chimchar','piplup']),'Postgame · Enter the Hall of Fame again, then choose one Sinnoh starter.']
  ];
+ const gen6FossilNames={
+  omanyte:'Helix Fossil',kabuto:'Dome Fossil',aerodactyl:'Old Amber',lileep:'Root Fossil',anorith:'Claw Fossil',
+  cranidos:'Skull Fossil',shieldon:'Armor Fossil',tirtouga:'Cover Fossil',archen:'Plume Fossil',
+  tyrunt:'Jaw Fossil',amaura:'Sail Fossil'
+ };
+ const kalosFossilEditions={omanyte:'Y',kabuto:'Y',lileep:'X',anorith:'X'};
+ const orasFossilEditions={omanyte:'Alpha Sapphire',kabuto:'Omega Ruby',cranidos:'Alpha Sapphire',
+  shieldon:'Omega Ruby',tirtouga:'Alpha Sapphire',archen:'Omega Ruby'};
+ const gen6SpecialTrades={
+  kalos:{
+   chespin:['Vaniville Town',5,'After the League, Shauna trades Chespin for any Pokémon if you chose Fennekin.'],
+   fennekin:['Vaniville Town',5,'After the League, Shauna trades Fennekin for any Pokémon if you chose Froakie.'],
+   froakie:['Vaniville Town',5,'After the League, Shauna trades Froakie for any Pokémon if you chose Chespin.'],
+   magikarp:['Kalos hotels',5,'Talk to the visiting Hiker over several days, then trade Gyarados.'],
+   eevee:['Kalos hotels',5,'Talk to the visiting woman over several days, then trade any Pokémon.']
+  },
+  oras:{
+   makuhita:['Rustboro City',9,'Trade Slakoth, which can be caught in Petalburg Woods. Makuhita holds an X Attack.'],
+   skitty:['Fortree City',30,'Trade Spinda from Route 113. Skitty holds a Magost Berry.'],
+   corsola:['Pacifidlog Town',50,'Trade Bellossom. Corsola holds a Heart Scale.']
+  }
+ };
+ function specialAcquisition(game,species){
+  const kalos=isKalos(game),oras=isOras(game);
+  if(!kalos&&!oras)return null;
+  const trade=gen6SpecialTrades[kalos?'kalos':'oras'][species];
+  if(trade)return {place:trade[0],method:'In-game trade',levels:'Lv '+trade[1],detail:trade[2]};
+  const fossil=gen6FossilNames[species];
+  if(!fossil||kalos&&(species==='tyrunt'||species==='amaura'))return null;
+  const place=kalos?'Ambrette Town Fossil Lab':'Devon Corporation, Rustboro City';
+  const edition=(kalos?kalosFossilEditions:orasFossilEditions)[species];
+  if(edition&&edition!==game){
+   return {place,method:'Fossil revival',levels:'Lv 20',detail:'The '+fossil+' is found in '+edition+'. Trade it as a held item, or trade for the revived Pokémon.'};
+  }
+  let detail;
+  if(kalos){
+   detail=(species==='aerodactyl'?'Before the League, or later, use':'After entering the Hall of Fame, use')+
+    ' Rock Smash in the last room of Glittering Cave to find '+fossil+'.';
+  }else if(species==='tyrunt'||species==='amaura'){
+   detail='Trade the '+fossil+' as a held item from X or Y, then restore it in Rustboro City.';
+  }else if(species==='lileep'||species==='anorith'){
+   detail='Earn the Heat Badge and get the Go-Goggles. Choose the '+fossil+' in the Route 111 desert. The other choice requires a trade.';
+  }else{
+   detail='Resolve the Cave of Origin story, obtain the Eon Flute, and use Rock Smash on Mirage spots to find '+fossil+'.';
+  }
+  return {place,method:'Fossil revival',levels:'Lv 20',detail};
+ }
  function formAcquisition(game,species){
   if(!isKalos(game)&&!isOras(game))return null;
   if(isOras(game)){
@@ -2053,5 +2100,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,transferOnly,documentedUnovaAlternative};
 })(globalThis);

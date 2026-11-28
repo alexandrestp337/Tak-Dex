@@ -26,6 +26,11 @@ async function openDex(page,game,name){
     assert.equal(await fossil.locator('button').count(),0);
     assert.doesNotMatch(await panel.textContent(),/Glittering Cave · Gift/);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+    await openDex(page,game,'Omanyte');
+    const revival=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:/Fossil revival/});
+    await revival.waitFor({state:'attached'});
+    assert.match(await revival.textContent(),game==='X'?/found in Y.*Trade/s:/Hall of Fame.*Glittering Cave/s);
+    assert.equal(await revival.locator('button').count(),0);
     const later=await page.evaluate(async game=>{
      const pack=await takDexDB74.encounter(game);
      return Object.values(pack.entries).flat().filter(row=>takDexAcquisitionV77.encounterRoute(game,row)).length;
@@ -172,7 +177,7 @@ async function openDex(page,game,name){
     await page.locator('#planTrainer').selectOption('Zinnia · Sky Pillar');
     assert.match(await page.locator('#planOpp').textContent(),/Salamence/);
     if(width===412&&light){
-     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.9'));
+     await page.waitForFunction(async()=>navigator.serviceWorker.controller&&await caches.has('takdex-v78.0.0-dev6.3.10'));
      await page.context().setOffline(true);
      await page.reload();
      const cached=await page.evaluate(()=>takDexDB74.eggParentRoutes('Y','froakie'));
