@@ -6,7 +6,7 @@ const read=name=>fs.readFileSync(new URL('../../'+name,'file://'+__filename),'ut
 const app=read('app.js');
 const between=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)));
 const context=vm.createContext({window:{}});
-vm.runInContext(between('function movePowerRange','function accuracyLabel')+between('function td74StatEstimate','window.takDexBattleStatsV74')+between('function estimateDamage','function plannerDamageLabel')+read('battle-outcomes.js'),context);
+vm.runInContext(between('function td71ContextualMove','function accuracyLabel')+between('function td74StatEstimate','window.takDexBattleStatsV74')+between('function estimateDamage','let td70PlannerRequest=0;')+read('battle-outcomes.js'),context);
 vm.runInContext(`const ALWAYS_HIT_MOVES=new Set(),td74TypeItems={};
 const TD74_STAT_KEYS=['hp','attack','defense','speed','special-attack','special-defense'];
 const td2ActualAbility=mon=>mon.ability||null,td2AllAbilities=mon=>mon.abilities||[],td73MoveKey=value=>String(value||'').toLowerCase().replaceAll(' ','-');

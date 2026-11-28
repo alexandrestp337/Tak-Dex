@@ -2138,9 +2138,10 @@ button:is(#removePoke,#td59Clear,#td59Delete){
  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0;padding:0
 }
 #td4TeamPlannerPage #td41MoveSlots .td78-move-filter-panel .td78-filter-header button{
- grid-column:3;width:100%;height:30px;min-height:30px;padding:3px 2px;font-size:.73rem;border-radius:7px
+ grid-column:3;width:100%;height:30px;min-height:30px;padding:3px 2px;
+ font-family:revert;font-size:.73rem;font-weight:500;border-radius:7px
 }
-:is(.td68-move-link,[data-td76-move],.td78-suggestion-name,.td77-move-option,.td74-builder-move-link,[data-td3-battle-slot]){
+:is(.td68-move-link,[data-td76-move],.td78-suggestion-name,.td77-move-option,.td74-builder-move-link,[data-td5-team-move],[data-td3-battle-slot]){
  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;touch-action:pan-y
 }
 #td59Game option{background:var(--card);color:var(--text)}

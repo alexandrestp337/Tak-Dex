@@ -761,13 +761,15 @@ function generationFromName(name){
  const roman={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9};
  return TD72_MOVE_GROUP_TIME[key]??roman[key.replace(/^generation-/,'')]??null;
 }
+const td71FixedDamageMoves=new Set(['dragon-rage','sonic-boom','night-shade','seismic-toss','psywave','super-fang',
+ 'natures-madness','nature-s-madness','ruination','endeavor','counter','mirror-coat','metal-burst','comeuppance',
+ 'bide','final-gambit','fissure','guillotine','horn-drill','sheer-cold']);
 function td77MoveStatsText(move,comparison){
  const status=move?.damageClass==='status',name=String(move?.name||'').toLowerCase().replaceAll(' ','-');
- const fixed=/^(dragon-rage|sonic-boom|night-shade|seismic-toss|psywave|super-fang|endeavor|counter|mirror-coat|metal-burst|bide|final-gambit|fissure|guillotine|horn-drill|sheer-cold)$/;
  const neverMiss=/^(aerial-ace|aura-sphere|faint-attack|feint-attack|magical-leaf|magnet-bomb|shadow-punch|shock-wave|swift|vital-throw)$/;
  const multiHit=Number(move?.meta?.max_hits)>1||name==='triple-kick';
  const range=move?.name&&movePowerRange({...move,name:pretty(td73MoveKey(move))});
- const power=status?'—':move?.powerLabel||(fixed.test(name)?'Special damage':range?
+ const power=status?'—':move?.powerLabel||(td71FixedDamageMoves.has(name)?'Special damage':range?
   (range.min===range.max?String(range.min):range.min+'–'+range.max)+(multiHit?' per hit':''):'Variable');
  const accuracy=Number.isFinite(move?.accuracy)?move.accuracy+'%':(move?.alwaysHit||neverMiss.test(name))?'Always hits':'—';
  if(!comparison)return 'PWR '+power+' · ACC '+accuracy;
@@ -823,6 +825,10 @@ function td71HiddenPower(gen,ivs,game){
 function td71TypeCategory(type){
  return ['fire','water','electric','grass','ice','psychic','dragon','dark'].includes(type)?'special':'physical';
 }
+function td71EggDayCareAccess(game){
+ return ['X','Y'].includes(game)?'Use the Poké Flute and clear Snorlax from the Route 7 bridge.':
+  ['Omega Ruby','Alpha Sapphire'].includes(game)?'Reach Mauville City and head west to Route 117.':'';
+}
 function td71MoveInstance(move,gen,game,ivs){
  return td73MoveKey(move)==='hidden-power'?{...move,...td71HiddenPower(gen,ivs,game)}:move;
 }
@@ -850,7 +856,7 @@ function moveGenerationData(data,gen,game){
   damageClass=td71TypeCategory(type);
  }
  if(data.name==='assurance'&&gen>=4&&gen<=5)power=50;
- if(damageClass==='status')power=null;
+ if(damageClass==='status'||td71FixedDamageMoves.has(data.name))power=null;
  const normalized={power,accuracy,pp,type,damageClass,metaGeneration:gen,historicalRevision:4,historicalGame:game||null,priority,meta:data.meta||null,statChanges:data.stat_changes||[],target};
  return data.name==='hidden-power'?{...normalized,...td71HiddenPower(gen,null,game)}:normalized;
 }
@@ -962,6 +968,13 @@ function td72RiskLabel(move,defender,gen,attacker){
  return r.possibleImmune.length?`Possible 0×: ${r.possibleImmune.map(pretty).join(' / ')}`:
  r.possibleReduced.length?`May be reduced by ${r.possibleReduced.map(pretty).join(' / ')}`:'';
 }
+function td71ContextualMove(move,actor,gen){
+ if(move?.name==='Weather Ball'){
+  const type={sun:'fire',rain:'water',sand:'rock',hail:'ice',snow:'ice',none:'normal'}[actor?.weather]||'variable';
+  return {...move,type,damageClass:gen<=3?(type==='variable'?'variable':td71TypeCategory(type)):'special'};
+ }
+ return move;
+}
 function movePowerRange(m){
  const n=m.name;
  if(m.damageClass==='status'||m.unavailable)return null;
@@ -970,6 +983,26 @@ function movePowerRange(m){
   return power?{min:power,max:power}:gen>=6?{min:60,max:60}:{min:gen===2?31:30,max:70,note:'IVs'};
  }
  if(n==='Assurance'&&m.metaGeneration>=4&&m.metaGeneration<=5)return {min:50,max:100,note:'target damaged'};
+ const base=Number.isFinite(m.power)&&m.power>0?m.power:null;
+ const conditionalDouble={
+  'Weather Ball':'weather','Wake Up Slap':'target asleep','Smelling Salts':'target paralyzed',
+  Pursuit:'switching target',Stomp:'Minimize', 'Stomping Tantrum':'previous move failed',
+  Retaliate:'ally fainted last turn',Round:'ally used Round',
+  'Fishious Rend':'acts before the target','Bolt Beak':'acts before the target',
+  'Lash Out':'stat lowered this turn','Rising Voltage':'grounded target in Electric Terrain',
+  'Grav Apple':'Gravity', 'Expanding Force':'Psychic Terrain', 'Misty Explosion':'Misty Terrain'
+ };
+ if(base&&conditionalDouble[n]){
+  const multiple=['Grav Apple','Expanding Force','Misty Explosion'].includes(n)?1.5:2;
+  return {min:base,max:base*multiple,note:conditionalDouble[n]};
+ }
+ const other={
+  'Crush Grip':[1,120,'target HP'],'Wring Out':[1,120,'target HP'],
+  'Trump Card':[40,200,'remaining PP'],'Natural Gift':m.metaGeneration>=6?[80,100,'held Berry']:[60,80,'held Berry'],
+  'Echoed Voice':[40,200,'consecutive turns'],'Spit Up':[100,300,'Stockpile count'],
+  'Power Trip':[20,860,'stat boosts'],'Hard Press':[1,100,'target HP'],
+ };
+ if(other[n]){const [min,max,note]=other[n];return {min,max,note};}
  const ranges={Return:[1,102,'friendship 0–255'],Frustration:[1,102,'friendship 255–0'],Magnitude:[10,150,'random magnitude'],Present:[0,120,'random; may heal'], 'Hidden Power':[30,70,'IVs (generations 2–5)'],Flail:[20,200,'remaining HP'],Reversal:[20,200,'remaining HP'],'Low Kick':[20,120,'target weight'],'Grass Knot':[20,120,'target weight'],'Gyro Ball':[1,150,'relative Speed'],'Electro Ball':[40,150,'relative Speed'],'Heavy Slam':[40,120,'weight ratio'],'Heat Crash':[40,120,'weight ratio'],Eruption:[1,150,'remaining HP'],'Water Spout':[1,150,'remaining HP'],Facade:[70,140,'status condition'],Brine:[65,130,'target HP'],Payback:[50,100,'turn order'],Avalanche:[60,120,'damage received'],Revenge:[60,120,'damage received'],Assurance:[60,120,'target damaged'],Acrobatics:[55,110,'held item'],Hex:[65,130,'target status'],Venoshock:[65,130,'target poisoned'],'Stored Power':[20,860,'stat boosts'],Punishment:[60,200,'target boosts'],Rollout:[30,480,'consecutive hits'],'Ice Ball':[30,480,'consecutive hits'],'Fury Cutter':[10,160,'consecutive hits']};
  const r=ranges[n];if(r){const base=Number.isFinite(m.power)&&m.power>0?m.power:r[0];return ['Assurance','Payback','Avalanche','Revenge','Facade','Brine','Hex','Venoshock','Acrobatics'].includes(n)?{min:base,max:base*2,note:r[2]}:{min:r[0],max:r[1],note:r[2]};}
  if(Number.isFinite(m.power)&&m.power>0)return {min:m.power,max:m.power,note:''};
@@ -991,7 +1024,10 @@ function td2Speed(mon,gen,policy){
  return Math.max(1,Math.floor(speed*scarf*weather*status));
 }
 function td2Power(m,a,d,g,policy){
- const n=m.name;let r=movePowerRange(m);const extra={'Crush Grip':[1,120],'Wring Out':[1,120],'Trump Card':[40,200],'Natural Gift':[60,100],'Weather Ball':[50,100],'Wake Up Slap':[m.power||60,(m.power||60)*2],'Smelling Salts':[m.power||60,(m.power||60)*2],'Pursuit':[40,80],'Stomp':[65,130],'Stomping Tantrum':[75,150],'Retaliate':[70,140],'Round':[60,120],'Echoed Voice':[40,200],'Rollout':[30,480],'Ice Ball':[30,480],'Spit Up':[100,300],'Beat Up':[1,100],'Punishment':[60,200],'Stored Power':[20,860],'Power Trip':[20,860],'Water Shuriken':[15,15],'Triple Kick':[10,60]};if(extra[n]&&!['Natural Gift','Beat Up','Triple Kick','Water Shuriken'].includes(n)){const [min,max]=extra[n];r={min,max,note:'Conditional'};}if(['Natural Gift','Beat Up','Triple Kick','Water Shuriken','Counter','Mirror Coat','Metal Burst','Bide','Endeavor','Super Fang','Final Gambit','Psywave','Fissure','Guillotine','Horn Drill','Sheer Cold','Present'].includes(n))return null;if(!r)return null;const fixed=p=>({min:p,max:p,note:'Resolved from matchup'});const base=n==='Assurance'&&g>=4&&g<=5?50:Number.isFinite(m.power)&&m.power>0?m.power:r.min;
+ const n=m.name;let r=movePowerRange({...m,metaGeneration:m.metaGeneration||g});
+ if(['Natural Gift','Beat Up','Triple Kick','Water Shuriken','Counter','Mirror Coat','Metal Burst','Bide','Endeavor','Super Fang','Final Gambit','Psywave','Fissure','Guillotine','Horn Drill','Sheer Cold','Present'].includes(n)||!r)return null;
+ const fixed=p=>({min:p,max:p,note:'Resolved from matchup'});
+ const base=n==='Assurance'&&g>=4&&g<=5?50:Number.isFinite(m.power)&&m.power>0?m.power:r.min;
  const hp=p=>policy!=='base'&&Number.isFinite(p?.currentHP)&&p.battleStats?.hp>0?p.currentHP/p.battleStats.hp:null;
  if(['Low Kick','Grass Knot'].includes(n)&&!(n==='Low Kick'&&g<=2)&&d?.weight>0){const w=d.weight/10;return fixed(w<10?20:w<25?40:w<50?60:w<100?80:w<200?100:120)}
  if(n==='Low Kick'&&g<=2)return fixed(base);
@@ -1032,6 +1068,11 @@ function td2Power(m,a,d,g,policy){
  }
  if(n==='Trump Card'&&policy!=='base'&&Number.isInteger(m.remainingPP))return fixed([200,80,60,50][m.remainingPP]??40);
  if(n==='Weather Ball'&&a?.weather)return fixed(a.weather==='none'?50:100);
+ if(['Fishious Rend','Bolt Beak'].includes(n)&&typeof d?.actedThisTurn==='boolean')return fixed(base*(d.actedThisTurn?1:2));
+ if(n==='Stomping Tantrum'&&typeof a?.lastMoveFailed==='boolean')return fixed(base*(a.lastMoveFailed?2:1));
+ if(n==='Lash Out'&&typeof a?.statLoweredThisTurn==='boolean')return fixed(base*(a.statLoweredThisTurn?2:1));
+ if(n==='Pursuit'&&typeof d?.switching==='boolean')return fixed(base*(d.switching?2:1));
+ if(n==='Hard Press'&&hp(d)!==null)return fixed(Math.max(1,Math.floor(100*hp(d))));
  if(n==='Stored Power'||n==='Power Trip'){if(a?.boosts)return fixed(20+20*Object.values(a.boosts).reduce((t,x)=>t+Math.max(0,x),0));}
  if(n==='Punishment'&&d?.boosts)return fixed(Math.min(200,60+20*Object.values(d.boosts).reduce((t,x)=>t+Math.max(0,x),0)));
  if(n==='Spit Up'&&a?.stockpile>0)return fixed(a.stockpile*100);
@@ -1065,6 +1106,7 @@ function accuracyLabel(m){
 }
 function movePowerText(m){if(m.damageClass==='status')return '—';if(['Rollout','Ice Ball'].includes(m.name))return '30 first hit; doubles if consecutive (max 480 on turn 5)';const r=movePowerRange(m);return r?(r.min===r.max?String(r.min):r.min+'–'+r.max)+(r.note?' ('+r.note+')':''):'Variable / special';}
 function expectedPower(m,attacker,target,gen,bound='min',policy=attacker?.level&&target?.level?'context':'base'){
+ m=td71ContextualMove(m,attacker,gen);
  if(!attacker||!target||!m?.type||!['physical','special'].includes(m.damageClass)||!target.types?.length||!attacker.types?.length)return null;
  const eff=defensiveEffect(m,target,gen,attacker),r=td2Power(m,attacker,target,gen,policy),acc=td2Accuracy(m);
  if(eff===null||eff===0||td72AbilityReport(m,target,gen,attacker).possibleImmune.length||m.damageClass==='status'||!r||acc===null)return null;
@@ -1677,7 +1719,7 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
    <select id="td77DexAbility">${onlyAbility?'':'<option value="">Select ability…</option>'}
     ${[...abilityOptions].map(([name,hidden])=>`<option value="${safe(name)}">${safe(pretty(name))}${hidden?' (Hidden)':''}</option>`).join('')}
    </select>${td3AbilityDescriptionHtml(onlyAbility,abilityGame)}<small id="td77HiddenAbility" hidden>Hidden ability · In-game acquisition varies by version.</small></div>`:'';
-  result.innerHTML=`<section class="card td66-pokemon-card"><div class="td71-dex-hero"><article class="dex-entry" data-td71-quick-compare="${safe(pokemon.name)}"><img src="${safe(img)}" alt=""><div><h3>${safe(td41PokemonLabel(pokemon.name))}</h3><div class="pills">${dexTypes.map(pill).join('')}</div><p>${safe(game)} · #${pokemon.id}</p></div></article>${td71StatsHtml}${abilityHtml}</div>${matchupHtml}</section><details class="card td66-dex-section" data-dex-section="evolutions" ${tak67DexSectionOpen('evolutions')?'open':''}><summary>Evolutions <span>⌄</span></summary><div class="td66-section-body">${!chain?.chain?'<p class="note">Evolution details unavailable.</p>':visibleEvo.length===1?'<p class="note">Does not evolve in the selected game.</p>':visibleEvo.map(e=>`<div class="evo-line" style="padding-left:${Math.min(e.depth*14,40)}px">${e.depth?'↳ ':''}<button type="button" class="evo-navigate" data-dex-evolution="${safe(e.name)}" data-td71-quick-compare="${safe(e.name)}" data-dex-evolution-id="${e.id}" aria-label="View ${safe(pretty(e.name))} in Pokédex"><img class="evo-art" loading="lazy" decoding="async" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${e.id}.png" alt=""><span class="evo-description"><strong>${safe(pretty(e.name))}</strong><span class="pills evo-types">${(e.types||[]).map(pill).join('')||'<small>Type unavailable offline</small>'}</span>${e.conditions.length?' <small>('+safe(e.conditions.join(' / '))+')</small>':''}</span></button></div>`).join('')}</div></details><details class="card td66-dex-section" data-dex-section="learnset" ${tak67DexSectionOpen('learnset')?'open':''}><summary>Level-up learnset · ${safe(learnsetReference)} <span>⌄</span></summary><div class="td66-section-body">${details.length?details.map(m=>`<div class="td681-move-row td681-learn-row"><div class="td681-move-head${m.requirement||m.level===0?' td77-special-learn':''}">${m.requirement||m.level===0?'':'<b class="td681-level">Lv '+safe(m.level)+'</b>'}<span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(m.name)}"${m.requirement?` data-td77-reminder="${safe(m.requirement.text+' · '+td41PokemonLabel(pokemon.name))}"`:''}>${safe(pretty(m.name))}</button>${dexTypes.includes(m.type)&&m.damageClass!=='status'?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${m.type?pill(m.type):''}</span></div><div class="td681-move-meta"><span>${safe(m.damageClass==='special'?'Special':m.damageClass==='physical'?'Physical':'Status')}</span><span>${safe(td77MoveStatsText(m))} · PP ${safe(Number.isFinite(m.pp)?m.pp:'—')}</span></div>${m.requirement?td77ReminderRow(m.requirement,game,m.retainFrom):m.level===0?'<small>On evolution</small>':''}</div>`).join(''):'No level-up moves listed for this version.'}</div></details><details class="card td62-smart" id="td62SmartMoves" data-dex-section="advisor" ${tak67DexSectionOpen('advisor')?'open':''}><summary>✦ Smart Move Advisor <span>⌄</span></summary><div id="td62SmartBody" class="td62-body"><p class="note">Expand to check this Pokémon’s learnable moves in ${safe(learnsetReference)}.</p></div></details><details class="card td66-dex-section" id="td56DexEncounters" data-dex-section="encounters" ${tak67DexSectionOpen('encounters')?'open':''}><summary>Encounter &amp; acquisitions · ${safe(game)} <span>⌄</span></summary><div class="td66-section-body"><p class="note">Checking encounter records…</p></div></details>`;
+  result.innerHTML=`<section class="card td66-pokemon-card"><div class="td71-dex-hero"><article class="dex-entry" data-td71-quick-compare="${safe(pokemon.name)}"><img src="${safe(img)}" alt=""><div><h3>${safe(td41PokemonLabel(pokemon.name))}</h3><div class="pills">${dexTypes.map(pill).join('')}</div><p>${safe(game)} · #${pokemon.id}</p></div></article>${td71StatsHtml}${abilityHtml}</div>${matchupHtml}</section><details class="card td66-dex-section" data-dex-section="evolutions" ${tak67DexSectionOpen('evolutions')?'open':''}><summary>Evolutions <span>⌄</span></summary><div class="td66-section-body">${!chain?.chain?'<p class="note">Evolution details unavailable.</p>':visibleEvo.length===1?'<p class="note">Does not evolve in the selected game.</p>':visibleEvo.map(e=>`<div class="evo-line" style="padding-left:${Math.min(e.depth*14,40)}px">${e.depth?'↳ ':''}<button type="button" class="evo-navigate" data-dex-evolution="${safe(e.name)}" data-td71-quick-compare="${safe(e.name)}" data-dex-evolution-id="${e.id}" aria-label="View ${safe(pretty(e.name))} in Pokédex"><img class="evo-art" loading="lazy" decoding="async" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${e.id}.png" alt=""><span class="evo-description"><strong>${safe(pretty(e.name))}</strong><span class="pills evo-types">${(e.types||[]).map(pill).join('')||'<small>Type unavailable offline</small>'}</span>${e.conditions.length?' <small>('+safe(e.conditions.join(' / '))+')</small>':''}</span></button></div>`).join('')}</div></details><details class="card td66-dex-section" data-dex-section="learnset" ${tak67DexSectionOpen('learnset')?'open':''}><summary>Level-up learnset · ${safe(learnsetReference)} <span>⌄</span></summary><div class="td66-section-body">${details.length?details.map(m=>`<div class="td681-move-row td681-learn-row"><div class="td681-move-head${m.requirement||m.level===0?' td77-special-learn':''}">${m.requirement||m.level===0?'':'<b class="td681-level">Lv '+safe(m.level)+'</b>'}<span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(m.name)}"${m.requirement?` data-td77-reminder="${safe(m.requirement.text+' · '+td41PokemonLabel(pokemon.name))}"`:''}>${safe(pretty(m.name))}</button>${dexTypes.includes(m.type)&&m.damageClass!=='status'?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${m.type?pill(m.type):''}</span></div><div class="td681-move-meta"><span>${safe(pretty(m.damageClass||'Unverified'))}</span><span>${safe(td77MoveStatsText(m))} · PP ${safe(Number.isFinite(m.pp)?m.pp:'—')}</span></div>${m.requirement?td77ReminderRow(m.requirement,game,m.retainFrom):m.level===0?'<small>On evolution</small>':''}</div>`).join(''):'No level-up moves listed for this version.'}</div></details><details class="card td62-smart" id="td62SmartMoves" data-dex-section="advisor" ${tak67DexSectionOpen('advisor')?'open':''}><summary>✦ Smart Move Advisor <span>⌄</span></summary><div id="td62SmartBody" class="td62-body"><p class="note">Expand to check this Pokémon’s learnable moves in ${safe(learnsetReference)}.</p></div></details><details class="card td66-dex-section" id="td56DexEncounters" data-dex-section="encounters" ${tak67DexSectionOpen('encounters')?'open':''}><summary>Encounter &amp; acquisitions · ${safe(game)} <span>⌄</span></summary><div class="td66-section-body"><p class="note">Checking encounter records…</p></div></details>`;
   const abilitySelect=$('td77DexAbility');
   if(abilitySelect){
    const update=()=>{
@@ -1737,7 +1779,7 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
      const parent=td41PokemonLabel(route.parent);
      entries.push({method:'Egg move · '+pretty(route.move),
       detail:'Breed a female '+td41PokemonLabel(pokemon.name)+' with a male '+parent+' at '+route.dayCare+
-       '. '+parent+' learns it at Lv '+route.level+'; use the Move Reminder if needed. Catch the parent at '+
+       '. '+td71EggDayCareAccess(game)+' The move is inherited by a new offspring. '+parent+' learns it at Lv '+route.level+'; use the Move Reminder if needed. Catch the parent at '+
        route.place+' · '+pretty(route.method)+' · '+levels+(route.access?'. '+route.access:'')});
     }
     const formatted=cat.format(records,game,matching,pokemon.name);
@@ -2508,6 +2550,10 @@ function td78ImportedStatus(saved,gen){
 function estimateDamage(a,d,m,gen,bound='min'){
  return td78DamageRolls(a,d,m,gen,bound)?.at(-1)??null;
 }
+function td71CurrentHPDamage(move){
+ if(['Super Fang','Natures Madness','Nature’s Madness',"Nature's Madness",'Ruination'].includes(move.name))return 'half';
+ return move.name==='Endeavor'?'difference':null;
+}
 const TD78_PERCENT_ROLLS=Array.from({length:16},(_,i)=>85+i);
 const TD78_BYTE_ROLLS=Array.from({length:39},(_,i)=>217+i);
 const td78Round=value=>Math.ceil(value-.5);
@@ -2516,6 +2562,7 @@ function td78ChainModifiers(modifiers){
  return modifiers.reduce((total,modifier)=>Math.floor((total*modifier+2048)/4096),4096);
 }
 function td78DamageRolls(a,d,m,gen,bound='min',range){
+ m=td71ContextualMove(m,a,gen);
  if(!a||!d||a.dataMissing||d.dataMissing||!m?.type||!['physical','special'].includes(m.damageClass)||!d.types?.length||!a.types?.length)return null;
  const report=td72AbilityReport(m,d,gen,a);
  const eff=report.effective??defensiveEffect(m,d,gen,a);
@@ -2525,6 +2572,12 @@ function td78DamageRolls(a,d,m,gen,bound='min',range){
  if(['Seismic Toss','Night Shade'].includes(m.name))return [level];
  if(m.name==='Dragon Rage')return [40];
  if(m.name==='Sonic Boom')return [20];
+ const currentHPDamage=td71CurrentHPDamage(m);
+ if(currentHPDamage==='half'){
+  return Number.isFinite(d.currentHP)?[Math.max(1,Math.floor(d.currentHP/2))]:null;
+ }
+ if(currentHPDamage==='difference')return Number.isFinite(a.currentHP)&&Number.isFinite(d.currentHP)?
+  [Math.max(0,d.currentHP-a.currentHP)]:null;
  if(m.name==='Dream Eater'&&d.status!=='sleep')return null;
  range??=td2Power(m,a,d,gen);
  if(!range)return null;
@@ -2762,7 +2815,7 @@ async function syncTM(){
 }
 $('tmGame').onchange=syncTM;$('tmTeam').onchange=()=>{const t=selectedTeam('tmTeam');if(t)openTeam(t.id);syncTM()};
 let tak67TMCheckRequest=0;
-$('tmCheck').onclick=async()=>{const request=++tak67TMCheckRequest;const game=$('tmGame').value;if(!games.includes(game)){$('tmResults').textContent='Choose a game first.';return}const item=($('tmMove').selectedIndex<0?null:machineEntries[Number($('tmMove').value)]),t=selectedTeam('tmTeam'),individual=$('tmPokemon').value.trim().toLowerCase().replace(/\s+/g,'-');if(!item)return;const names=individual?[individual]:(t?.pokemon||[]).filter(Boolean).map(p=>p.name.toLowerCase().replace(/\s+/g,'-'));if(!names.length){$('tmResults').innerHTML='<h3>'+safe(item.item.toUpperCase())+' · '+safe(pretty(item.move))+'</h3><p class="note">Select a team or enter a Pokémon to check compatibility. Acquisition details are available above under Where to get it.</p>';return}const result=$('tmResults');if(t&&!individual){result.innerHTML='';const bar=$('td74TMTeamBar');if(!bar)return;bar.hidden=false;bar.dataset.team=String(t.id);bar.dataset.game=game;const mons=t.pokemon||[];const render=checks=>{bar.innerHTML='<div class="td74-strip-heading"><strong>Selected team</strong></div><div id="td5TMStrip" class="td74-mon-row">'+td51CompatTiles(mons,checks,item.move,true,item.item)+'</div>'};render([]);const values=await Promise.all(mons.map(m=>m?td51CompatCheck(m,game,true,true):null));if(request===tak67TMCheckRequest&&bar.isConnected&&game===$('tmGame').value&&selectedTeam('tmTeam')?.id===t.id&&!$('tmPokemon').value.trim())render(values);return}if($('td74TMTeamBar'))$('td74TMTeamBar').hidden=true;result.textContent='Checking exact game compatibility…';const checks=await Promise.all(names.map(async name=>{
+$('tmCheck').onclick=async()=>{const request=++tak67TMCheckRequest;const game=$('tmGame').value;if(!games.includes(game)){$('tmResults').textContent='Choose a game first.';return}const item=($('tmMove').selectedIndex<0?null:machineEntries[Number($('tmMove').value)]),t=selectedTeam('tmTeam'),individual=$('tmPokemon').value.trim().toLowerCase().replace(/\s+/g,'-');if(!item)return;const names=individual?[individual]:(t?.pokemon||[]).filter(Boolean).map(p=>p.name.toLowerCase().replace(/\s+/g,'-'));if(!names.length){$('tmResults').innerHTML='<h3>'+safe(item.item.toUpperCase())+' · '+safe(pretty(item.move))+'</h3><p class="note">Select a team or enter a Pokémon to check compatibility.</p>';return}const result=$('tmResults');if(t&&!individual){result.innerHTML='';const bar=$('td74TMTeamBar');if(!bar)return;bar.hidden=false;bar.dataset.team=String(t.id);bar.dataset.game=game;const mons=t.pokemon||[];const render=checks=>{bar.innerHTML='<div class="td74-strip-heading"><strong>Selected team</strong></div><div id="td5TMStrip" class="td74-mon-row">'+td51CompatTiles(mons,checks,item.move,true,item.item)+'</div>'};render([]);const values=await Promise.all(mons.map(m=>m?td51CompatCheck(m,game,true,true):null));if(request===tak67TMCheckRequest&&bar.isConnected&&game===$('tmGame').value&&selectedTeam('tmTeam')?.id===t.id&&!$('tmPokemon').value.trim())render(values);return}if($('td74TMTeamBar'))$('td74TMTeamBar').hidden=true;result.textContent='Checking exact game compatibility…';const checks=await Promise.all(names.map(async name=>{
  const check=await td51CompatCheck({name},game,true,true);
  const status=check.direct.has(item.move)?'now':check.later.has(item.move)?'later':check.unknown?'unknown':'never';
  return {name:pretty(name),status,method:(status==='now'?check.methods:check.laterMethods)?.get(item.move)};
@@ -3045,15 +3098,15 @@ for(const id of ['foeInput','foeInput2']){
  reference.X=reference.Y=reference['Omega Ruby']=reference['Alpha Sapphire']='https://bulbapedia.bulbagarden.net/wiki/List_of_TM_and_HM_locations_in_Generation_VI';
  reference.Red=reference.Blue=reference.Yellow='https://bulbapedia.bulbagarden.net/wiki/List_of_TM_and_HM_locations_in_Generation_I';
  reference.Gold=reference.Silver=reference.Crystal='https://bulbapedia.bulbagarden.net/wiki/List_of_TM_and_HM_locations_in_Generation_II';
- function label(game,item){const key=String(item||'').toLowerCase();if(['Black 2','White 2'].includes(game))return window.takDexB2W2?.machines?.find(m=>m.item===key)?.location||null;if(['Black','White'].includes(game))return window.takDexUnovaV74?.machines?.find(m=>m.item===key)?.location||null;if(game==='Emerald'){const n=+key.slice(2);return key.startsWith('tm')?emeraldTM[n-1]||null:key.startsWith('hm')?emeraldHM[n-1]||null:null}if(game==='Platinum')return platinum[key]||null;if(game==='FireRed'||game==='LeafGreen')return frlg[key]||null;return window.takDexAcquisitionV77?.machineLocation(game,key)||null}
+ function label(game,item){const key=String(item||'').toLowerCase();if(['Black 2','White 2'].includes(game))return window.takDexB2W2?.machines?.find(m=>m.item===key)?.location||null;if(['Black','White'].includes(game))return window.takDexUnovaV74?.machines?.find(m=>m.item===key)?.location||null;if(game==='Emerald'){const n=+key.slice(2);return key.startsWith('tm')?emeraldTM[n-1]||null:key.startsWith('hm')?emeraldHM[n-1]||null:null}if(game==='Platinum')return platinum[key]||null;if(game==='FireRed'||game==='LeafGreen')return frlg[key]||window.takDexAcquisitionV77?.machineLocation(game,key)||null;return window.takDexAcquisitionV77?.machineLocation(game,key)||null}
  function reuse(game,item){if(String(item).startsWith('hm'))return 'HM · reusable in games with HMs';if(['Brilliant Diamond','Shining Pearl','Scarlet','Violet'].includes(game))return 'Single-use copy · obtainable again through game systems';if(gameGeneration(game)<=4)return 'TM · single-use';if(game==='Sword'||game==='Shield')return String(item).startsWith('tr')?'TR · single-use':'TM · reusable';return 'TM · reusable (where the game has TMs)'}
  const tm=$('tmPage'),box=document.createElement('details');box.id='td65MachineGuide';box.className='card';box.style.cssText='margin:12px 0';
  $('tmResults').parentNode.insertBefore(box,$('tmResults'));
  function update(){const game=$('tmGame').value,item=($('tmMove').selectedIndex<0?null:machineEntries[Number($('tmMove').value)]);if(!item){box.innerHTML='<summary>Where to get it</summary><div class="td66-section-body"><p class="note">Choose a TM/HM to see acquisition information.</p></div>';return}
-  const source=reference[game],where=label(game,item.item),how=reuse(game,item.item);
+  const source=reference[game]||window.takDexMachineLocationsV71?.references[vg[game]],where=label(game,item.item),how=reuse(game,item.item);
   const gates=window.td62Progress?.moveAccess(game,item.move,'machine')||[];
   const mapped=['Emerald','Platinum','Black','White','Black 2','White 2'].includes(game)&&where?(window.takDexMapsV73?.resolveLocation?.(where,game)||where):null;
-  box.innerHTML=`<summary>Where to get ${safe(String(item.item).toUpperCase())} · ${safe(pretty(item.move))} <span>⌄</span></summary><div class="td66-section-body"><p><b>${where?safe(where):'Location not yet verified for '+safe(game)}</b></p>${mapped?`<button type="button" class="td74-tm-map-link" data-td74-tm-map="${safe(mapped)}" data-td74-tm-game="${safe(game)}">⌖ Show on map</button>`:''}<p class="note">${safe(how)}</p>${gates.map(gate=>`<small>${safe(gate)}</small>`).join('')}`+(source?`<p class="note"><a href="${safe(source)}" target="_blank" rel="noopener noreferrer">Location reference ↗</a> · Select another machine to update.</p>`:'<p class="note">Unverified location; no location is invented for this game.</p>')+'</div>';
+  box.innerHTML=`<summary>Where to get ${safe(String(item.item).toUpperCase())} · ${safe(pretty(item.move))} <span>⌄</span></summary><div class="td66-section-body"><p><b>${where?safe(where):'Location not yet verified for '+safe(game)}</b></p>${mapped?`<button type="button" class="td74-tm-map-link" data-td74-tm-map="${safe(mapped)}" data-td74-tm-game="${safe(game)}">⌖ Show on map</button>`:''}<p class="note">${safe(how)}</p>${gates.map(gate=>`<small>${safe(gate)}</small>`).join('')}`+(source?`<p class="note"><a href="${safe(source)}" target="_blank" rel="noopener noreferrer">Location reference ↗</a></p>`:'')+'</div>';
  }
  box.addEventListener('click',e=>{const b=e.target.closest('[data-td74-tm-map]');if(!b)return;e.preventDefault();e.stopPropagation();window.takDexMapsV73?.open(b.dataset.td74TmGame||$('tmGame').value,b.dataset.td74TmMap);},true);
  $('tmMoveResults').addEventListener('click',()=>setTimeout(update,0));$('tmMoveSearch').addEventListener('keydown',()=>setTimeout(update,0));
@@ -3099,7 +3152,7 @@ for(const id of ['foeInput','foeInput2']){
     item,
     location:label(game,item)||null,
     reuse:reuse(game,item),
-    reference:reference[game]||null
+    reference:reference[game]||window.takDexMachineLocationsV71?.references[vg[game]]||null
   };
 }
 
@@ -4692,7 +4745,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
          </div>`;
     if(td73Tutors.length){
       if(!known.length)body.innerHTML='';
-      body.insertAdjacentHTML('beforeend',td73Tutors.map(tutor=>`<div class="td73-move-tutor"><p><b>${safe(tutor.game)} · Move Tutor</b></p><p>${gameGeneration(tutor.game)===6?safe(tutor.place):
+      body.insertAdjacentHTML('beforeend',td73Tutors.map(tutor=>`<div class="td73-move-tutor"><p><b>${safe(tutor.game)} · Move Tutor</b></p><p>${gameGeneration(tutor.game)>=6?safe(tutor.place):
        `<button type="button" class="td74-dex-map-link" data-td73-map-link="${safe(tutor.place)}" data-td73-map-game="${safe(tutor.game)}">${safe(tutor.place)} <span aria-hidden="true">⌖</span></button>`} · ${safe(tutor.detail)}</p><p class="note">Cost: ${safe(tutor.cost)}${tutor.condition?' · '+safe(tutor.condition):''}</p></div>`).join(''));
     }
 
@@ -5330,7 +5383,7 @@ document.addEventListener('keydown',event=>{
   if(methods.some(([method])=>method==='egg')){
    const egg=(eggSources.get(game+':'+moveKey(before||p.name))||[]).find(route=>route.move===target);
    const eggRoute={label:'Egg move',uncertain:true,details:egg?[
-    egg.dayCare,
+    egg.dayCare+' · '+td71EggDayCareAccess(game),
     'Breed a female '+pretty(before||p.name)+' with a compatible male '+pretty(egg.parent)+'. The move is inherited by a new offspring.',
     pretty(egg.parent)+' learns it at Lv. '+egg.level+'. Use the Move Reminder if the parent has already passed that level.',
     'Parent encounter: '+egg.place+' · '+pretty(egg.method)+' · Lv. '+egg.min+(egg.max>egg.min?'–'+egg.max:'')+'. '+egg.access

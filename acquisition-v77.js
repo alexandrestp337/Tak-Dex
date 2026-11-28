@@ -2035,7 +2035,18 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    return orasMachineLocations[item]||null;
   }
   if(isKalos(game))return kalosMachineLocations[item]||null;
-  return isKanto(game)?kantoMachineLocations[item]:isJohto(game)?johtoMachineLocations[item]:null;
+  if(isKanto(game))return kantoMachineLocations[item]||null;
+  if(isJohto(game))return johtoMachineLocations[item]||null;
+  const groups={
+   Ruby:'ruby-sapphire',Sapphire:'ruby-sapphire',FireRed:'firered-leafgreen',LeafGreen:'firered-leafgreen',
+   Diamond:'diamond-pearl',Pearl:'diamond-pearl',HeartGold:'heartgold-soulsilver',SoulSilver:'heartgold-soulsilver',
+   Sun:'sun-moon',Moon:'sun-moon','Ultra Sun':'ultra-sun-ultra-moon','Ultra Moon':'ultra-sun-ultra-moon',
+   Sword:'sword-shield',Shield:'sword-shield','Brilliant Diamond':'brilliant-diamond-and-shining-pearl',
+   'Shining Pearl':'brilliant-diamond-and-shining-pearl',Scarlet:'scarlet-violet',Violet:'scarlet-violet'
+  };
+  const entry=globalThis.takDexMachineLocationsV71?.locations[groups[game]]?.[item]||null;
+  if(entry&&game==='Moon')return entry.replace('Lake of the Sunne','Lake of the Moone');
+  return entry;
  }
  // Kanto's repeatable shop and Game Corner machines are excluded.
  const kantoSingleUse=new Set([

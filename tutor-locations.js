@@ -157,6 +157,63 @@ add(oras,'Battle Resort','Tutors west of the Pokémon Center',[
  ["magnet-rise","8 BP"],["iron-defense","8 BP"],["heal-bell","8 BP"],["tailwind","8 BP"],["magic-room","8 BP"],
  ["wonder-room","8 BP"],["stealth-rock","8 BP"],["gravity","8 BP"],["electroweb","8 BP"],["icy-wind","12 BP"]
 ].map(([move,cost])=>[move,cost,'Complete the Delta Episode']),orasTutorSource);
+// DEV7.1 · Locations checked against the version-specific tutor tables.
+const alola=['Sun','Moon','Ultra Sun','Ultra Moon'],ultra=['Ultra Sun','Ultra Moon'];
+const pledges=['fire-pledge','grass-pledge','water-pledge'];
+const dev71Ultimate=['blast-burn','frenzy-plant','hydro-cannon'];
+const trainerMoves=(moves,condition)=>moves.map(move=>[move,'Free',condition]);
+add(alola,'Hau’oli City','Shopping Mall tutor booth',[
+ ...trainerMoves(pledges,'Eligible starter Pokémon with maximum friendship'),
+ ...trainerMoves(dev71Ultimate,'Eligible fully evolved starter with maximum friendship')
+]);
+add(alola,'Hano Grand Resort','Hotel lobby',[
+ ['relic-song','Free','Meloetta only'],['secret-sword','Free','Keldeo only']
+]);
+add(alola,'Seafolk Village','Pokémon Center',[
+ ['draco-meteor','Free','Eligible Dragon-type Pokémon with maximum friendship'],
+ ['dragon-ascent','Free','Rayquaza only']
+]);
+add(['Sun','Moon'],'Konikoni City','Pikachu tutor',['volt-tackle'].map(move=>[move,'Free','Bring Pikachu']),
+ 'https://www.serebii.net/sunmoon/movetutors.shtml');
+add(ultra,'Hano Grand Resort','Help the Pikachu at the resort',[
+ ['volt-tackle','Free','Bring Pikachu after helping with the reporter']
+],'https://www.serebii.net/ultrasunultramoon/movetutors.shtml');
+const alolaBP={
+ 'Big Wave Beach':{
+  4:'bind snore covet shock-wave bug-bite',8:'low-kick heal-bell uproar helping-hand recycle snatch block worry-seed defog electroweb',12:'last-resort'
+ },
+ 'Heahea Beach':{
+  4:'water-pulse',8:'fire-punch spite giga-drain iron-tail synthesis role-play signal-beam iron-defense bounce gravity magnet-rise stealth-rock telekinesis after-you ally-switch'
+ },
+ 'Ula’ula Beach':{
+  8:'ice-punch thunder-punch pain-split trick magic-coat tailwind zen-headbutt iron-head wonder-room magic-room drill-run',
+  12:'icy-wind aqua-tail seed-bomb laser-focus',16:'focus-punch endeavor'
+ },
+ 'Battle Tree':{
+  8:'skill-swap gastro-acid drain-punch',12:'super-fang heat-wave knock-off hyper-voice dragon-pulse earth-power foul-play dual-chop stomping-tantrum',
+  16:'sky-attack outrage superpower gunk-shot throat-chop liquidation'
+ }
+};
+for(const [place,prices] of Object.entries(alolaBP)){
+ add(ultra,place,place==='Battle Tree'?'Tutor at the Battle Tree':'Beach tutor',Object.entries(prices).flatMap(([bp,names])=>
+  names.split(' ').map(move=>[move,bp+' BP',place==='Battle Tree'?'Reach the Battle Tree after the League':'Reach this island’s beach'])));
+}
+const galar=['Sword','Shield'],galarTutor='https://www.serebii.net/swordshield/movetutors.shtml';
+add(galar,'Hammerlocke','Park reached via the stairs in the southwest',trainerMoves(pledges,'Eligible starter Pokémon'),galarTutor);
+add(galar,'Wyndon','City park',trainerMoves(dev71Ultimate,'Eligible fully evolved starter'),galarTutor);
+add(galar,'Circhester','Hero’s Bath',[['draco-meteor','Free','Eligible Dragon-type Pokémon']],galarTutor);
+add(galar,'Motostoke','Docks below the city',[['steel-beam','Free','Eligible Steel-type Pokémon']],galarTutor);
+add(galar,'Master Dojo','Isle of Armor',(
+ 'burning-jealousy coaching corrosive-gas dual-wingbeat expanding-force flip-turn grassy-glide lash-out meteor-beam misty-explosion poltergeist rising-voltage scale-shot scorching-sands skitter-smack steel-roller terrain-pulse triple-axel'
+).split(' ').map(move=>[move,'5 Armorite Ore','Expansion Pass required. Clear Mustard’s first trial and receive the Kanto starter.']),
+ 'https://bulbapedia.bulbagarden.net/wiki/Master_Dojo#Move_Tutor');
+const sinnohRemakes=['Brilliant Diamond','Shining Pearl'];
+add(sinnohRemakes,'Route 210','Grandma Wilma’s house in the northern section',[
+ ['draco-meteor','Free','Reach the foggy section and use Rock Climb. Eligible Dragon-type Pokémon with maximum friendship']
+]);
+add(sinnohRemakes,'Route 228','House south of the pond',trainerMoves(dev71Ultimate,
+ 'Reach the Battle Zone after the League. Eligible fully evolved starter with maximum friendship'));
+
 function find(game,move){const key=String(move||'').toLowerCase().trim().replace(/\s+/g,'-');return (data[game]?.[key]||[]).map(e=>({...e}));}
 function at(game,place){const normalized=String(place||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');
   return Object.entries(data[game]||{}).flatMap(([move,records])=>records.filter(e=>e.place.toLowerCase().replace(/[^a-z0-9]+/g,'-')===normalized).map(e=>({...e,move}))).sort((a,b)=>a.move.localeCompare(b.move));

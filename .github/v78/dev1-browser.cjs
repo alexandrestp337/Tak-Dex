@@ -33,8 +33,8 @@ async function rename(page,id,name){
 }
 async function remove(page,id){
  await openTeam(page,id);
- page.once('dialog',dialog=>dialog.accept());
  await page.locator('[data-delete="'+id+'"]').click();
+ await page.locator('#td78Confirmation').getByRole('button',{name:'Delete',exact:true}).click();
 }
 
 async function teamsAndPlans(browser){

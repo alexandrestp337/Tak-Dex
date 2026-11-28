@@ -74,6 +74,7 @@ const geometry=selector=>Array.from(document.querySelectorAll(selector),el=>{
       assert.equal(row[key],expected[i][key],key);
     }
     if(evidence)await dialog.screenshot({path:path.join(evidence,'web-dialog-'+width+'-'+light+'.png')});
+    if(evidence)fs.writeFileSync(path.join(evidence,'r2-geometry-'+width+'-'+light+'.json'),JSON.stringify({reference:expected,web:actual,nativeReference:native},null,2));
     await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.equal(await page.locator('#pokeNickname').inputValue(),'Watch');
     await page.locator('[data-td74-builder-team=patrat][data-td74-builder-slot="0"]').click();
@@ -105,7 +106,14 @@ const geometry=selector=>Array.from(document.querySelectorAll(selector),el=>{
     for(const [key,value] of Object.entries(expectedStats)){
      assert.equal(await stats.locator('[data-td74-stat="'+key+'"]').inputValue(),String(value));
     }
-    await page.reload();await openBuilder(page);
+    await page.reload();
+    await page.locator('#moreTab').click();await page.locator('#openPlanner').click();
+    await page.locator('#planGame').selectOption('Black 2');
+    await page.locator('#planTeam').selectOption('patrat');
+    await page.waitForFunction(()=>plannerOwn[0]?.level===4);
+    assert.equal(await page.locator('#td74OwnChips [data-td74-i="0"] small').innerText(),'Lv 4');
+    if(evidence)await page.screenshot({path:path.join(evidence,'imported-reset-six-'+width+'-'+light+'.png')});
+    await page.locator('#teamsTab').click();await openBuilder(page);
     assert.equal(await page.locator('#td77BuilderLevel').inputValue(),'4');
     await modifyStats(page);
     await page.locator('#savePoke').click();await waitLevel(page,65);
@@ -118,6 +126,7 @@ const geometry=selector=>Array.from(document.querySelectorAll(selector),el=>{
     assert.equal(await sync(page,14,4,551,15),'updated');
     assert.equal((await stored(page)).level,4);
     assert.equal(await sync(page,12),'stale');
+    assert.equal((await stored(page)).statAdjustments.attack,undefined);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
     console.log(width,light?'light':'dark','R2 geometry, cancel/discard/save/validation, imported reset, exact retry and equivalent repair passed');
    }finally{await context.close();}

@@ -102,3 +102,14 @@ test('Historical factors and fixed damage remain separate from Gen V rounding',(
  assert.equal(context.estimateDamage(a,{...d,types:['steel']},{...m,type:'ghost'},5)<
   context.estimateDamage(a,{...d,types:['steel']},{...m,type:'ghost'},6),true);
 });
+
+test('Fixed current-HP attacks use measured HP and recompute after damage',()=>{
+ const {a,d}=fixtures[0];
+ const attacker={...a,currentHP:40},defender={...d,currentHP:90};
+ const half={name:'Super Fang',type:'normal',accuracy:90,damageClass:'physical',power:null};
+ const difference={...half,name:'Endeavor',accuracy:100};
+ assert.equal(context.estimateDamage(attacker,defender,half,5),45);
+ assert.equal(context.estimateDamage(attacker,{...defender,currentHP:45},half,5),22);
+ assert.equal(context.estimateDamage(attacker,defender,difference,5),50);
+ assert.equal(context.estimateDamage(attacker,{...defender,currentHP:undefined},half,5),null);
+});

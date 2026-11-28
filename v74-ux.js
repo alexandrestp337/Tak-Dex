@@ -72,6 +72,7 @@ function potentialThreat(a,d,gen){
  </dl>${physical&&special?`<small>${tendency}</small>`:''}</div></section>`;
 }
 function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOrder=null,comparison=null}={}){
+ m=td71ContextualMove(m,a,gen);
  const report=td72AbilityReport(m,d,gen,a), status=m.damageClass==='status';
  const stab=status?1:td2Stab(m,a,gen);
  const multiplier=td2Combined(m,a,d,gen);
@@ -306,15 +307,7 @@ for(const side of ['own','opp']){
   const slot=element.closest('.td63-slot');if(!slot)return;
   const i=Number(slot.dataset.i),entry=roster(side)[i];
   return {entry,base:loaded(side,i)?.baseStats||entry?.baseStats};
- },refresh,refresh,async(entry,button)=>{
-  if(side==='own'&&td73PlannerSourceTeam&&entry.saveStats&&!entry.saveStats.egg){
-   const team=teams.find(t=>t.id===td73PlannerSourceTeam),i=Number(button.closest('.td63-slot').dataset.i);
-   if(team&&await td71RestoreImportedStats(team,i,team.pokemon[i])){
-    renderPlannerSlots('planOwn',plannerOwn,true);
-    scheduleAnalyze();
-   }
-  }else{entry.statAdjustments={};scheduleAnalyze();}
- });
+ },refresh,refresh,(entry)=>{entry.statAdjustments={};scheduleAnalyze();});
 }
 const builder=$('td77BuilderBattle');
 let draft=null,original=null;

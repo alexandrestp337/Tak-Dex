@@ -84,7 +84,9 @@
      if (context && base && context.min>base.min) result.boost+=chance;
     }
     const fullHP=current.hp[j]===maxHP[j];
-    const key=JSON.stringify([context?.min,attacker.currentHP<=maxHP[i]/3,fullHP]);
+    const hpDamage=td71CurrentHPDamage(move);
+    const key=JSON.stringify([context?.min,attacker.currentHP<=maxHP[i]/3,fullHP,
+     hpDamage?defender.currentHP:null,hpDamage==='difference'?attacker.currentHP:null]);
     const cache=distributions[i];
     if(canHit&&!cache.has(key))cache.set(key,damageOptions(attacker,defender,move,gen,context));
     const outcomes=canHit?cache.get(key):miss;

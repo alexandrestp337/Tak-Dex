@@ -48,7 +48,7 @@ const url=process.argv[2]||'http://localhost:8919/';
     assert.match(records.flyFishing.note,/Fishing Shack/);
     assert.deepEqual(records.safari,[194,194]);
     assert.deepEqual(records.story,[[[131,3],[143,1],[448,3],[716,7]],[[131,3],[143,1],[448,3],[717,7]]]);
-    assert.deepEqual(records.tutors,[9,9,0]);
+    assert.deepEqual(records.tutors,[9,9,11]);
     assert.deepEqual([records.xWeedle,records.yWeedle,records.xCaterpie,records.yCaterpie],[[0],[],[],[0]]);
     assert.equal(records.surf.rank,3);
     assert.match(records.surf.note,/Rumble Badge/);
@@ -147,10 +147,10 @@ const url=process.argv[2]||'http://localhost:8919/';
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    assert.equal(await page.evaluate(()=>window.takDexAcquisitionV77.machineLocation('Sun','hm03')),null);
    if(width===412&&light){
-    await page.waitForFunction(async()=>navigator.serviceWorker.controller&&(await caches.keys()).some(key=>/^takdex-v78\.0\.0-dev6\.[123]\.\d+$/.test(key)));
+    await page.waitForFunction(async()=>navigator.serviceWorker.controller&&(await caches.keys()).some(key=>/^takdex-v78\.0\.0-dev(?:6\.[123]|7\.1)\.\d+$/.test(key)));
     await page.context().setOffline(true);
     await page.reload();
-    assert.match(await page.locator('meta[name="takdex-version"]').getAttribute('content'),/^V78 DEV6\.[123]$/);
+    assert.match(await page.locator('meta[name="takdex-version"]').getAttribute('content'),/^V78 DEV(?:6\.[123]|7\.1)$/);
     assert.match(await page.evaluate(()=>window.takDexAcquisitionV77.machineLocation('Y','tm99')),/Valerie/);
    }
    await page.close();

@@ -83,7 +83,7 @@ async function storage(browser){
   await reset.tap();
   assert.equal(await attack.inputValue(),initialAttack);
   await a.locator('[data-td74-builder-team="trade"][data-td74-builder-slot="0"]').click();
-  await a.locator('#td78Confirmation').getByRole('button',{name:'Discard'}).click();
+  await a.locator('#td71UnsavedPokemon').getByRole('button',{name:'Discard'}).click();
   await a.locator('#teamsTab').click();
   await openPlanner(a);
   const importedParty=async (sequence,species,other=false)=>{
@@ -164,7 +164,7 @@ async function navigation(browser){
  const movePage=page.locator('#td68MovePage');
  await page.locator('#td68MoveInput').fill('Ice Punch');
  await page.locator('#td68MoveInput').press('Enter');
- const tutorDetails=page.locator('#td68MoveResult summary').getByText('Where to get Ice Punch');
+ const tutorDetails=page.locator('#td68MoveResult summary').getByText('Acquisition');
  await tutorDetails.click();
  const tutor=page.locator('#td68MoveResult [data-td73-map-link="Driftveil City"]').first();
  await fromMap(movePage,tutor);
@@ -175,14 +175,14 @@ async function navigation(browser){
  await page.locator('#tmGame').selectOption(game);
  await page.locator('#tmMoveSearch').fill('26');
  await page.locator('#tmMoveResults button').filter({hasText:'Earthquake'}).click();
- await page.locator('#td68MoveResult summary').getByText('Where to get Earthquake').click();
+ await page.locator('#td68MoveResult summary').getByText('Acquisition').click();
  const machine=page.locator('#td68MoveResult [data-td74-machine-location^="Route 15"]').first();
  await fromMap(movePage,machine);
  assert.match(await page.locator('#td68MoveResult h2').first().innerText(),/Earthquake/);
 
  await page.locator('#tmMoveSearch').fill('surf');
  await page.locator('#tmMoveResults button').filter({hasText:'Surf'}).click();
- await page.locator('#td68MoveResult summary').getByText('Where to get Surf').click();
+ await page.locator('#td68MoveResult summary').getByText('Acquisition').click();
  await fromMap(movePage,page.locator('#td68MoveResult [data-td74-machine-location^="Route 6"]').first());
  assert.match(await page.locator('#td68MoveResult h2').first().innerText(),/Surf/);
 
