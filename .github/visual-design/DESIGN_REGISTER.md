@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 6 | 2026-11-28 | Final baseline approval pending
+Revision 7 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -73,3 +73,8 @@ Owner feedback 2026-11-29: existing Pokémon action menu (Espeon example, Open P
 Long-press any Pokémon in Team Planner Gym readiness or Elite Four readiness to invoke the same existing Pokémon action menu (Open Pokédex / Cancel). Reuse the existing interaction/component, preserve ordinary tap coverage details, scrolling, contextual return and independent gym disclosures. Verify touch behavior on Samsung, including absence of native text toolbar. Evidence 1795932770287.jpeg and 1795932831519.jpeg; binary transfer pending. Integrate during final refinement, not ongoing database development.
 
 - R6: Add readiness Pokémon long-press parity and compact action dialog; regular/fullscreen map filter layout VIS-14 explicitly approved by owner.
+
+## VIS-11 — Owner-approved Pokémon action dialog arrangement
+Owner approved the compact horizontal concept: Pokémon name as title, Open Pokédex and Cancel in one row, equal-width neutral buttons, reduced vertical padding and title spacing. Reuse for equivalent two-action Pokémon menus across the app; preserve distinct previously approved dialogs and existing actions. Exact height, radius, typography and gaps remain subject to source-derived final visual standard approval. No implementation before final visual DEV.
+
+- R7: Record owner approval of horizontal Pokémon action dialog.
