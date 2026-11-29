@@ -27,4 +27,4 @@ V76 fifth correction candidate for acceptance. Approved baseline `V75-STABLE` at
 
 ## V78 map integration
 
-The local Gen I–VI candidate covers 24 game editions using the established Gen V renderer. Release and remaining verification are tracked in the [map integration acceptance ledger](../v78/GEN1-6-MAP-INTEGRATION.md).
+The Gen I–VI development candidate covers 24 game editions using the established Gen V renderer. Offline and viewport checks passed for all 15 images. Preview and remaining device verification are tracked in the [map integration acceptance ledger](../v78/GEN1-6-MAP-INTEGRATION.md).

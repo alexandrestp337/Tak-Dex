@@ -1,0 +1,26 @@
+1 New Bark Town
+2 Cherrygrove City
+3 Violet City
+4 Azalea Town
+5 Goldenrod City
+6 Ecruteak City
+7 Olivine City
+8 Cianwood City
+9 Mahogany Town
+10 Blackthorn City
+11 Lake of Rage
+12 Pewter City
+13 Cerulean City
+14 Cinnabar Island
+15 Route 43
+16 Route 27
+17 Indigo Plateau
+18 Mt. Silver
+19 Viridian City
+20 Pallet Town
+21 Saffron City
+22 Celadon City
+23 Lavender Town
+24 Vermilion City
+25 Fuchsia City
+26 Route 29

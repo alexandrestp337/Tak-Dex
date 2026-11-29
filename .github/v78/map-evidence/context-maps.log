@@ -1,0 +1,37 @@
+{"game":"Red","width":360,"theme":"dark","dpr":3,"elapsed":411,"geometry":{"ratio":1.1749999820709232,"rendered":1.1750624600546162,"pixels":765036},"fullPixels":2656800}
+{"game":"Blue","width":360,"theme":"dark","dpr":3,"elapsed":88,"geometry":{"ratio":1.1749999820709232,"rendered":1.1750624600546162,"pixels":765036},"fullPixels":2656800}
+{"game":"Yellow","width":360,"theme":"dark","dpr":3,"elapsed":261,"geometry":{"ratio":1,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Gold","width":360,"theme":"dark","dpr":3,"elapsed":146,"geometry":{"ratio":2.5291212919935675,"rendered":2.529264632316158,"pixels":355500},"fullPixels":2656800}
+{"game":"Silver","width":360,"theme":"dark","dpr":3,"elapsed":73,"geometry":{"ratio":2.5291212919935675,"rendered":2.529264632316158,"pixels":355500},"fullPixels":2656800}
+{"game":"Crystal","width":360,"theme":"dark","dpr":3,"elapsed":45,"geometry":{"ratio":2.5291212919935675,"rendered":2.529264632316158,"pixels":355500},"fullPixels":2656800}
+{"game":"Ruby","width":360,"theme":"dark","dpr":3,"elapsed":280,"geometry":{"ratio":1.8627019068705892,"rendered":1.8627613521230542,"pixels":482532},"fullPixels":2656800}
+{"game":"Sapphire","width":360,"theme":"dark","dpr":3,"elapsed":80,"geometry":{"ratio":1.8627019068705892,"rendered":1.8627613521230542,"pixels":482532},"fullPixels":2656800}
+{"game":"Emerald","width":360,"theme":"dark","dpr":3,"elapsed":425,"geometry":{"ratio":1.8627019068705892,"rendered":1.8627613521230542,"pixels":482532},"fullPixels":2656800}
+{"game":"FireRed","width":360,"theme":"dark","dpr":3,"elapsed":269,"geometry":{"ratio":1.0134040463528438,"rendered":1.0134295449989978,"pixels":886380},"fullPixels":2656800}
+{"game":"LeafGreen","width":360,"theme":"dark","dpr":3,"elapsed":82,"geometry":{"ratio":1.0134040463528438,"rendered":1.0134295449989978,"pixels":886380},"fullPixels":2656800}
+{"game":"Diamond","width":360,"theme":"dark","dpr":3,"elapsed":410,"geometry":{"ratio":1.4894720515870998,"rendered":1.4895779627310894,"pixels":602928},"fullPixels":2656800}
+{"game":"Pearl","width":360,"theme":"dark","dpr":3,"elapsed":70,"geometry":{"ratio":1.4894720515870998,"rendered":1.4895779627310894,"pixels":602928},"fullPixels":2656800}
+{"game":"Platinum","width":360,"theme":"dark","dpr":3,"elapsed":568,"geometry":{"ratio":1.4894720515870998,"rendered":1.4895779627310894,"pixels":602928},"fullPixels":2656800}
+{"game":"HeartGold","width":360,"theme":"dark","dpr":3,"elapsed":299,"geometry":{"ratio":3.0038993881762974,"rendered":3.004159239453357,"pixels":299568},"fullPixels":2656800}
+{"game":"SoulSilver","width":360,"theme":"dark","dpr":3,"elapsed":76,"geometry":{"ratio":3.0038993881762974,"rendered":3.004159239453357,"pixels":299568},"fullPixels":2656800}
+{"game":"Black","width":360,"theme":"dark","dpr":3,"elapsed":324,"geometry":{"ratio":1.2987012987012987,"rendered":1.2987413305933728,"pixels":692040},"fullPixels":2656800}
+{"game":"White","width":360,"theme":"dark","dpr":3,"elapsed":430,"geometry":{"ratio":1.2987012987012987,"rendered":1.2987413305933728,"pixels":692040},"fullPixels":2656800}
+{"game":"Black 2","width":360,"theme":"dark","dpr":3,"elapsed":455,"geometry":{"ratio":1.248672806090764,"rendered":1.2487033835514942,"pixels":719532},"fullPixels":2656800}
+{"game":"White 2","width":360,"theme":"dark","dpr":3,"elapsed":484,"geometry":{"ratio":1.248672806090764,"rendered":1.2487033835514942,"pixels":719532},"fullPixels":2656800}
+{"game":"X","width":360,"theme":"dark","dpr":3,"elapsed":291,"geometry":{"ratio":1.056269310360802,"rendered":1.0563041888645148,"pixels":850356},"fullPixels":2656800}
+{"game":"Y","width":360,"theme":"dark","dpr":3,"elapsed":134,"geometry":{"ratio":1.056269310360802,"rendered":1.0563041888645148,"pixels":850356},"fullPixels":2656800}
+{"game":"Omega Ruby","width":360,"theme":"dark","dpr":3,"elapsed":304,"geometry":{"ratio":1.651670940050313,"rendered":1.6517477948382882,"pixels":544152},"fullPixels":2656800}
+{"game":"Alpha Sapphire","width":360,"theme":"dark","dpr":3,"elapsed":104,"geometry":{"ratio":1.651670940050313,"rendered":1.6517477948382882,"pixels":544152},"fullPixels":2656800}
+PASS route touch and landmark Red Route 1 Seafoam Islands
+PASS route touch and landmark Yellow Route 1 Seafoam Islands
+PASS route touch and landmark Gold Route 43 Lake of Rage
+PASS route touch and landmark Ruby Route 117 Granite Cave
+PASS route touch and landmark Emerald Route 117 Granite Cave
+PASS route touch and landmark FireRed Route 4 Mt. Moon
+PASS route touch and landmark Diamond Route 202 Lake Verity
+PASS route touch and landmark Platinum Route 202 Lake Verity
+PASS route touch and landmark HeartGold Route 43 Lake of Rage
+PASS route touch and landmark X Route 22 Santalune Forest
+PASS route touch and landmark Omega Ruby Route 117 Battle Resort
+PASS Chromium two-finger pinch zoom
+PASS offline reload of explicitly saved PNG/JPEG, shared receipt removal, missing-art fallback and clear

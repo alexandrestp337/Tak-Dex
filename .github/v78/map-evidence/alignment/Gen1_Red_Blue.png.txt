@@ -1,0 +1,16 @@
+1 Pallet Town
+2 Viridian City
+3 Pewter City
+4 Cerulean City
+5 Celadon City
+6 Saffron City
+7 Lavender Town
+8 Vermilion City
+9 Fuchsia City
+10 Cinnabar Island
+11 Indigo Plateau
+12 Seafoam Islands
+13 Route 1
+14 Route 3
+15 Route 5
+16 Route 6

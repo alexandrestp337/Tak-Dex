@@ -15,7 +15,7 @@ const {chromium}=require('playwright-core');
   await page.waitForFunction(()=>document.querySelector('#td59State').textContent.includes('12.0 MB'));
   await page.locator('#td59Download').click();
   await page.waitForFunction(async()=>(await takDexMapArtwork.status('Red')).complete);
-  const download=page.locator('#td59Download').getByText('Cancel download',{exact:true});
+  const download=page.locator('#td59Download').filter({hasText:'Cancel download'});
   if(await download.count())await download.click();
   await page.locator('[data-td59-remove=Red]').waitFor();
   await page.waitForFunction(()=>document.querySelector('#td59State').textContent.includes('Partial download'));
