@@ -48,7 +48,7 @@ function reference(tag,size){
   const count=bytes.length/3;
   return words(bytes.subarray(0,count*2)).map((move,i)=>[move,bytes[count*2+i]]);
  });
- return {traits,eggs,levelUp};
+ return {traits,eggs,levelUp,personal,size};
 }
 const starterChildren={15:['chespin','fennekin','froakie'],16:['treecko','torchic','mudkip']};
 const localChildren={
@@ -63,6 +63,35 @@ const dayCare={
 };
 const additions=read('oras-encounter-additions');
 const historical={15:reference('xy',0x40),16:reference('ao',0x50)};
+const machines=read('machines');
+const moveNumber=new Map(Object.entries(index.moves).map(([id,name])=>[name,Number(id)]));
+const tutorContext={window:{}};
+vm.runInNewContext(fs.readFileSync(path.join(root,'tutor-locations.js'),'utf8'),tutorContext);
+const tutors=tutorContext.window.takDexTutorV73;
+const tutorCode=fs.readFileSync(path.join(pkhex,'PKHeX.Core','PersonalInfo','Info','PersonalInfo6AO.cs'),'utf8');
+const tutorFlags=new Map();
+for(const group of [1,2,3,4]){
+ const table=tutorCode.match(new RegExp('TutorMoves'+group+' => \\[([^\\]]+)\\]'))[1];
+ for(const [slot,move] of (table.match(/\d+/g)||[]).map(Number).entries())tutorFlags.set(move,[0x40+(group-1)*4,slot]);
+}
+assert.equal(tutorFlags.size,63);
+function trainingFor(game,group){
+ const training=new Map();
+ if(group===16)for(const tutor of tutors.at(game,'Battle Resort')){
+  const move=moveNumber.get(tutor.move);
+  const flag=tutorFlags.get(move);
+  assert.ok(flag,tutor.move);
+  training.set(move,{method:3,flag,rank:10,label:'Move Tutor',place:tutor.place,cost:tutor.cost,requirement:tutor.condition});
+ }
+ const order=item=>Number(item.slice(2))+(item.startsWith('hm')?100:0);
+ for(const {item,move} of machines[index.groups[group]]){
+  const gate=provider.machineGate(game,item),place=provider.machineLocation(game,item);
+  if(!gate||!place)continue;
+  training.set(moveNumber.get(move),{method:4,flag:[0x28,order(item)-1],rank:gate[0],label:item.toUpperCase(),
+   place,cost:'',requirement:gate[1]});
+ }
+ return training;
+}
 const safariCode=fs.readFileSync(path.join(pkhex,'PKHeX.Core','Legality','Encounters','Templates','Gen6','EncounterArea6XY.cs'),'utf8');
 const safariSpecies=new Set((safariCode.match(/AllFriendSafariSpecies\s*=>\s*\[([^\]]+)\]/)?.[1].match(/\d+/g)||[]).map(Number));
 assert.equal(safariSpecies.size,187);
@@ -101,7 +130,8 @@ const comparedByRank=(a,b)=>a.gate.rank-b.gate.rank||a.row[2]-b.row[2]||a.row[0]
 const output={};
 const coverage={};
 for(const [game,group] of Object.entries(versionGroups)){
- const {traits,eggs,levelUp}=historical[group];
+ const {traits,eggs,levelUp,personal,size}=historical[group];
+ const training=trainingFor(game,group);
  const encounters=read('e-'+game.toLowerCase().replaceAll(' ','-'));
  const parents=[],mothers=[];
  const entries={...encounters.entries};
@@ -150,16 +180,26 @@ for(const [game,group] of Object.entries(versionGroups)){
   const routes=[];
   for(const move of eggMoves){
    if(!eggs[childId]?.has(move))continue;
-   const donors=parents.flatMap(({id,route,eggGroups:parentGroups})=>{
-    if(id===childId||![...eggGroups].some(g=>parentGroups.has(g)))return [];
-    const levels=learnsets.get(id)?.filter(([m,v,method,level])=>m===move&&v===group&&method===1&&level>0&&
-     levelUp[id]?.some(([referenceMove,referenceLevel])=>referenceMove===m&&referenceLevel===level)).map(row=>row[3]);
-    if(!levels?.length)return [];
-    const level=Math.min(...levels);
-    const parent=index.species[id];
-    return [{parent,level,place:route.gate.place,method:route.row[1],rank:route.gate.rank,
-     min:route.row[2],max:route.row[3],access:route.gate.note}];
-   }).sort((a,b)=>a.rank-b.rank||a.level-b.level||a.parent.localeCompare(b.parent));
+   const candidates=parents.filter(({id,eggGroups:parentGroups})=>id!==childId&&[...eggGroups].some(g=>parentGroups.has(g)));
+   const toDonor=({id,route},level)=>({parent:index.species[id],level,place:route.gate.place,method:route.row[1],
+    rank:route.gate.rank,min:route.row[2],max:route.row[3],access:route.gate.note});
+   const donors=candidates.flatMap(candidate=>{
+    const {id}=candidate;
+    const levels=levelUp[id]?.filter(([m,level])=>m===move&&level>0&&learnsets.get(id)?.some(([local,v,method,at])=>
+     local===m&&v===group&&method===1&&at===level)).map(row=>row[1]);
+    return levels?.length?[toDonor(candidate,Math.min(...levels))]:[];
+   });
+   if(!donors.length&&training.has(move)){
+    const {method,flag:[offset,slot],rank,label,place,cost,requirement}=training.get(move);
+    for(const candidate of candidates){
+     const {id}=candidate;
+     if(!(personal[id*size+offset+(slot>>3)]&(1<<(slot&7))))continue;
+     if(!learnsets.get(id)?.some(([m,v,how])=>m===move&&v===group&&how===method))continue;
+     const donor=toDonor(candidate,0);
+     donors.push({...donor,rank:Math.max(donor.rank,rank),training:{label,place,cost,requirement}});
+    }
+   }
+   donors.sort((a,b)=>a.rank-b.rank||a.level-b.level||a.parent.localeCompare(b.parent));
    if(!donors.length)continue;
    const route={move:index.moves[move],dayCare:dayCare[group],...donors[0]};
    if(mother){

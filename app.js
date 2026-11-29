@@ -891,6 +891,12 @@ function td63EggParents(route,species){
   route.motherAccess
  ].filter(Boolean);
 }
+function td63EggTraining(route){
+ const parent=td41PokemonLabel(route.parent);
+ const training=route.training;
+ if(!training)return [parent+' learns it at Lv. '+route.level+'. Use the Move Reminder if needed.'];
+ return [parent+' · '+training.label+' · '+training.place,training.cost,training.requirement].filter(Boolean);
+}
 function td71MoveInstance(move,gen,game,ivs){
  return td73MoveKey(move)==='hidden-power'?{...move,...td71HiddenPower(gen,ivs,game)}:move;
 }
@@ -1860,7 +1866,7 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
      entries.push({markup:td77MoveAcquisitionRow('Egg move · '+pretty(route.move),route.dayCare,[
       td71EggDayCareAccess(game),
       ...td63EggParents(route,pokemon.name),
-      td41PokemonLabel(route.parent)+' learns it at Lv '+route.level+'; use the Move Reminder if needed.',
+      ...td63EggTraining(route),
       route.place+' · '+pretty(route.method)+' · '+levels,route.access
      ],game)});
     }
@@ -4890,7 +4896,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
       contextual.unshift(method('Egg move',[
        links(route.dayCare,game),safe(td71EggDayCareAccess(game)),
        ...td63EggParents(route,species).map(line=>links(line,game)),
-       safe(pretty(route.parent)+' learns it at Lv. '+route.level+'. Use the Move Reminder if needed.'),
+       ...td63EggTraining(route).map(line=>links(line,game)),
        links(route.place,game)+' · '+safe(pretty(route.method)+' · Lv. '+route.min+(route.max===route.min?'':'–'+route.max)),
        route.access&&safe(route.access)
       ].filter(Boolean)));
@@ -5538,7 +5544,7 @@ document.addEventListener('keydown',event=>{
    const eggRoute={label:'Egg move',uncertain:true,details:egg?[
     egg.dayCare+' · '+td71EggDayCareAccess(game),
     ...td63EggParents(egg,before||p.name),
-    pretty(egg.parent)+' learns it at Lv. '+egg.level+'. Use the Move Reminder if the parent has already passed that level.',
+    ...td63EggTraining(egg),
     'Parent encounter: '+egg.place+' · '+pretty(egg.method)+' · Lv. '+egg.min+(egg.max>egg.min?'–'+egg.max:'')+'. '+egg.access
    ]:['Requires a compatible parent and a new offspring. A direct parent route is unverified for this game.']};
    const expected=routes.findIndex(r=>r.label==='Egg move');

@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[1844,1808,546,522]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[1854,1818,615,590]);
  assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
  assert.match(data.Y.swirlix[0].motherAccess,/Postgame.*Fairy-type Friend Safari.*slot 2/);
  assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
@@ -504,4 +504,18 @@ test('Y horde levels are corrected in the bundled pack and in a previously downl
  }
  assert.equal(repaired.entries[315][1][2],14);
  assert.equal(pack('X').entries[54].find(row=>row[1]==='horde')[2],7);
+});
+test('Native Egg donors can learn an eligible move by machine or Hoenn tutor',()=>{
+ const data=require(path.join(root,'db74','egg-parents-gen6.json'));
+ const x=data.X.goldeen.find(row=>row.move==='sleep-talk');
+ assert.equal(x.parent,'inkay');
+ assert.equal(x.level,0);
+ assert.equal(x.training.label,'TM88');
+ assert.match(x.training.place,/Hotel Cyllage/);
+ const hoenn=data['Omega Ruby'].treecko.find(row=>row.move==='endeavor');
+ assert.equal(hoenn.parent,'aron');
+ assert.equal(hoenn.rank,10);
+ assert.equal(hoenn.training.cost,'16 BP');
+ assert.match(hoenn.training.requirement,/Delta Episode/);
+ assert.equal(data.X.froakie.find(row=>row.move==='camouflage').training,undefined);
 });

@@ -236,6 +236,17 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
   await page.locator('#dexResults').getByRole('button',{name:/^Spritzee$/i}).click();
   const safariEgg=page.locator('#td56DexEncounters .td77-dex-acquisition').filter({hasText:/Egg move · Captivate/});
   assert.match(await safariEgg.textContent({timeout:8000}),/female Spritzee.*Postgame.*Fairy-type Friend Safari.*slot 2/is);
+  for(const [game,pokemon,move,note] of [
+   ['X','Goldeen','Sleep Talk',/Inkay · TM88 · Hotel Cyllage/],
+   ['Omega Ruby','Treecko','Endeavor',/Aron · Move Tutor · Battle Resort.*16 BP.*Delta Episode/is]
+  ]){
+   await page.locator('#dexTab').click();
+   await page.locator('#dexGame').selectOption(game);
+   await page.locator('#dexInput').fill(pokemon);
+   await page.locator('#dexResults').getByRole('button',{name:new RegExp('^'+pokemon+'$','i')}).click();
+   const parent=page.locator('#td56DexEncounters .td77-dex-acquisition').filter({hasText:'Egg move · '+move});
+   assert.match(await parent.textContent({timeout:8000}),note);
+  }
   await page.locator('#dexTab').click();
   await page.locator('#dexGame').selectOption('Omega Ruby');
   await page.locator('#dexInput').fill('Salamence');

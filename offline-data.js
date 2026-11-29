@@ -57,7 +57,9 @@
    Object.values(value[game]).every(rows=>list(rows,row=>object(row)&&
     ['move','parent','dayCare','place','method'].every(key=>text(row[key]))&&
     ['level','min','max','rank'].every(key=>Number.isInteger(row[key]))&&
-    row.min>0&&row.max>=row.min&&row.level>=1&&row.level<=100&&row.rank>=0&&row.rank<=10&&typeof row.access==='string'&&
+    row.min>0&&row.max>=row.min&&row.rank>=0&&row.rank<=10&&typeof row.access==='string'&&
+    (row.training===undefined?row.level>=1&&row.level<=100:
+     row.level===0&&object(row.training)&&['label','place','requirement'].every(key=>text(row.training[key]))&&typeof row.training.cost==='string')&&
     (row.mother===undefined||['mother','motherPlace','motherMethod'].every(key=>text(row[key]))&&
      Number.isInteger(row.motherMin)&&Number.isInteger(row.motherMax)&&row.motherMin>0&&row.motherMax>=row.motherMin&&
      row.motherMax<=100&&typeof row.motherAccess==='string')&&
