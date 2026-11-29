@@ -27,6 +27,8 @@ def pokemon(cell, known_species):
     pokemon_links = cell.xpath('.//a[contains(@title, " (Pokémon)")]')
     assert len(pokemon_links) == 1, plain(cell)
     name = slug(plain(pokemon_links[0]))
+    if name == 'darmanitan':
+        name += '-standard'
     text = plain(cell)
     if name in ('pyroar', 'meowstic', 'jellicent'):
         if '♀' in text:
@@ -37,7 +39,7 @@ def pokemon(cell, known_species):
         name += '-red-striped' if 'Red-Striped Form' in text else '-blue-striped'
     level = int(re.search(r'Lv\.\s*(\d+)', text)[1])
     assert 1 <= level <= 100
-    if name not in known_species and name not in ('pyroar-female', 'pumpkaboo'):
+    if name not in known_species and name not in ('pyroar-female', 'pumpkaboo', 'gourgeist'):
         return None
     item = plain(cell.xpath('.//td[@colspan="2"]/small')[0])
     return [name, level, '', '' if item == 'No item' else slug(item), []]
@@ -72,6 +74,10 @@ def location_records(filename, game, number, known_species, references):
     table = selected_table(document, game, number)
     if table is None:
         return {}, []
+    return table_records(table, game, f'Route {number}', f'Route {number}', known_species, references, number=number)
+
+
+def table_records(table, game, map_place, label_place, known_species, references, *, number=None, area='', table_edition=''):
     result = {}
     skipped = []
     section = ''
@@ -91,10 +97,12 @@ def location_records(filename, game, number, known_species, references):
         trainer = cols[0].xpath('.//td/b[1]')[0]
         name = plain(trainer)
         version_markers = trainer.xpath('.//sup')
-        edition = ''
+        edition = table_edition
         if version_markers:
             marker, = map(plain, version_markers)
-            edition = {'OR': 'Omega Ruby', 'AS': 'Alpha Sapphire'}[marker]
+            marked_edition = {'OR': 'Omega Ruby', 'AS': 'Alpha Sapphire'}[marker]
+            assert not edition or marked_edition == edition
+            edition = marked_edition
             assert name.endswith(marker)
             name = name.removesuffix(marker).strip()
         team = [pokemon(cols[1], known_species)]
@@ -112,13 +120,16 @@ def location_records(filename, game, number, known_species, references):
             if corrected:
                 member[1] = corrected
         note = next((plain(n) for n in cols[0].xpath('.//small') if plain(n).startswith(('After ', 'Requires '))), '')
-        conditions = [value for value in [note, requirement] if value]
+        conditions = [value for value in [area, note, requirement] if value]
         if name.startswith('Sky Trainer'):
             conditions.append('Sky Battle · Requires an eligible Pokémon.')
         elif game == 'Hoenn' and number == 103:
             conditions.append('Eastern side · Requires Surf.')
-        if name == 'Team Flare Grunt':
+        if name == 'Team Flare Grunt' and number is not None:
             name += ' (' + team[0][0].replace('-', ' ').title() + ')'
+        elif re.fullmatch('Team (Flare|Magma|Aqua) Grunt', name):
+            label = ' / '.join(member[0].replace('-', ' ').title() + f' Lv. {member[1]}' for member in team)
+            name += f' ({label})'
         if references:
             games = [edition] if edition else ['X', 'Y'] if game == 'Kalos' else ['Omega Ruby', 'Alpha Sapphire']
             names = [name.split(' (')[0], name]
@@ -126,20 +137,84 @@ def location_records(filename, game, number, known_species, references):
         if any(member[0] not in known_species and len(member) < 6 for member in team):
             skipped.append((name, 'unindexed species or form'))
             continue
-        place = f'Route {number}'
-        label_place = place + (' ' + section if section else '')
+        place = map_place
+        destination = label_place + (' ' + section if section else '')
         if number == 104 and section == 'South':
-            place = label_place
+            place = destination
         if section:
             conditions.append(section + ' section')
         if note.startswith('After '):
             name += ' (' + note[0].lower() + note[1:] + ')'
-        key = name + (f' ({edition})' if edition else '') + ' · ' + label_place
-        assert key not in result, (filename, key)
+        key = name + (f' ({edition})' if edition else '') + ' · ' + destination + (' · ' + area if area else '')
+        assert key not in result, (label_place, key)
         result[key] = {'place': place, 'condition': ' · '.join(conditions), 'party': team}
         if edition:
             result[key]['edition'] = edition
     return result, skipped
+
+
+def interior_records(filename, game, label, map_place, known_species, references):
+    document = html.parse(filename)
+    heading, = document.xpath('//*[@id="Trainers"]/parent::*')
+    level = int(heading.tag[1])
+    active = game == 'Kalos' or label == 'Sea Mauville'
+    edition = ''
+    area = ''
+    site = {}
+    skipped = []
+    edition_names = {
+        'Pokémon X and Y': '',
+        'Pokémon Omega Ruby and Alpha Sapphire': '',
+        'Pokémon Omega Ruby': 'Omega Ruby',
+        'Pokémon Alpha Sapphire': 'Alpha Sapphire',
+    }
+    for node in heading.itersiblings():
+        if re.fullmatch(r'h[2-6]', node.tag):
+            if int(node.tag[1]) <= level:
+                break
+            subtitle = plain(node)
+            if subtitle.startswith('Pokémon '):
+                active = subtitle in edition_names
+                edition = edition_names.get(subtitle, '')
+                area = ''
+            else:
+                area = subtitle
+        if active and node.tag == 'table' and plain(node.xpath('.//tr[1]')[0]).startswith('Trainer Pokémon'):
+            parties, ignored = table_records(node, game, map_place, label, known_species, references,
+                                             area=area, table_edition=edition)
+            assert not site.keys() & parties.keys(), (label, site.keys() & parties.keys())
+            site.update(parties)
+            skipped.extend(ignored)
+    return site, skipped
+
+
+INTERIORS = {
+    'Kalos': [
+        ('Santalune_Forest', 'Santalune Forest', 'Santalune Forest'),
+        ('Connecting_Cave', 'Connecting Cave', 'Connecting Cave'),
+        ('Glittering_Cave', 'Glittering Cave', 'Glittering Cave'),
+        ('Reflection_Cave', 'Reflection Cave', 'Reflection Cave'),
+        ('Azure_Bay', 'Azure Bay', 'Azure Bay'),
+        ('Frost_Cavern', 'Frost Cavern', 'Frost Cavern'),
+        ('Lost_Hotel', 'Lost Hotel', 'Lost Hotel'),
+        ('Kalos_Power_Plant', 'Kalos Power Plant', 'Kalos Power Plant'),
+        ('Pok%C3%A9_Ball_Factory', 'Poké Ball Factory', 'Poké Ball Factory'),
+        ('Terminus_Cave', 'Terminus Cave', 'Terminus Cave'),
+        ('Victory_Road_(Kalos)', 'Victory Road', 'Victory Road'),
+    ],
+    'Hoenn': [
+        ('Petalburg_Woods', 'Petalburg Woods', 'Petalburg Woods'),
+        ('Rusturf_Tunnel', 'Rusturf Tunnel', 'Rusturf Tunnel'),
+        ('Granite_Cave', 'Granite Cave', 'Granite Cave'),
+        ('Mt._Chimney', 'Mt. Chimney', 'Mt. Chimney'),
+        ('Jagged_Pass', 'Jagged Pass', 'Jagged Pass'),
+        ('Mt._Pyre', 'Mt. Pyre', 'Mt. Pyre'),
+        ('Weather_Institute', 'Weather Institute', 'Route 119'),
+        ('Meteor_Falls', 'Meteor Falls', 'Meteor Falls'),
+        ('Sea_Mauville', 'Sea Mauville', 'Sea Mauville'),
+        ('Victory_Road_(Hoenn)', 'Victory Road', 'Victory Road'),
+    ],
+}
 
 
 repo = Path(__file__).resolve().parents[2]
@@ -155,6 +230,11 @@ for game, route_prefix, numbers in [
     for number in numbers:
         rows, skipped = location_records(source / f'{route_prefix}_Route_{number}.html', game, number, species, references)
         print(f'{game} Route {number}: {len(rows)} rosters, omitted {skipped}', file=sys.stderr)
+        region_records.update(rows)
+    for filename, place, mapped in INTERIORS[game]:
+        rows, skipped = interior_records(source / f'{filename}.html', game, place, mapped, species, references)
+        print(f'{game} {place}: {len(rows)} rosters, omitted {skipped}', file=sys.stderr)
+        assert not region_records.keys() & rows.keys()
         region_records.update(rows)
     result[game] = region_records
 

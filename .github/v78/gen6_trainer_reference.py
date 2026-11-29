@@ -49,7 +49,7 @@ class TrainerReferences:
         for chunk in [*range(12), 156, 157]:
             rows = json.loads((db / f'p{chunk}.json').read_text())
             self.species.update({row[0]: row[1] for row in rows.values()})
-        self.species.update({'pyroar-female': 668, 'pumpkaboo': 710})
+        self.species.update({'pyroar-female': 668, 'pumpkaboo': 710, 'gourgeist': 711})
         resources = Path(pkhex) / 'PKHeX.Core/Resources'
         self.abilities = (resources / 'text/other/en/text_Abilities_en.txt').read_text(encoding='utf-8-sig').splitlines()
         self.references = {}
@@ -101,9 +101,9 @@ class TrainerReferences:
 
     @staticmethod
     def resolved_form(name, mon):
-        if name == 'pumpkaboo':
+        if name in ('pumpkaboo', 'gourgeist'):
             form = ('average', 'small', 'large', 'super')[mon['formId']]
-            return 'pumpkaboo-' + form
+            return name + '-' + form
         return name
 
     def verify(self, names, party, games):

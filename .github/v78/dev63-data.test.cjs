@@ -462,8 +462,8 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  vm.runInNewContext(fs.readFileSync(path.join(root,'gen6-route-trainers.js'),'utf8'),context);
  vm.runInNewContext(fs.readFileSync(path.join(root,'acquisition-v77.js'),'utf8'),context);
  const {Kalos,Hoenn}=context.window.takDexGen6RouteTrainers;
- assert.equal(Object.keys(Kalos).length,115);
- assert.equal(Object.keys(Hoenn).length,375);
+ assert.equal(Object.keys(Kalos).length,201);
+ assert.equal(Object.keys(Hoenn).length,448);
  const kalos=Kalos['Fisherman Finn · Route 16'];
  assert.equal(kalos.party.map(row=>row[0]).join(','),'basculin-red-striped,basculin-blue-striped');
  assert.match(Kalos['Team Flare Grunt (Houndour) · Route 10'].condition,/Cliff Badge/);
@@ -475,7 +475,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  const members=[...Object.values(Kalos),...Object.values(Hoenn)].flatMap(row=>row.party);
  const knownMoves=new Set(Object.values(require(path.join(root,'db74','index.json')).moves));
  assert.ok(members.every(row=>row[4].length>=1&&row[4].length<=4&&row[4].every(move=>knownMoves.has(move))));
- assert.equal(members.filter(row=>row[2]).length,428);
+ assert.equal(members.filter(row=>row[2]).length,501);
  assert.equal(Kalos['Hex Maniac Josette · Route 19'].party.map(row=>row[0]).join(','),'pumpkaboo-small,pumpkaboo-large');
  assert.equal(Kalos['Hex Maniac Osanna · Route 16'].party[0][0],'pumpkaboo-small');
  const pyroar=Kalos['Pokémon Ranger Melina · Route 14'].party[1];
@@ -483,12 +483,17 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  assert.equal(pyroar[5],668);
  assert.equal(Hoenn['Swimmer ♂ David · Route 109'].party[0][1],24);
  assert.equal(Hoenn['Swimmer ♂ Franklin · Route 133'].party[0][1],38);
+ assert.equal(Kalos['Hex Maniac Raziah · Victory Road · Outside 3'].party[0][0],'gourgeist-small');
+ assert.equal(Hoenn['Ace Trainer Vito · Victory Road'].party.map(row=>row[0]).join(','),'electrode,swalot,darmanitan-standard');
  assert.ok([...Object.keys(Kalos),...Object.keys(Hoenn)].every(name=>!name.includes('&')));
  for(const [game,species] of [['Omega Ruby','seviper'],['Alpha Sapphire','zangoose']]){
   const byEdition=context.takDexAcquisitionV77.routeTrainers(game);
   const hector=Object.entries(byEdition).filter(([label])=>label.startsWith('Collector Hector'));
   assert.equal(hector.length,1);
   assert.equal(hector[0][1].party[0][0],species);
+  const institute=Object.entries(byEdition).filter(([label])=>label.includes('Weather Institute'));
+  assert.ok(institute.length>0);
+  assert.ok(institute.every(([,record])=>record.edition===game&&record.place==='Route 119'));
  }
 });
 test('Gen VI fixed gifts and trades preserve their actual unlocks and guaranteed abilities',()=>{
