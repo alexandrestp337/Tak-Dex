@@ -1,0 +1,46 @@
+# Tak-Dex — living visual design register
+Revision 2 | 2026-11-28 | Final baseline approval pending
+
+## Workflow and handover
+This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
+
+## Current authority
+Accepted Web UI DEV7.4: 7dbe3dfcde371abcc5ed307d3a0fefb0071234ea, preview v35, branch v78-database-development, draft PR7. [Existing source-verified standard](../v78/VISUAL_DESIGN_STANDARD.md). Subsequent database work ongoing; verify latest accepted source before edits.
+Android RC2 8be597fd78c9f106c0b587369ade998790ec0fc5 physically accepted 10/10; stable packaging 9e56366a204f968baf4a6bdf41834847ff71747c built, signing/upgrade/merge/tag deferred. No new APK for nonblocking visual feedback.
+Final visual DEV: inventory and render standards, owner approval, then application-wide implementation; then functional audit/Web release and Android V12.
+
+## Render and approval register
+All VIS entries require final baseline rendering and owner approval; historical approvals remain binding until specifically revised.
+
+| ID | Render target | Requirements / evidence |
+|---|---|---|
+| VIS-01 | Standard buttons | Compare height, width, padding, radius, typography, border and states. Custom Opponent Save/Delete oversized: owner explicitly requests reconsider dimensions. My Team radius standard to choose; linked-save four equal columns protected, radius may be reconsidered with approval. Evidence: oversized_opponent_buttons, linked_save_radius. |
+| VIS-02 | Destructive and disabled buttons | Red outline/red text rather than red fill; normal neutral buttons; disabled states consistent. Include Custom Opponent Delete and Unlink/Delete team comparison. |
+| VIS-03 | Collapsed selectors | Compare Battle native selector and approved first Planning deadline variant; remain different, final standard to approve. Protect overall approved dimensions/placement. Evidence: deadline, battle_selector, remaining_selector_variation. |
+| VIS-04 | Expanded selector menus | Theme-aware menus; preserve keyboard, focus, scrolling, selection and dynamic Offline Data indicators. |
+| VIS-05 | Searchable dropdown | Owner direction: dropdown/results outer box red outline; individual results grey borders. Preserve results container and cards; no removal for single result. Input inactive grey, focused red and selected-result treatment to render/approve as proposed refinements. Apply to Pokémon/move/item/location searches where appropriate. Evidence: search_results_red_borders, unavailable_move_details. |
+| VIS-06 | Text inputs/focus | Compare neutral fill/border, focused outline, text, placeholders, clear button size/radius, padding and disabled states. |
+| VIS-07 | Chevrons | Disclosure right collapsed/down expanded, not up. Proportional to text (.5em, stroke .125em), inline gap .375em for Pokédex methods; selector down arrow distinct. No duplicate arrows. Preserve accepted R6 and parent-only Move Checker layout. |
+| VIS-08 | Cards/containers/spacing | Compare borders, radii, inner spacing, separators and nested hierarchy. Protect approved local layouts. |
+| VIS-09 | Typography | Establish sizes/weights and hierarchy; scale icons to adjacent label. |
+| VIS-10 | Move cards | Compare approved Battle/6v6 name top-left/type top-right/category below, STAB and metrics; search card category/metric format candidates for approval, not automatic redesign. |
+| VIS-11 | Dialogs | Compare standard actions and confirmation sizes; red-filled Import OK inconsistent. Protect approved unsaved Pokémon three-action layout and Stats Reset confirmation. |
+| VIS-12 | Location links | Preserve actual inline ⌖ symbol, map-link color, underline and contextual navigation. |
+| VIS-13 | Themes/responsiveness | Verify both themes and mobile/desktop with approved exceptions. |
+
+## Protected historical references
+- [DEV7.1 R2 two button layouts](../v78/Tak-Dex_DEV7.1_Two_Button_Layouts_R2.html): native four equal columns, 28px height, 4px gap, 6px radius, 1px border, 3px horizontal padding, 11px/600; unsaved Pokémon three actions 28px height, 6px gap, 6px radius, 12px/600. Native radius specifically queued for reconsideration; no silent resize.
+- [Offline Data R2](../v78/Tak-Dex_Offline_Data_Design_R2.html): approved two panels, 36px selector/action, 76px wide/32px min Remove; preserve indicators and pack behavior.
+- [Pokédex R6](../v78/Tak-Dex_DEV7.4_Pokedex_Reference_R6.html) and DEV7.4 physical acceptance: compact independent Move Reminder/Egg/Tutor detailed acquisitions; label beside chevron, collapsed default, map link and requirements retained. Actual label ~13.33px, arrow ~6.66px. Move Checker must NOT inherit nested disclosures; retain only parent heading and direct details.
+- Stats Reset hit area 32x32, icon 15px; confirmation title only Reset stats?, Cancel/Reset; Hidden Power compact six-column table; planner evolution 7px divider clearance, two columns; move filter Clear filters matches own Water tile, not other panel. See existing GitHub standard.
+- Battle/6v6 approved shared metric alignment, move name no wrap preferred, damage bars and turn-order information protected. Preserve footer Developed by WHOASP.
+
+## Nonvisual findings (separate)
+Edition-specific move search filtering: Dragon Ascent and Dragon Cheer must not appear for Black 2; ORAS vs XY edition distinctions; consistent known type badge/search/detail metadata; accuracy 0% for bypassed checks incorrect, distinguish always hits/none. Audit globally during database/functional work. Import warning about acquisition outside exported party: investigate stale/legitimate metadata, not proven corruption.
+
+## Asset inventory and transfer status
+Original local package Tak-Dex_Visual_Standard_Handover.zip (revision 1) contains 16 entries: original register, four HTML references, ten screenshots and SHA256SUMS.txt. Existing repository references linked above remain accessible from this branch. The local ZIP and screenshot binaries have not yet been transferred to GitHub; do not claim complete asset upload. Outstanding local files: approved_references/Tak-Dex_DEV7.1_Button_Reference.html; approved_references/Tak-Dex_DEV7.1_Two_Button_Layouts_R2.html; approved_references/Tak-Dex_Offline_Data_Design_R2.html; approved_references/Tak-Dex_DEV7.4_Pokedex_Reference_R6.html; feedback/deadline.png; feedback/battle_selector.png; feedback/pokedex_before.png; feedback/rejected_nested_disclosures.png; feedback/remaining_selector_variation.png; feedback/oversized_opponent_buttons.png; feedback/linked_save_radius.png; feedback/import_dialog_warning.png; feedback/unavailable_move_details.jpeg; feedback/search_results_red_borders.jpeg; SHA256SUMS.txt. Preserve original evidence bytes. The register is not a substitute for the entire project roadmap.
+
+## Revision history
+- R1: local visual handover package, VIS-01–13 and reference evidence.
+- R2: GitHub documentation branch; changed maintenance protocol to on-demand delivery and repository-based handover; binary upload pending.
