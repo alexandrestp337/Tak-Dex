@@ -13,7 +13,7 @@ function pack(game){
 
 test('All visible X/Y and ORAS grouped encounters have a timing gate or a sourced note',()=>{
  const expected={
-  X:[510,437,0],Y:[510,436,0],
+  X:[512,435,0],Y:[512,434,0],
   'Omega Ruby':[212,189,6],'Alpha Sapphire':[212,189,6]
  };
  for(const [game,sizes] of Object.entries(expected)){
@@ -123,7 +123,7 @@ test('Route 22 Waterfall timing applies to the lower yellow flowers and TM26 in 
  const cohort=['azumarill','bibarel','diggersby','dunsparce','farfetchd','litleo','psyduck','riolu'];
  for(const game of ['X','Y']){
   const data=pack(game),names=new Map(data.mons.map(([id,name])=>[id,name]));
-  const seen=[];
+  const seen=[],surf=[];
   for(const [id,rows] of Object.entries(data.entries)){
    for(const row of rows.filter(row=>row[0]==='kalos-route-22')){
     const gate=acquisition.encounterRoute(game,row);
@@ -132,11 +132,17 @@ test('Route 22 Waterfall timing applies to the lower yellow flowers and TM26 in 
      assert.equal(gate.rank,8);
      assert.match(gate.note,/Surf and Waterfall.*Iceberg Badge/);
      assert.equal(acquisition.conditionalEncounterNote(game,row),gate.note);
+    }else if(row[1]==='surf'){
+     surf.push(names.get(Number(id)));
+     assert.equal(gate.rank,3);
+     assert.equal(acquisition.conditionalEncounterNote(game,row),gate.note);
     }else if(row[1]==='walk')assert.equal(gate.rank,0);
     else assert.equal(gate,null,game+' '+row[1]);
    }
   }
   assert.deepEqual(seen.sort(),cohort);
+  assert.deepEqual(surf.sort(),['azumarill','psyduck']);
+  assert.equal(acquisition.encounterRoute(game,['kalos-route-21','surf',50,52,[]]),null);
   assert.equal(acquisition.machineGate(game,'tm26')[0],8);
   assert.match(acquisition.machineLocation(game,'tm26'),/lower section.*Surf, Waterfall and Strength.*Iceberg Badge/);
   assert.equal(acquisition.encounterRoute(game,['kalos-route-22','yellow-flowers',25,26,['unknown-condition']]),null);

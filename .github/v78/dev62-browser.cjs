@@ -39,7 +39,7 @@ async function openDex(page,game,name){
      const pack=await takDexDB74.encounter(game);
      return Object.values(pack.entries).flat().filter(row=>takDexAcquisitionV77.encounterRoute(game,row)).length;
     },game);
-    assert.equal(later,510);
+    assert.equal(later,512);
     await openDex(page,game,'Froakie');
     await page.locator('#td77DexAbility').selectOption('protean');
     assert.match(await page.locator('#td77HiddenAbility').innerText(),/Frogadier.*Water Friend Safari.*Breed/);

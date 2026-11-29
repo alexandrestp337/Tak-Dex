@@ -311,10 +311,14 @@
   'kalos-route-7':{static:[1,'Retrieve the Poké Flute from Parfum Palace to wake Snorlax.']},
   'team-flare-secret-hq':{static:[7,'After the Psychic Badge, progress through Team Flare’s Secret HQ.']}
  };
+ const kalosRoute22UpperSurf='Surf in the river near the Victory Road entrance, above the waterfall. Field use requires the Rumble Badge.';
  const kalosRoute22LowerAccess='Use Surf and Waterfall to reach lower Route 22 after earning the Iceberg Badge.';
  function kalosEncounterRoute(row){
   const [place,method,,,conditions=[]]=row;
   if(conditions.length)return null;
+  if(place==='kalos-route-22'&&method==='surf'){
+   return {...early(3,placeName(place),method,kalosRoute22UpperSurf),source:'xy-route-22-upper-river'};
+  }
   if(place==='kalos-route-22'&&method==='yellow-flowers'){
    return {...early(8,placeName(place),method,kalosRoute22LowerAccess),source:'xy-route-22-waterfall-patch'};
   }
@@ -658,6 +662,7 @@
    return 'Get the Devon Scope from Steven on Route 120 and use it to reveal the invisible Pokémon.';
   }
   if(!isKalos(game))return '';
+  if(place==='kalos-route-22'&&method==='surf')return conditions.length?'':kalosRoute22UpperSurf;
   if(place==='kalos-route-22'&&method==='yellow-flowers')return conditions.length?'':kalosRoute22LowerAccess;
   if(place==='kalos-route-21'||place==='kalos-route-22'){
    const gate=kalosWaterMethods[method];

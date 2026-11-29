@@ -22,6 +22,19 @@ const {chromium}=require('playwright-core');
    const walking=section.locator('.td77-acquisition-entry').filter({hasText:/Route 22 · Walking/i});
    assert.equal(await walking.count(),1);
    assert.doesNotMatch(await walking.innerText(),/Iceberg Badge|Waterfall/);
+   await page.locator('#dexInput').fill('Psyduck');
+   await page.locator('#dexResults').getByRole('button',{name:/Psyduck/i}).first().click();
+   const upper=section.locator('.td77-acquisition-entry').filter({hasText:/Route 22 · Surf(?:ing)?/i});
+   await upper.filter({hasText:/above the waterfall.*Rumble Badge/i}).waitFor();
+   assert.equal(await upper.count(),1);
+   assert.doesNotMatch(await upper.innerText(),/Iceberg Badge/);
+   const availability=await page.evaluate(async game=>{
+    const pack=await takDexDB74.encounter(game);
+    const surf=pack.entries[54].find(row=>row[0]==='kalos-route-22'&&row[1]==='surf');
+    const candidate=td62Progress.acquisition(game,{id:54,name:'psyduck'},{...pack,entries:{54:[surf]}},[],null);
+    return [candidate.rank,td62Progress.late(candidate,'badge-2'),td62Progress.late(candidate,'badge-3')];
+   },game);
+   assert.deepEqual(availability,[3,true,false]);
    await page.locator('#moreTab').click();
    await page.locator('#td68OpenMove').click();
    await page.locator('[data-move-catalog="machines"]').click();
@@ -42,7 +55,7 @@ const {chromium}=require('playwright-core');
    },game);
    assert.equal(result[0],8);
    assert.match(result[1],/Iceberg Badge/);
-   console.log(game,width,light?'light':'dark','Riolu walking and yellow flowers, TM26, and offline provider reload passed');
+   console.log(game,width,light?'light':'dark','Route 22 walk, flowers and Surf, Planner rank, TM26 and offline reload passed');
    await page.close();
   }
  }finally{await browser.close();}
