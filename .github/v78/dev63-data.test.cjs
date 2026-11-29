@@ -226,7 +226,7 @@ test('Kalos hordes and Hoenn DexNav use historical abilities and edition-specifi
  assert.match(hidden('Alpha Sapphire','pinsir','moxie'),/Safari Zone.*Mach Bike and Surf.*long grass.*DexNav/);
 });
 
-test('Gen VI Hidden Ability sources follow only verified level evolutions',()=>{
+test('Gen VI Hidden Ability sources preserve exact level and conditional evolutions',()=>{
  const get=acquisition.hidden;
  for(const game of ['X','Y']){
   assert.match(get(game,'salamence','moxie'),/Dragon Friend Safari.*Evolve Shelgon at level 50/);
@@ -237,6 +237,15 @@ test('Gen VI Hidden Ability sources follow only verified level evolutions',()=>{
   assert.match(get(game,'frillish-male','damp'),/Cave of Origin.*surfing.*Search Level 10/);
  }
  assert.equal(get('Black','salamence','moxie'),'');
+ assert.match(get('X','crobat','infiltrator'),/Zubat at level 22.*Golbat.*high friendship/);
+ assert.match(get('Y','clefable','unaware'),/Fairy Friend Safari.*Clefairy.*Moon Stone/);
+ assert.match(get('X','glaceon','ice-body'),/Ice Rock in Frost Cavern.*Surf/);
+ assert.match(get('Omega Ruby','glaceon','ice-body'),/Shoal Cave Ice Room at low tide/);
+ const raichu=get('Alpha Sapphire','raichu','lightning-rod');
+ assert.match(raichu,/Safari Zone.*Thunder Stone/);
+ assert.doesNotMatch(raichu,/Cosplay/);
+ const minccino=get('Omega Ruby','minccino','skill-link');
+ assert.match(minccino,/Mirage Spot Forest.*Eon Flute.*Search Level 10/);
 });
 test('Shoal Cave named rooms preserve encounter method, tides and distinct ice-room hordes',()=>{
  const rows=require(path.join(root,'db74','oras-encounter-additions.json'));

@@ -83,11 +83,6 @@
   if(!kalos&&game!=='Omega Ruby'&&game!=='Alpha Sapphire')return [];
   if(!Number.isInteger(id)||id<1||id>721)return [];
   const [routes,{species}]=await Promise.all([read('gen6-evolutions.json'),read('index.json')]);
-  const conditions={
-   'magnetic-field':kalos?'Level up in the magnetic field on Route 13.':'Level up inside New Mauville.',
-   'moss-rock':kalos?'Level up near the Moss Rock on Route 20.':'Level up near the Moss Rock in Petalburg Woods. Bring Cut.',
-   'ice-rock':kalos?'Level up near the Ice Rock in Frost Cavern. Bring Surf.':'Level up in the Shoal Cave Ice Room at low tide.',
-  };
   const children=new Map();
   for(const [target,[parent]] of Object.entries(routes)){
    if(!children.has(parent))children.set(parent,[]);
@@ -105,7 +100,7 @@
    const name=species[current];
    const requirements=routes[current]?.[1]||[];
    stages.push({name,id:current,depth:ancestors.length,ancestorNames:ancestors,
-    conditions:requirements.map(requirement=>conditions[requirement]||requirement)});
+    conditions:requirements.map(requirement=>window.takDexAcquisitionV77?.gen6EvolutionRequirement(game,requirement)||requirement)});
    for(const next of children.get(current)||[])visit(next,[...ancestors,name]);
   }
   visit(root,[]);

@@ -1,4 +1,4 @@
-"""Generate verified Hidden Ability inheritance over unconditional level evolutions."""
+"""Generate Gen VI Hidden Ability inheritance from retail slots and verified evolution conditions."""
 import json
 import re
 import sys
@@ -29,11 +29,12 @@ reviewed = {}
 for child_id, (parent, conditions) in routes.items():
     child = int(child_id)
     level = re.fullmatch(r'Level (\d+)\.', conditions[0]) if len(conditions) == 1 else None
-    if not level or child not in xy or parent not in xy or xy[child] != oras.get(child) or xy[parent] != oras.get(parent):
+    if child not in xy or parent not in xy or xy[child] != oras.get(child) or xy[parent] != oras.get(parent):
         continue
-    reviewed[lookup[child_id][0]] = [xy[child], lookup[str(parent)][0], xy[parent], int(level[1])]
+    requirement = int(level[1]) if level else conditions
+    reviewed[lookup[child_id][0]] = [xy[child], lookup[str(parent)][0], xy[parent], requirement]
 
-print(' const gen6HiddenLevelParents={')
+print(' const gen6HiddenEvolutionParents={')
 for name, record in sorted(reviewed.items()):
     print('  ' + json.dumps(name) + ':' + json.dumps(record, separators=(',', ':')) + ',')
 print(' };')

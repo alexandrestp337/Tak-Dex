@@ -285,6 +285,16 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
   await page.locator('#dexResults').getByRole('button',{name:/^Salamence$/i}).click();
   await page.locator('#td77DexAbility').selectOption('moxie');
   assert.match(await page.locator('#td77HiddenAbility').textContent(),/Evolve Bagon at level 30.*Evolve Shelgon at level 50/);
+  for(const [game,name,ability,note] of [
+   ['X','Crobat','infiltrator',/Zubat at level 22.*Golbat.*high friendship/],
+   ['Alpha Sapphire','Minccino','skill-link',/Mirage Spot Forest.*Eon Flute.*Search Level 10/]
+  ]){
+   await page.locator('#dexGame').selectOption(game);
+   await page.locator('#dexInput').fill(name);
+   await page.locator('#dexResults').getByRole('button',{name:new RegExp('^'+name+'$','i')}).click();
+   await page.locator('#td77DexAbility').selectOption(ability);
+   assert.match(await page.locator('#td77HiddenAbility').textContent(),note);
+  }
   const metadata=await page.evaluate(async()=>{
    const [shuriken,recover]=await Promise.all(['water-shuriken','recover'].map(move=>api('move/'+move)));
    const legacy={name:'Water Shuriken',damageClass:'special'};

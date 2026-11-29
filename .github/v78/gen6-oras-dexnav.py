@@ -42,10 +42,12 @@ def wild_example(rows):
             kind = 'rod'
         elif base == 'hoenn-safari-zone' and method in ('walk', 'long-grass'):
             kind = 'grass'
+        elif re.fullmatch(r'mirage-spot-(cave|forest|island|mountain)', base) and ' · ' in place and method in ('walk', 'tall-grass'):
+            kind = 'mirage'
         else:
             continue
         examples.setdefault(kind, []).append((place, method))
-    for kind in ('horde', 'cave', 'grass', 'surf', 'rod'):
+    for kind in ('horde', 'cave', 'grass', 'surf', 'rod', 'mirage'):
         if kind in examples:
             place, method = min(examples[kind])
             return [place, kind, method]
