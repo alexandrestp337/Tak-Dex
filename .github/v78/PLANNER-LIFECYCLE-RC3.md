@@ -16,6 +16,7 @@
 | A new During set in the equivalent fixture offered four eligible moves. The report of only three moves in the owner's original plan lacks the original Growlithe storage needed to identify the fourth slot's history. | Persisted manual clears survive. A fresh selection or re-add obtains a fresh legal set. If the ranked search cannot complete four moves, it checks other feasible Unova training combinations; the existing move note explains genuinely open slots. |
 | Final inheritance on owned Pokémon could shift a During move into a different empty slot. Recommendations and limited machine allocation sometimes read whichever stage was on screen. | Eligible inheritance stays in its original slot and yields to explicit picks, clears and duplicate checks. Availability uses the selected deadline and owned moves where applicable. Recommendation teammates, machine allocation and Final learnset lookups use their relevant stage. |
 | Automatic capture matching worked from the projected stage and could ignore a valid acquisition when a previous, unrelated actual Pokémon was still associated. | Ownership review checks both stages, retains the existing same-PID or explicit reassignment rules, and blocks claiming the same individual in another logical slot. Confirmed capture keeps read-only acquisition history with supported map links. Incompatible branches and backward evolution remain blocked for owned individuals. |
+| Refreshing planner cards removed and reinserted the entire editor on each render, interrupting search while the layout was otherwise unchanged. | Card updates preserve the mounted editor at its existing grid position. Changing the selected row still repositions it using the same layout. |
 
 On-disk plan envelopes keep their existing schema. Final remains in `slots`, and separate During selections use `independentSlots`. Loading requires no reimport or team reset. Confirmations and storage conflict recovery continue to use the existing controls. A stale tab cannot overwrite a newer stage change.
 
@@ -26,7 +27,7 @@ The RC2 reproduction used a synthetic Black 2 plan with a Growlithe origin at Vi
 | Check | Evidence |
 | --- | --- |
 | Lifecycle matrix | Playwright through the application UI at 412 CSS px dark, 360 light and 1280 dark. Checks both stage orders, an explicit endpoint, legacy conversion, alternate routes, removal and cancellation, fresh legal recommendations, same-species selections, independent locks and resets, reload, portable JSON and cross-tab stale removal. |
-| RC2 and functional regressions | Chromium mobile dark and light for dual artwork and contextual Pokédex return, inherited moves and clears, deadlines, progression, Pignite → Emboar, Eevee branching, and party reorder and evolution. |
+| RC2 and functional regressions | Chromium mobile dark and light for dual artwork and contextual Pokédex return, inherited moves and clears, deadlines, progression, Pignite → Emboar, Eevee branching, party reorder and evolution, and read-only Virbank Complex capture history linking to the existing Virbank City map marker. |
 | RC1 reassignment and upgrade | Chromium using both original owner exports, confirmed and cancelled rebinding, duplicate species, stale save, inactive-stage ownership, in-place v56 upgrade, offline reload and cache preservation. |
 | Navigation and maps | Existing DEV2 integration and DEV3 browser suites for Pokédex, Move Checker, and contextual map return. Existing Gen VI browser suite exercises X, Y, Omega Ruby and Alpha Sapphire online and offline. |
 | Focused Node suite | 79 tests covering save parsing and reference samples, Gen VI data, shell version and Offline Data, battle, map artwork, and import. App and worker syntax and `git diff --check` also ran. |
@@ -37,6 +38,9 @@ NODE_PATH=/workspace/work/node_modules node .github/v78/planner-rc3-browser.cjs
 NODE_PATH=/workspace/work/node_modules node .github/v78/planner-rc2-browser.cjs
 NODE_PATH=/workspace/work/node_modules node .github/v78/functional-browser.cjs
 NODE_PATH=/workspace/work/node_modules node .github/v78/reassignment-browser.cjs "$TEPIG_EXPORT" "$PIGNITE_EXPORT"
+NODE_PATH=/workspace/work/node_modules node .github/v78/dev2-integration.cjs http://127.0.0.1:8961
+NODE_PATH=/workspace/work/node_modules node .github/v78/dev3-browser.cjs http://127.0.0.1:8961
+TD_MAP_URL=http://127.0.0.1:8961/ NODE_PATH=/workspace/work/node_modules node .github/v78/map-gen6-browser.cjs
 TAKDEX_REFERENCE_SAVES=/workspace/work/retail-saves node --test .github/v76/{save,reference}.test.cjs .github/v78/{dev63-data,dev5-offline,dev3-battle,map-artwork,import}.test.cjs
 ```
 

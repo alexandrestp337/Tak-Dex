@@ -131,8 +131,16 @@ async function matrix(page){
  await waitPlan(page,p=>p.slots[2]?.id===59&&p.independentSlots?.[2]?.during===null);
  const finalFirst=(await read(page)).slots[2];
  four(finalFirst,'plannedMoves');
+ await page.evaluate(()=>{
+  const editor=document.querySelector('#td4Edit');
+  window.detachedPlannerEditor=false;
+  new MutationObserver(records=>{
+   if(records.some(record=>Array.from(record.removedNodes).includes(editor)))window.detachedPlannerEditor=true;
+  }).observe(editor.parentNode,{childList:true});
+ });
  await view(page,'during');await select(page,'arcanine');
  await waitPlan(page,p=>p.independentSlots?.[2]?.during?.id===59);
+ assert.equal(await page.evaluate(()=>window.detachedPlannerEditor),false);
  assert.deepEqual((await read(page)).slots[2],finalFirst);
  // During-first keeps Final empty until using the existing Keep action.
  await edit(page,3);await select(page,'growlithe');

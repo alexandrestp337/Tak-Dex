@@ -109,7 +109,7 @@ async function candidate(page,{final,during,before}){
  const history=page.locator('#td77SlotRoute .td774-route-details');
  await history.locator(':scope > summary').tap();
  assert.equal(await history.locator('[data-td77-route]').count(),0);
- await history.locator('[data-td74-dex-map="Virbank Complex"]').tap();
+ await history.locator('[data-td74-dex-map="Virbank City"]').tap();
  await page.locator('#mapsCanvas svg[data-map-game="Black 2"]').waitFor();
  await page.locator('#backMaps').tap();
  await page.locator('#td4TeamPlannerPage').waitFor();
