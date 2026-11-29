@@ -2,6 +2,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
 const baseline=process.argv.includes('--baseline');
+const noCandidateOnly=process.argv.includes('--no-candidate-only');
 const id='lifecycle-rc4',store='takdex-v78-state-v1',key='Black 2:'+id;
 const move=(name='')=>({move:name,purpose:'keep'});
 const wild='58|walk|Virbank Complex · Inner|11|13',trade='59|link trade||0|0';
@@ -89,6 +90,20 @@ async function evolve(page,id){
  await page.locator('#td77FinalForm [data-td78-evolution]').click();
  await page.locator('dialog[open] [data-td78-form="'+id+'"]').click();
 }
+async function noCandidateReuse(page){
+ // Both actual individuals are explicitly assigned to other logical slots.
+ await view(page,'during');await edit(page,3);
+ await page.locator('[data-td78-add-owned="2"]').click();
+ await waitPlan(page,p=>p.independentSlots[3].during?.originPid===201);
+ await view(page,'final');await edit(page,4);await select(page,'arcanine');
+ await waitPlan(page,p=>p.slots[4]?.id===59);
+ await view(page,'during');
+ assert.equal(await page.locator('[data-td78-add-owned]').count(),0);
+ await action(page,'Use Arcanine').click();await waitPlan(page,p=>p.independentSlots[4].during?.id===59);
+ await page.reload();await open(page);await edit(page,4);
+ assert.deepEqual(await art(page,4),['Arcanine']);
+ assert.equal((await read(page)).independentSlots[3].during.originPid,201);
+}
 async function run(page){
  await open(page);await edit(page,at);
  await activeRoute(page,'Trade Arcanine');
@@ -174,21 +189,13 @@ async function run(page){
  await verifyReload(page,'Obtain Growlithe');
  assert.deepEqual(choices((await read(page)).slots[0]),choices(initial.slots[0]));
  assert.equal(await page.evaluate(([store,id])=>JSON.parse(localStorage.getItem(store)).teams[id].value.pokemon[2].saveStats.pid,[store,id]),201);
- // Same stage actions without an actual party member at that slot.
- await edit(page,4);await select(page,'arcanine');await waitPlan(page,p=>p.slots[4]?.id===59);
- await view(page,'during');
- assert.equal(await page.locator('[data-td78-add-owned="4"]').count(),0);
- if(!baseline){
-  await action(page,'Use Arcanine').click();await waitPlan(page,p=>p.independentSlots[4].during?.id===59);
-  await page.reload();await open(page);await edit(page,4);
-  assert.deepEqual(await art(page,4),['Arcanine']);
- }
+ if(!baseline)await noCandidateReuse(page);
  console.log('Continuous persisted sequence passed',await page.evaluate(()=>innerWidth));
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
-  for(const [width,theme] of baseline?[[412,'dark']]:[[412,'dark'],[360,'light']]){
+  for(const [width,theme] of baseline||noCandidateOnly?[[412,'dark']]:[[412,'dark'],[360,'light']]){
    const context=await browser.newContext({viewport:{width,height:900},isMobile:true,hasTouch:true,serviceWorkers:'block'});
    try{
     await context.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
@@ -199,7 +206,8 @@ async function run(page){
      localStorage.setItem('poketact-light',String(theme==='light'));
     },{id,team,plan,store,key,theme});
     const page=await context.newPage();page.setDefaultTimeout(18000);await page.goto(origin);
-    await run(page);
+    if(noCandidateOnly){await open(page);await noCandidateReuse(page);console.log('Explicit reuse with no eligible actual candidate passed.');}
+    else await run(page);
    }finally{await context.close();}
   }
  }finally{await browser.close();}
