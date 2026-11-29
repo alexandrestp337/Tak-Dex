@@ -121,8 +121,8 @@ add(gen5,'Café Sonata','Musician in Castelia City',[['relic-song','Free','Bring
 add(bw,'Moor of Icirrus','Swords of Justice event',[['secret-sword','Free','Bring Keldeo, Cobalion, Terrakion and Virizion in the party']],gen5TutorSource);
 add(b2w2,'Pledge Grove','Stone behind Floccesy Town',[['secret-sword','Free','Bring an event Keldeo']],gen5TutorSource);
 // X/Y special tutors. The reminder is tracked separately from tutor learnsets.
-const xy=['X','Y'],xyTutorSource='https://www.serebii.net/xy/movetutor.shtml';
-add(xy,'Laverre City','House east of the Gym',pledge.map(move=>[move,'Free','Eligible starter']),xyTutorSource);
+const xy=['X','Y'],xyTutorSource='https://bulbapedia.bulbagarden.net/wiki/Move_Tutor#Generation_VI';
+add(xy,'Laverre City','House east of the Gym',pledge.map(move=>[move,'Free','Eligible starter with maximum friendship']),xyTutorSource);
 add(xy,'Snowbelle City','Southwest house',ultimate.map(move=>[move,'Free','Eligible fully evolved starter with maximum friendship']),xyTutorSource);
 add(xy,'Snowbelle City','House north of the Pokémon Center',[
  ['secret-sword','Free','Bring Keldeo'],['relic-song','Free','Bring Meloetta']
@@ -132,15 +132,15 @@ add(xy,'Route 21','Tutor house reached using Strength',[
 ],xyTutorSource);
 // ORAS tutors shared by both editions. The Battle Resort opens after the Delta Episode.
 const oras=['Omega Ruby','Alpha Sapphire'],orasTutorSource='https://www.serebii.net/omegarubyalphasapphire/movetutor.shtml';
-add(oras,'Mauville City','Pledge tutor',pledge.map(move=>[move,'Free','Eligible starter']),orasTutorSource);
-add(oras,'Mauville City','Advanced starter tutor',ultimate.map(move=>[move,'Free','Eligible fully evolved starter with maximum friendship']),orasTutorSource);
-add(oras,'Mauville City','Southwest café',[
+add(oras,'Mauville City','Pledge shop in southeastern Mauville',pledge.map(move=>[move,'Free','Eligible starter']),orasTutorSource);
+add(oras,'Mauville City','Southern tutor shop in southeastern Mauville',ultimate.map(move=>[move,'Free','Eligible fully evolved starter with maximum friendship']),orasTutorSource);
+add(oras,'Mauville City','Crooner’s Café in southwestern Mauville',[
  ['secret-sword','Free','Bring Keldeo'],['relic-song','Free','Bring Meloetta']
 ],orasTutorSource);
 add(oras,'Sootopolis City','Northeast house',[
  ['draco-meteor','Free','Eligible Dragon-type Pokémon with maximum friendship']
 ],orasTutorSource);
-add(oras,'Meteor Falls','Zinnia’s grandmother',[
+add(oras,'Meteor Falls','Zinnia’s grandmother on 1F',[
  ['dragon-ascent','Free','Complete the Delta Episode and bring Rayquaza']
 ],orasTutorSource);
 add(oras,'Battle Resort','Tutors west of the Pokémon Center',[
