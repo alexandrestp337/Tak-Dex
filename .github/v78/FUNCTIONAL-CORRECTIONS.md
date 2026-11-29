@@ -38,3 +38,7 @@ For exact browser reproduction, serve the development worktree locally with the 
 ## Owner acceptance follow-up
 
 The owner found a changed-PID case beyond the v54 same-PID evolution fixture. The [reassignment acceptance candidate](REASSIGNMENT-CORRECTION.md) records the original-export reproduction, in-place recovery and the new build label.
+
+### Planner progression RC2
+
+The [Planner Correction RC2 ledger](PLANNER-CORRECTION-RC2.md) records the v55 reproduction, shared evolution context, unowned moveset comparison and preview-only version label.

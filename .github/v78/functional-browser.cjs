@@ -128,7 +128,7 @@ async function run(browser,theme){
   assert.match(await title.textContent(),/Pignite → Emboar · Moveset progression/);
   assert.match(await slot(page).textContent(),/Lv\. 36/);
   await page.locator('#td77MoveViews [data-view="during"]').tap();
-  assert.match(await title.textContent(),/Pignite · Moveset progression/);
+  assert.match(await title.textContent(),/Pignite → Emboar · Moveset progression/);
   assert.deepEqual(await art(page),['Pignite','Emboar']);
   await deadline(page,'start');
   await slot(page,5).tap();

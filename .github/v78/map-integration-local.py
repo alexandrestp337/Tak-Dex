@@ -12,18 +12,21 @@ ARTWORK = {
     'Gen4_HGSS.jpg', 'Gen4_Platinum.jpg', 'Gen6_ORAS.jpg', 'Gen6_XY.jpg',
 }
 REPO = Path(__file__).resolve().parents[2]
+PREVIEW = b'<meta name="takdex-preview" content="owner">'
 OPT_IN = b'<meta name="takdex-map-artwork" content="enabled">'
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, originals):
+    def __init__(self, *args, originals, owner_preview=False):
         self.originals = originals
+        self.owner_preview = owner_preview
         super().__init__(*args, directory=REPO)
 
     def do_GET(self):
         path = urlsplit(self.path).path
         if path in ('/', '/index.html'):
-            html = (REPO / 'index.html').read_bytes().replace(b'<head>', b'<head>' + OPT_IN, 1)
+            flags = OPT_IN + (PREVIEW if self.owner_preview else b'')
+            html = (REPO / 'index.html').read_bytes().replace(b'<head>', b'<head>' + flags, 1)
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Length', str(len(html)))
@@ -55,6 +58,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('originals', type=Path, nargs='?', default=REPO / 'map-artwork')
     parser.add_argument('--port', default=8940, type=int)
+    parser.add_argument('--owner-preview', action='store_true')
     options = parser.parse_args()
-    handler = partial(PreviewHandler, originals=options.originals.resolve())
+    handler = partial(PreviewHandler, originals=options.originals.resolve(), owner_preview=options.owner_preview)
     ThreadingHTTPServer(('127.0.0.1', options.port), handler).serve_forever()

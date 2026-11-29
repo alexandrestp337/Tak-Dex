@@ -70,7 +70,7 @@ async function recover(page,id,prior){
  assert.equal(now.fulfilledStage,499);
  assert.deepEqual(await art(page),['Pignite','Emboar']);
  assert.match(await tile(page).innerText(),/Lv\. 36/);
- for(const [mode,title] of [['during',/Pignite · Moveset progression/],['final',/Pignite → Emboar · Moveset progression/]]){
+ for(const [mode,title] of [['during',/Pignite → Emboar · Moveset progression/],['final',/Pignite → Emboar · Moveset progression/]]){
   await page.locator('#td77MoveViews [data-view="'+mode+'"]').tap();
   assert.match(await page.locator('#td72MoveTitle').textContent(),title);
   assert.deepEqual(await art(page),['Pignite','Emboar']);
@@ -139,14 +139,15 @@ async function persistedUpgrade(browser,before,after){
  const stale=structuredClone(after.plan);
  const root=resolve(__dirname,'../..');
  const baselineAssets=new Map(['index.html','app.js','sw.js','styles.css','dev1-import.js'].map(name=>
-  [name,execFileSync('git',['show','9666b5f:'+name],{cwd:root})]));
+  [name,execFileSync('git',['show','4ea9c28:'+name],{cwd:root})]));
  const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css',
   '.webmanifest':'application/manifest+json','.json':'application/json','.png':'image/png','.jpg':'image/jpeg'};
  let release='baseline';
  const server=createServer(async(req,res)=>{
   try{
    const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
-   const bytes=release==='baseline'&&baselineAssets.get(name)||await readFile(join(root,name));
+   let bytes=release==='baseline'&&baselineAssets.get(name)||await readFile(join(root,name));
+   if(release!=='baseline'&&name==='index.html')bytes=bytes.toString().replace('<head>','<head><meta name="takdex-preview" content="owner">');
    res.writeHead(200,{'Content-Type':mime[extname(name)]||'application/octet-stream','Cache-Control':'no-store'}).end(bytes);
   }catch{res.writeHead(404).end();}
  });
@@ -176,8 +177,10 @@ async function persistedUpgrade(browser,before,after){
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await openPlanner(page,id);
   await tile(page).getByText('Previously matched · Not in party',{exact:true}).waitFor();
-  assert.equal(await selected(page).count(),0);
-  assert.equal(await page.locator('#td78Build').count(),0);
+  assert.equal(await selected(page).count(),1);
+  assert.equal(await page.locator('#td78Build').textContent(),'V78 Reassignment RC1');
+  const arcanineArt=page.locator('#td4Slots [data-td4-slot="2"] .td772-stage strong');
+  assert.deepEqual(await arcanineArt.allTextContents(),[stale.mode==='during'?'Growlithe':'Arcanine']);
   const beforeUpgrade=await snapshot(page,id);
   await page.evaluate(async()=>{
    const cache=await caches.open('takdex-map-artwork-v1');
@@ -191,16 +194,18 @@ async function persistedUpgrade(browser,before,after){
    await changed;
   });
   await page.waitForFunction(async()=>{
-   const cached=await caches.open('takdex-v78.0.0-functional.2');
+   const cached=await caches.open('takdex-v78.0.0-functional.3');
    const page=await cached.match(new URL('index.html',location.href));
    return !!page;
   });
-  assert.equal(await page.locator('#td78Build').count(),0); // The old document stays truthful.
+  assert.equal(await page.locator('#td78Build').textContent(),'V78 Reassignment RC1'); // The old document stays truthful.
   await page.reload();
   await page.locator('#td78Build').waitFor();
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Reassignment RC1');
+  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Correction RC2');
   await openPlanner(page,id);
   await selected(page).waitFor();
+  assert.deepEqual(await arcanineArt.allTextContents(),['Growlithe','Arcanine']);
+  assert.deepEqual((await snapshot(page,id)).slots[2].plannedMoves,beforeUpgrade.slots[2].plannedMoves);
   assert.match(await selected(page).locator('..').textContent(),/matching IVs.*matching nature.*matching ability.*compatible level progression/);
   await recover(page,id,beforeUpgrade);
   assert.equal(await page.evaluate(async()=>!!await (await caches.open('takdex-map-artwork-v1')).match(new URL('fixture-map.png',location.href))),true);
@@ -212,9 +217,9 @@ async function persistedUpgrade(browser,before,after){
   await context.setOffline(true);
   await page.reload();
   await page.locator('#td78Build').waitFor();
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Reassignment RC1');
+  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Correction RC2');
   assert.equal((await snapshot(page,id)).slots[3].fulfilledPid,129);
-  console.log('Upgraded an existing v54 storage envelope without importing again. Confirmed the loaded header, protected an inactive-stage owner, and verified saved plans and artwork cache offline.');
+  console.log('Upgraded an existing v55 storage envelope without importing again. Confirmed the loaded header, protected an inactive-stage owner, and verified saved plans and artwork cache offline.');
  }finally{
   await context.close();
   await new Promise(done=>server.close(done));
