@@ -13,6 +13,9 @@ LEVEL_CORRECTIONS = {
     ('Hoenn', 109, 'Swimmer ♂ David', 'corphish'): 24,
     ('Hoenn', 133, 'Swimmer ♂ Franklin', 'whiscash'): 38,
 }
+ITEM_CORRECTIONS = {
+    ('Sootopolis Gym', 'Poké Fan Marissa', 'azumarill'): 'oran-berry',
+}
 
 def plain(node):
     return ' '.join(node.text_content().split())
@@ -119,6 +122,9 @@ def table_records(table, game, map_place, label_place, known_species, references
             corrected = LEVEL_CORRECTIONS.get((game, number, name, member[0]))
             if corrected:
                 member[1] = corrected
+            item = ITEM_CORRECTIONS.get((label_place, name, member[0]))
+            if item:
+                member[3] = item
         note = next((plain(n) for n in cols[0].xpath('.//small') if plain(n).startswith(('After ', 'Requires '))), '')
         conditions = [value for value in [area, note, requirement] if value]
         if name.startswith('Sky Trainer'):
@@ -127,7 +133,7 @@ def table_records(table, game, map_place, label_place, known_species, references
             conditions.append('Eastern side · Requires Surf.')
         if name == 'Team Flare Grunt' and number is not None:
             name += ' (' + team[0][0].replace('-', ' ').title() + ')'
-        elif re.fullmatch('Team (Flare|Magma|Aqua) Grunt', name):
+        elif re.fullmatch('Team (Flare|Magma|Aqua) (Grunt|Admin)', name):
             label = ' / '.join(member[0].replace('-', ' ').title() + f' Lv. {member[1]}' for member in team)
             name += f' ({label})'
         if references:
@@ -199,8 +205,12 @@ INTERIORS = {
         ('Lost_Hotel', 'Lost Hotel', 'Lost Hotel'),
         ('Kalos_Power_Plant', 'Kalos Power Plant', 'Kalos Power Plant'),
         ('Pok%C3%A9_Ball_Factory', 'Poké Ball Factory', 'Poké Ball Factory'),
+        ('Lysandre_Labs', 'Lysandre Labs', 'Lumiose City'),
+        ('Team_Flare_Secret_HQ', 'Team Flare Secret HQ', 'Geosenge Town'),
         ('Terminus_Cave', 'Terminus Cave', 'Terminus Cave'),
         ('Victory_Road_(Kalos)', 'Victory Road', 'Victory Road'),
+        *((city + '_Gym', city + ' Gym', city + ' Gym') for city in
+          ('Santalune', 'Cyllage', 'Shalour', 'Coumarine', 'Lumiose', 'Laverre', 'Anistar', 'Snowbelle')),
     ],
     'Hoenn': [
         ('Petalburg_Woods', 'Petalburg Woods', 'Petalburg Woods'),
@@ -210,9 +220,15 @@ INTERIORS = {
         ('Jagged_Pass', 'Jagged Pass', 'Jagged Pass'),
         ('Mt._Pyre', 'Mt. Pyre', 'Mt. Pyre'),
         ('Weather_Institute', 'Weather Institute', 'Route 119'),
+        ('Team_Magma_Hideout', 'Team Magma Hideout', 'Lilycove Hideout'),
+        ('Team_Aqua_Hideout', 'Team Aqua Hideout', 'Lilycove Hideout'),
+        ('Seafloor_Cavern', 'Seafloor Cavern', 'Route 128'),
+        ('Mossdeep_Space_Center', 'Mossdeep Space Center', 'Mossdeep City'),
         ('Meteor_Falls', 'Meteor Falls', 'Meteor Falls'),
         ('Sea_Mauville', 'Sea Mauville', 'Sea Mauville'),
         ('Victory_Road_(Hoenn)', 'Victory Road', 'Victory Road'),
+        *((city + '_Gym', city + ' Gym', city + ' Gym') for city in
+          ('Rustboro', 'Dewford', 'Mauville', 'Lavaridge', 'Petalburg', 'Fortree', 'Mossdeep', 'Sootopolis')),
     ],
 }
 

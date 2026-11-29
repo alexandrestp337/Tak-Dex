@@ -106,6 +106,24 @@ class TrainerReferences:
             return name + '-' + form
         return name
 
+    def verified_fields(self, game, party, trainer):
+        names_by_slot = defaultdict(list)
+        for row in party:
+            names_by_slot[(self.species[row[0]], row[1])].append(row)
+        team = []
+        for mon in trainer['party']:
+            name, level, _, item, _ = names_by_slot[(mon['speciesId'], mon['level'])].pop(0)
+            if name == 'pyroar-female' and mon['sex'] != 'Female':
+                return None
+            if name_key(mon['heldItem']) != item:
+                return None
+            ability, moves = self.battle_fields(game, mon)
+            row = [self.resolved_form(name, mon), level, ability, item, moves]
+            if name == 'pyroar-female':
+                row.append(668)
+            team.append(row)
+        return team
+
     def verify(self, names, party, games):
         # Location articles establish the battle placement. The exports match a
         # trainer only when the same name and all species/levels agree.
@@ -116,25 +134,11 @@ class TrainerReferences:
             matches = {trainer['trainerId']: trainer for name in names
                        for trainer in self.references[game].get((name_key(name), key), [])}
             if len(matches) > 1:
-                matches = {i: trainer for i, trainer in matches.items()
+                ordered = {i: trainer for i, trainer in matches.items()
                            if reference_party_key(trainer, ordered=True) == order}
-            if len(matches) != 1:
+                matches = ordered or matches
+            fields = [self.verified_fields(game, party, trainer) for trainer in matches.values()]
+            if not fields or not fields[0] or any(team != fields[0] for team in fields):
                 return None
-            retail, = matches.values()
-            names_by_slot = defaultdict(list)
-            for row in party:
-                names_by_slot[(self.species[row[0]], row[1])].append(row)
-            team = []
-            for mon in retail['party']:
-                name, level, _, item, _ = names_by_slot[(mon['speciesId'], mon['level'])].pop(0)
-                if name == 'pyroar-female' and mon['sex'] != 'Female':
-                    return None
-                if name_key(mon['heldItem']) != item:
-                    return None
-                ability, moves = self.battle_fields(game, mon)
-                row = [self.resolved_form(name, mon), level, ability, item, moves]
-                if name == 'pyroar-female':
-                    row.append(668)
-                team.append(row)
-            teams.append(team)
+            teams.append(fields[0])
         return teams[0] if all(team == teams[0] for team in teams) else None

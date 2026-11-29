@@ -53,7 +53,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    assert.equal(await page.locator('#planTrainer').inputValue(),leader);
    if(kalos){
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),257);
+    assert.equal(await page.locator('#planTrainer option').count(),320);
     await page.locator('#planTrainer').selectOption('Xerosic · Lysandre Labs');
     const rival=page.locator('#planOpp > details').nth(1);
     assert.match(await rival.locator('summary').textContent(),/Malamar/);
@@ -76,9 +76,11 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#planOpp').textContent(),/Pumpkaboo Small.*Pumpkaboo Large/s);
     await page.locator('#planTrainer').selectOption('Battle Girl Hedvig · Reflection Cave');
     assert.match(await page.locator('#planOpp').textContent(),/Throh.*Hawlucha/s);
+    await page.locator('#planTrainer').selectOption('Psychic Paschal · Anistar Gym');
+    assert.match(await page.locator('#planOpp').textContent(),/Exeggutor/);
    }else{
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),game==='Omega Ruby'?477:481);
+    assert.equal(await page.locator('#planTrainer option').count(),game==='Omega Ruby'?539:543);
     const admin=game==='Omega Ruby'?'Tabitha':'Shelly';
     await page.locator('#planTrainer').selectOption(admin+' · Weather Institute');
     assert.match(await page.locator('#planOpp > details').first().locator('summary').textContent(),
@@ -94,6 +96,10 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#planOpp').textContent(),/Wurmple.*Wurmple.*Wurmple/s);
    }
    assert.match(await page.locator('#eliteNote').textContent(),/opponent abilities unverified/i);
+   if(!kalos){
+    await page.locator('#planTrainer').selectOption('Poké Fan Marissa · Sootopolis Gym');
+    assert.match(await page.locator('#planOpp > details').first().locator('[data-field="item"]').inputValue(),/oran-berry/i);
+   }
    await page.locator('#backPlanner').getByText('Maps',{exact:false}).click();
    await page.locator('#mapsCanvas canvas[data-ready=true]').waitFor();
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),name);
@@ -104,6 +110,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#mapsDetails').textContent(),/Hiker trades Magikarp for Gyarados/);
     await search('Battle Girl Hedvig',/Battle Girl Hedvig.*Reflection Cave/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Throh Lv. 25, Hawlucha Lv. 26/);
+    await search('Psychic Paschal',/Psychic Paschal.*Anistar Gym/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Exeggutor Lv. 46/);
     if(game==='Y')await encounter(game,'Route 7','Route 7','psyduck',/Horde.*Lv 8/i);
    }else{
     await search('Youngster Calvin',/Youngster Calvin Route 102/);
@@ -112,6 +120,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#mapsDetails').textContent(),/Delta Episode.*Iron Plate/);
     await search('Bug Catcher Lyle',/Bug Catcher Lyle.*Petalburg Woods/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Wurmple Lv. 5, Wurmple Lv. 5, Wurmple Lv. 5/);
+    await search('Poké Fan Marissa',/Poké Fan Marissa.*Sootopolis Gym/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Azumarill Lv. 43/);
    }
 
    await search('Move Reminder',/Move Reminder/);
