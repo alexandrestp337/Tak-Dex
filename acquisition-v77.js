@@ -618,9 +618,52 @@
    'Teach Secret Sword to an event Keldeo or one received in a trade. The tutor is '+(kalos?'in Snowbelle City.':'at Crooner’s Café in Mauville City.')};
   return null;
  }
+ function gen6CosmeticForm(game,species){
+  const kalos=isKalos(game);
+  const variants={
+   vivillon:['Wing patterns',kalos
+    ?'The 18 geographic patterns depend on the Nintendo 3DS region and location saved when the game began. The Fancy and Poké Ball patterns were past X/Y distributions. Trade for patterns from other saves.'
+    :'Trade or transfer existing patterns, including the Fancy and Poké Ball patterns from past X/Y distributions. Vivillon is not caught in the Hoenn games.'],
+   furfrou:['Grooming',kalos
+    ?'Friseur Furfrou on Vernal Avenue, Lumiose City, charges ₽500. Heart, Star and Diamond are available first. Unlock La Reine, Kabuki and Pharaoh at 10 style points, and Debutante, Matron and Dandy at 50 style points.'
+    :'Trade for Furfrou and pay ₽500 to groom it at the Pokémon Fan Club in Slateport City.'],
+   shellos:['Sea forms',kalos
+    ?'Breed West Sea Gastrodon from the Ground-type Friend Safari. Obtain the East Sea family by trade or transfer.'
+    :'After the Cave of Origin battle, search Routes 103 and 110 with DexNav for '+(game==='Omega Ruby'?'West':'East')+' Sea Shellos. Trade for the other form.'],
+   gastrodon:['Sea forms',kalos
+    ?'Catch West Sea Gastrodon in the Ground-type Friend Safari. Obtain the East Sea family by trade or transfer.'
+    :'Evolve '+(game==='Omega Ruby'?'West':'East')+' Sea Shellos at level 30. Shellos keeps its sea form on evolution. Trade for the other form.'],
+   deerling:['Seasonal forms',kalos
+    ?'Breed Spring Form Sawsbuck from the Grass-type Friend Safari. Other seasons require an existing line from trade or transfer.'
+    :'After the Cave of Origin battle, search Route 117 with DexNav for Spring Form Deerling. Other seasons require an existing line from trade or transfer.'],
+   sawsbuck:['Seasonal forms',kalos
+    ?'Catch Spring Form in the Grass-type Friend Safari. Obtain the Summer, Autumn and Winter lines by trade or transfer.'
+    :'Evolve Spring Form Deerling from Route 117 at level 34. Obtain the Summer, Autumn and Winter lines by trade or transfer.'],
+   'flabebe':['Flower colors',kalos
+    ?'Route 4 red flowers yield Red, Orange and White. Route 4 and 7 yellow flowers yield Yellow, Orange and White. Route 7 purple flowers yield Blue, Orange and White; its tall grass yields Orange and White.'
+    :'Trade or transfer for the five colors from Kalos. The flower color is retained on evolution.'],
+   floette:['Flower colors',kalos
+    ?'All five colors can evolve from Flabébé at level 19. The Fairy-type Friend Safari also has Red, Yellow and Blue Floette. Eternal Flower Floette was never released in Gen VI.'
+    :'Trade or transfer for the five regular colors. Eternal Flower Floette was never released in Gen VI.'],
+   florges:['Flower colors',kalos
+    ?'Use a Shiny Stone on a regular Floette. Florges retains the original flower color.'
+    :'Trade for regular Floette and evolve it with a Shiny Stone, or trade for Florges. Evolution retains the original flower color.'],
+   unown:['Letter forms',kalos
+    ?'Trade or transfer the letter and punctuation forms. Unown has no wild encounter in X or Y.'
+    :'The Mirage Cave south of Route 107 has all 28 letters and punctuation forms. The cave must be one of the active Mirage spots.'],
+   genesect:['Drive forms','Show Genesect '+(kalos
+    ?'to the Hiker in the Ambrette Town Fossil Lab'
+    :'to the Street Thug on the second floor of Mauville City')+
+    ' to receive the four Drives. Equipping one changes the form and the type of Techno Blast.']
+  };
+  if(!Object.hasOwn(variants,species))return null;
+  const [method,detail]=variants[species];
+  const duration=' Trims last five days and are lost if Furfrou is boxed, put in Pokémon Bank or left at the Day Care.';
+  return {method,requirement:detail+(species==='furfrou'?duration:'')};
+ }
  function formAcquisition(game,species){
   if(!isKalos(game)&&!isOras(game))return null;
-  const other=gen6OtherForm(game,species);
+  const other=gen6CosmeticForm(game,species)||gen6OtherForm(game,species);
   if(other)return other;
   if(isOras(game)){
    if(species==='groudon-primal'||species==='kyogre-primal'){

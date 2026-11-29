@@ -154,6 +154,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
   }
   for(const [game,name,requirement] of [
    ['X','Volcanion',/Past Mystery Gift.*70 example.*distribution has ended/is],
+   ['Y','Furfrou',/Friseur Furfrou.*10 style points.*50 style points.*five days/is],
+   ['Alpha Sapphire','Shellos',/search Routes 103 and 110.*East Sea Shellos/i],
    ['X','Giratina Origin',/Griseous Orb.*Terminus Cave/],
    ['Alpha Sapphire','Giratina Origin',/Griseous Orb.*underwater.*Route 130/]
   ]){

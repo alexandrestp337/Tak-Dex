@@ -410,3 +410,17 @@ test('Supplemental Hoenn locations preserve floor and method-specific access',()
   assert.equal(acquisition.encounterRoute(game,oldRod).rank,1);
  }
 });
+test('Gen VI cosmetic forms expose edition-specific acquisition on the base species',()=>{
+ const details=(game,species)=>acquisition.formAcquisition(game,species)?.requirement;
+ assert.match(details('X','vivillon'),/18 geographic patterns.*Fancy and Poké Ball/);
+ assert.match(details('Y','furfrou'),/₽500.*10 style points.*50 style points.*five days/);
+ assert.match(details('Omega Ruby','furfrou'),/Trade.*Slateport City.*five days/);
+ assert.match(details('Omega Ruby','shellos'),/Routes 103 and 110.*West Sea/);
+ assert.match(details('Alpha Sapphire','shellos'),/Routes 103 and 110.*East Sea/);
+ assert.match(details('Alpha Sapphire','deerling'),/Route 117.*Spring Form/);
+ assert.match(details('Y','flabebe'),/Route 4 red flowers.*Route 7 purple flowers/);
+ assert.match(details('X','floette'),/Fairy-type Friend Safari.*never released/);
+ assert.match(details('Omega Ruby','unown'),/south of Route 107.*28 letters and punctuation forms/);
+ assert.match(details('Omega Ruby','genesect'),/second floor of Mauville City/);
+ assert.equal(details('Black 2','unown'),undefined);
+});
