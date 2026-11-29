@@ -296,6 +296,17 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    const parent=page.locator('#td56DexEncounters .td77-dex-acquisition').filter({hasText:'Egg move · '+move});
    assert.match(await parent.textContent({timeout:8000}),note);
   }
+  for(const [game,move,expected] of [
+   ['X','luster-purge',/70\s*Power/],
+   ['Y','ally-switch',/switches places.*Priority: 1/is],
+   ['X','origin-pulse',/Introduced in Omega Ruby and Alpha Sapphire/],
+   ['Omega Ruby','thousand-arrows',/Not obtainable in Generation VI/],
+   ['Alpha Sapphire','diamond-storm',/50% chance.*Defense by one stage/]
+  ]){
+   await page.evaluate(([game,move])=>takDexMoveV68.open(move,'maps',game),[game,move]);
+   const result=page.locator('#td68MoveResult').filter({hasText:expected});
+   assert.match(await result.textContent({timeout:8000}),expected);
+  }
   await page.evaluate(()=>takDexMoveV68.open('volt-tackle','maps','Alpha Sapphire'));
   const volt=page.locator('#td68MoveResult').filter({hasText:/Light Ball Egg/});
   assert.match(await volt.textContent({timeout:8000}),/either parent the Light Ball.*Route 120.*Cosplay Pikachu cannot breed/is);

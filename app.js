@@ -919,6 +919,8 @@ const td63Gen6RecoveryMoves=new Set(['recover','soft-boiled','rest','milk-drink'
 function td63Gen6MoveMetadata(name,gen){
  if(gen!==6)return null;
  if(name==='water-shuriken')return {damageClass:'physical'};
+ if(name==='luster-purge')return {power:70};
+ if(name==='ally-switch')return {priority:1};
  if(td63Gen6RecoveryMoves.has(name))return {pp:10};
  return null;
 }
@@ -4796,6 +4798,22 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  function statDesc(n){return Number.isFinite(n)?String(n):'—'}
  function english(rows){return (rows||[]).find(r=>r.language?.name==='en')||null}
  function paragraphs(s){return String(s||'').split(/\n+/).map(t=>t.trim()).filter(Boolean).map(t=>`<p>${safe(t)}</p>`).join('')}
+ const gen6MoveEffects={
+  'ally-switch':'Switches places with the ally across from the user. It has +1 priority and requires a compatible multi-Pokémon battle.',
+  'dark-void':'Attempts to put all adjacent opponents to sleep. Its Gen VI accuracy is 80%, and Pokémon other than Darkrai can use it.',
+  'destiny-bond':'If an opposing attack knocks out the user before its next move, the attacker also faints. Consecutive uses can succeed.',
+  'diamond-storm':'Hits adjacent opponents. Each opponent hit gives a 50% chance to raise the user’s Defense by one stage.',
+  'fell-stinger':'Raises the user’s Attack by two stages when this attack knocks out its target.',
+  'flying-press':'Combines Fighting and Flying type effectiveness. The move is Fighting-type for STAB.',
+  'misty-terrain':'For five turns, grounded Pokémon are protected from major status conditions and take half damage from Dragon-type attacks. Confusion can still occur.',
+  'mystical-fire':'Damages the target and lowers its Special Attack by one stage.',
+  'parabolic-charge':'Hits adjacent Pokémon, including allies. The user restores HP equal to half the total damage dealt.',
+  'powder':'For the rest of this turn, an affected target trying to use a Fire-type move loses one-quarter of its maximum HP instead. Grass types, Overcoat users and Safety Goggles holders are immune to the powder.',
+  'sheer-cold':'Knocks out a target on a successful hit. It fails if the target is higher level. In Gen VI, the user’s type and the target’s Ice typing do not add restrictions.',
+  'wide-guard':'Protects the user’s side for the current turn against damaging spread moves. A spread status move can still affect them.'
+ };
+ const gen6UnreleasedMoves=new Set(['thousand-arrows','thousand-waves','light-of-ruin']);
+ const orasIntroducedMoves=new Set(['origin-pulse','precipice-blades','dragon-ascent','hyperspace-fury']);
  const guidance={
   'hidden-power':'Type is determined by IVs in Generations II–VII. In Generation II power ranges from 31–70, in III–V from 30–70, and in VI–VII it is 60. Category follows type through Generation III. Hidden Power is unavailable in most later games. In Brilliant Diamond and Shining Pearl, Unown can use it. In Legends: Arceus, its power is 50 and the type is chosen for the target.',
   'future-sight':'Deals delayed damage two turns after it is used. Switching the target before impact does not cancel the attack. In Generations 2–4, delayed damage is typeless and ignores STAB/type effectiveness, including Dark immunity; from Generation 5 onward it uses Psychic effectiveness.',
@@ -4811,7 +4829,9 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   try{const compatible=await filterRecords();if(mine!==req)return;if(!filterNames(compatible,name)){res.textContent='No confirmed compatible move for this filter.';return}const data=await api('move/'+encodeURIComponent(name));if(mine!==req)return;const game=td72MoveGameOverride||current?.game||td66SavedGame()||null,selectedGen=game ? gameGeneration(game) : null,intro=generationFromName(data.generation?.name?.replace('generation-','')||'');
    const introduced=({'generation-i':1,'generation-ii':2,'generation-iii':3,'generation-iv':4,'generation-v':5,'generation-vi':6,'generation-vii':7,'generation-viii':8,'generation-ix':9})[data.generation?.name]||1;
    const globalLatest=moveGenerationData(data,9);
-   const introducedYet=!selectedGen||selectedGen>=introduced;
+   const laterInGen6=(game==='X'||game==='Y')&&orasIntroducedMoves.has(name);
+   const introducedYet=(!selectedGen||selectedGen>=introduced)&&!laterInGen6;
+   const unavailable=selectedGen===6&&gen6UnreleasedMoves.has(name);
    const present=introducedYet?(selectedGen?statsAt(data,selectedGen,game):globalLatest):{power:null,accuracy:null,pp:null,damageClass:null,type:null};
    const rows=[];for(let g=introduced;g<=9;g++){const item=statsAt(data,g);rows.push({...item,g,unavailable:data.name==='hidden-power'&&g>=8})}
    const desc=english(data.effect_entries),flavors=data.flavor_text_entries||[];
@@ -4821,12 +4841,13 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     .filter(({point})=>point>generationFromName(group)).sort((a,b)=>a.point-b.point)[0]?.row;
    let effectText=(game?(english(historical?.effect_entries)?.short_effect||english(historical?.effect_entries)?.effect||flavor?.flavor_text):
     guidance[name]||desc?.short_effect||flavor?.flavor_text)||'A verified effect description is not available in this record.';
+   if(selectedGen===6&&gen6MoveEffects[name])effectText=gen6MoveEffects[name];
    if(game&&name==='hidden-power'&&selectedGen>=2&&selectedGen<=7)effectText=selectedGen<=5?
     'Type and power are determined by the Pokémon’s IVs.':'Type is determined by the Pokémon’s IVs. Power is 60.';
    // PokeAPI's effect placeholders must never be displayed literally as numbers.
    effectText=effectText.replace(/\$effect_chance/g,Number.isFinite(data.effect_chance)?String(data.effect_chance)+'%':'a conditional chance').replace(/\$min_hits|\$max_hits|\$min_turns|\$max_turns|\$chance/g,'a variable number');
    const contact=(data.flags||[]).some(f=>f.name==='contact');
-   res.innerHTML=`<article class="card"><h2>${safe(pretty(data.name))} ${pill(present.type)}</h2>${introducedYet?'':`<p class="note">${safe(game)} · Not yet introduced</p>`}<div class="td68-facts">${[['Power',present.powerLabel||statDesc(present.power)],['Accuracy',Number.isFinite(present.accuracy)?present.accuracy+'%':'—'],['PP',statDesc(present.pp)]].map(([label,val])=>`<div class="td68-fact"><strong>${val}</strong><small>${label}</small></div>`).join('')}</div><h3>What it does</h3><div class="td68-effect">${paragraphs(effectText)}</div><p class="td68-minor">Target: ${safe(pretty(present.target||data.target?.name||'Unknown'))} · Priority: ${Number(present.priority??data.priority)||0} · Contact: ${contact?'Yes':'No / unlisted'}</p><h3>Changes between generations</h3><div style="overflow-x:auto"><table class="td68-history${name==='hidden-power'?' td72-hidden-power':''}"><thead><tr><th>Generation</th><th>PWR</th><th>ACC</th><th>PP</th><th>Category</th><th>Type</th></tr></thead><tbody>${rows.map(row=>`<tr class="${row.g===selectedGen?'td68-current':''}"><td>${row.g} ${row.g===selectedGen?'· '+safe(game):''}</td><td>${row.unavailable?'See game':row.powerLabel||statDesc(row.power)}</td><td>${Number.isFinite(row.accuracy)?row.accuracy+'%':'—'}</td><td>${statDesc(row.pp)}</td><td>${safe(pretty(row.damageClass))}</td><td>${safe(pretty(row.type))}</td></tr>`).join('')}</tbody></table></div></article>`;
+   res.innerHTML=`<article class="card"><h2>${safe(pretty(data.name))} ${pill(present.type)}</h2>${introducedYet?unavailable?'<p class="note">Not obtainable in Generation VI.</p>':'':`<p class="note">${safe(game)} · ${laterInGen6?'Introduced in Omega Ruby and Alpha Sapphire':'Not yet introduced'}</p>`}<div class="td68-facts">${[['Power',present.powerLabel||statDesc(present.power)],['Accuracy',Number.isFinite(present.accuracy)?present.accuracy+'%':'—'],['PP',statDesc(present.pp)]].map(([label,val])=>`<div class="td68-fact"><strong>${val}</strong><small>${label}</small></div>`).join('')}</div><h3>What it does</h3><div class="td68-effect">${paragraphs(effectText)}</div><p class="td68-minor">Target: ${safe(pretty(present.target||data.target?.name||'Unknown'))} · Priority: ${Number(present.priority??data.priority)||0} · Contact: ${contact?'Yes':'No / unlisted'}</p><h3>Changes between generations</h3><div style="overflow-x:auto"><table class="td68-history${name==='hidden-power'?' td72-hidden-power':''}"><thead><tr><th>Generation</th><th>PWR</th><th>ACC</th><th>PP</th><th>Category</th><th>Type</th></tr></thead><tbody>${rows.map(row=>`<tr class="${row.g===selectedGen?'td68-current':''}"><td>${row.g} ${row.g===selectedGen?'· '+safe(game):''}</td><td>${row.unavailable?'See game':row.powerLabel||statDesc(row.power)}</td><td>${Number.isFinite(row.accuracy)?row.accuracy+'%':'—'}</td><td>${statDesc(row.pp)}</td><td>${safe(pretty(row.damageClass))}</td><td>${safe(pretty(row.type))}</td></tr>`).join('')}</tbody></table></div></article>`;
 
     // Move acquisition guide — reuse verified TM/HM locations.
     const locationBox = document.createElement('details');
