@@ -1,0 +1,37 @@
+{"game":"Red","width":360,"theme":"dark","dpr":3,"elapsed":528,"geometry":{"ratio":1.1749999820709232,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Blue","width":360,"theme":"dark","dpr":3,"elapsed":74,"geometry":{"ratio":1.1749999820709232,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Yellow","width":360,"theme":"dark","dpr":3,"elapsed":349,"geometry":{"ratio":1,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Gold","width":360,"theme":"dark","dpr":3,"elapsed":309,"geometry":{"ratio":2.5291212919935675,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Silver","width":360,"theme":"dark","dpr":3,"elapsed":56,"geometry":{"ratio":2.5291212919935675,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Crystal","width":360,"theme":"dark","dpr":3,"elapsed":51,"geometry":{"ratio":2.5291212919935675,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Ruby","width":360,"theme":"dark","dpr":3,"elapsed":455,"geometry":{"ratio":1.8627019068705892,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Sapphire","width":360,"theme":"dark","dpr":3,"elapsed":88,"geometry":{"ratio":1.8627019068705892,"rendered":1,"pixels":898704},"fullPixels":898704}
+{"game":"Emerald","width":360,"theme":"dark","dpr":3,"elapsed":275,"geometry":{"ratio":1.8627019068705892,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"FireRed","width":360,"theme":"dark","dpr":3,"elapsed":204,"geometry":{"ratio":1.0134040463528438,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"LeafGreen","width":360,"theme":"dark","dpr":3,"elapsed":59,"geometry":{"ratio":1.0134040463528438,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Diamond","width":360,"theme":"dark","dpr":3,"elapsed":287,"geometry":{"ratio":1.4894720515870998,"rendered":1,"pixels":898704},"fullPixels":898704}
+{"game":"Pearl","width":360,"theme":"dark","dpr":3,"elapsed":59,"geometry":{"ratio":1.4894720515870998,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Platinum","width":360,"theme":"dark","dpr":3,"elapsed":371,"geometry":{"ratio":1.4894720515870998,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"HeartGold","width":360,"theme":"dark","dpr":3,"elapsed":245,"geometry":{"ratio":3.0038993881762974,"rendered":1,"pixels":898704},"fullPixels":898704}
+{"game":"SoulSilver","width":360,"theme":"dark","dpr":3,"elapsed":55,"geometry":{"ratio":3.0038993881762974,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Black","width":360,"theme":"dark","dpr":3,"elapsed":272,"geometry":{"ratio":1.2982905373357014,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"White","width":360,"theme":"dark","dpr":3,"elapsed":346,"geometry":{"ratio":1.2982905373357014,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Black 2","width":360,"theme":"dark","dpr":3,"elapsed":637,"geometry":{"ratio":1.248672806090764,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"White 2","width":360,"theme":"dark","dpr":3,"elapsed":493,"geometry":{"ratio":1.248672806090764,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"X","width":360,"theme":"dark","dpr":3,"elapsed":306,"geometry":{"ratio":1.056269310360802,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Y","width":360,"theme":"dark","dpr":3,"elapsed":92,"geometry":{"ratio":1.056269310360802,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Omega Ruby","width":360,"theme":"dark","dpr":3,"elapsed":591,"geometry":{"ratio":1.651670940050313,"rendered":1,"pixels":898704},"fullPixels":2656800}
+{"game":"Alpha Sapphire","width":360,"theme":"dark","dpr":3,"elapsed":70,"geometry":{"ratio":1.651670940050313,"rendered":1,"pixels":898704},"fullPixels":898704}
+PASS route touch and landmark Red Route 1 Seafoam Islands
+PASS route touch and landmark Yellow Route 1 Seafoam Islands
+PASS route touch and landmark Gold Route 43 Lake of Rage
+PASS route touch and landmark Ruby Route 117 Granite Cave
+PASS route touch and landmark Emerald Route 117 Granite Cave
+PASS route touch and landmark FireRed Route 4 Mt. Moon
+PASS route touch and landmark Diamond Route 202 Lake Verity
+PASS route touch and landmark Platinum Route 202 Lake Verity
+PASS route touch and landmark HeartGold Route 43 Lake of Rage
+PASS route touch and landmark X Route 22 Santalune Forest
+PASS route touch and landmark Omega Ruby Route 117 Battle Resort
+PASS Chromium two-finger pinch zoom
+PASS offline reload of explicitly saved PNG/JPEG, shared receipt removal, missing-art fallback and clear

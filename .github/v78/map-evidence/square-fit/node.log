@@ -1,0 +1,22 @@
+✔ Invalid local and shared bodies cannot count as a saved dependency (45.476198ms)
+✔ Missing dependencies stay incomplete after bounded retries or cancellation (1.329605ms)
+✔ Bundled files retain their published shapes and empty encounter source is explicit (447.602085ms)
+✔ Release metadata and versioned assets agree with the explicit shell manifest (1.113218ms)
+✔ All visible X/Y and ORAS grouped encounters have a timing gate or a sourced note (62.077689ms)
+✔ Egg parent asset validates and remains version scoped (9.793929ms)
+✔ Supplemental ORAS rows are valid, source-scoped and usable (14.33325ms)
+✔ Fossil and in-game trade conditions stay edition specific (0.699595ms)
+✔ Every supported Gen VI Mega form has a sourced acquisition requirement (17.929497ms)
+✔ Reviewed Gen VI hidden abilities name their real acquisition methods (0.502108ms)
+✔ Route 22 Waterfall timing applies to the lower yellow flowers and TM26 in X and Y (13.397884ms)
+✔ Restricted map assets require opt-in and reuse one original per edition group (3.655402ms)
+✔ Digitized locations and route hit regions stay in the corresponding original image (892.270916ms)
+✔ Explicit Unova downloads preserve accepted URLs and original file hashes (119.692331ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2231.010349

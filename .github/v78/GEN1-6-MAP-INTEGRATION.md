@@ -77,3 +77,7 @@ The new offline cache stores one hash-validated bitmap per artwork and a receipt
 Run `python .github/v78/map-integration-local.py` from the checkout and open `http://127.0.0.1:8940/`. The launcher enables the same 24-edition catalog as the owner preview and serves the byte-identical tracked originals over loopback. Plain Web builds keep the prior Emerald and Platinum options unless their host opts in. The numbered [artwork overlays](map-evidence/alignment), [offline fullscreen captures](map-evidence/offline), [Chromium trace](map-evidence/browser.log) and [Offline Data UI result](map-evidence/pack-ui.log) are excluded from deployed site files.
 
 For Android V12, carry forward the committed map files and registry as a matched set and verify their recorded SHA-256 values after packaging. The current app unregisters Web service workers in Capacitor, so native asset delivery and native persistence need independent validation. Verify decode and pinch/pan on the target Samsung handset, especially the 8192 × 8192 Yellow artwork. No native implementation or native acceptance was performed here.
+
+## Square viewport continuation
+
+The [square viewport and Gen VI acceptance ledger](MAP-SQUARE-GEN6.md) supersedes the original fullscreen slice geometry in this checkpoint. It records the FireRed size reference, the shared aspect-preserving camera, and the generation-completion standard for verified interactive map coverage.
