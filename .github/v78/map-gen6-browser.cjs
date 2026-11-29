@@ -227,6 +227,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
   }
   for(const [game,name,requirement] of [
    ['X','Volcanion',/Past Mystery Gift.*70 example.*distribution has ended/is],
+   ['Y','Xerneas',/Trade or transfer.*Pokémon X\./is],
+   ['Omega Ruby','Bulbasaur',/Trade or transfer.*compatible game.*earlier game/is],
    ['Y','Furfrou',/Friseur Furfrou.*10 style points.*50 style points.*five days/is],
    ['Alpha Sapphire','Shellos',/search Routes 103 and 110.*East Sea Shellos/i],
    ['X','Giratina Origin',/Griseous Orb.*Terminus Cave/],
@@ -313,6 +315,12 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
     await encounter(game,'shoal-cave · ice-room','Shoal Cave','snorunt',/Ice Room.*31–34.*Low tide/i);
    }
+   const trade=await page.evaluate(async game=>{
+    const id=game.length===1?109:1,name=id===109?'koffing':'bulbasaur';
+    const pack=await takDexEncounterV55.get(game);
+    return td62Progress.acquisition(game,{id,name},pack,[],null).source;
+   },game);
+   assert.equal(trade,game.length===1?'serebii-xy-transfer-catalog':'serebii-oras-transfer-catalog');
    const donor=await page.evaluate(async game=>{
     const species=game==='X'?'swirlix':game==='Y'?'spritzee':'pinsir';
     const move=game==='X'?'copycat':game==='Y'?'captivate':'close-combat';

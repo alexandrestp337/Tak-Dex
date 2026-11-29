@@ -594,3 +594,19 @@ test('Gen VI Volt Tackle uses the Light Ball Egg rule and regional sources',()=>
  assert.equal(acquisition.breedingMove('X','pikachu','volt-tackle'),null);
  assert.equal(move('Emerald'),null);
 });
+
+test('Gen VI edition origin and pair-wide exclusions distinguish Safari, sea forms and events',()=>{
+ const transfer=(game,id,name)=>acquisition.transferOnly(game,id,name);
+ assert.match(transfer('X',109,'koffing').reason,/compatible game.*earlier game/);
+ assert.equal(transfer('Omega Ruby',109,'koffing'),null);
+ assert.match(transfer('Omega Ruby',1,'bulbasaur').reason,/compatible game.*earlier game/);
+ assert.equal(transfer('Y',1,'bulbasaur'),null);
+ assert.match(transfer('Y',716,'xerneas').reason,/Pokémon X\./);
+ assert.match(transfer('Alpha Sapphire',643,'reshiram').reason,/Pokémon Omega Ruby\./);
+ assert.equal(transfer('X',682,'spritzee'),null); // Available postgame in both editions.
+ assert.equal(transfer('Y',261,'poochyena'),null); // Breed a Friend Safari Mightyena.
+ assert.equal(transfer('Omega Ruby',422,'shellos'),null); // The sea form differs.
+ assert.equal(transfer('Omega Ruby',151,'mew'),null); // Historical distribution stays separate.
+ assert.equal(transfer('Y',489,'phione'),null); // Breeding from an imported/event parent.
+ assert.equal(transfer('Emerald',644,'zekrom'),null);
+});

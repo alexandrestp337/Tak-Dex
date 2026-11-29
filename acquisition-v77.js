@@ -2495,7 +2495,30 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    huntail:'Clamperl holding a Deep Sea Tooth',gorebyss:'Clamperl holding a Deep Sea Scale'};
   return tradeEvolutions[name]&&!namedTransferEvidence[game]?.has(name)?{kind:'trade',reason:'Trade '+tradeEvolutions[name]+' to evolve.',source:'pokemondb-species-and-evolution'}:null;
  }
+ // Pair exclusions and opposite-edition origins checked by gen6-obtainability.py.
+ const gen6TransferPairs={
+  xy:new Set([19,20,52,53,109,110,137,151,152,153,154,155,156,157,158,159,160,200,201,233,234,243,244,245,249,250,251,252,253,254,255,256,257,258,259,260,287,288,289,343,344,349,350,351,377,378,379,380,381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,401,402,420,421,427,428,429,431,432,456,457,474,480,481,482,483,484,485,486,487,488,489,490,491,492,493,494,495,496,497,498,499,500,501,502,503,546,547,554,555,562,563,592,593,602,603,604,605,606,626,638,639,640,641,642,643,644,645,646,647,648,649]),
+  ao:new Set([1,2,3,4,5,6,7,8,9,10,11,12,21,22,23,24,29,30,31,32,33,34,60,61,62,69,70,71,83,90,91,92,93,94,102,103,104,105,108,115,122,123,124,128,131,143,144,145,146,147,148,149,150,151,161,162,163,164,165,166,179,180,181,185,186,187,188,189,193,194,195,206,207,209,210,211,212,213,215,216,217,220,221,228,229,235,238,241,246,247,248,251,385,396,397,398,399,400,412,413,414,415,416,417,418,419,434,435,438,439,446,447,448,449,450,453,454,455,459,460,461,463,469,472,473,479,489,490,491,492,493,494,504,505,509,510,511,512,513,514,515,516,527,528,543,544,545,550,561,577,578,579,580,581,582,583,584,587,588,589,590,591,597,598,607,608,609,615,616,617,618,619,620,622,623,624,625,631,632,647,648,649,650,651,652,653,654,655,656,657,658,659,660,661,662,663,664,665,666,667,668,669,670,671,672,673,674,675,676,677,678,679,680,681,682,683,684,685,686,687,694,695,696,697,698,699,701,702,703,704,705,706,710,711,712,713,714,715,716,717,718,719]),
+ };
+ const gen6OppositeEdition={
+  "X":new Set([138,139,140,141,690,691,717]),
+  "Y":new Set([120,121,228,229,304,305,306,345,346,347,348,692,693,716]),
+  "Omega Ruby":new Set([138,139,249,270,271,272,302,336,337,382,408,409,483,539,564,565,642,644,692,693]),
+  "Alpha Sapphire":new Set([140,141,250,273,274,275,303,335,338,383,410,411,484,538,566,567,641,643,690,691]),
+ };
  function transferOnly(game,id,name){
+  if(isKalos(game)||isOras(game)){
+   const idNumber=Number(id),kalos=isKalos(game);
+   if(gen6MythicalGiftLevels[name]||name==='phione')return null;
+   if(gen6OppositeEdition[game]?.has(idNumber)){
+    const origin={X:'Y',Y:'X','Omega Ruby':'Alpha Sapphire','Alpha Sapphire':'Omega Ruby'}[game];
+    return {kind:'trade',reason:'Obtain this Pokémon or its evolutionary line in Pokémon '+origin+'. It has no native origin in Pokémon '+game+'.',
+     source:'gen6-exclusive-availability'};
+   }
+   if(!gen6TransferPairs[kalos?'xy':'ao'].has(idNumber))return null;
+   return {kind:'trade',reason:'Trade from a compatible game that has this Pokémon, or transfer a compatible specimen from an earlier game.',
+    source:kalos?'serebii-xy-transfer-catalog':'serebii-oras-transfer-catalog'};
+  }
   const original=game==='Black'||game==='White';
   const sequel=game==='Black 2'||game==='White 2';
   const entries=original?originalUnovaTransfer:sequel?sequelUnovaTransfer:null;
