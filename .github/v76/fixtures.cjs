@@ -1,4 +1,6 @@
 const keys=['hp','attack','defense','speed','special-attack','special-defense'];
+const orders=['0123','0132','0213','0312','0231','0321','1023','1032','2013','3012','2031','3021',
+ '1203','1302','2103','3102','2301','3201','1230','1320','2130','3120','2310','3210'];
 const variants=[[0x24000,0x8c,0x68],[0x26000,0x94,0xb0]];
 function crc(buffer) {
  let high=255,low=255;
@@ -40,9 +42,8 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
   for(let o=8;o<136;o+=2)checksum=(checksum+mon.readUInt16LE(o))%65536;
   mon.writeUInt16LE(checksum,6);
   const clear=Buffer.from(mon);
-  const order=record.pid==null?[0,2,1,3]:[0,1,2,3];
-  if(record.pid!=null&&(record.pid>>>13&31)!==0)throw Error("Custom fixture PID must use identity shuffle");
-  order.forEach((position,index)=>clear.copy(mon,8+position*32,8+index*32,40+index*32));
+  const order=orders[((personality>>>13)&31)%24];
+  [...order].forEach((position,index)=>clear.copy(mon,8+position*32,8+index*32,40+index*32));
   function encrypt(start,end,seed){
    for(let o=start;o<end;o+=2){
     seed=(BigInt(seed)*0x41c64e6dn+0x6073n)%0x100000000n;

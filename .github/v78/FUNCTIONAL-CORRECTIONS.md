@@ -34,3 +34,7 @@ For exact browser reproduction, serve the development worktree locally with the 
 2. Try Badge 4, postgame and unrestricted. In both stages, check that confirmed late alternatives disappear from ordinary results, selected moves stay in place, and a legal retained move remains available.
 3. Compare Black 2 Koffing and Bronzor defenses, use Swift in Move Checker, and try finding Origin Pulse in X and Omega Ruby. Check the nearest result in upward Battle search.
 4. Check the max-HP forecast against a save with a damaged party member. A current-HP move such as Super Fang should still use the observed HP for that move's damage.
+
+## Owner acceptance follow-up
+
+The owner found a changed-PID case beyond the v54 same-PID evolution fixture. The [reassignment acceptance candidate](REASSIGNMENT-CORRECTION.md) records the original-export reproduction, in-place recovery and the new build label.

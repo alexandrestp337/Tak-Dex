@@ -296,6 +296,9 @@ body.light .app-header .brand h1 {text-shadow:0 0 5px #fff,0 0 12px #fff}
 /* V30: unified transparent Tactical Radar wordmark, centered and responsive. */
 .app-header{display:flex;justify-content:center;align-items:center;padding:12px 10px 20px!important;}
 .app-header .brand{width:100%;max-width:650px;display:flex;justify-content:center;align-items:center;flex:1;min-width:0;}
+.app-header .brand:has(#td78Build){flex-direction:column;gap:2px}
+#td78Build{font-size:.7rem;line-height:1.2}
+#td78Build:empty{display:none}
 .app-header .brand-wordmark{display:block;width:100%;max-width:610px;height:auto;object-fit:contain;filter:none;}
 @media(max-width:450px){.app-header{padding:10px 6px 18px!important}.app-header .brand-wordmark{width:100%;max-width:100%;}}
 

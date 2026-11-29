@@ -1,3 +1,5 @@
+const TD78_BUILD='V78 Reassignment RC1';
+document.getElementById('td78Build')?.replaceChildren(TD78_BUILD);
 const $=id=>document.getElementById(id), games=['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire','Sun','Moon','Ultra Sun','Ultra Moon','Sword','Shield','Brilliant Diamond','Shining Pearl','Scarlet','Violet'];
 const vg={'Red':'red-blue','Blue':'red-blue','Yellow':'yellow','Gold':'gold-silver','Silver':'gold-silver','Crystal':'crystal','Ruby':'ruby-sapphire','Sapphire':'ruby-sapphire','Emerald':'emerald','FireRed':'firered-leafgreen','LeafGreen':'firered-leafgreen','Diamond':'diamond-pearl','Pearl':'diamond-pearl','Platinum':'platinum','HeartGold':'heartgold-soulsilver','SoulSilver':'heartgold-soulsilver','Black':'black-white','White':'black-white','Black 2':'black-2-white-2','White 2':'black-2-white-2','X':'x-y','Y':'x-y','Omega Ruby':'omega-ruby-alpha-sapphire','Alpha Sapphire':'omega-ruby-alpha-sapphire','Sun':'sun-moon','Moon':'sun-moon','Ultra Sun':'ultra-sun-ultra-moon','Ultra Moon':'ultra-sun-ultra-moon','Sword':'sword-shield','Shield':'sword-shield','Brilliant Diamond':'brilliant-diamond-and-shining-pearl','Shining Pearl':'brilliant-diamond-and-shining-pearl','Scarlet':'scarlet-violet','Violet':'scarlet-violet'};
 const colors={normal:'#A8A77A',fire:'#EE8130',water:'#6390F0',electric:'#F7D02C',grass:'#7AC74C',ice:'#96D9D6',fighting:'#C22E28',poison:'#A33EA1',ground:'#E2BF65',flying:'#A98FF3',psychic:'#F95587',bug:'#A6B91A',rock:'#B6A136',ghost:'#735797',dragon:'#6F35FC',dark:'#705746',steel:'#B7B7CE',fairy:'#D685AD'};
@@ -5732,15 +5734,56 @@ document.addEventListener('keydown',event=>{
   const assigned=ownedAssignments()[slot];
   return actual()?.pokemon?.[assigned]||null;
  }
+ function ownershipPlans(i){
+  const other=movesetView==='during'?'final':'during';
+  return [state.slots[i],state.independentSlots?.[i]?.[other]].filter(Boolean);
+ }
+ function claimedElsewhere(member,slot){
+  const party=actual()?.pokemon||[],pid=member?.saveStats?.pid;
+  return state.slots.some((_,i)=>i!==slot&&ownershipPlans(i).some(p=>
+   pid!=null&&planPid(p)===pid||matchingIdentity(p,party)===member));
+ }
  function acquisitionMatches(){
   const party=actual()?.pokemon||[],assigned=ownedAssignments();
   return (state?.slots||[]).map((plan,i)=>planPid(plan)!=null?[]:party.filter((member,index)=>
-   eligibleAcquisition(plan,member)&&(!assigned.includes(index)||assigned[i]===index)
+   eligibleAcquisition(plan,member)&&(!assigned.includes(index)||assigned[i]===index)&&!claimedElsewhere(member,i)
   ));
  }
  function bindable(member){
   const pid=member?.saveStats?.pid;
   return pid!=null&&actual()?.pokemon.filter(p=>p?.saveStats?.pid===pid).length===1;
+ }
+ function ownershipProfile(member){
+  const {pid,nature,ivs}=member.saveStats;
+  const attributes={pid,id:member.id,level:member.level,ability:td73MoveKey(member.ability)};
+  if(Number.isInteger(nature))attributes.nature=nature;
+  if(ivs&&Object.keys(ivs).length===6&&Object.values(ivs).every(iv=>Number.isInteger(iv)&&iv>=0&&iv<=31))attributes.ivs={...ivs};
+  return attributes;
+ }
+ function rememberOwnership(plan,member){
+  if(!plan?.confirmedCandidate||!bindable(member)||!lineage(plan.id).has(Number(member.id)))return false;
+  const profile=ownershipProfile(member);
+  if(td78Store.same(plan.ownershipProfile,profile))return false;
+  plan.ownershipProfile=profile;
+  return true;
+ }
+ function replacementCandidates(p,slot){
+  if(!pack||!p||planPid(p)==null)return [];
+  const oldPid=planPid(p),related=ownershipPlans(slot).filter(plan=>planPid(plan)===oldPid);
+  return (actual()?.pokemon||[]).filter(member=>bindable(member)&&member.saveStats.pid!==oldPid&&
+   !claimedElsewhere(member,slot)&&related.some(plan=>lineage(plan.id).has(Number(member.id)))&&
+   related.every(plan=>lineage(plan.id).has(Number(member.id))||lineage(member.id).has(Number(plan.id))));
+ }
+ function replacementEvidence(p,member){
+  const profile=ownershipPlans(chosenSlot).map(plan=>plan.ownershipProfile).find(value=>value?.pid===planPid(p));
+  const details=['Compatible evolution'];
+  if(!profile)return details;
+  const next=ownershipProfile(member);
+  if(profile.ivs&&next.ivs&&Object.keys(profile.ivs).every(stat=>profile.ivs[stat]===next.ivs[stat]))details.push('matching IVs');
+  if(profile.nature!=null&&profile.nature===next.nature)details.push('matching nature');
+  if(profile.ability&&profile.ability===next.ability)details.push('matching ability');
+  if(profile.level&&next.level>=profile.level&&lineage(next.id).has(profile.id))details.push('compatible level progression');
+  return details;
  }
  function reconcileOwnership(){
   const matches=acquisitionMatches();
@@ -5766,10 +5809,24 @@ document.addEventListener('keydown',event=>{
    state.slots[i].fulfilledStage=members[0].id;
    changed=true;
   });
+  state.slots.forEach((_,i)=>{
+   for(const plan of ownershipPlans(i)){
+    const member=matchingIdentity(plan,party);
+    if(member&&!claimedElsewhere(member,i)&&rememberOwnership(plan,member))changed=true;
+   }
+  });
   if(changed)persist();
  }
  function ownershipReview(){
   const matches=acquisitionMatches()[chosenSlot]||[],candidates=matches.filter(bindable),p=state.slots[chosenSlot];
+  const replacements=replacementCandidates(p,chosenSlot);
+  if(replacements.length)return '<div class="td774-preview-actions"><small>Reassign to a party Pokémon</small>'+
+   replacements.map(member=>{
+    const position=actual().pokemon.indexOf(member)+1;
+    return '<div class="td77-candidate-actions"><button type="button" class="td774-secondary" data-td78-reassign="'+member.saveStats.pid+'">Use '+
+     safe(td41PokemonLabel(member.name))+' · Lv. '+member.level+' · Party '+position+'</button><small>'+
+     safe(replacementEvidence(p,member).join(' · '))+'</small></div>';
+   }).join('')+'</div>';
   if(!candidates.length)return matches.length?'<small>Party match needs a unique saved identity.</small>':'';
   const signature=candidates.map(member=>member.saveStats.pid).sort((a,b)=>a-b).join(',');
   if(p.ownershipReviewDismissed===signature)return '';
@@ -6300,7 +6357,7 @@ document.addEventListener('keydown',event=>{
   const text=target?pretty(target):'Choose move';
   const state=target?moveDeadlineStatus(learner,target,chosenSlot,during?'during':'final'):'';
   const tone=state==='within'?'td41-good':state==='late'?'td63-danger':'note';
-  const marker=target?`<small class="${tone}" data-td78-deadline-status="${state}">${{within:'Within deadline',late:'After planning deadline',unknown:'Timing unverified'}[state]}</small>`:'';
+  const marker=target?`<small class="${tone}${state==='within'?' td773-sr-only':''}" data-td78-deadline-status="${state}">${{within:'Within deadline',late:'After planning deadline',unknown:'Timing unverified'}[state]}</small>`:'';
   const stats=retained?'<strong class="td41-good">Keep</strong>':target&&data?td77MoveResultLines({...data,name:target},text,info(old)):'<strong>'+safe(text)+'</strong>';
   const mode=during?'during':'goal';
   return `<div class="td42-move-flow td77-move-comparison ${during?'td77-during-flow':''}">${!old&&target?'<span class="td77-editor-empty" aria-label="No actual move">×</span>':moveChip(old,true)}<span class="td42-arrow">→</span>
@@ -6310,9 +6367,50 @@ document.addEventListener('keydown',event=>{
      ${td772FilterButton('td78MoveFilters-'+index,'Move filters','td78MoveFilterPanel-'+index)}</div><div class="td78-move-badges"></div><div class="suggestions" hidden></div></div>
    </div></div>${marker}`;
  }
+ async function reassignOwned(pid){
+  const slot=chosenSlot,stamp=token,view=movesetView,p=state.slots[slot],game=state.game;
+  const member=replacementCandidates(p,slot).find(candidate=>candidate.saveStats.pid===pid);
+  if(!member||state.approved)return;
+  const oldPid=planPid(p),related=ownershipPlans(slot).filter(plan=>planPid(plan)===oldPid);
+  const current=()=>stamp===token&&slot===chosenSlot&&view===movesetView&&p===state.slots[slot]&&
+   !state.approved&&!page.hidden&&replacementCandidates(p,slot).includes(member)&&
+   related.every(plan=>ownershipPlans(slot).includes(plan)&&planPid(plan)===oldPid);
+  const label=td41PokemonLabel(member.name)+' · Lv. '+member.level+' · Party '+(actual().pokemon.indexOf(member)+1);
+  if(!await td78Confirmation('Use '+label+'?', 'Reassign '+td41PokemonLabel(p.name)+' to this party Pokémon. '+
+   replacementEvidence(p,member).join(' · ')+'. Your planned moves and locks stay in place.', 'Use Pokémon'))return;
+  if(!current()){
+   if(stamp===token&&slot===chosenSlot&&!page.hidden)say('Party or plan changed. Review the current choices.');
+   return;
+  }
+  try{
+   const updates=await Promise.all(related.map(async plan=>{
+    const live=routeOptions(plan,true,slot,member).find(route=>route.initial.kind==='owned'&&route.startId===member.id);
+    const stored=plan.acquisitionRoute;
+    const owned=stored?.id===stored?.startId+'|owned|'+oldPid;
+    const historical=owned&&lineage(member.id).has(stored.startId);
+    const acquisitionRoute=historical?{...stored,id:stored.startId+'|owned|'+pid}:
+     (owned&&live||!stored)?routeStore(live):stored;
+    const form=await details(plan.name,game);
+    const finalLearnset=live?learnsetFor((await finalFormLearnset(form,member,live,game)).target):plan.finalLearnset;
+    return {plan,changes:{originPid:pid,originName:td73IdentityKey(member),originSlot:actual()?.pokemon.indexOf(member),
+     fulfilledPid:plan.confirmedCandidate?pid:undefined,fulfilledStage:plan.confirmedCandidate?member.id:undefined,
+     ownershipProfile:ownershipProfile(member),acquisitionRoute,finalLearnset}};
+   }));
+   if(!current())return;
+   for(const {plan,changes} of updates){
+    Object.assign(plan,changes);
+    delete plan.ownershipReviewDismissed;
+    delete plan.autoOwnedPending;
+   }
+   reconcileOwnership();persist();render();renderMoveSlots();refreshMoveInfo();
+   if(settings.open)findCandidates();
+  }catch{if(current())say('The party connection could not be updated.');}
+ }
  page.addEventListener('click',event=>{
+  const replacement=event.target.closest('[data-td78-reassign]');
+  if(replacement){reassignOwned(Number(replacement.dataset.td78Reassign));return;}
   const button=event.target.closest('[data-td7721-bind],[data-td7721-dismiss]');
-  if(!button)return;
+  if(!button||state.approved)return;
   const plan=state.slots[chosenSlot];
   if(button.hasAttribute('data-td7721-dismiss'))plan.ownershipReviewDismissed=button.dataset.td7721Dismiss;
   else{
@@ -6320,6 +6418,7 @@ document.addEventListener('keydown',event=>{
    if(!bindable(candidate))return;
    plan.fulfilledPid=candidate.saveStats.pid;
    plan.fulfilledStage=candidate.id;
+   rememberOwnership(plan,candidate);
   }
   persist();render();renderMoveSlots();
  });
@@ -6463,10 +6562,8 @@ document.addEventListener('keydown',event=>{
   if(path.rank>(deadlineRank()??9))return 'After planning deadline';
   return 'Above the level for this deadline';
  }
- async function finalFormMoves(p,i,g,selected=chosenRoute(p,true,i)){
-  const form=p;
+ async function finalFormLearnset(form,member,selected,g){
   const route=[...lineage(form.id)];
-  const member=ownedFor(p,i);
   const currentStage=member?route.indexOf(Number(member.id)):-1;
   const selectedStage=selected?route.indexOf(selected.startId):route.length-1;
   const start=selected?.initial.kind==='owned'&&currentStage>=0?Math.min(currentStage,selectedStage):selectedStage;
@@ -6482,6 +6579,11 @@ document.addEventListener('keydown',event=>{
    for(const move of (member.moves||[]).map(moveKey).filter(Boolean))methods[move]??=[];
   }
   const target={...form,legalMoves:Object.keys(methods).sort(),learnMethods:methods,learnBefore};
+  return {target,earlier,currentStage,selectedStage};
+ }
+ async function finalFormMoves(form,i,g,selected=chosenRoute(form,true,i)){
+  const member=ownedFor(form,i);
+  const {target,earlier,currentStage,selectedStage}=await finalFormLearnset(form,member,selected,g);
   const trainingRoute=selected?.initial.kind==='owned'&&currentStage>=0&&currentStage<selectedStage?
    {...selected,initial:{...selected.initial,minLevel:member.level}}:selected;
   return {target,moves:await suggestedMoves(form,i,g,false,earlier,trainingRoute)};
@@ -6533,7 +6635,7 @@ document.addEventListener('keydown',event=>{
  });
  function renderOwnedChoices(p){
   const assigned=ownedAssignments(),party=actual()?.pokemon||[];
-  $('td78AddOwned').innerHTML=p?'':party.flatMap((member,index)=>member&&!assigned.includes(index)?
+  $('td78AddOwned').innerHTML=p?'':party.flatMap((member,index)=>member&&!assigned.includes(index)&&!claimedElsewhere(member,chosenSlot)?
    [`<button type="button" class="td774-secondary" data-td78-add-owned="${index}">Use ${safe(td41PokemonLabel(member.name))}${member.level?' · Lv. '+member.level:''} · Party ${index+1}</button>`]:[]).join('');
  }
  $('td78AddOwned').addEventListener('click',async event=>{
@@ -6541,12 +6643,12 @@ document.addEventListener('keydown',event=>{
   if(!button||state.approved)return;
   const i=chosenSlot,index=Number(button.dataset.td78AddOwned),team=actual(),member=team?.pokemon[index];
   const view=movesetView,stamp=token;
-  if(!member||state.slots[i]||ownedAssignments().includes(index))return;
+  if(!member||state.slots[i]||ownedAssignments().includes(index)||claimedElsewhere(member,i))return;
   const matching=team.pokemon.filter(p=>p&&(member.saveStats?.pid!=null?p.saveStats?.pid===member.saveStats.pid:
    td73IdentityKey(p)===td73IdentityKey(member)));
   if(matching.length>1&&!await td78Confirmation('Use '+td41PokemonLabel(member.name)+' from party slot '+(index+1)+'?',
    'More than one party Pokémon has this identity.','Use Pokémon'))return;
-  if(stamp!==token||movesetView!==view||chosenSlot!==i||state.slots[i]||actual()?.pokemon[index]!==member)return;
+  if(stamp!==token||movesetView!==view||chosenSlot!==i||state.slots[i]||actual()?.pokemon[index]!==member||claimedElsewhere(member,i))return;
   const plan=fromTeam(member,index);
   delete plan.autoOwnedPending;
   plan.explicitOwned=true;

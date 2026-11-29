@@ -152,6 +152,19 @@
     integer(r.startId,path+'.acquisitionRoute.startId',1,100000);
     optionalInteger(r,'startLevel',path+'.acquisitionRoute',1,100);
    }
+   if(slot.ownershipProfile!=null){
+    const profile=slot.ownershipProfile,label=path+'.ownershipProfile';
+    if(!object(profile))fail(label);
+    integer(profile.pid,label+'.pid',0,0xffffffff);
+    integer(profile.id,label+'.id',1,100000);
+    optionalInteger(profile,'level',label,1,100);
+    optionalInteger(profile,'nature',label,0,24);
+    if(profile.ability!=null)string(profile.ability,label+'.ability',100,true);
+    if(profile.ivs!=null){
+     if(!object(profile.ivs)||Object.keys(profile.ivs).length!==stats.length)fail(label+'.ivs');
+     for(const stat of stats)integer(profile.ivs[stat],label+'.ivs.'+stat,0,31);
+    }
+   }
    if(slot.fulfilledStage!=null&&slot.fulfilledPid==null)fail(path+'.fulfilledStage');
    if(slot.fulfilledPid!=null){
     if(fulfilled.has(slot.fulfilledPid)||!slot.confirmedCandidate)fail(path+'.fulfilledPid');

@@ -52,3 +52,12 @@ test('Independent During and Final selections survive version 2 import separatel
  source.plan.independentSlots[0].during.duringMoves[0].purpose='invalid';
  assert.throws(()=>validate(source,games),/Invalid team file field/);
 });
+
+test('A reassigned plan exports its optional ownership evidence without requiring it on legacy plans',()=>{
+ const source=file();
+ source.plan.slots[0].ownershipProfile={pid:42,id:552,level:32,nature:3,ability:'moxie',
+  ivs:{hp:15,attack:17,defense:20,speed:5,'special-attack':0,'special-defense':20}};
+ assert.deepEqual(validate(source,games).plan,source.plan);
+ source.plan.slots[0].ownershipProfile.ivs.hp=32;
+ assert.throws(()=>validate(source,games),/ownershipProfile\.ivs\.hp/);
+});
