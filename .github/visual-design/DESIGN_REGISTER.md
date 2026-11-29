@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 17 | 2026-11-28 | Final baseline approval pending
+Revision 18 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -134,3 +134,8 @@ Owner reports resetting the plan resolved the earlier card/editor mismatch, sugg
 Owner clarifies imported remaining/current HP must not affect battle calculations; use maximum HP and assume full health by default. Preserve imported current HP as data if already collected, but exclude from default damage percentages, KO estimates, survivability, ranking and recommendations. For HP-dependent moves/abilities use full-health baseline, distinguish conditional ranges or explicitly modeled battle conditions where already supported; do not add new controls without approval. Preserve regular Battle's existing level-independent base-stat calculation contract and 6v6 actual-stat calculations. Test identical Pokémon with different imported current HP but same maximum HP: identical default results. Audit both engines and shared coverage where applicable; no unrelated data collection or UI changes. Final functional refinement; current implementation not yet verified.
 
 - R17: Record maximum-HP-only default calculation requirement.
+
+## VIS-09 — Description text width and line spacing
+Owner feedback: Move Checker Assurance description (1795936865373.jpeg) appears to wrap prematurely and has excessive vertical line spacing. Inspect actual source, computed available width, line-height, whitespace and source text newlines before determining cause. Render full available inner-card width, natural wrapping, compact consistent paragraph spacing; preserve intentional meaningful formatting. Audit equivalent move/ability/informational descriptions globally. Final visual baseline approval required for exact typography and spacing; screenshot binary transfer pending.
+
+- R18: Add description width and line-height regression evidence.
