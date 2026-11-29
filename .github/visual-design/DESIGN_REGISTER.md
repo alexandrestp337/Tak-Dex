@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 3 | 2026-11-28 | Final baseline approval pending
+Revision 4 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -49,3 +49,14 @@ Original local package Tak-Dex_Visual_Standard_Handover.zip (revision 1) contain
 Owner feedback 2026-11-28: expanded filter wastes vertical space; remove redundant “Show” label. Proposed for approval: one compact row with landmark selector and Clear filters, preserve usable touch targets, existing filter toggle, selected state, filtering/reset behavior and responsive geometry. Inspect accepted source before rendering; do not implement until approved. Screenshot evidence supplied as 1795913757938.jpeg (binary transfer pending). Include in final visual cleanup, not map artwork integration.
 
 - R3: Added VIS-14 map filter compactness feedback and pending reference.
+
+## VIS-14 extension — Fullscreen map search/filter (pending render and approval)
+Owner feedback 2026-11-29: place funnel at end of fullscreen search bar, matching existing searchable-filter patterns. Compact expanded panel: remove Show label; use landmark selector and Clear filters on one row where feasible, preserve touch targets and map area. Inspect current accepted components before rendering. Evidence 1795932316629.jpeg; binary upload pending.
+
+## Functional carry-forward — persistent map view
+When leaving Interactive Maps for another Tak-Dex screen and returning, restore fullscreen/regular state, edition, exact camera zoom and pan, selection/highlight, search and filter state including disclosure. Preserve shared artwork/overlay transform; explicit Reset and edition switching retain intended semantics. Test normal navigation and contextual return, both regular and fullscreen. No change to current scheduled Gen VI work.
+
+## VIS-15 — Gym readiness independent disclosures (concept approved)
+Each gym independently expandable; all open at zero badges; newly completed gyms collapse on recognized progression, next/upcoming expanded by default; manual disclosure states survive ordinary rerenders/navigation. Preserve gym header, status, map link, existing Pokémon artwork/cards and A/P coverage. Use source-verified proportional right/down chevron; final rendered baseline pending. Evidence 1795932068731.jpeg; binary upload pending.
+
+- R4: Record fullscreen filter extension, persistent map state and approved Gym readiness concept.
