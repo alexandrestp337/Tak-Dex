@@ -131,6 +131,9 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    await search('Battle Chatelaine Dana',/Battle Chatelaine Dana · Super Triple Battle/);
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),kalos?'Kiloude City':'Battle Resort');
    assert.match(await page.locator('#mapsDetails').textContent(),/Super Triple Battle.*49-win streak.*Regice Lv. 50/s);
+   await search('Shiny Stone',new RegExp('Shiny Stone.*'+(kalos?'Route 12':'Route 121')));
+   assert.equal(await page.locator('#mapsDetails > h3').textContent(),kalos?'Route 12':'Route 121');
+   assert.match(await page.locator('#mapsDetails').textContent(),kalos?/Skiddo.*three ledges/:/Devon Scope.*Cut/);
    await search('Move Reminder',/Move Reminder/);
    assert.match(await page.locator('#mapsDetails').textContent(),/One Heart Scale/);
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),kalos?'Dendemille Town':'Fallarbor Town');
@@ -238,6 +241,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    ['Omega Ruby','Bulbasaur',/Trade or transfer.*compatible game.*earlier game/is],
    ['X','Aerodactyl',/Ambrette Town.*Fossil Lab.*Lv 20.*Glittering Cave.*Rock Smash.*Old Amber/is],
    ['Alpha Sapphire','Cradily',/Rustboro City.*Devon Corporation.*Go-Goggles.*Lileep.*Level 40/is],
+   ['Y','Aegislash',/Honedge.*Level 35.*Dusk Stone.*Terminus Cave.*B2F/is],
+   ['Omega Ruby','Probopass',/Nosepass.*Level up inside New Mauville/is],
    ['Y','Furfrou',/Friseur Furfrou.*10 style points.*50 style points.*five days/is],
    ['Alpha Sapphire','Shellos',/search Routes 103 and 110.*East Sea Shellos/i],
    ['X','Giratina Origin',/Griseous Orb.*Terminus Cave/],
@@ -246,7 +251,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    await page.locator('#dexTab').click();
    await page.locator('#dexGame').selectOption(game);
    await page.locator('#dexInput').fill(name);
-   await page.locator('#dexResults').getByRole('button',{name:new RegExp(name,'i')}).first().click();
+   await page.locator('#dexResults').getByRole('button',{name:new RegExp('^'+name+'$','i')}).first().click();
    const card=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:requirement});
    assert.match(await card.textContent({timeout:8000}),requirement);
   }

@@ -2210,7 +2210,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   if(!pack?.mons)return null;
   const gen6=isKalos(game)||isOras(game);
   if(!gen6&&((!isJohto(game)&&!isKanto(game)&&!['Black','White','Black 2','White 2'].includes(game))||!auditedLevelEvolutions[id]))return null;
-  if(gen6&&!gen6LevelStep(pack,id))return null;
+  if(gen6&&!gen6EvolutionStep(game,pack,id))return null;
   if(!catalogIndexes.has(pack)){
    const rows=new Map(pack.mons.map(row=>[row[0],row]));
    const counts=new Map();
@@ -2230,25 +2230,72 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   return {...early(rank,place,'evolution',requirement),path:{stage:title(parent[1]),initial:initial?.confirmed?initial:{method:'already owned',rank},requirement},
    source:'pokeapi-unconditional-level-evolution'};
  }
- function gen6LevelStep(pack,id){
+ // Story-accessible sources. Secret Super Training is a repeatable alternative
+ // once a Pokémon is fully trained (510 EVs) and the relevant regimen is unlocked.
+ const kalosStoneShop=[1,'Lumiose City','Buy it for ₽2,100 at the Stone Emporium on Vernal Avenue once you reach Lumiose.'];
+ const gen6EvolutionItems={
+  kalos:{
+   'fire-stone':kalosStoneShop,'leaf-stone':kalosStoneShop,'water-stone':kalosStoneShop,
+   'thunder-stone':[2,'Route 10','Earn the Cliff Badge and search the middle rock-bordered menhir field.'],
+   'moon-stone':[2,'Reflection Cave','Enter from Route 11. Find the stone on the small hill south of Battle Girl Hedvig on 1F.'],
+   'sun-stone':[2,'Shalour City','After the Tower of Mastery rival battle, exchange Tierno’s Intriguing Stone with the hiker east of the Pokémon Center.'],
+   'shiny-stone':[3,'Route 12','After the Tower of Mastery events, ride a Skiddo northeast of the ranch and over the three ledges.'],
+   'dawn-stone':[3,'Route 3','Return with Surf after Korrina and cross the pond by the Santalune Forest entrance.'],
+   'dusk-stone':[7,'Terminus Cave','After clearing the Team Flare Secret HQ, enter from Route 18. Search the far west of B2F.']
+  },
+  oras:{
+   'fire-stone':[4,'Fiery Path','After the Heat Badge, move the boulder with Strength and take the stone in the southwest corner.'],
+   'leaf-stone':[5,'Route 119','After the Balance Badge, use Surf to reach the southern tip of the middle-level river.'],
+   'water-stone':[7,'Route 124','Use Dive after the Mind Badge to find a Blue Shard. Exchange it with the Treasure Hunter on Route 124.'],
+   'thunder-stone':[7,'New Mauville','After the Cave of Origin story, speak to Wattson at Mauville’s Square Tower and visit his apartment for access.'],
+   'moon-stone':[3,'Meteor Falls','Reach the main cavern from Route 114 and search the west hill of 1F.'],
+   'sun-stone':[5,'Mossdeep City','Once the Lilycove hideout is cleared, Surf to Mossdeep and speak to the sailor in the Space Center.'],
+   'shiny-stone':[5,'Route 121','After receiving the Devon Scope, use Cut to reach the flowers north of Poké Fan Vanessa.'],
+   'dawn-stone':[8,'Victory Road','Climb the waterfall in Ever Grande City after the Rain Badge. Bring Surf and Strength to defeat Wally on 2F and receive the stone.'],
+   'dusk-stone':[2,'Mauville City','Reach the Inverse Battle Stop. Score 7–9 points for a chance of a Dusk Stone from Inver.']
+  }
+ };
+ const gen6AreaEvolutionRank={kalos:{'magnetic-field':4,'moss-rock':7,'ice-rock':6},
+  oras:{'magnetic-field':7,'moss-rock':1,'ice-rock':5}};
+ function gen6EvolutionStep(game,pack,id){
   const [parent,conditions]=pack.gen6Evolutions?.[id]||[];
-  const level=conditions?.length===1?Number(/^Level (\d+)\.$/.exec(conditions[0])?.[1]):0;
-  return level?{parent,level,requirement:'Level '+level}:null;
+  if(conditions?.length!==1)return null;
+  const text=conditions[0],requirement=text.replace(/\.$/,'');
+  const region=isKalos(game)?'kalos':'oras';
+  const resource=/^Use a ([A-Za-z]+) Stone\b/.exec(text)?.[1]?.toLowerCase();
+  if(resource){
+   const key=resource+'-stone',source=gen6EvolutionItems[region][key];
+   if(!source)return null;
+   const [rank,place,note]=source;
+   return {parent,rank,level:0,resource:key,requirement:requirement+' · '+place+' · '+note+
+    ' Alternative: the matching Secret Super Training regimen with a fully trained Pokémon.'};
+  }
+  const areaRank=gen6AreaEvolutionRank[region][text];
+  if(areaRank!=null)return {parent,rank:areaRank,level:0,requirement:gen6EvolutionRequirement(game,text).replace(/\.$/,'')};
+  if(/^Level up with high friendship(?: during the day| at night)?\.$/.test(text)){
+   return {parent,rank:0,level:0,requirement};
+  }
+  // These conditions can be fulfilled while training an available parent.
+  // Held-item, move, partner and trade conditions have separate source requirements.
+  const directLevel=/^(?:Level (\d+)(?:\.| with Attack )|Female Pokémon at Level (\d+)\.|Male Pokémon at Level (\d+)\.|Level (\d+) or higher (?:during the day|at night|with another Dark-type Pokémon in the party|while holding the Nintendo 3DS upside down|during rain in the overworld)\.)/.exec(text);
+  const level=Number(directLevel?.slice(1).find(Boolean));
+  return level?{parent,rank:0,level,requirement}:null;
  }
  function gen6LevelPath(game,pack,rows,id,owned){
-  const {parent,level,requirement}=gen6LevelStep(pack,id);
+  const {parent,level,rank,requirement,resource}=gen6EvolutionStep(game,pack,id);
   const previous=rows.get(parent);
   if(!previous)return null;
   const parentName=previous[1],member=owned?.find(mon=>Number(mon?.id)===parent);
   const direct=lookup(game,parentName,pack.entries?.[parent]);
-  const evolved=gen6LevelStep(pack,parent)?gen6LevelPath(game,pack,rows,parent,owned):null;
+  const evolved=gen6EvolutionStep(game,pack,parent)?gen6LevelPath(game,pack,rows,parent,owned):null;
   const initial=member?{method:'already owned',rank:0}:evolved&&(!direct||evolved.rank<direct.rank)?evolved:direct;
   if(!initial?.confirmed&&!member)return null;
   const first=initial.path?.initial||initial;
   const chain=[initial.path?.requirement,requirement].filter(Boolean).join(' → ');
-  return {...early(initial.rank,first.place,'evolution',chain),
-   path:{stage:initial.path?.stage||title(parentName),initial:first,requirement:chain,level},
-   source:'gen6-retail-level-evolution'};
+  return {...early(Math.max(initial.rank,rank),first.place,'evolution',chain),
+   path:{stage:initial.path?.stage||title(parentName),initial:first,requirement:chain,
+    level:Math.max(initial.path?.level||0,level),resource:resource||initial.path?.resource},
+   source:rank||!/^Level \d+$/.test(requirement)?'gen6-conditional-evolution':'gen6-retail-level-evolution'};
  }
  const versionFamilies={
   Black:['solosis','duosion','reuniclus','elekid','electabuzz','electivire','magby','magmar','magmortar','budew','slakoth'],
@@ -3399,9 +3446,13 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    const steps=onward.map(([nextId,nextName],i)=>{
     const note=audited[start+i+1]?.path;
     const previous=chain[start+i]?.[1];
-    const gen6=pack.gen6Evolutions;
-    const gen6Step=gen6LevelStep(pack,nextId);
-    const level=gen6?(gen6Step?.parent===chain[start+i]?.[0]?gen6Step.level:0):auditedLevelEvolutions[nextId]||0;
+    if(pack.gen6Evolutions){
+     const step=gen6EvolutionStep(game,pack,nextId);
+     if(step?.parent!==chain[start+i]?.[0])return null;
+     const {level,rank,resource,requirement}=step;
+     return {id:nextId,name:nextName,requirement,level,resource,rank};
+    }
+    const level=auditedLevelEvolutions[nextId]||0;
     const sourceStage=note?.stage?.toLowerCase().replaceAll(' ','-');
     const rule=nextId===604&&previous==='eelektrik'&&sourceStage==='tynamo'?{...note,requirement:'Use a Thunder Stone from Chargestone Cave'}:
      nextId===169&&previous==='golbat'&&sourceStage==='zubat'?{...note,requirement:'Level up with high friendship'}:
@@ -3665,7 +3716,9 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     'Win Normal Multi to unlock Super Multi. At battle 50, two Chatelaines appear. Each brings two Pokémon from her Super course.',
     'story','trainer battle maison multi']
   ]:[];
-  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi]
+  const stoneSources=Object.entries(gen6EvolutionItems[isKalos(game)?'kalos':'oras']).map(([item,[,place,note]])=>
+   [title(item),place,note,'item','evolution stone']);
+  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi,...stoneSources]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
  const hoennOffAtlas={

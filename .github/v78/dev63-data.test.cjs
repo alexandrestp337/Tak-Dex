@@ -656,6 +656,32 @@ test('Gen VI fossil routes keep edition, level, field requirements and level evo
  assert.equal(accepted.length,1);
  assert.equal(accepted[0].steps[0].level,30);
  assert.equal(accepted[0].initial.method,'fossil');
- assert.equal(acquisition.levelPath('X',687,xy,[]),null); // Special evolution condition.
+ assert.equal(acquisition.levelPath('X',700,xy,[]),null); // Move and affection requirement.
  assert.equal(acquisition.levelPath('Omega Ruby',139,hoenn,[]),null); // Edition-exclusive fossil.
+});
+
+test('Gen VI conditional evolution branches preserve items, exact levels and field-access timing',()=>{
+ const routes=require(path.join(root,'db74','gen6-evolutions.json'));
+ const xy={...pack('X'),gen6Evolutions:routes};
+ const hoenn=pack('Alpha Sapphire');
+ const additions=require(path.join(root,'db74','oras-encounter-additions.json'))['Alpha Sapphire'];
+ const oras={...hoenn,gen6Evolutions:routes,entries:{...hoenn.entries,299:[...(hoenn.entries[299]||[]),...additions[299]]}};
+ const aegislash=acquisition.levelPath('X',681,xy,[]);
+ assert.equal(aegislash.rank,7);
+ assert.equal(aegislash.path.level,35);
+ assert.equal(aegislash.path.resource,'dusk-stone');
+ assert.match(aegislash.path.requirement,/Level 35.*Dusk Stone.*Terminus Cave.*B2F.*Secret Super Training/);
+ const heliolisk=acquisition.levelPath('X',695,xy,[]);
+ assert.equal(heliolisk.rank,2);
+ assert.match(heliolisk.path.requirement,/Sun Stone.*Shalour City.*Intriguing Stone/);
+ assert.equal(acquisition.levelPath('X',687,xy,[]).path.level,30);
+ const route=acquisition.plannerRoutes('X',{id:681},xy,[]).find(row=>row.startName==='honedge');
+ assert.deepEqual(Array.from(route.steps,step=>[step.name,step.level,step.rank]),[['doublade',35,0],['aegislash-shield',0,7]]);
+ const probopass=acquisition.levelPath('Alpha Sapphire',476,oras,[]);
+ assert.equal(probopass.rank,7);
+ assert.match(probopass.path.requirement,/New Mauville/);
+ const maps=acquisition.mapServices('Alpha Sapphire');
+ assert.match(maps.find(row=>row.name==='Water Stone').detail,/Dive after the Mind Badge.*Blue Shard/);
+ assert.match(maps.find(row=>row.name==='Dusk Stone').detail,/Inverse Battle Stop.*chance/);
+ assert.equal(acquisition.levelPath('X',192,xy,[])?.rank,undefined); // No confirmed native parent timing in this pack.
 });
