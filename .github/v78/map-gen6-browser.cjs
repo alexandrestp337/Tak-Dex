@@ -25,7 +25,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     const {anchors}=takDexMapArtwork.forGame(game);
     const gyms=takDexAcquisitionV77.mapGyms(game);
     const services=takDexAcquisitionV77.mapServices(game);
-    return {routes:anchors.filter(row=>row[1]==='route').length,mapped:anchors.length,gyms,
+    return {routes:new Set(anchors.filter(row=>row[1]==='route').map(row=>row[0].match(/^Route \d+/)?.[0]||row[0])).size,mapped:anchors.length,gyms,
      services:services.map(({name,place})=>[name,place,takDexMapsV73.hasLocation(place,game)])};
    },game);
    assert.equal(inventory.routes,kalos?22:34);

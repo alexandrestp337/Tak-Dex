@@ -360,7 +360,12 @@ land('Route 19','walk',[['patrat',2,4],['purrloin',2,4]]);land('Route 19','rustl
 land('Route 20','walk',[['sunkern',2,4],['patrat',2,3],['purrloin',2,4],['pidove',2,4],['sewaddle',2,4]]);land('Route 20','dark-grass',[['sunkern',9,11],['patrat',10,10],['purrloin',10,11],['pidove',9,10],['sewaddle',10,11],['venipede',10,10]]);land('Route 20','rustling-grass',[['dunsparce',3,3],['audino',2,4]]);water('Route 20',7);add('azurill','surf',5,15,[],'Route 20');land('Route 20','surf-spots',[['marill',5,15],['azumarill',5,15]]);add(black?'sudowoodo':'mr-mime','walk',40,55,['Swarm'],'Route 20');
 land('Floccesy Ranch','walk',[['psyduck',5,5],['mareep',5,5],['azurill',5,5],['riolu',4,7],['patrat',5,5],['lillipup',4,7],['pidove',7,7]]);land('Floccesy Ranch','rustling-grass',[['dunsparce',5,5],['audino',4,7]]);water('Floccesy Ranch');add('azurill','surf',5,15,[],'Floccesy Ranch');land('Floccesy Ranch','surf-spots',[['marill',5,15],['azumarill',5,15]]);land('Floccesy Ranch','hidden-grotto',[['marill',10,15],['dunsparce',10,15],['herdier',10,15]]);
 }return out;}
-function placeMatches(raw,name){const a=locKey(String(raw||'').split(' · ')[0]),k=locKey(name);if(a===k||a.startsWith(k+'-'))return true;return locKey(sequelAlias(a,activeMapGame))===k;}
+function placeMatches(raw,name){
+ const [base,section]=String(raw||'').split(' · '),a=locKey(base),k=locKey(name);
+ const alias=window.takDexAcquisitionV77?.mapAlias(activeMapGame,a,locKey(section));
+ if(alias)return locKey(alias)===k;
+ return a===k||a.startsWith(k+'-')||locKey(sequelAlias(a,activeMapGame))===k;
+}
 function encounterRowsFor(place,pack=encounterPack){const found=[];for(const mon of pack?.mons||[]){const rec=(pack.entries?.[mon[0]]||[]).filter(r=>placeMatches(r[0],place));if(rec.length)found.push({name:mon[1],records:rec});}return found;}
 function mergeLocal(found,place,g){const m=new Map(found.map(x=>[x.name,x]));const existing=new Set(m.keys());for(const x of localEncounters(g).filter(r=>r.place===place)){if(existing.has(x.name))continue;if(!m.has(x.name))m.set(x.name,{name:x.name,records:[]});m.get(x.name).records.push(...x.records);}return [...m.values()];}
 function loadEncounters(){
@@ -379,7 +384,8 @@ function addEncounterDirectory(pack,g){
  for(const records of Object.values(pack.entries)){
   for(const record of records){
    const raw=String(record[0]||'').split(' · ')[0],key=locKey(raw);
-   if(!key||known.has(key)||withinKnown(key))continue;
+   const alias=window.takDexAcquisitionV77?.mapAlias(g,key);
+   if(!key||known.has(key)||withinKnown(key)||alias&&known.has(locKey(alias)))continue;
    known.add(key);
    available.push({name:pretty(raw.replace(/^(kanto|johto|hoenn|sinnoh|kalos)-/,'')),kind:/^route-\d+$/.test(key)?'route':'landmark',offAtlas:true});
   }
@@ -390,10 +396,10 @@ function encounteredPlaces(mon){const records=encounterPack?.entries?.[mon[0]]||
 function recordDescription(r){const sub=String(r[0]||'').split(' · ')[1],lvl=Number(r[2]);return (sub?pretty(sub)+' · ':'')+pretty(r[1]||'Encounter')+(Number.isFinite(lvl)&&lvl>0?' · Lv '+lvl+(r[3]!==r[2]?'–'+r[3]:''):'')+(r[4]?.length?' · '+r[4].map(pretty).join(', '):'')+(window.td62Progress?.encounterAccess(activeMapGame,r)?' · '+window.td62Progress.encounterAccess(activeMapGame,r):'');}
 function encounterHTML(found){return found.length?'<details class="td63-map-encounters"><summary>Wild encounters ('+found.length+')</summary>'+found.sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<div><button type="button" class="td73-tutor-move" data-td63-map-mon="${escape(x.name)}">${escape(pretty(x.name))}</button><small>${[...new Set(x.records.map(recordDescription))].map(escape).join(' · ')}</small></div>`).join('')+'</details>':'';}
 function findArtworkLocation(raw,g){
- const source=String(raw||'').trim().split(/ · |[;()]/)[0].trim();
- const name=window.takDexAcquisitionV77?.placeName(source,g)||source;
+ const [source,section]=String(raw||'').trim().split(/ · |[;()]/);
+ const name=window.takDexAcquisitionV77?.placeName(source.trim(),g)||source;
  const q=locKey(name),places=g===activeMapGame?available:placesFor(g);
- const alias=window.takDexAcquisitionV77?.mapAlias(g,q);
+ const alias=window.takDexAcquisitionV77?.mapAlias(g,q,locKey(section));
  if(alias&&places.some(r=>r.name===alias))return alias;
  const gym=places.find(r=>r.kind==='gym'&&(locKey(r.name)===q||q.startsWith(locKey(r.name)+'-')));
  if(gym)return gym.name;

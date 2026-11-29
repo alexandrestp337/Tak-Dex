@@ -59,7 +59,7 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
  for(const [game,entries] of Object.entries(data)){
   const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
   const rows=Object.values(entries).flat();
-  assert.equal(rows.length,game==='Omega Ruby'?401:398);
+  assert.equal(rows.length,game==='Omega Ruby'?470:467);
   for(const [id,group] of Object.entries(entries)){
    assert.ok(members.has(id));
    assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
@@ -152,4 +152,42 @@ test('Route 22 Waterfall timing applies to the lower yellow flowers and TM26 in 
   assert.equal(acquisition.machineGate(game,'tm26'),undefined);
  }
  for(const game of ['Omega Ruby','Alpha Sapphire'])assert.equal(acquisition.machineLocation(game,'tm26'),'Seafloor Cavern');
+});
+
+test('Gen VI machine pickup is separate from field use and edition-local map destinations',()=>{
+ assert.equal(acquisition.machineGate('X','hm04')[0],1);
+ assert.match(acquisition.machineGate('Y','hm04')[1],/Cliff Badge permits field use/);
+ assert.equal(acquisition.machineGate('X','hm05')[0],7);
+ assert.match(acquisition.machineGate('Y','hm05')[1],/Iceberg Badge permits field use/);
+ assert.equal(acquisition.machineGate('Omega Ruby','hm06')[0],2);
+ assert.match(acquisition.machineGate('Alpha Sapphire','hm06')[1],/Dynamo Badge permits field use/);
+ assert.equal(acquisition.machineGate('Alpha Sapphire','tm24')[0],7);
+ assert.equal(acquisition.machineGate('Y','tm05')[0],10);
+ assert.equal(acquisition.mapAlias('X','battle-maison'),'Kiloude City');
+ assert.equal(acquisition.mapAlias('Alpha Sapphire','battle-maison'),'Battle Resort');
+ assert.equal(acquisition.mapAlias('Omega Ruby','route-104','south-oras'),'Route 104 South');
+ assert.equal(acquisition.mapAlias('Y','route-104','south-oras'),null);
+});
+
+test('Safari Hidden Ability sources require all slots even for a slot-one species',()=>{
+ for(const game of ['X','Y']){
+  assert.match(acquisition.hidden(game,'abra','magic-guard'),/Psychic Friend Safari.*slot 1.*All three slots/);
+  assert.match(acquisition.hidden(game,'riolu','prankster'),/Fighting Friend Safari.*slot 3/);
+  assert.equal(acquisition.hidden(game,'abra','synchronize'),'');
+ }
+ assert.equal(acquisition.hidden('Omega Ruby','abra','magic-guard'),'');
+});
+
+test('Supplemental Hoenn locations preserve floor and method-specific access',()=>{
+ const data=require(path.join(root,'db74','oras-encounter-additions.json'));
+ for(const game of ['Omega Ruby','Alpha Sapphire']){
+  const magnemite=data[game][81].find(row=>row[0]==='new-mauville');
+  assert.deepEqual(magnemite,['new-mauville','walk',22,25,[]]);
+  assert.match(acquisition.encounterRoute(game,magnemite).note,/Cave of Origin.*Wattson/);
+  const slab=data[game][42].filter(row=>row[0].startsWith('scorched-slab'));
+  assert.equal(slab.length,6);
+  assert.ok(slab.every(row=>acquisition.encounterRoute(game,row).rank===5));
+  const oldRod=data[game][72].find(row=>row[0]==='dewford-town'&&row[1]==='old-rod');
+  assert.equal(acquisition.encounterRoute(game,oldRod).rank,1);
+ }
 });

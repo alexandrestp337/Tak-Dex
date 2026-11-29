@@ -28,7 +28,11 @@ AREAS = {
     'hoenn-route-121': {'': ''}, 'hoenn-route-122': {'': ''}, 'hoenn-route-123': {'': ''},
     **{f'hoenn-route-{route}': {'': '', 'Main': '', 'Underwater': 'underwater'} for route in range(124, 135)},
     'hoenn-petalburg-woods': {'': ''}, 'hoenn-rusturf-tunnel': {'': ''},
-    'hoenn-fiery-path': {'': ''}, 'hoenn-jagged-pass': {'': ''}
+    'hoenn-fiery-path': {'': ''}, 'hoenn-jagged-pass': {'': ''},
+    'hoenn-scorched-slab': {'1F': '1f', 'B1F': 'b1f', 'B2F': 'b2f', 'B3F': 'b3f'},
+    'hoenn-new-mauville': {'Main': ''},
+    'hoenn-mossdeep-city': {'Main': ''},
+    **{f'hoenn-{place}': {'': ''} for place in ('dewford-town', 'slateport-city', 'lilycove-city', 'pacifidlog-town')}
 }
 INDEX = json.loads((ROOT / 'index.json').read_text())['pokemon']
 

@@ -640,6 +640,12 @@
   if(isOras(game)&&method==='dexnav'){
    return 'Resolve the Cave of Origin story to unlock additional DexNav species, then search this area while using the DexNav.';
   }
+  if(isOras(game)&&orasCoastalTownAccess[place]&&orasTownMethods[method]){
+   return orasCoastalTownAccess[place]+' '+orasTownMethods[method];
+  }
+  if(isOras(game)&&/^scorched-slab · (1f|b[1-3]f)$/.test(place)&&method==='super-rod'){
+   return 'Use Surf to enter Scorched Slab from Route 120. Obtain the Super Rod in Mossdeep City.';
+  }
   if(isOras(game)&&method==='super-rod'){
    return 'Obtain the Super Rod in Mossdeep City. Surf is needed for offshore routes.';
   }
@@ -696,6 +702,20 @@
   const access='Postgame · Kiloude City · Requires a registered friend with the matching Safari.';
   return slot[1]==='3'?access+' Slot 3 must already be unlocked or unlocked by meeting a Hall of Fame friend in local play.':access;
  }
+ const orasCoastalTownAccess={
+  'dewford-town':'Take Mr. Briney’s boat to Dewford after the Stone Badge.',
+  'slateport-city':'Take Mr. Briney’s boat from Dewford to Slateport.',
+  'lilycove-city':'Continue east along Route 121 to Lilycove City.',
+  'mossdeep-city':'Surf east from Lilycove after clearing the team’s hideout.',
+  'pacifidlog-town':'Surf west along Route 131 to Pacifidlog Town.',
+ };
+ const orasTownMethods={
+  surf:'Obtain Surf after defeating Norman.',
+  'old-rod':'Obtain the Old Rod in Dewford Town.',
+  'good-rod':'Obtain the Good Rod on the east bank of Route 118.',
+  'super-rod':'Obtain the Super Rod in Mossdeep City.',
+  'rock-smash':'Obtain Rock Smash in Mauville and earn the Dynamo Badge.',
+ };
  const orasOpeningRoutes={
   'hoenn-route-101':[0,''],
   'hoenn-route-102':[0,'Advance from Oldale Town after Brendan or May’s Route 103 battle.'],
@@ -778,6 +798,17 @@
   }
   if(/^hoenn-route-(107|124|126|128|129|130) · underwater$/.test(place)&&method==='seaweed'){
    return {...early(7,placeName(place,game),method,'Obtain Dive in Mossdeep City and earn the Mind Badge for field use.'),source:'oras-reviewed-dive'};
+  }
+  if((place==='dewford-town'||place==='slateport-city')&&['surf','old-rod','good-rod'].includes(method)){
+   const rank=method==='old-rod'?1:5;
+   return {...early(rank,placeName(place,game),method,orasCoastalTownAccess[place]+' '+orasTownMethods[method]),source:'oras-coastal-town-tables'};
+  }
+  if(/^scorched-slab · (1f|b[1-3]f)$/.test(place)&&['walk','surf','old-rod','good-rod'].includes(method)){
+   const note=['Use Surf to enter Scorched Slab from Route 120.',method.endsWith('-rod')?orasTownMethods[method]:''].filter(Boolean).join(' ');
+   return {...early(5,placeName(place,game),method,note),source:'oras-scorched-slab-floors'};
+  }
+  if(place==='new-mauville'&&method==='walk'){
+   return {...early(7,placeName(place,game),method,'Resolve the Cave of Origin story, then speak to Wattson at Mauville’s Square Tower and visit his apartment for access.'),source:'oras-new-mauville-sidequest'};
   }
   const sea=orasOpenSea[place];
   if(sea?.timed&&['surf','old-rod','good-rod'].includes(method)){
@@ -904,14 +935,242 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   tm84:[10,'Requires Strength'],tm85:[10,'Requires Cut'],tm86:[10],tm90:[10],
   tm91:[10],tm92:[10,'Requires Surf to reach Abundant Shrine'],tm95:[3,'Talk to the Backpacker in the northern forest']
  };
+ // Acquisition ranks describe when the item can be received. Field-use badges
+ // remain separate when the item arrives earlier.
+ const kalosMachineGates={
+  hm01:[1,'Reach Parfum Palace after the Bug Badge.'],
+  hm02:[3,'Meet Sycamore at Coumarine’s monorail after the Rumble Badge. The Plant Badge permits field use.'],
+  hm03:[3,'After the Shalour Gym and Tower of Mastery battle, speak to Serena or Calem.'],
+  hm04:[1,'Obtain Strength from Grant in Cyllage City. The Cliff Badge permits field use.'],
+  hm05:[7,'Receive Waterfall from Shauna on Route 19. The Iceberg Badge permits field use.'],
+  tm04:[7,'Defeat Olympia for the Psychic Badge.'],
+  tm13:[8,'Defeat Wulfric for the Iceberg Badge.'],
+  tm24:[5,'Defeat Clemont for the Voltage Badge.'],
+  tm26:[8,kalosRoute22LowerAccess+' Use Strength to reach the TM.'],
+  tm39:[2,'Defeat Grant for the Cliff Badge.'],
+  tm83:[1,'Defeat Viola for the Bug Badge.'],
+  tm86:[4,'Defeat Ramos for the Plant Badge.'],
+  tm98:[3,'Defeat Korrina for the Rumble Badge.'],
+  tm99:[6,'Defeat Valerie for the Fairy Badge.'],
+ };
+ const orasMachineGates={
+  hm01:[0,'Receive Cut in Rustboro City. The Stone Badge permits field use.'],
+  hm02:[5,'Defeat Brendan or May on Route 119. The Feather Badge permits field use.'],
+  hm03:[5,'Defeat Norman and receive Surf from Wally’s father.'],
+  hm04:[3,'Receive Strength from Brendan or May on Route 112. The Heat Badge permits field use.'],
+  hm05:[8,'Defeat Wallace for the Rain Badge.'],
+  hm06:[2,'Battle Wally in Mauville and speak to his uncle. The Dynamo Badge permits field use.'],
+  hm07:[7,'Defeat Tate and Liza, then receive Dive from Steven.'],
+  tm04:[7,'Defeat Tate and Liza for the Mind Badge.'],
+  tm08:[2,'Defeat Brawly for the Knuckle Badge.'],
+  tm19:[6,'Defeat Winona for the Feather Badge.'],
+  tm24:[7,'Resolve the Cave of Origin story, then complete Wattson’s New Mauville request.'],
+  tm39:[1,'Defeat Roxanne for the Stone Badge.'],
+  tm50:[4,'Defeat Flannery for the Heat Badge.'],
+  tm67:[5,'Defeat Norman for the Balance Badge.'],
+  tm72:[3,'Defeat Wattson for the Dynamo Badge.'],
+ };
  function machineGate(game,item){
-  if(isKalos(game)&&item==='tm26')return [8,kalosRoute22LowerAccess+' Use Strength to reach the TM.'];
+  if(isKalos(game)||isOras(game)){
+   const gate=(isKalos(game)?kalosMachineGates:orasMachineGates)[item];
+   if(gate)return gate;
+   const location=machineLocation(game,item);
+   if(!location)return;
+   if(isKalos(game)&&location.includes('postgame'))return [10,'Enter the Hall of Fame and obtain the TMV Pass for Kiloude City.'];
+   if(isOras(game)&&location.startsWith('Battle Resort'))return [10,'Complete the Delta Episode to visit the Battle Resort.'];
+   return;
+  }
   if(game==='Black 2'||game==='White 2')return sequelMachines[item];
   if(game==='Black'||game==='White')return originalMachines[item];
  }
  const kalosStarterHidden={
   chespin:['bulletproof','Quilladin','Grass'],fennekin:['magician','Braixen','Fire'],
   froakie:['protean','Frogadier','Water']
+ };
+ const kalosSafariHidden={
+  "abra":["magic-guard","Psychic",1],
+  "absol":["justified","Dark",3],
+  "aipom":["skill-link","Normal",1],
+  "ariados":["sniper","Poison",2],
+  "audino":["klutz","Normal",2],
+  "azumarill":["sap-sipper","Water",3],
+  "barbaracle":["pickpocket","Rock",3],
+  "beartic":["swift-swim","Ice",2],
+  "beautifly":["rivalry","Bug",2],
+  "bergmite":["sturdy","Ice",2],
+  "bibarel":["moody","Water",1],
+  "boldore":["sand-force","Rock",1],
+  "braixen":["magician","Fire",3],
+  "breloom":["technician","Fighting",3],
+  "bronzong":["heavy-metal","Steel",3],
+  "butterfree":["tinted-lens","Bug",1],
+  "cacturne":["water-absorb","Dark",2],
+  "camerupt":["anger-point","Ground",2],
+  "chansey":["healer","Normal",3],
+  "charmeleon":["solar-power","Fire",2],
+  "clefairy":["friend-guard","Fairy",3],
+  "cloyster":["overcoat","Ice",3],
+  "combee":["hustle","Bug",1],
+  "corsola":["regenerator","Rock",2],
+  "crawdaunt":["adaptability","Dark",2],
+  "dedenne":["plus","Electric",1],
+  "delibird":["insomnia","Ice",1],
+  "dewgong":["ice-body","Ice",3],
+  "diggersby":["huge-power","Ground",3],
+  "ditto":["imposter","Normal",3],
+  "doduo":["tangled-feet","Flying",1],
+  "dragonair":["marvel-scale","Dragon",2],
+  "drapion":["keen-eye","Poison",3],
+  "drifblim":["flare-boost","Ghost",3],
+  "drowzee":["inner-focus","Psychic",1],
+  "druddigon":["mold-breaker","Dragon",3],
+  "dugtrio":["sand-force","Ground",2],
+  "dunsparce":["rattled","Normal",1],
+  "duosion":["regenerator","Psychic",3],
+  "dusclops":["frisk","Ghost",3],
+  "dwebble":["weak-armor","Rock",1],
+  "eevee":["anticipation","Normal",3],
+  "electabuzz":["vital-spirit","Electric",2],
+  "electrode":["aftermath","Electric",1],
+  "emolga":["motor-drive","Electric",1],
+  "espurr":["own-tempo","Psychic",2],
+  "excadrill":["mold-breaker","Steel",3],
+  "farfetchd":["defiant","Flying",1],
+  "fletchinder":["gale-wings","Fire",3],
+  "floatzel":["water-veil","Water",2],
+  "floette":["symbiosis","Fairy",3],
+  "forretress":["overcoat","Steel",2],
+  "fraxure":["unnerve","Dragon",1],
+  "frogadier":["protean","Water",3],
+  "gabite":["rough-skin","Dragon",1],
+  "galvantula":["swarm","Electric",3],
+  "garbodor":["aftermath","Poison",2],
+  "gastrodon":["sand-force","Ground",3],
+  "girafarig":["sap-sipper","Psychic",3],
+  "gloom":["stench","Poison",1],
+  "gogoat":["grass-pelt","Grass",3],
+  "golurk":["no-guard","Ghost",3],
+  "gothorita":["shadow-tag","Psychic",3],
+  "growlithe":["justified","Fire",1],
+  "grumpig":["gluttony","Psychic",1],
+  "gyarados":["moxie","Water",2],
+  "hariyama":["sheer-force","Fighting",3],
+  "hawlucha":["mold-breaker","Flying",3],
+  "helioptile":["solar-power","Electric",2],
+  "heracross":["moxie","Bug",3],
+  "hoothoot":["tinted-lens","Flying",2],
+  "illumise":["prankster","Bug",2],
+  "inkay":["infiltrator","Dark",3],
+  "ivysaur":["chlorophyll","Grass",2],
+  "jigglypuff":["friend-guard","Fairy",2],
+  "kecleon":["protean","Normal",2],
+  "kirlia":["telepathy","Fairy",1],
+  "klang":["clear-body","Steel",2],
+  "klefki":["magician","Steel",3],
+  "krabby":["sheer-force","Water",1],
+  "lampent":["infiltrator","Ghost",1],
+  "lapras":["hydration","Ice",3],
+  "larvesta":["swarm","Fire",2],
+  "ledyba":["rattled","Bug",1],
+  "liepard":["prankster","Dark",3],
+  "lillipup":["run-away","Normal",1],
+  "loudred":["scrappy","Normal",2],
+  "luxio":["guts","Electric",3],
+  "machoke":["steadfast","Fighting",1],
+  "magcargo":["weak-armor","Rock",2],
+  "magmar":["vital-spirit","Fire",1],
+  "magneton":["analytic","Steel",1],
+  "manectric":["minus","Electric",3],
+  "mankey":["defiant","Fighting",1],
+  "maractus":["storm-drain","Grass",3],
+  "marowak":["battle-armor","Ground",2],
+  "masquerain":["unnerve","Bug",2],
+  "mawile":["sheer-force","Fairy",2],
+  "meditite":["telepathy","Fighting",1],
+  "metang":["light-metal","Steel",2],
+  "mienfoo":["reckless","Fighting",1],
+  "mightyena":["moxie","Dark",1],
+  "minccino":["skill-link","Normal",2],
+  "muk":["poison-touch","Poison",3],
+  "munna":["telepathy","Psychic",1],
+  "nincada":["run-away","Ground",2],
+  "ninetales":["drought","Fire",3],
+  "noibat":["telepathy","Dragon",2],
+  "nosepass":["sand-force","Rock",1],
+  "nuzleaf":["pickpocket","Dark",1],
+  "octillery":["moody","Water",1],
+  "oddish":["run-away","Grass",1],
+  "onix":["weak-armor","Rock",2],
+  "pachirisu":["volt-absorb","Electric",1],
+  "palpitoad":["water-absorb","Ground",3],
+  "pancham":["scrappy","Fighting",2],
+  "panpour":["torrent","Water",1],
+  "pansage":["overgrow","Grass",1],
+  "pansear":["blaze","Fire",1],
+  "paras":["damp","Bug",1],
+  "pawniard":["pressure","Dark",1],
+  "petilil":["leaf-guard","Grass",2],
+  "phanpy":["sand-veil","Ground",1],
+  "phantump":["harvest","Ghost",2],
+  "pidgey":["big-pecks","Flying",1],
+  "pikachu":["lightning-rod","Electric",2],
+  "piloswine":["thick-fat","Ice",3],
+  "pinsir":["moxie","Bug",3],
+  "poliwhirl":["swift-swim","Water",3],
+  "ponyta":["flame-body","Fire",1],
+  "quagsire":["unaware","Water",2],
+  "quilladin":["bulletproof","Grass",3],
+  "rhydon":["reckless","Rock",3],
+  "riolu":["prankster","Fighting",3],
+  "rufflet":["hustle","Flying",3],
+  "sableye":["prankster","Dark",3],
+  "sandile":["anger-point","Dark",2],
+  "sandshrew":["sand-rush","Ground",1],
+  "sawk":["mold-breaker","Fighting",2],
+  "sawsbuck":["serene-grace","Grass",2],
+  "seviper":["infiltrator","Poison",1],
+  "shelgon":["overcoat","Dragon",2],
+  "shuckle":["contrary","Rock",3],
+  "shuppet":["cursed-body","Ghost",1],
+  "sigilyph":["tinted-lens","Psychic",2],
+  "skarmory":["weak-armor","Steel",2],
+  "sliggoo":["gooey","Dragon",3],
+  "slugma":["weak-armor","Fire",2],
+  "smeargle":["moody","Normal",3],
+  "sneasel":["pickpocket","Dark",2],
+  "snorunt":["moody","Ice",1],
+  "snover":["soundproof","Ice",1],
+  "snubbull":["rattled","Fairy",1],
+  "spearow":["sniper","Flying",1],
+  "spheal":["oblivious","Ice",1],
+  "spiritomb":["infiltrator","Ghost",3],
+  "spritzee":["aroma-veil","Fairy",2],
+  "stunfisk":["sand-veil","Electric",2],
+  "sunkern":["early-bird","Grass",1],
+  "swadloon":["overcoat","Grass",2],
+  "swalot":["gluttony","Poison",2],
+  "swanna":["hydration","Flying",2],
+  "swirlix":["unburden","Fairy",2],
+  "tangela":["regenerator","Grass",1],
+  "teddiursa":["honey-gather","Normal",1],
+  "throh":["mold-breaker","Fighting",2],
+  "togepi":["super-luck","Fairy",1],
+  "toxicroak":["poison-touch","Poison",3],
+  "tranquill":["rivalry","Flying",2],
+  "trapinch":["sheer-force","Ground",1],
+  "tropius":["harvest","Flying",3],
+  "tyrogue":["vital-spirit","Fighting",3],
+  "venomoth":["wonder-skin","Bug",3],
+  "vivillon":["friend-guard","Bug",3],
+  "volbeat":["prankster","Bug",2],
+  "vullaby":["weak-armor","Dark",1],
+  "wartortle":["rain-dish","Water",2],
+  "whirlipede":["speed-boost","Poison",3],
+  "wobbuffet":["telepathy","Psychic",2],
+  "woobat":["simple","Flying",2],
+  "wooper":["unaware","Ground",1],
+  "xatu":["magic-bounce","Psychic",3],
+  "zebstrika":["sap-sipper","Electric",3],
  };
  const orasDexNavHidden={
   ralts:['telepathy','Route 102'],shroomish:['quick-feet','Petalburg Woods']
@@ -925,6 +1184,12 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     const [,middle,type]=route;
     const safari='Postgame · '+middle+' in slot 3 of a '+type+' Friend Safari in Kiloude City. Slot 3 must be unlocked.';
     return name===middle.toLowerCase()?safari:safari+' Breed from a parent with the hidden ability.';
+   }
+   const direct=kalosSafariHidden[name];
+   if(direct?.[0]===ability){
+    const [,type,slot]=direct;
+    return 'Postgame · '+type+' Friend Safari in Kiloude City, slot '+slot+
+     '. All three slots must be unlocked for Hidden Abilities.';
    }
   }
   if(isOras(game)&&orasDexNavHidden[name]?.[0]===ability){
@@ -2331,11 +2596,24 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn']]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
- function mapAlias(game,slug){
-  if(isKalos(game)&&slug==='prism-tower')return 'Lumiose Gym';
+ function mapAlias(game,slug,section){
+  if(isKalos(game)){
+   return ({
+    'prism-tower':'Lumiose Gym','friend-safari':'Kiloude City','battle-maison':'Kiloude City',
+    'hotel-cyllage':'Cyllage City','hotel-ambrette':'Ambrette Town','ambrette-aquarium':'Ambrette Town',
+    'hotel-richissime':'Lumiose City','lumiose-museum':'Lumiose City','lysandre-labs':'Lumiose City',
+    'team-flare-secret-hq':'Geosenge Town','berry-fields':'Route 7',
+    'unknown-dungeon':'Pokémon Village','sea-spirits-den':"Sea Spirit's Den",
+   })[slug]||null;
+  }
   if(isOras(game)){
+   if(slug==='route-104'&&['south','south-oras'].includes(section))return 'Route 104 South';
    if(slug===(game==='Omega Ruby'?'team-magma-hideout':'team-aqua-hideout'))return 'Lilycove Hideout';
    if(slug==='lilycove-department-store')return 'Lilycove City';
+   if(slug==='battle-maison')return 'Battle Resort';
+   if(slug==='cave-of-origin')return 'Sootopolis City';
+   if(slug==='seafloor-cavern')return 'Route 128';
+   if(slug==='mossdeep-space-center')return 'Mossdeep City';
   }
   return null;
  }
