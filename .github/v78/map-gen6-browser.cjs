@@ -248,6 +248,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
   for(const [game,pokemon,move,note] of [
    ['X','Goldeen','Sleep Talk',/Inkay · TM88 · Hotel Cyllage/],
    ['Omega Ruby','Treecko','Endeavor',/Aron · Move Tutor · Battle Resort.*16 BP.*Delta Episode/is],
+   ['Alpha Sapphire','Torchic','Last Resort',/Minccino.*Mirage Spot Forest.*East Of Mossdeep City.*Eon Flute.*while it is active/is],
    ['Y','Bagon','Endure',/Chain breeding.*female Hoppip.*male Pachirisu.*female Ivysaur.*male Hoppip.*female Axew.*male Bulbasaur.*female Bagon.*male Axew/is]
   ]){
    await page.locator('#dexTab').click();

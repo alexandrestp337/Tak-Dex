@@ -96,7 +96,7 @@ const safariCode=fs.readFileSync(path.join(pkhex,'PKHeX.Core','Legality','Encoun
 const safariSpecies=new Set((safariCode.match(/AllFriendSafariSpecies\s*=>\s*\[([^\]]+)\]/)?.[1].match(/\d+/g)||[]).map(Number));
 assert.equal(safariSpecies.size,187);
 for(const id of [666,670])safariSpecies.add(id);
-function encounterGate(game,id,row){
+function encounterGate(game,id,row,verifiedMirage){
  const [area,method,min,max,conditions=[]]=row;
  if(game.length===1&&area.startsWith('friend-safari · ')&&method==='walk'&&min===30&&max===30&&safariSpecies.has(id)){
   const slot=conditions.find(condition=>/^friend-safari-slot-[123]$/.test(condition));
@@ -106,6 +106,7 @@ function encounterGate(game,id,row){
     '-type Friend Safari in Kiloude City. Requires slot '+slot.at(-1)+' unlocked.'};
   }
  }
+ if(verifiedMirage)return {rank:7,place:provider.placeName(area,game),note:provider.conditionalEncounterNote(game,row,index.species[id])};
  return provider.encounterRoute(game,row);
 }
 // Incense babies cannot breed. Their evolved parent supplies the compatible Egg Groups.
@@ -178,11 +179,15 @@ for(const [game,group] of Object.entries(versionGroups)){
  const encounters=read('e-'+game.toLowerCase().replaceAll(' ','-'));
  const parents=[],mothers=[];
  const entries={...encounters.entries};
- for(const [id,rows] of Object.entries(additions[game]||{}))entries[id]=[...(entries[id]||[]),...rows];
+ const reviewedMirage=new Set();
+ for(const [id,rows] of Object.entries(additions[game]||{})){
+  entries[id]=[...(entries[id]||[]),...rows];
+  for(const row of rows)if(/^mirage-spot-(cave|forest|island|mountain) · /.test(row[0]))reviewedMirage.add(row);
+ }
  for(const [idText,rows] of Object.entries(entries)){
   const id=Number(idText),trait=traits[id];
   if(!trait||trait.groups.has(13)||trait.groups.has(15)||trait.gender===255)continue;
-  const route=rows.map(row=>({row,gate:encounterGate(game,id,row)}))
+  const route=rows.map(row=>({row,gate:encounterGate(game,id,row,reviewedMirage.has(row))}))
    .filter(({row,gate})=>gate&&gate.rank<=10&&row[2]>0&&!['gift','static','gift-egg'].includes(row[1]))
    .sort(comparedByRank)[0];
   if(route){

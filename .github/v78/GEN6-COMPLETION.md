@@ -183,7 +183,7 @@ The owner reviewed Phase 1 and authorized immediate work from `f942678`. Phase 2
 | Numbered-route singles with known moves | 115 | 115 | 374 | 374 | Non-numbered caves, towns, interior locations, facilities and multi-battles |
 | Indexed machine timings | 105/105 | 105/105 | 107/107 | 107/107 | Moving Mirage sites have no fixed artwork anchors |
 | Tutor locations and costs | 9/9 | 9/9 | 70/70 | 70/70 | Some exact first-use story conditions and compatibility |
-| Documented Egg move examples | 2,011/3,106 | 1,961/3,106 | 656/3,109 | 635/3,109 | Gift and transfer donors, special held-item breeding, and other unresolved parent paths |
+| Documented Egg move examples | 2,011/3,106 | 1,961/3,106 | 909/3,109 | 883/3,109 | Gift and transfer donors, special held-item breeding, and other unresolved parent paths |
 | Documented Hidden Ability origins | 316 | 309 | 210 | 207 | Breeding and special distributions, with an edition-level attainability denominator |
 | Plotted encounter parent areas | 45/46 | 45/46 | 69/80 | 69/80 | Roaming, airborne and rotating sites have searchable context without a false artwork pin |
 | Gen VI moves with verified base PP | 617/617 | 617/617 | 621/621 | 621/621 | Some conditional effect and contextual move descriptions |
@@ -222,3 +222,8 @@ The numbered-route catalog is verified within the stated scope. Gen VI as a whol
 - Independently matched the historical abilities, typing and all six base stats to the pinned retail personal tables for all 63 indexed X/Y and all 90 indexed ORAS form IDs. Run `node .github/v78/gen6-retail-personal.cjs /workspace/work/PKHeX`. This checks battle data. The form acquisition ledger separately distinguishes special and unreleased forms.
 - The raw trainer exports label form index 1 as average-size Pumpkaboo. The retail form order and its 44 base HP identify it as Small. Corrected Osanna’s and Josette’s form labels and data references. Josette’s second Pumpkaboo remains Large. Chromium selected the actual Route 19 preset in both Kalos editions. All four mobile online/offline checks and 39 focused Node tests passed. [Retail form conversion](https://github.com/kwsch/PKHeX/blob/a5311f9f55a84376fd2e2499b25d9fb9640d9f2d/PKHeX.Core/PKM/Util/Conversion/FormConverter.cs)
 - Owner-only preview v48 serves `47d07dee3acb209bfac2c6c704cf59b24671a2e2`, including chain breeding and Volt Tackle. The authenticated stamp and eight fingerprints matched. Anonymous access returned HTTP 403.
+
+### Rotating Mirage breeding sources
+
+- Added 220 Omega Ruby and 215 Alpha Sapphire source-checked Egg move examples through Mirage residents and their derived compatible crosses, bringing the Hoenn totals to 909 and 883. The new paths only accept named, verified supplemental encounters. They retain the Eon Flute requirement and each site’s daily rotation. They do not depend on the unresolved Graveler slot. No existing species/move pair was removed.
+- Mobile Chromium exercised the new Minccino donor for Torchic’s Last Resort and its exact Mirage Forest condition. All four editions passed online and offline. Focused Node tests passed 40/40.
