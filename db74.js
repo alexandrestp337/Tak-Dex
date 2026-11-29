@@ -49,7 +49,20 @@
  async function encounter(game){const name=game.toLowerCase().replace(/ /g,'-');const ix=await read('index.json');if(!Object.hasOwn(ix.coverage,name))return null;const pack=await read('e-'+name+'.json');if(pack.schema!==65||pack.version!==name)throw Error('Invalid bundled encounter index');return {...pack,game};}
  async function machines(group){const rows=(await read('machines.json'))[group];return rows?rows.slice().sort((a,b)=>a.item.localeCompare(b.item,undefined,{numeric:true})):null;}
  const encounterAdditions=new WeakMap();
+ const kalosYHordeLevels={54:['kalos-route-7',8],315:['kalos-route-7',7],631:['kalos-route-18',24]};
+ function correctCachedKalosYHordes(pack){
+  let entries=pack.entries;
+  for(const [id,[place,level]] of Object.entries(kalosYHordeLevels)){
+   const rows=entries[id];
+   const incorrect=rows?.find(row=>row[0]===place&&row[1]==='horde'&&(row[2]!==level||row[3]!==level));
+   if(!incorrect)continue;
+   if(entries===pack.entries)entries={...entries};
+   entries[id]=rows.map(row=>row===incorrect?[place,'horde',level,level,...row.slice(4)]:row);
+  }
+  return entries===pack.entries?pack:{...pack,entries};
+ }
  async function withEncounterAdditions(pack){
+  if(pack?.game==='Y')return correctCachedKalosYHordes(pack);
   if(!pack||!['Omega Ruby','Alpha Sapphire'].includes(pack.game))return pack;
   if(!encounterAdditions.has(pack)){
    encounterAdditions.set(pack,read('oras-encounter-additions.json').then(data=>{

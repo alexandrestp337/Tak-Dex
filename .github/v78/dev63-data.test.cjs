@@ -469,3 +469,21 @@ test('Gen VI fixed gifts and trades preserve their actual unlocks and guaranteed
  assert.match(acquisition.hidden('X','magikarp','swift-swim'),/fourth conversation.*Hiker.*Gyarados/);
  assert.equal(acquisition.mapServices('Y').filter(row=>row.name==='Hotel trades').length,6);
 });
+test('Y horde levels are corrected in the bundled pack and in a previously downloaded pack',async()=>{
+ const prior={game:'Y',entries:{
+  54:[['kalos-route-7','horde',7,7,[]]],
+  315:[['kalos-route-7','horde',8,8,[]],['kalos-route-7','walk',14,14,[]]],
+  631:[['kalos-route-18','horde',23,23,[]]]
+ }};
+ const runtime={window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'db74.js'),'utf8'),runtime);
+ const repaired=await runtime.window.takDexDB74.withEncounterAdditions(prior);
+ const current=pack('Y');
+ for(const [id,expected] of [[54,8],[315,7],[631,24]]){
+  assert.equal(repaired.entries[id][0][2],expected);
+  assert.equal(current.entries[id].find(row=>row[1]==='horde')[2],expected);
+  assert.notEqual(prior.entries[id][0][2],expected);
+ }
+ assert.equal(repaired.entries[315][1][2],14);
+ assert.equal(pack('X').entries[54].find(row=>row[1]==='horde')[2],7);
+});

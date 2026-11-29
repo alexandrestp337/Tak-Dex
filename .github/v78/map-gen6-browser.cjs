@@ -85,6 +85,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#mapsDetails').textContent(),/Caterpie Lv. 2, Azurill Lv. 4/);
     await search('Hotel trades',/Hotel trades.*Geosenge Town/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Hiker trades Magikarp for Gyarados/);
+    if(game==='Y')await encounter(game,'Route 7','Route 7','psyduck',/Horde.*Lv 8/i);
    }else{
     await search('Youngster Calvin',/Youngster Calvin Route 102/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Zigzagoon Lv. 4/);

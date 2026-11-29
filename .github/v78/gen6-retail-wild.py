@@ -11,6 +11,7 @@ resources = Path(sys.argv[1]) / 'PKHeX.Core/Resources'
 names = (resources / 'text/locations/gen6/text_xy_00000_en.txt').read_text(encoding='utf-8-sig').splitlines()
 supplements = json.loads((root / 'oras-encounter-additions.json').read_text())
 editions = {'X': 'x', 'Y': 'y', 'Omega Ruby': 'or', 'Alpha Sapphire': 'as'}
+stationary_methods = {'gift', 'gift-egg', 'static', 'devon-scope'}
 
 
 def normalized(place):
@@ -45,11 +46,31 @@ for game, edition in editions.items():
     species = {pokemon: name for pokemon, name, *_ in pack['mons']}
     retail = retail_pairs(edition)
     local = set()
+    matched_endpoints = set()
+    mismatched_endpoints = set()
+    other_methods = set()
     for data in (pack['entries'], supplements.get(game, {})):
         for pokemon, rows in data.items():
-            for place, method, *_ in rows:
-                if method not in ('gift', 'gift-egg', 'static'):
-                    local.add((int(pokemon), normalized(place.split(' · ')[0])))
+            for place, method, low, high, *_ in rows:
+                if method not in stationary_methods:
+                    key = (int(pokemon), normalized(place.split(' · ')[0]))
+                    local.add(key)
+                    if key not in retail or low < 1:
+                        continue
+                    # The pinned reference groups grass, fishing and other
+                    # methods into Standard. Keep Horde and Rock Smash distinct.
+                    codes = {7} if method == 'horde' else {0, 1, 2, 3, 4, 5}
+                    if method == 'rock-smash' and edition in ('or', 'as'):
+                        codes = {6}
+                    levels = {level for code, start, end in retail[key] if code in codes
+                              for level in range(start, end + 1)}
+                    label = (species.get(key[0], pokemon), place, method, low, high)
+                    if not levels:
+                        other_methods.add(label)
+                    elif low in levels and high in levels:
+                        matched_endpoints.add(label)
+                    else:
+                        mismatched_endpoints.add((*label, tuple(sorted(levels))))
     missing = {}
     for (pokemon, place), slots in sorted(retail.items()):
         if (pokemon, place) not in local:
@@ -57,5 +78,8 @@ for game, edition in editions.items():
     report[game] = {'retailPairs': len(retail), 'representedPairs': len(retail.keys() & local),
                     'retailSpecies': len({pokemon for pokemon, _ in retail}),
                     'representedSpecies': len({pokemon for pokemon, _ in retail.keys() & local}),
-                    'missingPairsByLocation': dict(sorted(missing.items()))}
+                    'missingPairsByLocation': dict(sorted(missing.items())),
+                    'localRawGroupsWithBothLevelEndpointsSupported': len(matched_endpoints),
+                    'unsupportedLevelEndpoints': sorted(mismatched_endpoints),
+                    'localGroupsWithoutComparableMethod': sorted(other_methods)}
 print(json.dumps(report, indent=2))
