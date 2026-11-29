@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 10 | 2026-11-28 | Final baseline approval pending
+Revision 11 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -93,3 +93,8 @@ Owner approved the revised three-action concept and explicitly requested the equ
 Owner approved compact Quick compare structure: retain candidate name, both slot rows, Replace actions, dividers and side-by-side Close/Open Compare actions with existing disabled behavior; reduce vertical padding, spacing and button heights according to final approved standards. Owner also approved comparison action menu with equal-width Compare/Open Pokédex on first row and full-width Cancel below. Owner raised long Pokémon name concern; proposed title “{species A} vs. {species B}” removes redundant wording, permits natural wrapping for exceptional long species/form names without clipping or excessive shrinking; title refinement pending owner approval. Preserve all existing comparison and navigation behavior, previously approved exceptions. Source-verified rendering and exact dimensions remain pending final design review. Evidence 1795933396480.jpeg and 1795933441622.jpeg; binary transfer pending.
 
 - R10: Record approved Quick compare compaction and comparison action arrangement; shortened title proposed pending approval.
+
+## VIS-11 — Final comparison title approval
+Owner explicitly approved the shortened comparison title “{species A} vs. {species B}” on 2026-11-29. Prefer one line; allow natural wrapping for exceptionally long species/form names, without clipping or excessive font shrinking. Compare and Open Pokédex remain equal-width neutral actions on the first row, Cancel full width below. Quick compare compaction also remains approved. Exact geometry follows final source-verified standards; no implementation yet.
+
+- R11: Owner approves shortened comparison title and long-name handling, resolving R10 pending decision.
