@@ -79,7 +79,9 @@ class TrainerReferences:
     def at_level(self, tag, index, level):
         moves = []
         for move, learned in self.learnsets[tag][index]:
-            if 0 < learned <= level and move not in moves:
+            if 0 < learned <= level:
+                if move in moves:
+                    moves.remove(move)
                 moves = (moves + [move])[-4:]
         return moves
 

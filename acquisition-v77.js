@@ -786,7 +786,7 @@
    return 'Eon Ticket required · Receive the ticket, obtain the Mega Bracelet, then speak to Norman in Petalburg Gym.';
   }
   if(isOras(game)&&/^mirage-spot-(cave|forest|island|mountain)(?: · |$)/.test(place)&&method!=='static'){
-   const caveat=place==='mirage-spot-forest · west-of-route-105'&&method==='rock-smash'?' The exact level range differs by source.':'';
+   const caveat=place==='mirage-spot-forest · west-of-route-105'&&method==='rock-smash'&&(min!==33||max!==36)?' The exact level range differs by source.':'';
    return 'Obtain the Eon Flute and soar to the matching Mirage spot while it is active. Daily spots rotate and can also be shared through StreetPass.'+caveat;
   }
   if(isOras(game)&&place==='hoenn-route-101'&&method==='gift'&&min===5&&max===5){
@@ -3705,7 +3705,10 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   const rows=isKalos(game)?kalosMapServices:isOras(game)?orasMapServices:null;
   if(!rows)return [];
   const reminder=moveReminder(game);
-  const trainers=Object.entries(routeTrainers(game)).map(([label,{place,condition,party}])=>{
+  const region=isKalos(game)?'Kalos':'Hoenn';
+  const formatRegistry=typeof window==='undefined'?null:window.takDexGen6MapBattles;
+  const otherBattles=Object.entries(formatRegistry?.[region]||{}).filter(([,row])=>!row.edition||row.edition===game);
+  const trainers=[...Object.entries(routeTrainers(game)),...otherBattles].map(([label,{place,condition,party}])=>{
    const roster=party.map(([name,level])=>name.replaceAll('-',' ').replace(/\b[a-z]/g,c=>c.toUpperCase())+' Lv. '+level);
    return [label.startsWith('Battle Chatelaine ')?label:label.split(' · ')[0],place,[condition,roster.join(', ')].filter(Boolean).join(' · '),'story','trainer battle'];
   });

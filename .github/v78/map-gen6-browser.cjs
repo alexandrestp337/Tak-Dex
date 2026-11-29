@@ -114,12 +114,16 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#mapsDetails').textContent(),/Hiker trades Magikarp for Gyarados/);
     await search('Battle Girl Hedvig',/Battle Girl Hedvig.*Reflection Cave/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Throh Lv. 25, Hawlucha Lv. 26/);
+    await search('Yuu & Ami',/Honeymooners Yuu & Ami.*Reflection Cave/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Double Battle.*Vespiquen Lv. 26.*Combee Lv. 26/s);
     await search('Psychic Paschal',/Psychic Paschal.*Anistar Gym/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Exeggutor Lv. 46/);
     if(game==='Y')await encounter(game,'Route 7','Route 7','psyduck',/Horde.*Lv 8/i);
    }else{
     await search('Youngster Calvin',/Youngster Calvin Route 102/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Zigzagoon Lv. 4/);
+    await search('Gabby & Ty',/Interviewers Gabby & Ty.*After the Hall of Fame.*Route 118/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Double Battle.*Bring Surf.*interview.*Magnezone Lv. 51.*Exploud Lv. 51/s);
     await search('Steven’s Beldum',/Steven’s Beldum.*Mossdeep City/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Delta Episode.*Iron Plate/);
     await search('Bug Catcher Lyle',/Bug Catcher Lyle.*Petalburg Woods/);
@@ -327,6 +331,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    else{
     await encounter(game,'hoenn-safari-zone · area-4','Safari Zone','pinsir',/Area 4.*Mach Bike and Surf/i);
     await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+    await encounter(game,'mirage-spot-forest · west-of-route-105','Mirage Spot Forest','graveler',/West Of Route 105.*33–36.*Eon Flute/is);
     await encounter(game,'shoal-cave · ice-room','Shoal Cave','snorunt',/Ice Room.*31–34.*Low tide/i);
    }
    const trade=await page.evaluate(async game=>{

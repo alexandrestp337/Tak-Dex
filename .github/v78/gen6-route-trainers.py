@@ -1,4 +1,4 @@
-"""Extract sourced single-battle teams from the Gen VI region articles."""
+"""Extract sourced trainer teams from the Gen VI region articles."""
 import json
 import re
 import sys
@@ -112,14 +112,16 @@ def table_records(table, game, map_place, label_place, known_species, references
         for _ in range(int(cols[0].get('rowspan')) - 1):
             member, = next(rows).xpath('./td')
             team.append(pokemon(member, known_species))
-        if '&' in name or 'Double Battle' in requirement or 'Triple Battle' in requirement:
-            skipped.append((name, 'non-singles'))
-            continue
+        battle_format = 'Triple' if 'Triple Battle' in requirement else (
+            'Double' if '&' in name or 'Double Battle' in requirement else '')
         if any(member is None for member in team):
             skipped.append((name, 'unindexed species or form'))
             continue
         for member in team:
             corrected = LEVEL_CORRECTIONS.get((game, number, name, member[0]))
+            if (label_place, name, member[0], member[1]) == (
+                    'Sea Mauville', 'Mysterious Sisters Scall & Ion', 'gardevoir', 45):
+                corrected = 44
             if corrected:
                 member[1] = corrected
             item = ITEM_CORRECTIONS.get((label_place, name, member[0]))
@@ -127,6 +129,8 @@ def table_records(table, game, map_place, label_place, known_species, references
                 member[3] = item
         note = next((plain(n) for n in cols[0].xpath('.//small') if plain(n).startswith(('After ', 'Requires '))), '')
         conditions = [value for value in [area, note, requirement] if value]
+        if battle_format and battle_format + ' Battle' not in requirement:
+            conditions.insert(0, battle_format + ' Battle')
         if name.startswith('Sky Trainer'):
             conditions.append('Sky Battle · Requires an eligible Pokémon.')
         elif game == 'Hoenn' and number == 103:
@@ -156,6 +160,8 @@ def table_records(table, game, map_place, label_place, known_species, references
         result[key] = {'place': place, 'condition': ' · '.join(conditions), 'party': team}
         if edition:
             result[key]['edition'] = edition
+        if battle_format:
+            result[key]['format'] = battle_format
     return result, skipped
 
 
@@ -233,6 +239,44 @@ INTERIORS = {
 }
 
 
+def gabby_ty_records(source, references):
+    document = html.parse(source / 'Gabby_and_Ty.html')
+    region, = document.xpath('//*[@id="Pokémon_Omega_Ruby_and_Alpha_Sapphire"]/parent::*')
+    results = {}
+    labels = ('First battle', 'After the Balance Badge', 'After the Feather Badge',
+              'After the Mind Badge', 'After the Rain Badge', 'After the Hall of Fame')
+    headings = []
+    for node in region.itersiblings():
+        if node.tag in ('h2', 'h3', 'h4'):
+            break
+        if node.tag == 'h5':
+            headings.append(node)
+    assert len(headings) == len(labels)
+    name = 'Interviewers Gabby & Ty'
+    for index, (heading, label) in enumerate(zip(headings, labels)):
+        box, = heading.xpath('following-sibling::div[@class="partycontainer"][1]')
+        team = []
+        for member in box.xpath('.//div[@class="PKMNcontainer"]'):
+            detail, = member.xpath('.//div[contains(@class,"PKMNnamebox")]')
+            species = slug(plain(detail.xpath('.//b/a')[0]))
+            level = int(re.search(r'Lv\.\s*(\d+)', plain(detail))[1])
+            team.append([species, level, '', '', []])
+        assert len(team) == 2
+        if references:
+            team = references.verify([name], team, ['Omega Ruby', 'Alpha Sapphire'])
+            assert team and all(mon[4] for mon in team), label
+        landmarks = [('Route 111', 'Use Rock Smash after the Dynamo Badge. They stand north of the rocks.')]
+        if index:
+            landmarks.extend([('Route 118', 'On the east bank. Bring Surf.'),
+                              ('Route 120', 'Near the bend where the trail turns south through the long grass.')])
+        for place, access in landmarks:
+            rotation = 'Give the interview after each battle to move them through Routes 111, 118 and 120.'
+            condition = ' · '.join(('Double Battle', label, access, rotation))
+            key = name + ' (' + label + ') · ' + place
+            results[key] = {'place': place, 'format': 'Double', 'condition': condition, 'party': team}
+    return results
+
+
 repo = Path(__file__).resolve().parents[2]
 source = Path(sys.argv[1])
 species = json.loads((repo / 'db74/index.json').read_text())['pokemon']
@@ -252,16 +296,21 @@ for game, route_prefix, numbers in [
         print(f'{game} {place}: {len(rows)} rosters, omitted {skipped}', file=sys.stderr)
         assert not region_records.keys() & rows.keys()
         region_records.update(rows)
+    if game == 'Hoenn':
+        region_records.pop('Interviewers Gabby & Ty · Route 111')
+        region_records.update(gabby_ty_records(source, references))
     result[game] = region_records
 
 encode = lambda value: json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 print('// Gen VI route battle references. Generated by .github/v78/gen6-route-trainers.py.')
 if references:
     print('// Location articles, pinned PKHeX Gen VI personal data and PokeFeur vanilla exports.')
-print('window.takDexGen6RouteTrainers={')
-for region, records in result.items():
-    print(f' {encode(region)}:{{')
-    for name, record in records.items():
-        print(f'  {encode(name)}:{encode(record)},')
-    print(' },')
-print('};')
+for registry, has_format in [('takDexGen6RouteTrainers', False), ('takDexGen6MapBattles', True)]:
+    print(f'window.{registry}={{')
+    for region, records in result.items():
+        print(f' {encode(region)}:{{')
+        for name, record in records.items():
+            if ('format' in record) == has_format:
+                print(f'  {encode(name)}:{encode(record)},')
+        print(' },')
+    print('};')

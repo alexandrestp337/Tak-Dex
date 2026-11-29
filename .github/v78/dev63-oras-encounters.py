@@ -243,6 +243,11 @@ def additions(game, edition):
         if base == other_hideout:
             continue
         actual = set().union(*(known[(label, code, pokemon)] for code in codes))
+        if (base, room, pokemon, method) == ('mirage-spot-forest', 'west-of-route-105', 75, 'rock-smash'):
+            # This is the only named Mirage Forest with a Graveler Rock Smash table.
+            # The retail table has five slots: 33, 34, 35, 36, 36.
+            assert actual == {33, 34, 35, 36}
+            low, high = min(actual), max(actual)
         if not {low, high} <= actual:
             print('Unmatched named-area row:', edition, base, room, pokemon, method, low, high, file=sys.stderr)
             continue

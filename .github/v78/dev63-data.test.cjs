@@ -81,7 +81,7 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
  for(const [game,entries] of Object.entries(data)){
   const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
   const rows=Object.values(entries).flat();
-  assert.equal(rows.length,924);
+  assert.equal(rows.length,925);
   for(const [id,group] of Object.entries(entries)){
    assert.ok(members.has(id));
    assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
@@ -304,20 +304,21 @@ test('Hoenn Safari grass and Victory Road fishing keep their specific access con
  }
 });
 
-test('Reviewed Mirage slots replace stale area labels while unresolved ranges retain their original record',()=>{
+test('Reviewed Mirage slots replace stale area labels and encounter ranges',()=>{
  const {mergeWildRows}=require(path.join(root,'offline-data.js'));
  const data=require(path.join(root,'db74','oras-encounter-additions.json'));
  for(const [game,all] of Object.entries(data)){
   const mirage=Object.values(all).flat().filter(row=>row[0].startsWith('mirage-spot-'));
-  assert.equal(mirage.length,110);
+  assert.equal(mirage.length,111);
   assert.equal(new Set(mirage.map(row=>row[0])).size,32);
   const raw=pack(game);
   const onix=mergeWildRows(raw.entries[95],all[95]).rows;
   assert.ok(onix.some(row=>row[0]==='mirage-spot-cave · north-of-fortree-city'));
   assert.ok(!onix.some(row=>row[0]==='mirage-spot-cave · north-of-fortree'));
   const coarse=raw.entries[75].find(row=>row[0]==='mirage-spot-forest · west-of-route-105');
-  assert.ok(mergeWildRows(raw.entries[75],all[75]).rows.includes(coarse));
-  assert.match(acquisition.conditionalEncounterNote(game,coarse,'graveler'),/level range differs/);
+  const graveler=mergeWildRows(raw.entries[75],all[75]).rows.filter(row=>row[0]===coarse[0]);
+  assert.deepEqual(graveler,[[coarse[0],'rock-smash',33,36,[]]]);
+  assert.doesNotMatch(acquisition.conditionalEncounterNote(game,graveler[0],'graveler'),/level range differs/);
   const frillish=all[592].find(row=>row[0]==='hoenn-route-105');
   assert.deepEqual(frillish,['hoenn-route-105','dexnav',25,25,[]]);
   assert.match(acquisition.conditionalEncounterNote(game,frillish,'frillish-male'),/Cave of Origin.*surfing/);
@@ -684,4 +685,20 @@ test('Gen VI conditional evolution branches preserve items, exact levels and fie
  assert.match(maps.find(row=>row.name==='Water Stone').detail,/Dive after the Mind Badge.*Blue Shard/);
  assert.match(maps.find(row=>row.name==='Dusk Stone').detail,/Inverse Battle Stop.*chance/);
  assert.equal(acquisition.levelPath('X',192,xy,[])?.rank,undefined); // No confirmed native parent timing in this pack.
+});
+
+test('Gen VI grouped battles are mapped in their own format and preserve verified rematch rosters',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ const maps=c.window.takDexGen6MapBattles,shared=c.takDexAcquisitionV77;
+ assert.equal(Object.keys(maps.Kalos).length,14);
+ assert.equal(Object.keys(maps.Hoenn).length,59);
+ assert.ok([...Object.values(maps.Kalos),...Object.values(maps.Hoenn)].every(record=>
+   record.format==='Double'&&record.party.length===2&&record.party.every(mon=>mon[4].length>0)));
+ assert.match(maps.Hoenn['Interviewers Gabby & Ty (After the Hall of Fame) · Route 118'].condition,/Bring Surf.*interview/);
+ assert.ok(maps.Hoenn['Ace Duo Jude & Rory (after entering the Hall of Fame) · Victory Road'].party[0][4].includes('slash'));
+ const scalls=maps.Hoenn['Mysterious Sisters Scall & Ion (after earning the Rain Badge) · Sea Mauville · Inside'];
+ assert.equal(scalls.party.find(mon=>mon[0]==='gardevoir')[1],44);
+ assert.equal(Object.keys(shared.routeTrainers('Y')).some(label=>label.includes('Yuu & Ami')),false);
+ assert.ok(shared.mapServices('Y').some(record=>record.name.includes('Yuu & Ami')&&record.place==='Reflection Cave'));
 });

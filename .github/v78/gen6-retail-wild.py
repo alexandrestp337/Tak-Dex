@@ -48,8 +48,10 @@ for game, edition in editions.items():
     local = set()
     matched_endpoints = set()
     mismatched_endpoints = set()
+    superseded_endpoints = set()
     other_methods = set()
-    for data in (pack['entries'], supplements.get(game, {})):
+    overlay = supplements.get(game, {})
+    for data in (pack['entries'], overlay):
         for pokemon, rows in data.items():
             for place, method, low, high, *_ in rows:
                 if method not in stationary_methods:
@@ -70,7 +72,11 @@ for game, edition in editions.items():
                     elif low in levels and high in levels:
                         matched_endpoints.add(label)
                     else:
-                        mismatched_endpoints.add((*label, tuple(sorted(levels))))
+                        retail_levels = (*label, tuple(sorted(levels)))
+                        default_replaced = data is pack['entries'] and any(
+                            new_place.startswith('mirage-spot-') and new_place.split(' · ')[0] == place.split(' · ')[0]
+                            and new_method == method for new_place, new_method, *_ in overlay.get(pokemon, []))
+                        (superseded_endpoints if default_replaced else mismatched_endpoints).add(retail_levels)
     missing = {}
     for (pokemon, place), slots in sorted(retail.items()):
         if (pokemon, place) not in local:
@@ -81,5 +87,6 @@ for game, edition in editions.items():
                     'missingPairsByLocation': dict(sorted(missing.items())),
                     'localRawGroupsWithBothLevelEndpointsSupported': len(matched_endpoints),
                     'unsupportedLevelEndpoints': sorted(mismatched_endpoints),
+                    'supersededLevelEndpoints': sorted(superseded_endpoints),
                     'localGroupsWithoutComparableMethod': sorted(other_methods)}
 print(json.dumps(report, indent=2))
