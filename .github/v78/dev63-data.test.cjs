@@ -65,12 +65,12 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
  for(const [game,entries] of Object.entries(data)){
   const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
   const rows=Object.values(entries).flat();
-  assert.equal(rows.length,game==='Omega Ruby'?681:678);
+  assert.equal(rows.length,917);
   for(const [id,group] of Object.entries(entries)){
    assert.ok(members.has(id));
    assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
    for(const row of group){
-    assert.ok(!(raw.entries[id]||[]).some(p=>p[0]===row[0]&&p[1]===row[1]&&!p[4]?.length));
+    if(!row[0].startsWith('mirage-spot-'))assert.ok(!(raw.entries[id]||[]).some(p=>p[0]===row[0]&&p[1]===row[1]&&!p[4]?.length));
     assert.ok(acquisition.encounterRoute(game,row)||acquisition.conditionalEncounterNote(game,row));
    }
   }
@@ -221,6 +221,28 @@ test('Hoenn Safari grass and Victory Road fishing keep their specific access con
  }
 });
 
+test('Reviewed Mirage slots replace stale area labels while unresolved ranges retain their original record',()=>{
+ const {mergeWildRows}=require(path.join(root,'offline-data.js'));
+ const data=require(path.join(root,'db74','oras-encounter-additions.json'));
+ for(const [game,all] of Object.entries(data)){
+  const mirage=Object.values(all).flat().filter(row=>row[0].startsWith('mirage-spot-'));
+  assert.equal(mirage.length,110);
+  assert.equal(new Set(mirage.map(row=>row[0])).size,32);
+  const raw=pack(game);
+  const onix=mergeWildRows(raw.entries[95],all[95]).rows;
+  assert.ok(onix.some(row=>row[0]==='mirage-spot-cave · north-of-fortree-city'));
+  assert.ok(!onix.some(row=>row[0]==='mirage-spot-cave · north-of-fortree'));
+  const coarse=raw.entries[75].find(row=>row[0]==='mirage-spot-forest · west-of-route-105');
+  assert.ok(mergeWildRows(raw.entries[75],all[75]).rows.includes(coarse));
+  assert.match(acquisition.conditionalEncounterNote(game,coarse,'graveler'),/level range differs/);
+  const frillish=all[592].find(row=>row[0]==='hoenn-route-105');
+  assert.deepEqual(frillish,['hoenn-route-105','dexnav',25,25,[]]);
+  assert.match(acquisition.conditionalEncounterNote(game,frillish,'frillish-male'),/Cave of Origin.*surfing/);
+  assert.equal(acquisition.mapAlias(game,'sealed-chamber'),'Route 134');
+ }
+ assert.ok(data['Omega Ruby'][538].some(row=>row[0]==='hoenn-route-112 · north'));
+ assert.ok(data['Alpha Sapphire'][539].some(row=>row[0]==='hoenn-route-112 · north'));
+});
 test('Regional map notes distinguish dynamic sightings from fixed capture sites',()=>{
  const note=acquisition.mapEncounterContext;
  assert.match(note('X','roaming-kalos'),/different routes.*final capture.*Sea Spirit/);

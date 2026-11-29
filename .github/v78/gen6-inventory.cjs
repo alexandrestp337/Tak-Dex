@@ -11,6 +11,12 @@ const db=name=>JSON.parse(read('db74/'+name+'.json'));
 const context={window:{},document:{querySelector:()=>true}};
 for(const file of ['acquisition-v77.js','map-artwork.js','tutor-locations.js'])vm.runInNewContext(read(file),context);
 const acquisition=context.takDexAcquisitionV77;
+const offline={module:{exports:{}}};
+vm.runInNewContext(read('offline-data.js'),offline);
+const mergeWildRows=offline.module.exports.mergeWildRows||((prior,additions)=>{
+ const fresh=additions.filter(([place,method])=>!prior.some(row=>row[0]===place&&row[1]===method&&!row[4]?.length));
+ return {rows:[...prior,...fresh],added:fresh.length};
+});
 const {takDexMapArtwork:art,takDexTutorV73:tutors}=context.window;
 const index=db('index'),moves=db('moves'),machines=db('machines'),eggs=db('egg-parents-gen6');
 const supplemental=db('oras-encounter-additions');
@@ -37,9 +43,9 @@ for(const [game,group,lastMove,lastLegacyForm] of type){
  const supplements=supplemental[game]||{};
  for(const [id,name] of names){
   const seen=new Set(),raw=pack.entries[id]||[];
-  const additions=(supplements[id]||[]).filter(([place,method])=>!raw.some(row=>row[0]===place&&row[1]===method&&!row[4]?.length));
-  encounters.supplemental+=additions.length;
-  for(const source of [...raw,...additions]){
+  const {rows,added}=mergeWildRows(raw,supplements[id]||[]);
+  encounters.supplemental+=added;
+  for(const source of rows){
    const row=acquisition.encounterDisplay(game,source,name);
    if(!row||seen.has(JSON.stringify(row)))continue;
    seen.add(JSON.stringify(row));

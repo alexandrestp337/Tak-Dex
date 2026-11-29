@@ -54,9 +54,8 @@
     let supplementalGroups=0;
     for(const [id,additions] of Object.entries(data[pack.game])){
      if(!members.has(id))continue;
-     const prior=entries[id]||[];
-     const fresh=additions.filter(row=>!prior.some(other=>other[0]===row[0]&&other[1]===row[1]&&!(other[4]?.length)));
-     if(fresh.length){entries[id]=[...prior,...fresh];supplementalGroups+=fresh.length;}
+     const {rows,added}=window.takDexOfflineData.mergeWildRows(entries[id]||[],additions);
+     if(added){entries[id]=rows;supplementalGroups+=added;}
     }
     return {...pack,entries,supplementalGroups};
    }).catch(()=>pack));

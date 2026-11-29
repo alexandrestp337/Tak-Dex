@@ -121,6 +121,11 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(wild[1],/Granite Cave.*Balance Badge/);
     assert.match(wild[2],/surfing.*Balance Badge/);
     assert.match(wild[3],/long grass.*DexNav/);
+    await encounter(game,'Sealed Chamber','Route 134','horsea',/Dive on Route 134.*Mind Badge/i);
+    await encounter(game,'Sea Mauville','Sea Mauville','wingull',/Surf.*Route 108/i);
+    await search('Mirage Spot Cave',/^Mirage Spot Cave Landmark$/);
+    await page.waitForFunction(()=>document.querySelector('#td73-location-record [data-td63-map-mon="onix"] + small')
+     ?.textContent.includes('North Of Fortree City'));
     await search('Nameless Cavern',/^Nameless Cavern Landmark$/);
     assert.match(await page.locator('#mapsDetails').textContent(),/northeast of Sootopolis.*maximum friendship/);
     assert.equal(await page.locator('#mapsCanvas [data-map-place="Nameless Cavern"]').count(),0);

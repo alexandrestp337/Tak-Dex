@@ -643,6 +643,15 @@
   'island-cave · area':'Read the Braille and stand still for two minutes.',
   'ancient-tomb · area':'Use Fly in the middle of the room.'
  };
+ const orasReviewedWaterAreas={
+  'battle-resort':[10,'Complete the Delta Episode and take the ferry to the Battle Resort.'],
+  'ever-grande-city':[5,'Clear the Lilycove hideout and Surf east to the waters of Ever Grande City.'],
+  'petalburg-city':[1,'Fish in Petalburg City after obtaining a rod, or return after obtaining Surf.'],
+  'sealed-chamber':[7,'Use Dive on Route 134 after the Mind Badge to enter the Sealed Chamber.'],
+  'sootopolis-city':[7,'Use Dive after the Mind Badge to enter Sootopolis City from Route 126.'],
+  'team-magma-hideout':[5,'Follow Team Magma from Mt. Pyre to its Lilycove hideout.'],
+  'team-aqua-hideout':[5,'Follow Team Aqua from Mt. Pyre to its Lilycove hideout.'],
+ };
  function orasNamedAreaRoute(place,method){
   let access;
   if(/^granite-cave · (1f|b[12]f)$/.test(place)){
@@ -666,6 +675,17 @@
   }else if(/^hoenn-victory-road · (entrance-1f-and-b1f|2f)$/.test(place)){
    access=[8,'Use Waterfall after the Rain Badge to enter from Ever Grande City.'+
     (place.endsWith('2f')?' Use Strength and Surf to traverse the cave to 2F.':'')];
+  }else if(/^mt-pyre · (interior-1f-4f|outside|summit)$/.test(place)){
+   access=[5,'Use Surf from Route 122 to enter Mt. Pyre.'];
+  }else if(place==='sky-pillar · interior-1f-5f'){
+   access=[10,'Visit Sky Pillar during or after the Delta Episode.'];
+  }else if(/^sea-mauville · (outside|inside)$/.test(place)&&['surf','old-rod','good-rod','super-rod'].includes(method)){
+   access=[5,'Use Surf from Route 108 to reach Sea Mauville.'];
+  }else if(/^hoenn-route-112 · (north|south)$/.test(place)){
+   access=[3,'Use Rock Smash north of Mauville after the Dynamo Badge.'+
+    (place.endsWith('north')?' Pass through Fiery Path for the northern section.':'')];
+  }else{
+   access=orasReviewedWaterAreas[place];
   }
   if(!access)return null;
   const methods={
@@ -686,7 +706,8 @@
    return 'Eon Ticket required · Receive the ticket, obtain the Mega Bracelet, then speak to Norman in Petalburg Gym.';
   }
   if(isOras(game)&&/^mirage-spot-(cave|forest|island|mountain)(?: · |$)/.test(place)&&method!=='static'){
-   return 'Obtain the Eon Flute and soar to the matching Mirage spot while it is active. Daily spots rotate and can also be shared through StreetPass.';
+   const caveat=place==='mirage-spot-forest · west-of-route-105'&&method==='rock-smash'?' The exact level range differs by source.':'';
+   return 'Obtain the Eon Flute and soar to the matching Mirage spot while it is active. Daily spots rotate and can also be shared through StreetPass.'+caveat;
   }
   if(isOras(game)&&place==='hoenn-route-101'&&method==='gift'&&min===5&&max===5){
    return orasStarterGifts.find(([names])=>names.has(species))?.[1]||'';
@@ -3030,6 +3051,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    if(slug==='battle-maison')return 'Battle Resort';
    if(slug==='cave-of-origin')return 'Sootopolis City';
    if(slug==='seafloor-cavern')return 'Route 128';
+   if(slug==='sealed-chamber')return 'Route 134';
    if(slug==='mossdeep-space-center')return 'Mossdeep City';
   }
   return null;

@@ -91,7 +91,14 @@
    }catch(error){if(attempt===1||signal?.aborted)throw error;}
   }
  }
- const helpers={apiShape,bundleShape,encounterShape,machineRows,read,request,ensure};
+ function mergeWildRows(prior,additions){
+  const mirageKey=row=>row[0].split(' · ')[0]+'|'+row[1];
+  const reviewed=new Set(additions.filter(row=>row[0].startsWith('mirage-spot-')).map(mirageKey));
+  const retained=reviewed.size?prior.filter(row=>!reviewed.has(mirageKey(row))):prior;
+  const fresh=additions.filter(row=>!retained.some(other=>other[0]===row[0]&&other[1]===row[1]&&!other[4]?.length));
+  return {rows:fresh.length?[...retained,...fresh]:retained,added:fresh.length};
+ }
+ const helpers={apiShape,bundleShape,encounterShape,machineRows,read,request,ensure,mergeWildRows};
  if(typeof module!=='undefined'&&module.exports)module.exports=helpers;
  else global.takDexOfflineData=helpers;
 })(globalThis);

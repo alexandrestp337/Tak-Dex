@@ -35,7 +35,9 @@ AREAS = {
     'hoenn-mossdeep-city': {'Main': ''},
     **{f'hoenn-{place}': {'': ''} for place in ('dewford-town', 'slateport-city', 'lilycove-city', 'pacifidlog-town')}
 }
-INDEX = json.loads((ROOT / 'index.json').read_text())['pokemon']
+PACK_INDEX = json.loads((ROOT / 'index.json').read_text())
+INDEX = PACK_INDEX['pokemon']
+BASE_SPECIES = {name: int(pokemon) for pokemon, name in PACK_INDEX['species'].items()}
 
 
 def clean(value):
@@ -93,6 +95,22 @@ def candidates(file, area_names):
 
 
 NAMED_AREAS = {
+    'Battle_Resort': ('battle-resort', 'Battle Resort', {'Pokémon': ''}),
+    'Ever_Grande_City': ('ever-grande-city', 'Ever Grande City', {'Generation_VI': ''}),
+    'Petalburg_City': ('petalburg-city', 'Petalburg City', {'Generation_VI': ''}),
+    'Sea_Mauville': ('sea-mauville', 'Sea Mauville', {'Outside_2': 'outside', 'Inside_2': 'inside'}),
+    'Fiery_Path': ('fiery-path', 'Fiery Path', {'Generation_VI': ''}),
+    'Hoenn_Route_117': ('hoenn-route-117', 'Route 117', {'Generation_VI': ''}),
+    'Sootopolis_City': ('sootopolis-city', 'Sootopolis City', {'Generation_VI': ''}),
+    'Mt._Pyre': ('mt-pyre', 'Mt. Pyre', {
+        'Interior_3': 'interior-1f-4f', 'Exterior_3': 'outside', 'Summit_3': 'summit'}),
+    'Sky_Pillar': ('sky-pillar', 'Sky Pillar', {'Generation_VI': 'interior-1f-5f'}),
+    'Team_Magma_Hideout': ('team-magma-hideout', 'Team Magma Hideout', {'Generation_VI': ''}),
+    'Team_Aqua_Hideout': ('team-aqua-hideout', 'Team Aqua Hideout', {'Generation_VI': ''}),
+    'Sealed_Chamber': ('sealed-chamber', 'Sealed Chamber', {'Generation_VI': ''}),
+    'Hoenn_Route_112': ('hoenn-route-112', 'Route 112', {'North_section': 'north', 'South_section': 'south'}),
+    **{f'Hoenn_Route_{route}': (f'hoenn-route-{route}', f'Route {route}', {'Generation_VI': ''})
+       for route in [105, 106, 107, 108, 109, 122, *range(124, 135)]},
     'Hoenn_Safari_Zone': ('hoenn-safari-zone', 'Safari Zone', {
         f'Area_{number}_2': f'area-{number}' for number in range(1, 5)}),
     'Victory_Road_(Hoenn)': ('hoenn-victory-road', 'Victory Road', {
@@ -109,6 +127,7 @@ NAMED_AREAS = {
         'Room_5_and_room_6': 'rooms-5-and-6', 'Room_3,_room_7,_room_8,_and_room_9': 'rooms-3-7-8-and-9'}),
 }
 NAMED_METHODS = {'Cave': ('walk', (0,)), 'Grass': ('walk', (0, 1)),
+                '1F-4F': ('walk', (0,)), '1F-5F': ('walk', (0,)),
                 'Long grass': ('long-grass', (0, 1)), 'Horde Encounter': ('horde', (7,)),
                 'Surfing': ('surf', (0, 2)), 'FishingOld Rod': ('old-rod', (0, 3)),
                 'FishingGood Rod': ('good-rod', (0, 4)),
@@ -119,10 +138,19 @@ def named_candidates():
     """Named Gen VI rooms and methods from the reviewed location articles."""
     from lxml import html as parser
 
-    for file, (place, label, rooms) in NAMED_AREAS.items():
+    areas = dict(NAMED_AREAS)
+    mirage_files = sorted(HTML.glob('Mirage_*(*.html'))
+    assert len(mirage_files) == 32
+    for file in mirage_files:
+        category, spot = file.stem.split('_(', 1)
+        label = category.replace('_', ' ')
+        place = category.lower().replace('mirage_', 'mirage-spot-')
+        areas[file.stem] = (place, label, {'Pokémon': spot.removesuffix(')').lower().replace('_', '-')})
+    for file, (place, label, rooms) in areas.items():
         article = parser.parse(HTML / (file + '.html'))
         for heading, room in rooms.items():
-            region = article.xpath('//*[@id="Generation_VI"]/..')[0]
+            oras_only = file in ('Battle_Resort', 'Sea_Mauville') or place.startswith('mirage-spot-')
+            region, = article.xpath('//*[@id=$id]/..', id='Pokémon' if oras_only else 'Generation_VI')
             anchor, = article.xpath('//*[@id=$heading]/..', heading=heading)
             if anchor != region:
                 assert anchor in list(region.itersiblings())
@@ -133,19 +161,33 @@ def named_candidates():
                 if len(cells) != 4:
                     title = ' '.join(row.text_content().split())
                     if title:
-                        hidden = title.startswith('Exclusively as hidden Pokémon')
+                        hidden = 'exclusively as hidden pokémon' in title.lower()
                     continue
-                species = ' '.join(cells[0].text_content().split()).lower()
-                method, codes = NAMED_METHODS[' '.join(cells[1].text_content().split())]
+                titles = cells[0].xpath('.//a[contains(@title,"(Pokémon)")]/@title')
+                if not titles:
+                    continue
+                species = re.sub(r'[^a-z0-9]+', '-', titles[0].removesuffix(' (Pokémon)').lower()).strip('-')
+                species = {'frillish': 'frillish-male'}.get(species, species)
+                method_name = ' '.join(cells[1].text_content().split())
+                if method_name in ('Gift', 'Dive'):
+                    continue
+                if file == 'Fiery_Path' and (species, method_name) != ('koffing', 'Cave'):
+                    continue
+                if file == 'Hoenn_Route_117' and species not in ('volbeat', 'illumise'):
+                    continue
+                method, codes = NAMED_METHODS[method_name]
                 if hidden:
-                    assert method == 'walk'
+                    assert method in ('walk', 'surf')
                     method = 'dexnav'
+                # Route tables already have a separate surface cohort. Only add the missing Frillish record here.
+                if re.match(r'hoenn-route-(10[5-9]|122|12[4-9]|13[0-4])$', place) and species != 'frillish-male':
+                    continue
                 levels = [int(level) for level in re.findall(r'\d+', cells[2].text_content())]
                 editions = {cell.text_content().strip() for cell in row.xpath('./th')
                             if cell.text_content().strip() in ('OR', 'AS')
                             and '#FFF' not in cell.get('style', '').upper()}
                 assert editions and levels
-                yield INDEX[species], place, label, room, method, codes, min(levels), max(levels), editions
+                yield BASE_SPECIES.get(species) or INDEX[species], place, label, room, method, codes, min(levels), max(levels), editions
 
 
 def additions(game, edition):
@@ -178,6 +220,10 @@ def additions(game, edition):
     for pokemon, base, label, room, method, codes, low, high, editions in named_candidates():
         if edition not in editions or pokemon not in members:
             continue
+        # Each edition visits only its own Lilycove hideout, even when the legality tables contain both.
+        other_hideout = 'team-aqua-hideout' if edition == 'OR' else 'team-magma-hideout'
+        if base == other_hideout:
+            continue
         actual = set().union(*(known[(label, code, pokemon)] for code in codes))
         if not {low, high} <= actual:
             print('Unmatched named-area row:', edition, base, room, pokemon, method, low, high, file=sys.stderr)
@@ -190,9 +236,9 @@ def additions(game, edition):
             bundled = base + ' · ' + legacy_areas[room]
         if base == 'hoenn-victory-road' and method == 'horde':
             bundled = base + ' · 1f'
-        if not INCLUDE_EXISTING and [bundled, method, low, high, []] in pack['entries'].get(str(pokemon), []):
+        if not INCLUDE_EXISTING and not base.startswith('mirage-spot-') and [bundled, method, low, high, []] in pack['entries'].get(str(pokemon), []):
             continue
-        output[pokemon][(place, method)] = low, high
+        output[pokemon].setdefault((place, method), (low, high))
     return {str(pokemon): [[place, method, low, high, []] for (place, method), (low, high) in sorted(rows.items())]
             for pokemon, rows in sorted(output.items())}
 
