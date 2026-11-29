@@ -99,6 +99,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.doesNotMatch(south,/North Oras/i);
     await encounter(game,'Scorched Slab','Scorched Slab','golbat',/B3f/i);
     await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+    await search('TM92',/TM92 · Trick Room — Route 110/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Trick House puzzle 2.*puzzle 3.*Flash/);
     await search('TM13',/TM13 · Ice Beam — Sea Mauville/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Dive after the Mind Badge.*storage hold/);
     await search('Ice Rock',/Ice Rock.*Shoal Cave/);
@@ -159,7 +161,17 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     return (await takDexDB74.eggParentRoutes(game,species)).find(record=>record.move===move)?.parent;
    },game);
    assert.equal(donor,game.length===1?'skitty':'heracross');
-   console.log(game+' offline map, encounters and Egg move parent passed');
+   const history=await page.evaluate(async game=>{
+    const [cryogonal,koffing,weezing]=await Promise.all(['cryogonal','koffing','weezing'].map(async name=>{
+     try{return await takDexDB74.api('pokemon/'+name);}
+     catch(error){throw new Error(name+': '+error.message,{cause:error});}
+    }));
+    const stats=Object.fromEntries(td76HistoricalStats(cryogonal,game).map(r=>[r.stat.name,r.base_stat]));
+    const abilities=[koffing,weezing].map(mon=>historicalAbilities(mon,game).map(row=>row.ability.name));
+    return [stats.hp,stats.attack,stats.defense,abilities];
+   },game);
+   assert.deepEqual(history,[70,50,30,[['levitate'],['levitate']]]);
+   console.log(game+' offline map, encounters, Egg move and historical data passed');
   }
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

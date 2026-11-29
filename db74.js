@@ -2,9 +2,11 @@
 (function(){
  const base='https://pokeapi.co/api/v2/', pending=new Map(), records=new Map();
  const ref=(name,kind,id)=>({name,...(kind&&id?{url:base+kind+'/'+id+'/'}:{})});
+ const revisedPokemonChunks=new Set(['p1.json','p9.json']);
  const read=file=>{
   if(!pending.has(file))pending.set(file,(async()=>{
    const url=new URL('db74/'+file,document.baseURI);
+   if(revisedPokemonChunks.has(file))url.search='v=78.0.0-gen6.8';
    for(const cache of ['default','reload']){
     try{
      return await window.takDexOfflineData.request(url,{cache},async response=>{

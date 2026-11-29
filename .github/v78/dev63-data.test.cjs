@@ -320,6 +320,22 @@ test('Verified Gen VI machine access includes shop prices and precise story and 
   assert.equal(acquisition.encounterRoute(game,['hoenn-route-110','walk',12,12,[]]).rank,2);
  }
 });
+test('All indexed Gen VI machines have a source gate and retain special requirements',()=>{
+ const catalogs=require(path.join(root,'db74','machines.json'));
+ for(const [game,group] of Object.entries({X:'x-y',Y:'x-y','Omega Ruby':'omega-ruby-alpha-sapphire','Alpha Sapphire':'omega-ruby-alpha-sapphire'})){
+  assert.equal(catalogs[group].length,game.length===1?105:107);
+  for(const {item} of catalogs[group]){
+   assert.ok(acquisition.machineLocation(game,item),game+' '+item);
+   assert.ok(acquisition.machineGate(game,item)?.[1],game+' '+item);
+  }
+ }
+ assert.match(acquisition.machineGate('Y','tm97')[1],/Cut, Surf and Waterfall.*Iceberg Badge/);
+ assert.match(acquisition.machineGate('X','tm95')[1],/360 and Backflip.*Rock Smash/);
+ assert.equal(acquisition.machineGate('Alpha Sapphire','tm53')[0],10);
+ assert.match(acquisition.machineGate('Omega Ruby','tm95')[1],/both bikes.*Battle Resort/);
+ assert.equal(acquisition.mapAlias('Omega Ruby','trick-house'),'Route 110');
+ assert.equal(acquisition.mapAlias('Alpha Sapphire','s-s-tidal'),'Slateport City');
+});
 test('Safari Hidden Ability sources require all slots even for a slot-one species',()=>{
  for(const game of ['X','Y']){
   assert.match(acquisition.hidden(game,'abra','magic-guard'),/Psychic Friend Safari.*slot 1.*All three slots/);
