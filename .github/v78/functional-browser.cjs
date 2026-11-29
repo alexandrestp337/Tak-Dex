@@ -131,10 +131,13 @@ async function run(browser,theme){
   assert.match(await title.textContent(),/Pignite → Emboar · Moveset progression/);
   assert.deepEqual(await art(page),['Pignite','Emboar']);
   await deadline(page,'start');
-  await slot(page,5).tap();
+  if(await slot(page,5).getAttribute('aria-expanded')!=='true')await slot(page,5).tap();
+  await page.locator('#td4Slots [data-td4-slot="5"][aria-expanded="true"]').waitFor();
+  const settings=page.locator('#td4Edit > .td42-settings').first();
+  if(!await settings.evaluate(el=>el.open))await settings.locator(':scope > summary').tap();
   const pokemonQuery=page.locator('#td4Search');
   const cobalion=page.locator('#td4SearchResults [data-value="cobalion"]');
-  await pokemonQuery.fill('cobalion');
+  await pokemonQuery.fill('cobalion',{timeout:20000});
   await page.locator('#td4SearchResults').getByText('No matches').waitFor();
   await page.locator('#td77MoveViews [data-view="final"]').tap();
   await pokemonQuery.fill('');

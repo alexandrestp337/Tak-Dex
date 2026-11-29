@@ -77,7 +77,7 @@ async function candidate(page,{final,during,before}){
  await change.locator('[data-td45-pick="fire-fang"]').tap();
  const confirmation=page.locator('#td78Confirmation [value="accept"]');
  if(await confirmation.isVisible())await confirmation.tap();
- await page.waitForFunction(([store,key])=>JSON.parse(localStorage.getItem(store)).plans[key].value.slots[0].duringMoves[0].move==='fire-fang',[store,key]);
+ await page.waitForFunction(([store,key])=>(JSON.parse(localStorage.getItem(store)).plans[key].value.independentSlots?.[0]?.during?.duringMoves||[])[0]?.move==='fire-fang',[store,key]);
  await view(page,'final');
  assert.deepEqual((await rows(page))[0],['fire-fang','fire-fang','true']);
  async function deadline(value){
@@ -90,6 +90,7 @@ async function candidate(page,{final,during,before}){
  await deadline('badge-4');
  assert.deepEqual((await rows(page))[0],['fire-fang','fire-fang','true']);
  await page.reload();await open(page);await edit(page,0);
+ await page.locator('#td41MoveSlots [data-td78-continued="true"]').first().waitFor();
  assert.deepEqual((await rows(page))[0],['fire-fang','fire-fang','true']);
  assert.equal((await stored(page)).slots[0].locked,true);
  assert.equal(await page.locator('#td78Build').isVisible(),false);
@@ -105,6 +106,14 @@ async function candidate(page,{final,during,before}){
  assert.deepEqual(await art(page,0),path);
  assert.equal(await title(page),'Growlithe → Arcanine · Moveset progression');
  assert.equal(await page.locator('#td41MoveSlots [data-td78-during-move]').count(),0);
+ const history=page.locator('#td77SlotRoute .td774-route-details');
+ await history.locator(':scope > summary').tap();
+ assert.equal(await history.locator('[data-td77-route]').count(),0);
+ await history.locator('[data-td74-dex-map="Virbank Complex"]').tap();
+ await page.locator('#mapsCanvas svg[data-map-game="Black 2"]').waitFor();
+ await page.locator('#backMaps').tap();
+ await page.locator('#td4TeamPlannerPage').waitFor();
+ assert.equal(await title(page),'Growlithe → Arcanine · Moveset progression');
  assert.equal(await sync(46,59,31),'updated');
  for(const mode of ['during','final']){
   await view(page,mode);
