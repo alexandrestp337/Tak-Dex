@@ -53,7 +53,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    assert.equal(await page.locator('#planTrainer').inputValue(),leader);
    if(kalos){
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),87);
+    assert.equal(await page.locator('#planTrainer option').count(),168);
     await page.locator('#planTrainer').selectOption('Xerosic · Lysandre Labs');
     const rival=page.locator('#planOpp > details').nth(1);
     assert.match(await rival.locator('summary').textContent(),/Malamar/);
@@ -62,16 +62,18 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#planOpp').textContent(),/Greninja/);
     await page.locator('#planTrainer').selectOption('Preschooler Oliver · Route 3');
     assert.match(await page.locator('#planOpp').textContent(),/Caterpie.*Azurill/s);
+    await page.locator('#planTrainer').selectOption('Fisherman Finn · Route 16');
+    assert.match(await page.locator('#planOpp').textContent(),/Basculin.*Basculin Blue Striped/s);
    }else{
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),111);
+    assert.equal(await page.locator('#planTrainer option').count(),418);
     const admin=game==='Omega Ruby'?'Tabitha':'Shelly';
     await page.locator('#planTrainer').selectOption(admin+' · Weather Institute');
     assert.match(await page.locator('#planOpp > details').first().locator('summary').textContent(),
      game==='Omega Ruby'?/Camerupt/:/Sharpedo/);
     assert.doesNotMatch(await page.locator('#planTrainer').textContent(),game==='Omega Ruby'?/Shelly/:/Tabitha/);
-    await page.locator('#planTrainer').selectOption('Youngster Calvin · Route 102');
-    assert.match(await page.locator('#planOpp').textContent(),/Zigzagoon/);
+    await page.locator('#planTrainer').selectOption('Bug Catcher Kent · Route 119');
+    assert.match(await page.locator('#planOpp').textContent(),/Dustox/);
    }
    assert.match(await page.locator('#eliteNote').textContent(),/Opponent moves and abilities unverified/);
    assert.equal(await page.locator('#planOpp > details').first().locator('[data-field="move"]').first().inputValue(),'');

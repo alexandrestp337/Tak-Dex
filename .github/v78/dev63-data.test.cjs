@@ -437,3 +437,21 @@ test('Gen VI cosmetic forms expose edition-specific acquisition on the base spec
  assert.match(details('Omega Ruby','genesect'),/second floor of Mauville City/);
  assert.equal(details('Black 2','unown'),undefined);
 });
+test('Numbered-route trainer records retain editions, battle format and exact forms',()=>{
+ const context={window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'gen6-route-trainers.js'),'utf8'),context);
+ const {Kalos,Hoenn}=context.window.takDexGen6RouteTrainers;
+ assert.equal(Object.keys(Kalos).length,112);
+ assert.equal(Object.keys(Hoenn).length,374);
+ const kalos=Kalos['Fisherman Finn · Route 16'];
+ assert.equal(kalos.party.map(row=>row[0]).join(','),'basculin-red-striped,basculin-blue-striped');
+ assert.match(Kalos['Team Flare Grunt (Houndour) · Route 10'].condition,/Cliff Badge/);
+ assert.match(Kalos['Sky Trainer Clara · Route 16'].condition,/eligible Pokémon/);
+ assert.equal(Hoenn['Bug Catcher Kent · Route 119'].party[0][0],'dustox');
+ const rematch=Hoenn['Youngster Calvin (after earning the Stone Badge) · Route 102'];
+ assert.equal(rematch.party[0][1],12);
+ assert.match(rematch.condition,/Stone Badge/);
+ assert.ok([...Object.values(Kalos),...Object.values(Hoenn)].every(({party})=>
+  party.every(row=>!row[2]&&row[4].length===0)));
+ assert.ok([...Object.keys(Kalos),...Object.keys(Hoenn)].every(name=>!name.includes('&')));
+});
