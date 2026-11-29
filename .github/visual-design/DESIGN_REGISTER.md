@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 18 | 2026-11-28 | Final baseline approval pending
+Revision 19 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -139,3 +139,8 @@ Owner clarifies imported remaining/current HP must not affect battle calculation
 Owner feedback: Move Checker Assurance description (1795936865373.jpeg) appears to wrap prematurely and has excessive vertical line spacing. Inspect actual source, computed available width, line-height, whitespace and source text newlines before determining cause. Render full available inner-card width, natural wrapping, compact consistent paragraph spacing; preserve intentional meaningful formatting. Audit equivalent move/ability/informational descriptions globally. Final visual baseline approval required for exact typography and spacing; screenshot binary transfer pending.
 
 - R18: Add description width and line-height regression evidence.
+
+## FUNC — Dual-Pokémon card long-press parity
+Owner reports Pignite → Emboar dual card opens only Pignite action menu (1795937210497.jpeg), whereas Blitzle → Zebstrika correctly offers both (1795937245352.jpeg). Every dual-Pokémon card must offer both displayed species on long press, independent of ownership, planned evolution, stage, fulfillment or lock state. Reuse approved VIS-11 Open Pokédex dialog with two equal species buttons above full-width Cancel. Preserve single-species behavior, normal tap, navigation and contextual return. Reproduce and inspect actual implementation before correction; root cause unverified. Final functional refinement; screenshot binaries pending transfer.
+
+- R19: Record dual-Pokémon long-press parity regression.
