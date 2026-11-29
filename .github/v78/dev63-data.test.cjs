@@ -484,7 +484,8 @@ test('Gen VI fixed gifts and trades preserve their actual unlocks and guaranteed
  assert.match(acquisition.encounterRoute('Alpha Sapphire',['mossdeep-city · stevens-house','gift']).note,/Delta Episode/);
  assert.match(acquisition.hidden('Omega Ruby','corsola','regenerator'),/Pacifidlog Town.*Bellossom.*Regenerator/);
  assert.match(acquisition.hidden('Alpha Sapphire','pikachu','lightning-rod'),/Contest Spectacular.*cannot breed/);
- assert.match(acquisition.hidden('X','magikarp','swift-swim'),/fourth conversation.*Hiker.*Gyarados/);
+ assert.match(acquisition.specialAcquisition('X','magikarp').detail,/fourth conversation.*Hiker.*Gyarados.*Swift Swim/);
+ assert.equal(acquisition.hidden('X','magikarp','swift-swim'),'');
  assert.equal(acquisition.mapServices('Y').filter(row=>row.name==='Hotel trades').length,6);
 });
 test('Y horde levels are corrected in the bundled pack and in a previously downloaded pack',async()=>{
@@ -533,4 +534,13 @@ test('Gen VI Egg chains preserve the verified order, version gates and native so
  const {bundleShape}=require(path.join(root,'offline-data.js'));
  const wrong={...chain,chain:[chain.chain[0],{...chain.chain[1],parent:'axew'},chain.chain[2]]};
  assert.equal(bundleShape('egg-parents-gen6.json',{...data,Y:{bagon:[wrong]}}),false);
+});
+test('Gen VI Volt Tackle uses the Light Ball Egg rule and regional sources',()=>{
+ const move=game=>acquisition.breedingMove(game,'pichu','volt-tackle');
+ assert.equal(move('X').rank,1);
+ assert.match(move('Y').details.join(' '),/either parent.*Santalune Forest.*5%.*Move Reminder/);
+ assert.equal(move('Omega Ruby').rank,5);
+ assert.match(move('Alpha Sapphire').details.join(' '),/Route 120.*Safari Zone.*Cosplay Pikachu cannot breed/);
+ assert.equal(acquisition.breedingMove('X','pikachu','volt-tackle'),null);
+ assert.equal(move('Emerald'),null);
 });

@@ -1861,6 +1861,8 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
     if(form)entries.push({method:form.method,detail:form.requirement});
     const special=window.takDexAcquisitionV77?.specialAcquisition(game,pokemon.name);
     if(special)entries.push(special);
+    const breeding=window.takDexAcquisitionV77?.breedingMove(game,pokemon.name,'volt-tackle');
+    if(breeding)entries.push({markup:td77MoveAcquisitionRow('Volt Tackle · '+breeding.label,breeding.place,breeding.details,game)});
     if(path)entries.push({place:source.place,method:source.method,
      detail:[engine.milestone(source.rank),source.note,path.stage+' → '+pretty(pokemon.name)+' · '+path.requirement].filter(Boolean).join(' · ')});
     for(const route of routes){
@@ -4895,6 +4897,8 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
      'data-td78-move-game="'+safe(g)+'" data-td78-move-map=');
     const method=(label,lines)=>`<div><p><b>${safe(game)} · ${safe(label)}</b></p>
      ${lines.map(line=>`<p class="note">${line}</p>`).join('')}</div>`;
+    const breeding=window.takDexAcquisitionV77?.breedingMove(game,'pichu',name);
+    if(breeding)contextual.push(method(breeding.label,[breeding.place,...breeding.details].map(line=>links(line,game))));
     const context=moveAcquisitionContext;
     if(context?.name===name&&context.game===game){
      const text=context.text||'';
@@ -5556,6 +5560,10 @@ document.addEventListener('keydown',event=>{
    ]:['Requires a compatible parent and a new offspring. A direct parent route is unverified for this game.']};
    const expected=routes.findIndex(r=>r.label==='Egg move');
    if(expected<0)routes.push(eggRoute);else routes[expected]=eggRoute;
+  }
+  if(methods.some(([method])=>method==='light-ball-egg')){
+   const breeding=window.takDexAcquisitionV77?.breedingMove(game,moveKey(before||p.name),target);
+   if(breeding)routes.push(breeding);
   }
   const availableHM=hms(game).includes(target)&&window.td62Progress.hm(game,target,effectiveProgress());
   if(availableHM){

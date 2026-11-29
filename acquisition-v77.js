@@ -423,6 +423,17 @@
   mew:100,celebi:100,jirachi:100,manaphy:100,darkrai:100,shaymin:100,arceus:100,victini:100,
   keldeo:100,meloetta:100,genesect:100,diancie:50,hoopa:50,volcanion:70
  };
+ function breedingMove(game,species,move){
+  const kalos=isKalos(game);
+  if((!kalos&&!isOras(game))||species!=='pichu'||move!=='volt-tackle')return null;
+  return {label:'Light Ball Egg',rank:kalos?1:5,place:kalos?'Route 7 Pokémon Day Care':'Route 117 Pokémon Day Care',
+   details:[
+    'Breed a Pikachu or Raichu with a compatible partner. Give either parent the Light Ball to hatch a Pichu that knows Volt Tackle.',
+    kalos?'Santalune Forest · A wild Pikachu may hold a Light Ball (5%). Clear the Snorlax bridge to reach the Day Care.'
+     :'Route 120 · Find a Light Ball at the north edge of the southernmost long grass patch. Wild Pikachu in the Safari Zone may also hold one (5%). Cosplay Pikachu cannot breed.',
+    'The Move Reminder can restore Volt Tackle later if it was learned from this Egg.'
+   ]};
+ }
  function specialAcquisition(game,species){
   const kalos=isKalos(game),oras=isOras(game);
   if(!kalos&&!oras)return null;
@@ -1931,7 +1942,6 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   if((game==='Black 2'||game==='White 2')&&name==='minccino'&&ability==='skill-link')
    return 'Route 5 Hidden Grotto · Bianca’s tutorial after Elesa.';
   if(isKalos(game)){
-   if(name==='magikarp'&&ability==='swift-swim')return gen6SpecialTrades.kalos.magikarp[2]+' The Hiker rotates between the Kalos hotels.';
    const route=kalosStarterHidden[name]||Object.values(kalosStarterHidden).find(([,middle])=>name===middle.toLowerCase());
    if(route?.[0]===ability){
     const [,middle,type]=route;
@@ -3368,6 +3378,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ['Fossil Lab','Ambrette Town','Restore compatible fossils at the Fossil Lab.','service','fossil revival restore'],
   ['Korrina’s Lucario','Tower of Mastery','After the Mega Evolution battle, receive her Lucario holding Lucarionite.','npc','gift lucario mega stone'],
   ['Pokémon Breeder · Lapras','Route 12','After the Rumble Badge, receive a level 30 Lapras.','npc','gift lapras'],
+  ['Light Ball','Santalune Forest','Wild Pikachu may hold one (5%). Give it to a parent when breeding to hatch a Pichu with Volt Tackle.','item','pikachu light ball volt tackle breeding'],
   ...['Camphrier Town','Ambrette Town','Cyllage City','Geosenge Town','Coumarine City','Couriway Town'].map(place=>
    ['Hotel trades',place,'Check the visiting guests. On the fourth conversation, the Hiker trades Magikarp for Gyarados and the Maid trades Eevee for any Pokémon.','service','traveling guest hiker maid hotel magikarp eevee']),
  ];
@@ -3387,6 +3398,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ['Steven’s Beldum','Mossdeep City','Complete the Delta Episode and check the Poké Ball in Steven’s house. Beldum holds an Iron Plate.','npc','gift beldum steven iron plate'],
   ['Camerupt and Sharpedo gifts','Battle Resort','After the Delta Episode, visit the former grunts in the northeast house. Leave and re-enter for both gifts.','npc','gift camerupt sharpedo passho wacan'],
   ['Hot Springs gift Eggs','Lavaridge Town','Receive Wynaut near the hot springs. Return after the Cave of Origin story for Togepi.','npc','gift egg wynaut togepi hot springs'],
+  ['Light Ball','Route 120','Find it at the north edge of the southernmost long grass patch.','item','pikachu light ball volt tackle breeding'],
  ];
  function routeTrainers(game){
   const region=isKalos(game)?'Kalos':isOras(game)?'Hoenn':'';
@@ -3446,5 +3458,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,breedingMove,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,transferOnly,documentedUnovaAlternative};
 })(globalThis);

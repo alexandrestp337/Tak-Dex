@@ -110,6 +110,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    await search('Incense Shop',new RegExp('Incense Shop.*'+(kalos?'Coumarine City':'Slateport City')));
    assert.match(await page.locator('#mapsDetails').textContent(),/Incense Shop/i);
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),kalos?'Coumarine City':'Slateport City');
+   await search('Light Ball',new RegExp('Light Ball.*'+(kalos?'Santalune Forest':'Route 120')));
+   assert.match(await page.locator('#mapsDetails').textContent(),kalos?/Wild Pikachu may hold one.*5%/:/southernmost long grass patch/);
    if(kalos){
     await search('Super Rod',/Super Rod/);
     assert.equal(await page.locator('#mapsDetails > h3').textContent(),'Route 16');
@@ -248,6 +250,9 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    const parent=page.locator('#td56DexEncounters .td77-dex-acquisition').filter({hasText:'Egg move · '+move});
    assert.match(await parent.textContent({timeout:8000}),note);
   }
+  await page.evaluate(()=>takDexMoveV68.open('volt-tackle','maps','Alpha Sapphire'));
+  const volt=page.locator('#td68MoveResult').filter({hasText:/Light Ball Egg/});
+  assert.match(await volt.textContent({timeout:8000}),/either parent the Light Ball.*Route 120.*Cosplay Pikachu cannot breed/is);
   await page.locator('#dexTab').click();
   await page.locator('#dexGame').selectOption('Omega Ruby');
   await page.locator('#dexInput').fill('Salamence');
