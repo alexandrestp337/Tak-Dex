@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 8 | 2026-11-28 | Final baseline approval pending
+Revision 9 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -83,3 +83,8 @@ Owner approved the compact horizontal concept: Pokémon name as title, Open Pok�
 Owner requests two equal-width Pokédex actions side by side on the first row (retain species-specific labels), with full-width Cancel below. Compact vertical padding and title spacing; same neutral button standard as approved two-action Pokémon dialog. Verify longest supported labels at mobile widths, preserve actions and contextual return. Arrangement requested by owner; exact rendered baseline pending final approval. Evidence 1795933043180.jpeg; binary upload pending. This local variant does not supersede the approved three-action unsaved Pokémon confirmation.
 
 - R8: Record compact three-action Pokémon dialog arrangement.
+
+## VIS-11 — Final approved Pokémon action menu naming and layout
+Owner approved the revised three-action concept and explicitly requested the equivalent single-Pokémon change. Both use the title “Open Pokédex” and species-only action labels (no redundant Pokédex prefix). Single Pokémon: equal-width species button and Cancel on one row. Two Pokémon: equal-width species buttons on first row, full-width Cancel below. Neutral styling, compact padding and title spacing. This supersedes earlier VIS-11 Pokémon action menu title/label arrangements, not unrelated confirmation dialogs. Validate long species/form names at mobile widths; exact dimensions follow final source-verified approved dialog standard. Preserve existing actions and contextual return.
+
+- R9: Owner-approved unified Pokédex action menu title and species-only buttons for both variants.
