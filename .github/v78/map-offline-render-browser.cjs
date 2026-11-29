@@ -42,8 +42,17 @@ async function inspect(page,game){
   const {dimensions,natural,a,d,e,f}=canvas.drawn;
   const [x,y,w,h]=dimensions;
   const reference=window.takDexMapArtwork?.forGame(game);
-  const anchors=(reference?.anchors||[]).map(([name,kind,...coords])=>{
-   const element=[...layer.querySelectorAll('[data-map-place]')].find(n=>n.dataset.mapPlace===name);
+  const sequel=game.endsWith(' 2');
+  const unova=reference?null:sequel?window.takDexB2W2:window.takDexUnovaV74;
+  const placeElements=new Map([...layer.querySelectorAll('[data-map-place]')].map(node=>[node.dataset.mapPlace,node]));
+  const unovaHeight=sequel?1400*3579/4469:1078;
+  const knownUnova=(unova?.places||[]).filter(place=>placeElements.has(place.name)).map(place=>{
+   const routeKey=place.name.toLowerCase().replace(' ','-');
+   const points=place.kind==='route'?unova.routePaths[routeKey]||[[place.x,place.y]]:[[place.x,place.y]];
+   return [place.name,place.kind,...points.flatMap(([x,y])=>[x*natural[0]/1400,y*natural[1]/unovaHeight])];
+  });
+  const anchors=(reference?.anchors||knownUnova).map(([name,kind,...coords])=>{
+   const element=placeElements.get(name);
    const route=element?.querySelector('.td73-route-hit');
    const matrix=(route||element)?.getScreenCTM();
    const anchorPoints=[];
@@ -66,7 +75,7 @@ async function inspect(page,game){
  },game);
  const {natural,aspect,drawAspect,size,mode,bounds,maxAnchorError}=data;
  const original=natural[0]/natural[1];
- assert.ok(Math.abs(aspect/original-1)<.0005,`${game} viewport aspect ${aspect} vs ${original}`);
+ assert.ok(Math.abs(aspect/original-1)<.000001,`${game} viewport aspect ${aspect} vs ${original}`);
  assert.ok(Math.abs(drawAspect/aspect-1)<.00001,`${game} bitmap aspect`);
  assert.ok(data.mapClipped&&maxAnchorError<.15,`${game} transform drift ${maxAnchorError}`);
  assert.equal(mode,'xMidYMid meet',game+' shared artwork fit');
@@ -144,10 +153,10 @@ async function verifyBytes(page,game){
     const panned=await inspect(page,game);
     assert.ok(panned.coverage>=fullscreen.coverage-.001,game+' first zoom reduces empty space');
     if(fullscreen.coverage<.99)assert.ok(panned.coverage>fullscreen.coverage+.01,game+' first zoom must use the formerly empty area');
-    for(let i=0;i<10;i++)await page.locator('#mapsZoomIn').click();
+    await page.locator('#mapsZoomIn').evaluate(button=>{for(let i=0;i<10;i++)button.click();});
     const filled=await inspect(page,game);
     assert.ok(filled.coverage>.999,game+' maximum zoom retains empty stripes');
-    for(let i=0;i<12;i++)await page.locator('#mapsZoomOut').click();
+    await page.locator('#mapsZoomOut').evaluate(button=>{for(let i=0;i<12;i++)button.click();});
     const minimum=await inspect(page,game);
     assertComplete(minimum,game);
     assert.deepEqual(minimum.bounds,fullscreen.bounds,game+' zoom-out must restore complete artwork');

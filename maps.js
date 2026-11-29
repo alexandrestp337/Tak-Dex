@@ -131,10 +131,11 @@ const artScale=image=>1400/image.dimensions[0];
 const toMapPoints=(coords,scale)=>Array.from({length:coords.length/2},(_,i)=>[coords[i*2]*scale,coords[i*2+1]*scale]);
 function artworkPlaces(g){
  const image=artworkFor(g),scale=artScale(image);
+ const gyms=new Map((window.takDexAcquisitionV77?.mapGyms(g)||[]).map(([name,trainer,badge])=>[name,{trainer,badge}]));
  const placements=image.anchors.map(([name,kind,...coords])=>{
   const points=toMapPoints(coords,scale);
   const [x,y]=points[Math.floor(points.length/2)];
-  return {name,kind,x,y,path:points.length>1?points:undefined};
+  return {name,kind,x,y,path:points.length>1?points:undefined,gym:gyms.get(name)};
  });
  // Preserve the previously searchable Platinum and Emerald directories, plus
  // the existing Sevii reference, without projecting their old coordinates.
@@ -149,15 +150,21 @@ const isSequel=g=>g==='Black 2'||g==='White 2';
 const isUnovaGame=g=>['Black','White','Black 2','White 2'].includes(g);
 const isUnova=()=>isUnovaGame(game.value);
 const atlasFor=g=>isSequel(g)?window.takDexB2W2:window.takDexUnovaV74;
+// Preserve the accepted original Unova artwork percentages in the exact-aspect viewBox.
+const originalUnovaHeight=1400*3510/4557;
+const originalUnovaY=y=>y*originalUnovaHeight/1078;
+const originalUnovaRoutes=Object.fromEntries(Object.entries(atlasFor('Black')?.routePaths||{})
+ .map(([route,points])=>[route,points.map(([x,y])=>[x,originalUnovaY(y)])]));
 const naturePreserve={name:'Nature Preserve',kind:'landmark',offAtlas:true,
  access:'Travel from Mistralton City with Skyla. Professor Juniper gives the Permit after seeing all non-mythical Pokémon in the Unova Pokédex.'};
 const unovaPlaces=g=>[
- ...(atlasFor(g)?.places||[]).filter(r=>g.startsWith('Black')?r.name!=='White Forest':r.name!=='Black City'),
+ ...(atlasFor(g)?.places||[]).filter(r=>g.startsWith('Black')?r.name!=='White Forest':r.name!=='Black City')
+  .map(row=>isSequel(g)?row:{...row,y:originalUnovaY(row.y)}),
  ...(isSequel(g)?[naturePreserve]:[])
 ];
 const unovaMachines=g=>atlasFor(g)?.machines||[];
 const sequelAlias=(name,g)=>isSequel(g)?Object.entries(window.takDexB2W2?.aliases||{}).find(([n,v])=>v&&locKey(n)===locKey(name))?.[1]||name:name;
-const unovaRoads=()=>atlasFor(game.value)?.routePaths||{};
+const unovaRoads=()=>isSequel(game.value)?atlasFor(game.value)?.routePaths||{}:originalUnovaRoutes;
 const mapImageFor=g=>window.takDexMapArtwork.urlFor(window.takDexMapArtwork.forPack(g));
 // DEV8.2: paint Unova JPEG source pixels directly onto a high-DPI raster
 // matching the final viewport. The separate SVG keeps exact click targets,
@@ -240,7 +247,7 @@ function applyRegions(){
  const regionKey=gameRegions[game.value]?.[0]||'';
  region.value=regionKey;
  MAP_W=image||isUnova()?1400:hoenn()?1328:1254;
- MAP_H=image?image.dimensions[1]*artScale(image):hoenn()?820:isSequel(game.value)?1400*3579/4469:isUnova()?1400*3510/4557:1254;
+ MAP_H=image?image.dimensions[1]*artScale(image):hoenn()?820:isSequel(game.value)?1400*3579/4469:isUnova()?originalUnovaHeight:1254;
  CX=MAP_W/2;CY=MAP_H/2;
  canvas.classList.toggle('td74-unova-canvas',isUnova());
  canvas.classList.toggle('td61-sequel-canvas',isSequel(game.value));
@@ -386,6 +393,10 @@ function findArtworkLocation(raw,g){
  const source=String(raw||'').trim().split(/ · |[;()]/)[0].trim();
  const name=window.takDexAcquisitionV77?.placeName(source,g)||source;
  const q=locKey(name),places=g===activeMapGame?available:placesFor(g);
+ const alias=window.takDexAcquisitionV77?.mapAlias(g,q);
+ if(alias&&places.some(r=>r.name===alias))return alias;
+ const gym=places.find(r=>r.kind==='gym'&&(locKey(r.name)===q||q.startsWith(locKey(r.name)+'-')));
+ if(gym)return gym.name;
  return places.filter(r=>r.kind!=='gym').sort((a,b)=>b.name.length-a.name.length).find(r=>{
   const key=locKey(r.name);
   return q===key||q.startsWith(key+'-')||
@@ -477,9 +488,9 @@ function loadMapMachines(){
  })().catch(()=>{}).finally(()=>{if(current())mapMachineLoading=null;});
  return mapMachineLoading;
 }
-function extraLocations(g,raw=false){const a=[];const add=(name,place,detail,kind,aliases='')=>a.push({name,place,detail,kind,aliases});if(isUnovaGame(g)){for(const place of ['Driftveil City','Opelucid City','Route 9','Pokémon League',...(isSequel(g)?['Icirrus City','Lentimas Town','Victory Road']:[])])add('Dusk Ball',place,place==='Route 9'?'Purchase · Shopping Mall Nine':place==='Icirrus City'?'Purchase · postgame':'Purchase · shop','item','pokeball dusk ball shop');add('Dusk Ball','Striaton City',isSequel(g)?'Found item · postgame':'Found item','item','pokeball dusk ball');if(isSequel(g)){add('Dusk Ball','Mistralton Cave','Found item · 1F · Surf to enter and Strength to reach','item','pokeball dusk ball');add('Dusk Ball','Twist Mountain','Found item · spring, summer or autumn · postgame','item','pokeball dusk ball');}if(isSequel(g)){add('Potion','Route 19','Near the ledge shortcut','item');add('Rocky Helmet','Castelia City','Relic Passage · east chamber via Castelia Sewers · Strength required','item','held item rocky helmet relic passage');add('Amulet Coin','Castelia City','Building on street toward Route 4 · NPC gift','item','held item money');add('Rare Candy','Castelia City','Oceanfront Road · Harlequin Hunt reward','item','rare candy level');add('Yellow Shard','Mistralton Cave','1F · Strength required','item','shard tutor');add('Blue Shard','Mistralton Cave','2F · northeast of entrance','item','shard tutor');add(g==='Black 2'?'Toxic Orb':'Flame Orb','Reversal Mountain','B1F near entrance to 1F · version-specific','item','held item orb');add(g==='Black 2'?'Magmarizer':'Electirizer','Route 21','Plasma Frigate · B1F '+(g==='Black 2'?'northeast room':'southwest room')+' · story boarding after badge 8','item','evolution held item plasma frigate');add('Oran Berry','Route 19','Alder gift on second meeting','item');add('Water Stone','Route 19','Northern area · Surf required (normally after badge 5)','item');add('Nest Ball','Route 19','Northeast · Surf required (normally after badge 5)','item');add('Expert Belt','Route 19','Hidden · Surf required (normally after badge 5)','item');add('Alder','Route 19','Early story meeting','story');add('Hugh','Floccesy Ranch','Rival battle · starter Lv 8','story','rival starter battle');add('Move Deleter','Pokémon World Tournament','Service stall','service','forget remove hm moves npc');add('Move Reminder','Pokémon World Tournament','Heart Scale service','service','relearner relearn remember move npc');add('Cheren · HM Surf','Route 6','After the Plasma Frigate incident at the PWT · after badge 5','story','surf hm story cheren');}else{add('Bianca · rival battle','Route 8','After receiving the Light / Dark Stone','story','bianca rival story battle');add('Parasol Lady','Route 8','Weather rocks by time of day','npc','heat rock damp rock smooth rock icy rock weather npc');add('Professor Juniper · starter','Nuvema Town','Starter Pokémon at the beginning of the game','story','starter snivy tepig oshawott story');add('Looker · Super Rod','Nuvema Town','Postgame gift','npc','fishing super rod looker story');}}return raw?a:a.map(x=>({...x,place:getRow(x.place)?.name||mapAcquisition(x.place)})).filter(x=>x.place&&getRow(x.place));}
+function extraLocations(g,raw=false){const a=window.takDexAcquisitionV77?.mapServices(g)||[];const add=(name,place,detail,kind,aliases='')=>a.push({name,place,detail,kind,aliases});if(isUnovaGame(g)){for(const place of ['Driftveil City','Opelucid City','Route 9','Pokémon League',...(isSequel(g)?['Icirrus City','Lentimas Town','Victory Road']:[])])add('Dusk Ball',place,place==='Route 9'?'Purchase · Shopping Mall Nine':place==='Icirrus City'?'Purchase · postgame':'Purchase · shop','item','pokeball dusk ball shop');add('Dusk Ball','Striaton City',isSequel(g)?'Found item · postgame':'Found item','item','pokeball dusk ball');if(isSequel(g)){add('Dusk Ball','Mistralton Cave','Found item · 1F · Surf to enter and Strength to reach','item','pokeball dusk ball');add('Dusk Ball','Twist Mountain','Found item · spring, summer or autumn · postgame','item','pokeball dusk ball');}if(isSequel(g)){add('Potion','Route 19','Near the ledge shortcut','item');add('Rocky Helmet','Castelia City','Relic Passage · east chamber via Castelia Sewers · Strength required','item','held item rocky helmet relic passage');add('Amulet Coin','Castelia City','Building on street toward Route 4 · NPC gift','item','held item money');add('Rare Candy','Castelia City','Oceanfront Road · Harlequin Hunt reward','item','rare candy level');add('Yellow Shard','Mistralton Cave','1F · Strength required','item','shard tutor');add('Blue Shard','Mistralton Cave','2F · northeast of entrance','item','shard tutor');add(g==='Black 2'?'Toxic Orb':'Flame Orb','Reversal Mountain','B1F near entrance to 1F · version-specific','item','held item orb');add(g==='Black 2'?'Magmarizer':'Electirizer','Route 21','Plasma Frigate · B1F '+(g==='Black 2'?'northeast room':'southwest room')+' · story boarding after badge 8','item','evolution held item plasma frigate');add('Oran Berry','Route 19','Alder gift on second meeting','item');add('Water Stone','Route 19','Northern area · Surf required (normally after badge 5)','item');add('Nest Ball','Route 19','Northeast · Surf required (normally after badge 5)','item');add('Expert Belt','Route 19','Hidden · Surf required (normally after badge 5)','item');add('Alder','Route 19','Early story meeting','story');add('Hugh','Floccesy Ranch','Rival battle · starter Lv 8','story','rival starter battle');add('Move Deleter','Pokémon World Tournament','Service stall','service','forget remove hm moves npc');add('Move Reminder','Pokémon World Tournament','Heart Scale service','service','relearner relearn remember move npc');add('Cheren · HM Surf','Route 6','After the Plasma Frigate incident at the PWT · after badge 5','story','surf hm story cheren');}else{add('Bianca · rival battle','Route 8','After receiving the Light / Dark Stone','story','bianca rival story battle');add('Parasol Lady','Route 8','Weather rocks by time of day','npc','heat rock damp rock smooth rock icy rock weather npc');add('Professor Juniper · starter','Nuvema Town','Starter Pokémon at the beginning of the game','story','starter snivy tepig oshawott story');add('Looker · Super Rod','Nuvema Town','Postgame gift','npc','fishing super rod looker story');}}return raw?a:a.map(x=>({...x,place:getRow(x.place)?.name||mapAcquisition(x.place)})).filter(x=>x.place&&getRow(x.place));}
 function searchIndex(){
- const entries=available.map(r=>({name:r.name,place:r.name,detail:r.kind==='route'?'Route':r.kind==='town'?'Town / city':r.kind==='gym'?'Gym & Badge':'Landmark',kind:r.kind,aliases:''}));
+ const entries=available.map(r=>({name:r.name,place:r.name,detail:r.kind==='route'?'Route':r.kind==='town'?'Town / city':r.kind==='gym'?(r.gym?r.gym.trainer+' · '+r.gym.badge:'Gym & Badge'):'Landmark',kind:r.kind,aliases:r.gym?r.gym.trainer+' '+r.gym.badge:''}));
  for(const svc of (isSequel(game.value)?[]:isUnova()?unovaServices:game.value==='Platinum'?mapServices:[]))entries.push(svc);entries.push(...extraLocations(game.value));
  const tutor=window.takDexTutorV73;
  if(tutor)for(const place of available){for(const m of tutor.at(game.value,place.name))entries.push({name:pretty(m.move)+' · Move Tutor',place:place.name,detail:m.detail+' · '+m.cost,kind:'tutor',aliases:'move '+m.move+' shard '+m.place});}
@@ -593,7 +604,7 @@ async function openLocation(name,origin='user'){
  else focusPoint(row.x,row.y,isUnova()?(row.kind==='gym'?10:row.kind==='town'?7.4:9):artwork()?5:2.5);
  const tutors=tutorList(row.name),mine=++detailRequest,detailGame=activeMapGame;
  const sequelGymNames={'aspertia-gym-basic-badge':'Cheren · Basic Badge','virbank-gym-toxic-badge':'Roxie · Toxic Badge','castelia-gym-insect-badge':'Burgh · Insect Badge','nimbasa-gym-bolt-badge':'Elesa · Bolt Badge','driftveil-gym-quake-badge':'Clay · Quake Badge','mistralton-gym-jet-badge':'Skyla · Jet Badge','opelucid-gym-legend-badge':'Drayden · Legend Badge','humilau-gym-wave-badge':'Marlon · Wave Badge'};
- const gymLabel=(isSequel(game.value)?sequelGymNames:gymNames)[selected]||'';
+ const gymLabel=row.gym?row.gym.trainer+' · '+row.gym.badge:(isSequel(game.value)?sequelGymNames:gymNames)[selected]||'';
  const gymDetail=row.kind==='gym'?`<p><b>Gym leader / badge:</b> ${escape(gymLabel||'Gym Badge')}</p>`:'';
  const trainer=row.kind==='gym'?gymLabel.split(' · ')[0]:'';
  const gymButton=trainer&&!trainer.includes('/')?`<button type="button" class="td73-gym-battle-button td774-secondary" data-td73-gym-trainer="${escape(trainer)}">⚔ Open in 6v6 Battle</button>`:'';
@@ -753,7 +764,7 @@ function fitEncounters(){
  focusPoint((left+right)/2,(top+bottom)/2,zoom,false);
 }
 function setFull(on,restoreScroll=true){if(on===mapFull)return;mapFull=on;const bar=$('mapsFullscreen');if(on){fullScroll=window.scrollY;page.classList.add('td63-map-full');document.body.classList.add('td63-map-full-body');page.scrollTop=0;fullDetails.append(details);}else{regularDetails.prepend(details);fullDetails.open=false;page.classList.remove('td63-map-full');document.body.classList.remove('td63-map-full-body');if(restoreScroll)requestAnimationFrame(()=>window.scrollTo(0,fullScroll));}bar.textContent=on?'Exit fullscreen':'Fullscreen';bar.setAttribute('aria-label',bar.textContent);bar.title=bar.textContent;bar.setAttribute('aria-pressed',String(on));showSelection();requestAnimationFrame(()=>fitEncounterGroup?fitEncounters():updateViewport());}
-$('mapsFullscreen').onclick=()=>setFull(!mapFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapFull&&!page.hidden)setFull(false)});new MutationObserver(()=>{if(page.hidden&&mapFull)setFull(false,false);if(page.hidden&&privateBitmap){releasePrivateBitmap();noGame();}}).observe(page,{attributes:true,attributeFilter:['hidden']});
+$('mapsFullscreen').onclick=()=>setFull(!mapFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapFull&&!page.hidden)setFull(false)});new MutationObserver(()=>{if(page.hidden&&mapFull)setFull(false,false);if(page.hidden&&privateBitmap){releasePrivateBitmap();noGame();}else if(!page.hidden&&artwork()&&!canvas.querySelector('svg'))display();}).observe(page,{attributes:true,attributeFilter:['hidden']});
 $('mapsZoomIn').onclick=()=>zoomTo(zoom*1.35);
 $('mapsZoomOut').onclick=()=>zoomTo(zoom/1.35);
 $('mapsClearSelection').onclick=()=>{

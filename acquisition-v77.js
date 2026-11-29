@@ -2291,8 +2291,56 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   }
   return rules;
  }
+ // Map gym symbols link to the existing first-challenge trainer presets.
+ const kalosMapGyms=[
+  ['Santalune Gym','Viola','Bug Badge'],['Cyllage Gym','Grant','Cliff Badge'],
+  ['Shalour Gym','Korrina','Rumble Badge'],['Coumarine Gym','Ramos','Plant Badge'],
+  ['Lumiose Gym','Clemont','Voltage Badge'],['Laverre Gym','Valerie','Fairy Badge'],
+  ['Anistar Gym','Olympia','Psychic Badge'],['Snowbelle Gym','Wulfric','Iceberg Badge'],
+ ];
+ const orasMapGyms=[
+  ['Rustboro Gym','Roxanne','Stone Badge'],['Dewford Gym','Brawly','Knuckle Badge'],
+  ['Mauville Gym','Wattson','Dynamo Badge'],['Lavaridge Gym','Flannery','Heat Badge'],
+  ['Petalburg Gym','Norman','Balance Badge'],['Fortree Gym','Winona','Feather Badge'],
+  ['Mossdeep Gym','Tate & Liza','Mind Badge'],['Sootopolis Gym','Wallace','Rain Badge'],
+ ];
+ function mapGyms(game){return isKalos(game)?kalosMapGyms:isOras(game)?orasMapGyms:[];}
+ const kalosMapServices=[
+  ['Name Rater','Camphrier Town','Inside the Pokémon Center.','service','rename nickname'],
+  ['Massage','Cyllage City','House next to the Pokémon Center. One Pokémon per day.','service','friendship happiness'],
+  ['Move Deleter','Dendemille Town','In the house northeast of the Pokémon Center.','service','forget remove hm'],
+  ['Hidden Power Checker','Anistar City','In the southeast house. The same NPC gives TM10.','npc','hidden power tm10'],
+  ['Old Rod','Ambrette Town','Receive it from the fisherman at the Aquarium.','npc','fishing aquarium'],
+  ['Good Rod','Coumarine City','Receive it at the marina.','npc','fishing marina'],
+  ['Super Rod','Route 16','Receive it in the Fishing Shack.','npc','fishing shack'],
+  ['Friend Safari','Kiloude City','Postgame. The train from Lumiose City requires the TMV Pass.','service','friend safari hidden ability'],
+ ];
+ const orasMapServices=[
+  ['Name Rater','Slateport City','In the house northwest of the Pokémon Center.','service','rename nickname'],
+  ['Massage','Mauville City','Ground-floor shopping area. One Pokémon per day.','service','friendship happiness'],
+  ['Move Deleter','Lilycove City','In the northern part of the city.','service','forget remove hm'],
+  ['Hidden Power Checker','Fortree City','Second house from the left in the top row. This house also offers TM10.','npc','hidden power tm10'],
+  ['Old Rod','Dewford Town','Receive it from the fisherman east of the Gym.','npc','fishing'],
+  ['Good Rod','Route 118','Receive it from the fisherman on the eastern shore.','npc','fishing'],
+  ['Super Rod','Mossdeep City','Receive it from the fisherman in the house east of the Gym.','npc','fishing'],
+ ];
+ function mapServices(game){
+  const rows=isKalos(game)?kalosMapServices:isOras(game)?orasMapServices:null;
+  if(!rows)return [];
+  const reminder=moveReminder(game);
+  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn']]
+   .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
+ }
+ function mapAlias(game,slug){
+  if(isKalos(game)&&slug==='prism-tower')return 'Lumiose Gym';
+  if(isOras(game)){
+   if(slug===(game==='Omega Ruby'?'team-magma-hideout':'team-aqua-hideout'))return 'Lilycove Hideout';
+   if(slug==='lilycove-department-store')return 'Lilycove City';
+  }
+  return null;
+ }
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,transferOnly,documentedUnovaAlternative};
 })(globalThis);
