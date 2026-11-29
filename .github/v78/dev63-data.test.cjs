@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2011,1961,656,635]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2011,1961,689,668]);
  assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
  assert.match(data.Y.swirlix[0].motherAccess,/Postgame.*Fairy-type Friend Safari.*slot 2/);
  assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
@@ -81,7 +81,7 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
  for(const [game,entries] of Object.entries(data)){
   const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
   const rows=Object.values(entries).flat();
-  assert.equal(rows.length,917);
+  assert.equal(rows.length,924);
   for(const [id,group] of Object.entries(entries)){
    assert.ok(members.has(id));
    assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
@@ -96,6 +96,23 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
   assert.deepEqual(relicanth,['hoenn-route-128 · underwater','seaweed',35,35,[]]);
   assert.match(acquisition.encounterRoute(game,relicanth).note,/Dive.*Mind Badge/);
   assert.ok(entries[game==='Omega Ruby'?690:692].some(row=>row[0]==='hoenn-route-105'&&row[1]==='dexnav'));
+ }
+});
+
+test('ORAS fixed encounters and wild flocks use their exact levels and story gates',()=>{
+ const data=require(path.join(root,'db74','oras-encounter-additions.json'));
+ const levels={198:45,276:40,278:40,279:40,333:40,425:45,628:45};
+ for(const game of ['Omega Ruby','Alpha Sapphire']){
+  for(const [id,level] of Object.entries(levels)){
+   const flock=data[game][id].find(row=>row[1]==='soaring');
+   assert.deepEqual(flock,['soaring-in-the-sky','soaring',level,level,[]]);
+   assert.equal(acquisition.encounterRoute(game,flock).rank,7);
+   assert.match(acquisition.conditionalEncounterNote(game,flock),/Eon Flute.*moving flock/);
+  }
+  const voltorb=acquisition.encounterDisplay(game,['new-mauville','static',25,25,[]],'voltorb');
+  assert.equal(voltorb[2],20);
+  assert.equal(voltorb[3],20);
+  assert.match(acquisition.hidden(game,'kecleon','protean'),/Mossdeep Space Center.*Delta Episode.*astronaut.*Protean/);
  }
 });
 
@@ -523,7 +540,7 @@ test('Native Egg donors can learn an eligible move by machine or Hoenn tutor',()
 test('Gen VI Egg chains preserve the verified order, version gates and native sources',()=>{
  const data=require(path.join(root,'db74','egg-parents-gen6.json'));
  const counts=Object.values(data).map(game=>Object.values(game).flat().filter(row=>row.chain).length);
- assert.deepEqual(counts,[157,143,41,45]);
+ assert.deepEqual(counts,[157,143,42,46]);
  const chain=data.Y.bagon.find(row=>row.move==='endure');
  assert.equal(chain.rank,10);
  assert.deepEqual(chain.chain.map(step=>step.offspring),['hoppip','bulbasaur','axew']);

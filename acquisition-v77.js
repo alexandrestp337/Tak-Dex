@@ -380,6 +380,7 @@
    return ['shoal-cave · ice-room',...row.slice(1)];
   }
   if(isOras(game)&&row[1]==='static'){
+   if(row[0]==='new-mauville'&&species==='voltorb')return [row[0],row[1],20,20,...row.slice(4)];
    const schedule=orasRingWindows[species];
    if(schedule?.[0]===row[0])return [...row.slice(0,4),[]];
    const place=species==='ho-oh'&&row[0]==='sea-mauville · inside'?'sea-mauville · outside':row[0];
@@ -767,6 +768,10 @@
  }
  function conditionalEncounterNote(game,row,species){
   const [place,method,min,max,conditions=[]]=row;
+  if(isOras(game)&&place==='soaring-in-the-sky'&&method==='soaring')return orasSoaringAccess;
+  if(isOras(game)&&place==='new-mauville'&&method==='static'&&species==='voltorb'){
+   return 'Resolve the Cave of Origin story and get Wattson’s permission to enter New Mauville. Some Poké Balls on the floor are Voltorb.';
+  }
   if(isOras(game)&&place==='southern-island'&&method==='static'&&species&&!nativeSouthernIslandGift(game,species)){
    return 'Eon Ticket required · Receive the ticket, obtain the Mega Bracelet, then speak to Norman in Petalburg Gym.';
   }
@@ -864,8 +869,9 @@
    return 'Resolve the Cave of Origin story, use Surf to enter from Route 120, and reach the deepest floor.';
   }
   if(isOras(game)&&species==='kecleon'&&method==='devon-scope'){
-   if(place==='mossdeep-space-center')return 'Finish the Delta Episode and use the Devon Scope at the astronaut face board.';
+   if(place==='mossdeep-space-center')return 'Finish the Delta Episode and use the Devon Scope at the astronaut face board on 1F. This Kecleon has Protean.';
    if(place==='lavaridge-town')return 'Resolve the Cave of Origin story, then use the Devon Scope at the hot springs.';
+   if(place==='hoenn-route-119')return 'After receiving the Devon Scope from Steven on Route 120, use it at the blocked Acro Bike bridge.';
    return 'Get the Devon Scope from Steven on Route 120 and use it to reveal the invisible Pokémon.';
   }
   if(!isKalos(game))return '';
@@ -980,6 +986,7 @@
    note:'Surf west of Pacifidlog Town and follow the ocean currents.'
   }]))
  };
+ const orasSoaringAccess='Obtain the Eon Flute after the Cave of Origin story. Soar into a moving flock to encounter a wild Pokémon.';
  const orasStoryEncounters={
   'team-magma-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
   'team-aqua-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
@@ -994,6 +1001,7 @@
  function orasEncounterRoute(game,row){
   const [place,method,min,max,conditions=[]]=row;
   if(conditions.length)return null;
+  if(place==='soaring-in-the-sky'&&method==='soaring')return {...early(7,'Soaring in the Sky',method,orasSoaringAccess),source:'oras-wild-flocks'};
   const cave=orasNamedAreaRoute(place,method);
   if(cave?.rank!=null)return {...early(cave.rank,placeName(place,game),method,cave.note),source:'oras-named-area-tables'};
   if(place==='sky-pillar · apex'&&method==='static'&&min===max&&min===70){
@@ -1961,7 +1969,8 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   if(isOras(game)){
    const fixed=name==='pikachu'&&ability==='lightning-rod'
     ?'Once per game · Receive Cosplay Pikachu after your first Contest Spectacular. It always has Lightning Rod and cannot breed.'
-    :name==='corsola'&&ability==='regenerator'?'Pacifidlog Town · '+gen6SpecialTrades.oras.corsola[2]:'';
+    :name==='corsola'&&ability==='regenerator'?'Pacifidlog Town · '+gen6SpecialTrades.oras.corsola[2]
+    :name==='kecleon'&&ability==='protean'?'Mossdeep Space Center · '+conditionalEncounterNote(game,['mossdeep-space-center','devon-scope'],name):'';
    const sources=orasReviewedWildHidden[name];
    const example=sources?.[0]===ability&&sources[game==='Omega Ruby'?1:2];
    if(example){

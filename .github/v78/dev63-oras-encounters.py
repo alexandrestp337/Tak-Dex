@@ -190,6 +190,24 @@ def named_candidates():
                 yield BASE_SPECIES.get(species) or INDEX[species], place, label, room, method, codes, min(levels), max(levels), editions
 
 
+def soaring_candidates():
+    from lxml import html as parser
+
+    source = PKHEX / 'PKHeX.Core/Legality/Encounters/Data/Gen6/Encounters6AO.cs'
+    block = source.read_text().split('// Soaring in the Sky', 1)[1].split('BaseCosplay with', 1)[0]
+    retail = {int(species): int(level) for species, level in
+              re.findall(r'Species = (\d+), Level = (\d+), Location = 348', block)}
+    assert len(retail) == 7
+    article = parser.parse(HTML / 'Soaring_in_the_sky.html')
+    observed = {}
+    for row in article.xpath('//tr'):
+        fields = [' '.join(cell.text_content().split()) for cell in row.xpath('./td|./th')]
+        if len(fields) == 6 and fields[1:4] == ['OR', 'AS', 'Flocks']:
+            observed[BASE_SPECIES[fields[0].lower()]] = int(fields[4])
+    assert observed == retail
+    return retail.items()
+
+
 def additions(game, edition):
     known = check_slots(edition)
     pack = json.loads((ROOT / ('e-' + game.lower().replace(' ', '-') + '.json')).read_text())
@@ -239,6 +257,9 @@ def additions(game, edition):
         if not INCLUDE_EXISTING and not base.startswith('mirage-spot-') and [bundled, method, low, high, []] in pack['entries'].get(str(pokemon), []):
             continue
         output[pokemon].setdefault((place, method), (low, high))
+    for pokemon, level in soaring_candidates():
+        assert pokemon in members
+        output[pokemon][('soaring-in-the-sky', 'soaring')] = level, level
     return {str(pokemon): [[place, method, low, high, []] for (place, method), (low, high) in sorted(rows.items())]
             for pokemon, rows in sorted(output.items())}
 

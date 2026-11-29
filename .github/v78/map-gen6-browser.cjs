@@ -153,6 +153,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.doesNotMatch(south,/North Oras/i);
     await encounter(game,'Scorched Slab','Scorched Slab','golbat',/B3f/i);
     await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+    await encounter(game,'New Mauville','New Mauville','voltorb',/Static.*Lv 20.*Poké Balls/i);
     await search('TM92',/TM92 · Trick Room — Route 110/);
     assert.match(await page.locator('#mapsDetails').textContent(),/Trick House puzzle 2.*puzzle 3.*Flash/);
     await search('TM13',/TM13 · Ice Beam — Sea Mauville/);
@@ -197,6 +198,10 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     await search('Nameless Cavern',/^Nameless Cavern Landmark$/);
     assert.match(await page.locator('#mapsDetails').textContent(),/northeast of Sootopolis.*maximum friendship/);
     assert.equal(await page.locator('#mapsCanvas [data-map-place="Nameless Cavern"]').count(),0);
+    await search('Soaring in the Sky',/^Soaring In The Sky Landmark$/i);
+    await page.waitForFunction(()=>document.querySelector('#td73-location-record [data-td63-map-mon="murkrow"] + small')
+     ?.textContent.match(/Lv 45.*Eon Flute.*moving flock/i));
+    assert.equal(await page.locator('#mapsCanvas [data-map-place="Soaring in the Sky"]').count(),0);
    }
    console.log(JSON.stringify({game,mapped:inventory.mapped,routes:inventory.routes,gyms:inventory.gyms.length,services:inventory.services.length}));
   }
