@@ -307,6 +307,15 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    const result=page.locator('#td68MoveResult').filter({hasText:expected});
    assert.match(await result.textContent({timeout:8000}),expected);
   }
+  await page.evaluate(()=>takDexMoveV68.open('hydro-pump','maps','Y'));
+  const hydro=page.locator('#td68MoveResult details').filter({hasText:/Rotom Wash · Form change/});
+  assert.match(await hydro.textContent({timeout:8000}),/washing machine.*2F.*Lumiose City/s);
+  await hydro.locator('summary').click();
+  await hydro.locator('[data-td78-move-map="Lumiose City"]').first().click();
+  assert.equal(await page.locator('#mapsDetails > h3').textContent(),'Lumiose City');
+  await page.evaluate(()=>takDexMoveV68.open('flying-press','maps','Omega Ruby'));
+  const costume=page.locator('#td68MoveResult details').filter({hasText:/Pikachu Libre · Costume move/});
+  assert.match(await costume.textContent({timeout:8000}),/Slateport City.*Fallarbor Town.*Contest Hall green room.*Libre/s);
   await page.evaluate(()=>takDexMoveV68.open('volt-tackle','maps','Alpha Sapphire'));
   const volt=page.locator('#td68MoveResult').filter({hasText:/Light Ball Egg/});
   assert.match(await volt.textContent({timeout:8000}),/either parent the Light Ball.*Route 120.*Cosplay Pikachu cannot breed/is);

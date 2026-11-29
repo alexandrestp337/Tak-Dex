@@ -683,6 +683,37 @@
   const duration=' Trims last five days and are lost if Furfrou is boxed, put in Pokémon Bank or left at the Day Care.';
   return {method,requirement:detail+(species==='furfrou'?duration:'')};
  }
+ const gen6ApplianceMoves={
+  'overheat':['rotom-heat','microwave oven'],'hydro-pump':['rotom-wash','washing machine'],
+  'blizzard':['rotom-frost','refrigerator'],'air-slash':['rotom-fan','fan'],'leaf-storm':['rotom-mow','lawn mower'],
+  'thunder-shock':['rotom','']
+ };
+ const gen6CostumeMoves={
+  'meteor-mash':['pikachu-rock-star','Rock Star'],'icicle-crash':['pikachu-belle','Belle'],
+  'draining-kiss':['pikachu-pop-star','Pop Star'],'electric-terrain':['pikachu-phd','Ph. D.'],
+  'flying-press':['pikachu-libre','Libre'],'thunder-shock':['pikachu-cosplay','']
+ };
+ const orasContestHalls=['Slateport City','Verdanturf Town','Fallarbor Town','Lilycove City'];
+ function rotomApplianceLocation(game){
+  return isKalos(game)?'2F of Sycamore’s lab in Lumiose City':'Professor Birch’s lab in Littleroot Town';
+ }
+ function formMoveAcquisition(game,move,species){
+  if(!isKalos(game)&&!isOras(game))return [];
+  const rows=[];
+  const appliance=Object.hasOwn(gen6ApplianceMoves,move)?gen6ApplianceMoves[move]:null;
+  if(appliance&&(!species||species===appliance[0])){
+   const detail=appliance[1]?'Use the '+appliance[1]+' with Rotom in '+rotomApplianceLocation(game)+'.':
+    'Return Rotom’s appliance at '+rotomApplianceLocation(game)+'. It learns Thunder Shock if removing the form move would leave it with no moves.';
+   rows.push({label:appliance[1]?title(appliance[0])+' · Form change':'Rotom · Return appliance',place:isKalos(game)?'Lumiose City':'Littleroot Town',detail});
+  }
+  const costume=isOras(game)&&Object.hasOwn(gen6CostumeMoves,move)?gen6CostumeMoves[move]:null;
+  if(costume&&(!species||species===costume[0])){
+   const detail=costume[1]?'After receiving Cosplay Pikachu, ask the Pokémon Breeder in a Contest Hall green room for the '+costume[1]+' costume.':
+    'Remove Cosplay Pikachu’s costume in a Contest Hall green room. It learns Thunder Shock if the old costume move was its only move.';
+   rows.push({label:costume[1]?'Pikachu '+costume[1]+' · Costume move':'Cosplay Pikachu · Remove costume',place:orasContestHalls.join(', '),detail});
+  }
+  return rows;
+ }
  function formAcquisition(game,species){
   if(!isKalos(game)&&!isOras(game))return null;
   const other=gen6CosmeticForm(game,species)||gen6OtherForm(game,species);
@@ -699,8 +730,7 @@
    if(species==='hoopa-unbound')return {method:'Form change',requirement:'Bring Hoopa to a Poké Mart to receive the Prison Bottle. Use it on Hoopa Confined. The form lasts three days.'};
   }
   if(/^rotom-(heat|wash|frost|fan|mow)$/.test(species)){
-   const lab=isKalos(game)?'on 2F of Sycamore’s lab in Lumiose City':'in Professor Birch’s lab in Littleroot Town';
-   return {method:'Form change',requirement:'Bring Rotom to the appliances '+lab+' and select the matching appliance.'};
+   return {method:'Form change',requirement:'Bring Rotom to the appliances at '+rotomApplianceLocation(game)+' and select the matching appliance.'};
   }
   if(/^deoxys-(attack|defense|speed)$/.test(species)){
    const meteorite=isKalos(game)?'in the Ambrette Fossil Lab':'at Professor Cozmo’s house in Fallarbor Town';
@@ -3721,7 +3751,13 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ]:[];
   const stoneSources=Object.entries(gen6EvolutionItems[isKalos(game)?'kalos':'oras']).map(([item,[,place,note]])=>
    [title(item),place,note,'item','evolution stone']);
-  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi,...stoneSources]
+  const formServices=[['Rotom Appliances',isKalos(game)?'Lumiose City':'Littleroot Town',
+   'Bring Rotom to the appliance boxes in '+rotomApplianceLocation(game)+' to change form and its special move.',
+   'service','rotom form appliance']];
+  if(isOras(game))for(const town of orasContestHalls)formServices.push(['Contest Hall',town,
+   'Take part in a Contest Spectacular. The Pokémon Breeder in the green room can change Cosplay Pikachu’s costume and signature move.',
+   'service','contest spectacular cosplay pikachu costume']);
+  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi,...stoneSources,...formServices]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
  const hoennOffAtlas={
@@ -3766,5 +3802,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
 })(globalThis);

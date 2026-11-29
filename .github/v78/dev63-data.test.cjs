@@ -702,3 +702,16 @@ test('Gen VI grouped battles are mapped in their own format and preserve verifie
  assert.equal(Object.keys(shared.routeTrainers('Y')).some(label=>label.includes('Yuu & Ami')),false);
  assert.ok(shared.mapServices('Y').some(record=>record.name.includes('Yuu & Ami')&&record.place==='Reflection Cave'));
 });
+
+test('Gen VI form moves identify the exact appliance or costume in the selected game',()=>{
+ const sources=(game,move,species)=>Array.from(acquisition.formMoveAcquisition(game,move,species));
+ assert.match(sources('Y','hydro-pump','rotom-wash')[0].detail,/washing machine.*2F.*Lumiose City/);
+ assert.equal(sources('Y','hydro-pump','squirtle').length,0);
+ assert.match(sources('Alpha Sapphire','leaf-storm','rotom-mow')[0].detail,/lawn mower.*Professor Birch.*Littleroot Town/);
+ assert.equal(sources('X','electric-terrain','pikachu-phd').length,0);
+ assert.match(sources('Omega Ruby','electric-terrain','pikachu-phd')[0].detail,/green room.*Ph\. D\./);
+ assert.equal(sources('Omega Ruby','thunder-shock').length,2);
+ assert.match(sources('Omega Ruby','thunder-shock','pikachu-cosplay')[0].detail,/old costume move was its only move/);
+ assert.match(sources('X','thunder-shock','rotom')[0].detail,/leave it with no moves/);
+ assert.equal(sources('Emerald','hydro-pump').length,0);
+});

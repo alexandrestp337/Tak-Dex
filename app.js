@@ -4921,6 +4921,10 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     const breeding=window.takDexAcquisitionV77?.breedingMove(game,'pichu',name);
     if(breeding)contextual.push(method(breeding.label,[breeding.place,...breeding.details].map(line=>links(line,game))));
     const context=moveAcquisitionContext;
+    const formSpecies=context?.name===name&&context.game===game?normal(context.species||''):'';
+    for(const source of window.takDexAcquisitionV77?.formMoveAcquisition(game,name,formSpecies)||[]){
+     contextual.push(method(source.label,[links(source.place,game),links(source.detail,game)]));
+    }
     if(context?.name===name&&context.game===game){
      const text=context.text||'';
      const reminder=/(?:Move Reminder|Relearner)\s*·\s*/i.exec(text);
