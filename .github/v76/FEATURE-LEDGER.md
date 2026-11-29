@@ -24,3 +24,7 @@ V76 fifth correction candidate for acceptance. Approved baseline `V75-STABLE` at
 | Branding and feedback | Retained | WHOASP footer credit, branding assets, and feedback configuration. |
 | Unified Move Checker | Implemented | All Moves, TM and HM modes share one tool. Existing By Type, acquisition, map links, game-specific team and individual compatibility, and evolution indicators remain available. |
 | Android V9 | Subsequent stage | Waiting for web acceptance and the separate Android V8 source. Native behavior and Samsung Galaxy S25 Ultra validation are untested. |
+
+## V78 map integration
+
+The local Gen I–VI candidate covers 24 game editions using the established Gen V renderer. Release and remaining verification are tracked in the [map integration acceptance ledger](../v78/GEN1-6-MAP-INTEGRATION.md).
