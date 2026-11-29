@@ -3344,7 +3344,7 @@ update();
  window.takDexEncounterV55={get,cached,count,format,refresh,remove,clearAll};
 })();
 
-const TD77_ACQUISITION_METHOD_LABELS={walk:'Walking',dexnav:'DexNav','tall-grass':'Tall grass','grass-spots':'Rustling grass','surf-spots':'Rippling water (Surf)',
+const TD77_ACQUISITION_METHOD_LABELS={walk:'Walking',dexnav:'DexNav','tall-grass':'Tall grass','long-grass':'Long grass','grass-spots':'Rustling grass','surf-spots':'Rippling water (Surf)',
  'super-rod-spots':'Super Rod (rippling water)','bridge-spots':'Bridge shadows','cave-spots':'Dust cloud','npc-trade':'In-game trade'};
 function td77SameAcquisition(row,timing,game){
  const label=value=>(window.takDexAcquisitionV77?.placeName(value,game)||value||'').split(' · ')[0].toLowerCase();

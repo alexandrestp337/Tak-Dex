@@ -90,6 +90,7 @@
   if(raw==='relic-castle'&&room==='d'&&game?.endsWith(' 2'))return 'Relic Castle · Volcarona’s chamber';
   if(!room||/^unknown-area/i.test(room))return base;
   if(isOras(game)&&/^(north|south)-oras$/.test(room))return base+' · '+(room.startsWith('north')?'North':'South');
+  if(isOras(game)&&room==='entrance-1f-and-b1f')return base+' · Entrance, 1F and B1F';
   return base+' · '+room.replace(/-/g,' ').replace(/(^| )([a-z])/g,(_,space,c)=>space+c.toUpperCase());
  }
  const reviewedGrottos={'unova-route-5 · hidden-grotto':4,'unova-route-7 · hidden-grotto':5,
@@ -594,7 +595,7 @@
   'island-cave · area':'Read the Braille and stand still for two minutes.',
   'ancient-tomb · area':'Use Fly in the middle of the room.'
  };
- function orasNamedCaveRoute(place,method){
+ function orasNamedAreaRoute(place,method){
   let access;
   if(/^granite-cave · (1f|b[12]f)$/.test(place)){
    access=place==='granite-cave · 1f'?[1,'Take Mr. Briney’s boat to Dewford and enter from Route 106.']:
@@ -608,10 +609,19 @@
   }else if(place.startsWith('seafloor-cavern · ')){
    access=[7,'Use Dive on Route 128 after the Mind Badge.'+
     (place.endsWith('entrance')?'':' Some interior paths require Strength, Rock Smash or Surf.')];
+  }else if(place.startsWith('hoenn-safari-zone · area-')){
+   const area=Number(place.at(-1));
+   const grass=method==='walk'?['','','','Use the Mach Bike to reach the tall grass.','Use the Acro Bike to reach the tall grass.'][area]:
+    method==='long-grass'?['','Use the Acro Bike and Surf to reach the long grass.','Use the Mach Bike to reach the long grass.','Use the Acro Bike to reach the long grass.','Use the Mach Bike and Surf to reach the long grass.'][area]:'';
+   const bike=area>=3&&!grass?' Bring a bike to reach this area.':'';
+   access=[5,['Enter the Safari Zone from Route 121.'+bike,grass].filter(Boolean).join(' ')];
+  }else if(/^hoenn-victory-road · (entrance-1f-and-b1f|2f)$/.test(place)){
+   access=[8,'Use Waterfall after the Rain Badge to enter from Ever Grande City.'+
+    (place.endsWith('2f')?' Use Strength and Surf to traverse the cave to 2F.':'')];
   }
   if(!access)return null;
   const methods={
-   'walk':[0,''],'horde':[0,''],'surf':[5,'Use Surf.'],
+   'walk':[0,''],'long-grass':[0,''],'horde':[0,''],'surf':[5,'Use Surf.'],
    'rock-smash':[3,'Use Rock Smash after the Dynamo Badge.'],
    'old-rod':[1,'Obtain the Old Rod in Dewford Town.'],
    'good-rod':[5,'Obtain the Good Rod on Route 118.'],
@@ -671,7 +681,7 @@
    return [access,tide,gate].filter(Boolean).join(' ');
   }
   if(isOras(game)){
-   const cave=orasNamedCaveRoute(place,method);
+   const cave=orasNamedAreaRoute(place,method);
    if(cave)return cave.note;
   }
   if(isOras(game)&&orasOpenSea[place]&&['surf','old-rod','good-rod','super-rod','dexnav'].includes(method)){
@@ -839,8 +849,8 @@
  function orasEncounterRoute(game,row){
   const [place,method,min,max,conditions=[]]=row;
   if(conditions.length)return null;
-  const cave=orasNamedCaveRoute(place,method);
-  if(cave?.rank!=null)return {...early(cave.rank,placeName(place,game),method,cave.note),source:'oras-named-cave-tables'};
+  const cave=orasNamedAreaRoute(place,method);
+  if(cave?.rank!=null)return {...early(cave.rank,placeName(place,game),method,cave.note),source:'oras-named-area-tables'};
   if(place==='sky-pillar · apex'&&method==='static'&&min===max&&min===70){
    return {...early(10,placeName(place,game),method,'Reach Sky Pillar during the Delta Episode.'),source:'oras-story-encounter'};
   }
@@ -1279,29 +1289,50 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "zangoose":["toxic-boost","route-8","route-8"],
   "zubat":["infiltrator","connecting-cave","connecting-cave"],
  };
- const orasReviewedDexNavHidden={
+ const orasReviewedWildHidden={
+  "abra":["magic-guard",["granite-cave · 1f","cave","walk"],["granite-cave · 1f","cave","walk"]],
   "aipom":["skill-link",["hoenn-route-118","additional"],["hoenn-route-118","additional"]],
   "alomomola":["regenerator",["hoenn-route-122","additional"],["hoenn-route-122","additional"]],
+  "aron":["heavy-metal",["granite-cave · b1f","horde","horde"],["granite-cave · b1f","horde","horde"]],
   "axew":["unnerve",["granite-cave · 1f","additional"],["granite-cave · 1f","additional"]],
+  "azumarill":["sap-sipper",["hoenn-route-102","surf","surf"],["hoenn-route-102","surf","surf"]],
+  "bagon":["sheer-force",["meteor-falls · backsmall-room","horde","horde"],["meteor-falls · backsmall-room","horde","horde"]],
+  "barboach":["hydration",["hoenn-route-111 · south","rod","good-rod"],["hoenn-route-111 · south","rod","good-rod"]],
   "bouffalant":["soundproof",["hoenn-route-113","additional"],["hoenn-route-113","additional"]],
+  "buneary":["limber",["hoenn-safari-zone · area-1","additional"],["hoenn-safari-zone · area-1","additional"]],
+  "carvanha":["speed-boost",["hoenn-route-118","rod","good-rod"],["hoenn-route-118","rod","good-rod"]],
   "chatot":["big-pecks",["hoenn-route-103","additional"],["hoenn-route-103","additional"]],
   "clefairy":["friend-guard",["hoenn-route-115","additional"],["hoenn-route-115","additional"]],
+  "corphish":["adaptability",["hoenn-route-102","rod","good-rod"],["hoenn-route-102","rod","good-rod"]],
+  "corsola":["regenerator",["hoenn-route-128","rod","super-rod"],["hoenn-route-128","rod","super-rod"]],
   "cottonee":["chlorophyll",["petalburg-woods","additional"],["petalburg-woods","additional"]],
+  "crawdaunt":["adaptability",["hoenn-route-117","rod","super-rod"],["hoenn-route-117","rod","super-rod"]],
   "cubchoo":["rattled",["shoal-cave · high-tide","additional"],["shoal-cave · high-tide","additional"]],
   "deerling":["serene-grace",["hoenn-route-117","additional"],["hoenn-route-117","additional"]],
   "delibird":["insomnia",["shoal-cave · high-tide","additional"],["shoal-cave · high-tide","additional"]],
   "dewgong":["ice-body",["shoal-cave · high-tide","additional"],["shoal-cave · high-tide","additional"]],
   "diglett":["sand-force",["fiery-path","additional"],["fiery-path","additional"]],
+  "doduo":["tangled-feet",["hoenn-safari-zone · area-1","horde","horde"],["hoenn-safari-zone · area-1","horde","horde"]],
+  "donphan":["sand-veil",["hoenn-safari-zone · area-4","grass","walk"],["hoenn-safari-zone · area-4","grass","walk"]],
   "druddigon":["mold-breaker",["meteor-falls","additional"],["meteor-falls","additional"]],
   "dwebble":["weak-armor",["hoenn-route-111 · desert","additional"],["hoenn-route-111 · desert","additional"]],
   "eevee":["anticipation",["hoenn-route-116","additional"],["hoenn-route-116","additional"]],
   "electrike":["minus",["hoenn-route-110","land"],["hoenn-route-110","land"]],
   "elgyem":["analytic",["hoenn-route-121","additional"],["hoenn-route-121","additional"]],
+  "feebas":["adaptability",["hoenn-route-119","rod","good-rod"],["hoenn-route-119","rod","good-rod"]],
   "finneon":["water-veil",["hoenn-route-122","additional"],["hoenn-route-122","additional"]],
+  "geodude":["sand-veil",["granite-cave · 1f","horde","horde"],["granite-cave · 1f","horde","horde"]],
   "gible":["rough-skin",["hoenn-route-111 · desert","additional"],["hoenn-route-111 · desert","additional"]],
+  "girafarig":["sap-sipper",["hoenn-safari-zone · area-1","grass","long-grass"],["hoenn-safari-zone · area-1","grass","long-grass"]],
   "gloom":["stench",["hoenn-route-119","land"],["hoenn-route-119","land"]],
+  "golbat":["infiltrator",["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"],["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"]],
+  "goldeen":["lightning-rod",["hoenn-route-102","rod","good-rod"],["hoenn-route-102","rod","good-rod"]],
   "gothita":["shadow-tag",["hoenn-route-102","additional"],["hoenn-route-102","additional"]],
+  "grimer":["poison-touch",["fiery-path","cave","walk"],["fiery-path","cave","walk"]],
   "gulpin":["gluttony",["hoenn-route-110","land"],["hoenn-route-110","land"]],
+  "hariyama":["sheer-force",["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"],["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"]],
+  "heracross":["moxie",["hoenn-safari-zone · area-3","grass","long-grass"],["hoenn-safari-zone · area-3","grass","long-grass"]],
+  "horsea":["damp",["hoenn-route-130","rod","super-rod"],["hoenn-route-130","rod","super-rod"]],
   "hypno":["inner-focus",["hoenn-route-121","additional"],["hoenn-route-121","additional"]],
   "illumise":["prankster",["hoenn-route-117","land"],null],
   "jigglypuff":["friend-guard",["hoenn-route-115","land"],["hoenn-route-115","land"]],
@@ -1309,36 +1340,57 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "kecleon":["protean",["hoenn-route-118","land"],["hoenn-route-118","land"]],
   "klefki":["magician",["hoenn-route-113","additional"],["hoenn-route-113","additional"]],
   "krabby":["sheer-force",["hoenn-route-105","additional"],["hoenn-route-105","additional"]],
+  "lairon":["heavy-metal",["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"],["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"]],
   "lillipup":["run-away",["hoenn-route-101","additional"],["hoenn-route-101","additional"]],
   "linoone":["quick-feet",["hoenn-route-118","land"],["hoenn-route-118","land"]],
   "lombre":["own-tempo",null,["hoenn-route-114","land"]],
   "lotad":["own-tempo",null,["hoenn-route-102","land"]],
+  "loudred":["scrappy",["hoenn-victory-road · entrance-1f-and-b1f","horde","horde"],["hoenn-victory-road · entrance-1f-and-b1f","horde","horde"]],
+  "luvdisc":["hydration",["hoenn-route-128","rod","good-rod"],["hoenn-route-128","rod","good-rod"]],
   "luxio":["guts",["hoenn-route-118","additional"],["hoenn-route-118","additional"]],
+  "machop":["steadfast",["fiery-path","cave","walk"],["fiery-path","cave","walk"]],
+  "magikarp":["rattled",["dewford-town","rod","good-rod"],["dewford-town","rod","good-rod"]],
+  "magnemite":["analytic",["new-mauville","cave","walk"],["new-mauville","cave","walk"]],
+  "makuhita":["sheer-force",["granite-cave · 1f","horde","horde"],["granite-cave · 1f","horde","horde"]],
   "mankey":["defiant",["jagged-pass","additional"],["jagged-pass","additional"]],
   "marill":["sap-sipper",["hoenn-route-117","land"],["hoenn-route-117","land"]],
+  "masquerain":["unnerve",["hoenn-route-102","surf","surf"],["hoenn-route-102","surf","surf"]],
+  "mawile":["sheer-force",["granite-cave · b2f","horde","horde"],null],
+  "medicham":["telepathy",["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"],["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"]],
   "minun":["volt-absorb",["hoenn-route-110","land"],null],
   "nincada":["run-away",["hoenn-route-116","land"],["hoenn-route-116","land"]],
+  "numel":["own-tempo",["fiery-path","cave","walk"],["fiery-path","cave","walk"]],
   "nuzleaf":["pickpocket",["hoenn-route-114","land"],null],
   "oddish":["run-away",["hoenn-route-110","land"],["hoenn-route-110","land"]],
   "onix":["weak-armor",["granite-cave · 1f","additional"],["granite-cave · 1f","additional"]],
   "paras":["damp",["petalburg-woods","additional"],["petalburg-woods","additional"]],
   "pelipper":["rain-dish",["hoenn-route-118","land"],["hoenn-route-118","land"]],
   "phantump":["harvest",["petalburg-woods","additional"],["petalburg-woods","additional"]],
+  "pidgeotto":["big-pecks",["hoenn-safari-zone · area-1","additional"],["hoenn-safari-zone · area-1","additional"]],
   "pidove":["rivalry",["hoenn-route-104 · north-oras","additional"],["hoenn-route-104 · north-oras","additional"]],
+  "pikachu":["lightning-rod",["hoenn-safari-zone · area-1","grass","walk"],["hoenn-safari-zone · area-1","grass","walk"]],
+  "pinsir":["moxie",["hoenn-safari-zone · area-4","grass","long-grass"],["hoenn-safari-zone · area-4","grass","long-grass"]],
   "ponyta":["flame-body",["jagged-pass","additional"],["jagged-pass","additional"]],
   "poochyena":["rattled",["hoenn-route-101","land"],["hoenn-route-101","land"]],
+  "psyduck":["swift-swim",["hoenn-safari-zone · area-1","horde","horde"],["hoenn-safari-zone · area-1","horde","horde"]],
   "ralts":["telepathy",["hoenn-route-102","land"],["hoenn-route-102","land"]],
   "raticate":["hustle",["hoenn-route-118","additional"],["hoenn-route-118","additional"]],
   "rattata":["hustle",["hoenn-route-117","additional"],["hoenn-route-117","additional"]],
+  "rhyhorn":["reckless",["hoenn-safari-zone · area-3","grass","walk"],["hoenn-safari-zone · area-3","grass","walk"]],
   "roggenrola":["sand-force",["fiery-path","additional"],["fiery-path","additional"]],
   "roselia":["leaf-guard",["hoenn-route-117","land"],["hoenn-route-117","land"]],
+  "sableye":["prankster",null,["granite-cave · b2f","horde","horde"]],
   "sandile":["anger-point",["hoenn-route-111 · desert","additional"],["hoenn-route-111 · desert","additional"]],
   "sandshrew":["sand-rush",["hoenn-route-113","land"],["hoenn-route-113","land"]],
   "scraggy":["intimidate",["hoenn-route-113","additional"],["hoenn-route-113","additional"]],
+  "seadra":["damp",["hoenn-route-130","rod","super-rod"],["hoenn-route-130","rod","super-rod"]],
+  "seaking":["lightning-rod",["hoenn-safari-zone · area-1","rod","super-rod"],["hoenn-safari-zone · area-1","rod","super-rod"]],
+  "sealeo":["oblivious",["shoal-cave · high-tide","cave","walk"],["shoal-cave · high-tide","cave","walk"]],
   "seedot":["pickpocket",["hoenn-route-102","land"],null],
   "seel":["ice-body",["hoenn-route-125","additional"],["hoenn-route-125","additional"]],
   "seviper":["infiltrator",null,["hoenn-route-114","land"]],
   "sewaddle":["overcoat",["hoenn-route-101","additional"],["hoenn-route-101","additional"]],
+  "sharpedo":["speed-boost",["hoenn-route-118","rod","super-rod"],["hoenn-route-118","rod","super-rod"]],
   "shellos":["sand-force",["hoenn-route-103","additional"],["hoenn-route-103","additional"]],
   "shroomish":["quick-feet",["petalburg-woods","land"],["petalburg-woods","land"]],
   "shuppet":["cursed-body",["hoenn-route-121","land"],["hoenn-route-121","land"]],
@@ -1346,22 +1398,34 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "skitty":["wonder-skin",["hoenn-route-116","land"],["hoenn-route-116","land"]],
   "skorupi":["keen-eye",["hoenn-route-114","additional"],["hoenn-route-114","additional"]],
   "skrelp":["adaptability",["hoenn-route-105","additional"],null],
+  "slugma":["weak-armor",["fiery-path","cave","walk"],["fiery-path","cave","walk"]],
+  "snorunt":["moody",["shoal-cave · ice-room","horde","horde"],["shoal-cave · ice-room","horde","horde"]],
+  "spheal":["oblivious",["shoal-cave · high-tide","horde","horde"],["shoal-cave · high-tide","horde","horde"]],
   "spinda":["contrary",["hoenn-route-113","land"],["hoenn-route-113","land"]],
+  "staryu":["analytic",["lilycove-city","rod","super-rod"],["lilycove-city","rod","super-rod"]],
   "surskit":["rain-dish",["hoenn-route-102","land"],["hoenn-route-102","land"]],
   "swablu":["cloud-nine",["hoenn-route-114","land"],["hoenn-route-114","land"]],
   "taillow":["scrappy",["hoenn-route-104 · north-oras","land"],["hoenn-route-104 · north-oras","land"]],
+  "tentacool":["rain-dish",["dewford-town","surf","surf"],["dewford-town","surf","surf"]],
+  "tentacruel":["rain-dish",["hoenn-route-124","surf","surf"],["hoenn-route-124","surf","surf"]],
   "timburr":["iron-fist",["granite-cave · 1f","additional"],["granite-cave · 1f","additional"]],
+  "torkoal":["shell-armor",["fiery-path","cave","walk"],["fiery-path","cave","walk"]],
   "tropius":["harvest",["hoenn-route-119","land"],["hoenn-route-119","land"]],
   "trubbish":["aftermath",["hoenn-route-110","additional"],["hoenn-route-110","additional"]],
   "tympole":["water-absorb",["hoenn-route-102","additional"],["hoenn-route-102","additional"]],
   "tyrogue":["vital-spirit",["fiery-path","additional"],["fiery-path","additional"]],
   "volbeat":["prankster",["hoenn-route-117","land"],null],
   "voltorb":["aftermath",["hoenn-route-110","land"],["hoenn-route-110","land"]],
+  "wailmer":["pressure",["dewford-town","rod","good-rod"],["dewford-town","rod","good-rod"]],
+  "whiscash":["hydration",["meteor-falls · backsmall-room","rod","super-rod"],["meteor-falls · backsmall-room","rod","super-rod"]],
   "whismur":["rattled",["hoenn-route-116","land"],["hoenn-route-116","land"]],
   "wingull":["rain-dish",["hoenn-route-103","land"],["hoenn-route-103","land"]],
+  "wobbuffet":["telepathy",["hoenn-safari-zone · area-2","grass","long-grass"],["hoenn-safari-zone · area-2","grass","long-grass"]],
   "wurmple":["run-away",["hoenn-route-101","land"],["hoenn-route-101","land"]],
+  "xatu":["magic-bounce",["hoenn-safari-zone · area-2","grass","walk"],["hoenn-safari-zone · area-2","grass","walk"]],
   "zangoose":["toxic-boost",["hoenn-route-114","land"],null],
   "zigzagoon":["quick-feet",["hoenn-route-101","land"],["hoenn-route-101","land"]],
+  "zubat":["infiltrator",["cave-of-origin","horde","horde"],["cave-of-origin","horde","horde"]],
  };
  function hidden(game,name,ability){
   if((game==='Black 2'||game==='White 2')&&name==='minccino'&&ability==='skill-link')
@@ -1384,13 +1448,24 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    if(place)return placeName(place,game)+' · Horde Encounter. Use Honey or Sweet Scent in clear weather.';
   }
   if(isOras(game)){
-   const sources=orasReviewedDexNavHidden[name];
+   const sources=orasReviewedWildHidden[name];
    const example=sources?.[0]===ability&&sources[game==='Omega Ruby'?1:2];
    if(example){
-    const [place,kind]=example;
-    const access=kind==='additional'?conditionalEncounterNote(game,[place,'dexnav'],name):
-     'Hidden Pokémon begin appearing after Brendan or May introduces Detector Mode on Route 102.';
-    return placeName(place,game)+' · '+access+' Look for the Hidden Ability via DexNav at Search Level 10 or higher.';
+    const [place,kind,method]=example;
+    const location=placeName(place,game)+' · ';
+    const encounter=method&&[place,method];
+    const gate=encounter&&(conditionalEncounterNote(game,encounter,name)||encounterRoute(game,encounter)?.note);
+    const access=gate?gate+' ':'';
+    if(kind==='horde')return location+access+'Check Horde Encounters for the Hidden Ability. Use Honey or Sweet Scent.';
+    const intro={
+     land:'Hidden Pokémon begin appearing after Brendan or May introduces Detector Mode on Route 102.',
+     grass:'Use DexNav in the grass.',
+     cave:'Mobile hidden Pokémon appear after the Balance Badge.',
+     surf:'Use DexNav while surfing after the Balance Badge.',
+     rod:'Catch the species first, then use DexNav Search while surfing.',
+    };
+    return location+access+(kind==='additional'?conditionalEncounterNote(game,[place,'dexnav'],name):intro[kind])+
+     ' Look for the Hidden Ability via DexNav at Search Level 10 or higher.';
    }
   }
   return '';

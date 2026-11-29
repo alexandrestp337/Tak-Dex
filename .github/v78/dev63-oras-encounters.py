@@ -92,7 +92,11 @@ def candidates(file, area_names):
                 yield INDEX[name[1]], area_names[area], method, codes, int(levels[1]), int(levels[2] or levels[1]), editions
 
 
-NAMED_CAVES = {
+NAMED_AREAS = {
+    'Hoenn_Safari_Zone': ('hoenn-safari-zone', 'Safari Zone', {
+        f'Area_{number}_2': f'area-{number}' for number in range(1, 5)}),
+    'Victory_Road_(Hoenn)': ('hoenn-victory-road', 'Victory Road', {
+        'Entrance,_1F,_and_B1F': 'entrance-1f-and-b1f', '2F': '2f'}),
     'Shoal_Cave': ('shoal-cave', 'Shoal Cave', {
         'High_tide_2': 'high-tide', 'Low_tide_2': 'low-tide', 'Ice_room_2': 'ice-room'}),
     'Granite_Cave': ('granite-cave', 'Granite Cave', {
@@ -104,17 +108,18 @@ NAMED_CAVES = {
         'Entrance': 'entrance', 'Room_1,_room_2,_and_room_4': 'rooms-1-2-and-4',
         'Room_5_and_room_6': 'rooms-5-and-6', 'Room_3,_room_7,_room_8,_and_room_9': 'rooms-3-7-8-and-9'}),
 }
-CAVE_METHODS = {'Cave': ('walk', (0,)), 'Horde Encounter': ('horde', (7,)),
+NAMED_METHODS = {'Cave': ('walk', (0,)), 'Grass': ('walk', (0, 1)),
+                'Long grass': ('long-grass', (0, 1)), 'Horde Encounter': ('horde', (7,)),
                 'Surfing': ('surf', (0, 2)), 'FishingOld Rod': ('old-rod', (0, 3)),
                 'FishingGood Rod': ('good-rod', (0, 4)),
                 'FishingSuper Rod': ('super-rod', (0, 5)), 'Rock Smash': ('rock-smash', (6,))}
 
 
-def named_cave_candidates():
+def named_candidates():
     """Named Gen VI rooms and methods from the reviewed location articles."""
     from lxml import html as parser
 
-    for file, (place, label, rooms) in NAMED_CAVES.items():
+    for file, (place, label, rooms) in NAMED_AREAS.items():
         article = parser.parse(HTML / (file + '.html'))
         for heading, room in rooms.items():
             region = article.xpath('//*[@id="Generation_VI"]/..')[0]
@@ -131,7 +136,7 @@ def named_cave_candidates():
                         hidden = title.startswith('Exclusively as hidden Pokémon')
                     continue
                 species = ' '.join(cells[0].text_content().split()).lower()
-                method, codes = CAVE_METHODS[' '.join(cells[1].text_content().split())]
+                method, codes = NAMED_METHODS[' '.join(cells[1].text_content().split())]
                 if hidden:
                     assert method == 'walk'
                     method = 'dexnav'
@@ -170,16 +175,21 @@ def additions(game, edition):
             key = (subarea, method)
             before = output[pokemon].get(key, (low, high))
             output[pokemon][key] = min(before[0], low), max(before[1], high)
-    for pokemon, base, label, room, method, codes, low, high, editions in named_cave_candidates():
+    for pokemon, base, label, room, method, codes, low, high, editions in named_candidates():
         if edition not in editions or pokemon not in members:
             continue
         actual = set().union(*(known[(label, code, pokemon)] for code in codes))
         if not {low, high} <= actual:
-            print('Unmatched cave row:', edition, base, room, pokemon, method, low, high, file=sys.stderr)
+            print('Unmatched named-area row:', edition, base, room, pokemon, method, low, high, file=sys.stderr)
             continue
         place = base + ' · ' + room if room else base
         # The distinct Snorunt horde cohort identifies the legacy B3F as the Ice Room.
         bundled = 'shoal-cave · b3f' if place == 'shoal-cave · ice-room' and method == 'horde' else place
+        if base == 'hoenn-safari-zone' and method == 'horde':
+            legacy_areas = {'area-1': 'se', 'area-2': 'sw', 'area-3': 'nwmach-bike-area', 'area-4': 'neacro-bike-area'}
+            bundled = base + ' · ' + legacy_areas[room]
+        if base == 'hoenn-victory-road' and method == 'horde':
+            bundled = base + ' · 1f'
         if not INCLUDE_EXISTING and [bundled, method, low, high, []] in pack['entries'].get(str(pokemon), []):
             continue
         output[pokemon][(place, method)] = low, high

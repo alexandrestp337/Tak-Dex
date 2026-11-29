@@ -59,7 +59,7 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
  for(const [game,entries] of Object.entries(data)){
   const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
   const rows=Object.values(entries).flat();
-  assert.equal(rows.length,game==='Omega Ruby'?590:587);
+  assert.equal(rows.length,game==='Omega Ruby'?681:678);
   for(const [id,group] of Object.entries(entries)){
    assert.ok(members.has(id));
    assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
@@ -132,6 +132,11 @@ test('Kalos hordes and Hoenn DexNav use historical abilities and edition-specifi
  assert.match(hidden('Omega Ruby','skrelp','adaptability'),/Route 105.*Cave of Origin.*surfing.*Search Level 10/);
  assert.equal(hidden('Alpha Sapphire','skrelp','adaptability'),'');
  assert.match(hidden('Omega Ruby','cubchoo','rattled'),/Shoal Cave.*tide.*Cave of Origin.*Search Level 10/);
+ assert.match(hidden('Alpha Sapphire','aron','heavy-metal'),/Granite Cave.*Mach Bike.*Horde Encounter/);
+ assert.match(hidden('Alpha Sapphire','abra','magic-guard'),/Granite Cave.*Balance Badge.*Search Level 10/);
+ assert.match(hidden('Omega Ruby','azumarill','sap-sipper'),/Route 102.*surfing.*Balance Badge/);
+ assert.match(hidden('Omega Ruby','feebas','adaptability'),/Route 119.*Catch the species first.*DexNav Search.*surfing/);
+ assert.match(hidden('Alpha Sapphire','pinsir','moxie'),/Safari Zone.*Mach Bike and Surf.*long grass.*DexNav/);
 });
 
 test('Shoal Cave named rooms preserve encounter method, tides and distinct ice-room hordes',()=>{
@@ -170,6 +175,24 @@ test('Named Hoenn cave encounters preserve floors, editions and separate field r
   assert.deepEqual(cavern.slice(2,4),[30,35]);
   assert.match(acquisition.encounterRoute(game,cavern).note,/Dive.*Mind Badge.*Surf/);
   assert.match(acquisition.encounterRoute(game,route(actual,'cave-of-origin','walk')).note,/Seafloor Cavern.*Sootopolis/);
+ }
+});
+
+test('Hoenn Safari grass and Victory Road fishing keep their specific access conditions',()=>{
+ const versions=require(path.join(root,'db74','oras-encounter-additions.json'));
+ for(const [game,rows] of Object.entries(versions)){
+  const group=(id,place,method)=>rows[id].find(row=>row[0]===place&&row[1]===method);
+  const rhyhorn=group(111,'hoenn-safari-zone · area-3','walk');
+  const heracross=group(214,'hoenn-safari-zone · area-3','long-grass');
+  const pinsir=group(127,'hoenn-safari-zone · area-4','long-grass');
+  assert.match(acquisition.encounterRoute(game,rhyhorn).note,/Mach Bike.*tall grass/);
+  assert.match(acquisition.encounterRoute(game,heracross).note,/Acro Bike.*long grass/);
+  assert.match(acquisition.encounterRoute(game,pinsir).note,/Mach Bike and Surf/);
+  const barboach=group(339,'hoenn-victory-road · 2f','good-rod');
+  assert.equal(acquisition.encounterRoute(game,barboach).rank,8);
+  assert.match(acquisition.encounterRoute(game,barboach).note,/Waterfall.*2F.*Good Rod/);
+  const id=game==='Omega Ruby'?303:302;
+  assert.ok(group(id,'hoenn-victory-road · entrance-1f-and-b1f','walk'));
  }
 });
 
@@ -229,7 +252,7 @@ test('Safari Hidden Ability sources require all slots even for a slot-one specie
   assert.match(acquisition.hidden(game,'riolu','prankster'),/Fighting Friend Safari.*slot 3/);
   assert.equal(acquisition.hidden(game,'abra','synchronize'),'');
  }
- assert.equal(acquisition.hidden('Omega Ruby','abra','magic-guard'),'');
+ assert.match(acquisition.hidden('Omega Ruby','abra','magic-guard'),/Granite Cave.*Balance Badge/);
 });
 
 test('Supplemental Hoenn locations preserve floor and method-specific access',()=>{

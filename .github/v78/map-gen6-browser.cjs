@@ -99,6 +99,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     const snorunt=await encounter(game,'shoal-cave · ice-room','Shoal Cave','snorunt',/Ice Room.*31–34.*Low tide/i);
     assert.doesNotMatch(snorunt,/B3f/i);
     await encounter(game,'shoal-cave · high-tide','Shoal Cave','cubchoo',/High Tide.*Dexnav.*Cave of Origin/i);
+    await encounter(game,'hoenn-safari-zone · area-3','Safari Zone','heracross',/Area 3.*Long Grass.*Acro Bike/i);
+    await encounter(game,'hoenn-victory-road · 2f','Victory Road','barboach',/2F.*Good Rod.*Rain Badge/i);
     await encounter(game,'meteor-falls · backsmall-room','Meteor Falls','bagon',/37–40.*Waterfall/i);
     const source=await page.evaluate(async game=>{
      const pokemon=await takDexDB74.api('pokemon/cubchoo');
@@ -106,6 +108,12 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
      return takDexAcquisitionV77.hidden(game,'cubchoo',ability);
     },game);
     assert.match(source,/Shoal Cave.*Search Level 10/);
+    const wild=await page.evaluate(game=>['aron','abra','azumarill','pinsir'].map((name,i)=>
+     takDexAcquisitionV77.hidden(game,name,['heavy-metal','magic-guard','sap-sipper','moxie'][i])),game);
+    assert.match(wild[0],/Mach Bike.*Horde Encounter/);
+    assert.match(wild[1],/Granite Cave.*Balance Badge/);
+    assert.match(wild[2],/surfing.*Balance Badge/);
+    assert.match(wild[3],/long grass.*DexNav/);
    }
    console.log(JSON.stringify({game,mapped:inventory.mapped,routes:inventory.routes,gyms:inventory.gyms.length,services:inventory.services.length}));
   }
@@ -115,6 +123,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
   for(const game of games){
    if(game.length===1)await encounter(game,'Friend Safari','Kiloude City','riolu',/Fighting.*Slot 3/i);
    else{
+    await encounter(game,'hoenn-safari-zone · area-4','Safari Zone','pinsir',/Area 4.*Mach Bike and Surf/i);
     await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
     await encounter(game,'shoal-cave · ice-room','Shoal Cave','snorunt',/Ice Room.*31–34.*Low tide/i);
    }
