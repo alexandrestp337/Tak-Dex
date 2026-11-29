@@ -561,8 +561,56 @@
   if(species==='mewtwo-mega-x'||species==='mewtwo-mega-y')return 'After entering the Hall of Fame, catch Mewtwo in the Unknown Dungeon at Pokémon Village for Mewtwonite '+game+'.';
   return kalosOtherStones[species]||'';
  }
+ const gen6BattleForms={
+  'castform-sunny':'Castform’s Forecast changes it to Sunny Form in harsh sunlight.',
+  'castform-rainy':'Castform’s Forecast changes it to Rainy Form in rain.',
+  'castform-snowy':'Castform’s Forecast changes it to Snowy Form in hail.',
+  'darmanitan-zen':'A Darmanitan with the Hidden Ability Zen Mode changes form in battle when its HP is at or below half at the end of a turn.',
+  'meloetta-pirouette':'Use Relic Song in battle. Meloetta returns to Aria Forme when it switches out or the battle ends.',
+ };
+ function gen6OtherForm(game,species){
+  const kalos=isKalos(game);
+  const battle=gen6BattleForms[species];
+  if(battle)return {method:'Battle form',requirement:battle};
+  if(/^wormadam-(sandy|trash)$/.test(species)){
+   const sand=species.endsWith('-sandy');
+   return {method:'Evolution',requirement:(kalos?'':'Trade for Burmy or Wormadam. ')+
+    'Battle with a female Burmy '+(sand?'on sand or in a cave':'inside a building')+
+    ' to obtain its '+(sand?'Sandy':'Trash')+' Cloak, then evolve it at Lv. 20 or higher.'};
+  }
+  if(species==='meowstic-female')return {method:'Evolution',requirement:
+   (kalos?'Catch a female Espurr on Route 6. ':'Trade for a female Espurr or Meowstic. ')+
+   'Female Espurr evolves into this form from Lv. 25.'};
+  if(/^(pumpkaboo|gourgeist)-(small|large|super)$/.test(species)){
+   const origin=kalos?'Catch Pumpkaboo of the matching size on Route 16.':'Trade for the matching size from X or Y.';
+   return {method:species.startsWith('pumpkaboo')?(kalos?'Wild form':'Trade or event'):'Trade evolution',
+    requirement:origin+(species.startsWith('gourgeist')?' Trade Pumpkaboo to evolve it and retain its size.':'')};
+  }
+  if(species==='basculin-blue-striped'){
+   return {method:kalos?'Fishing':'Trade',requirement:kalos?
+    'Fish with the '+(game==='X'?'Good':'Super')+' Rod on Route 15 or 16, or at other listed Kalos fishing sites. Route 21 has the red-striped form.':
+    'Trade for a blue-striped Basculin from X or Y.'};
+  }
+  if(species==='floette-eternal')return {method:'Unreleased form',requirement:'Eternal Flower Floette was never distributed or obtainable in the Generation VI games.'};
+  if(species==='shaymin-sky')return {method:'Form change',requirement:
+   'Bring an event Shaymin or trade for one. Show it '+(kalos?'at the Snowbelle City Pokémon Center':'on Route 123')+
+   ' to receive the Gracidea. Use it during daytime. The form reverts at night or if frozen.'};
+  if(species==='giratina-origin')return {method:'Held-item form',requirement:
+   'Give Giratina the Griseous Orb '+(kalos?'from Terminus Cave. Trade or transfer Giratina.':'found underwater on Route 130.')};
+  if(/^(tornadus|thundurus|landorus)-therian$/.test(species))return {method:'Form change',requirement:
+   'Use the Reveal Glass. '+(kalos?'Show all three Forces of Nature to the Scientist near Reflection Cave’s Shalour exit.':
+    'Show any of the three to the mirror seller on 1F in Mauville City.')};
+  if(/^kyurem-(black|white)$/.test(species))return {method:'Fusion',requirement:
+   'Use the DNA Splicers to fuse Kyurem with '+(species.endsWith('-black')?'Zekrom':'Reshiram')+'. '+
+   (kalos?'Show Kyurem to the Punk Girl in Kiloude City to receive the item.':'Find the item in the Gnarled Den.')};
+  if(species==='keldeo-resolute')return {method:'Form change',requirement:
+   'Teach Secret Sword to an event Keldeo or one received in a trade. The tutor is '+(kalos?'in Snowbelle City.':'at Crooner’s Café in Mauville City.')};
+  return null;
+ }
  function formAcquisition(game,species){
   if(!isKalos(game)&&!isOras(game))return null;
+  const other=gen6OtherForm(game,species);
+  if(other)return other;
   if(isOras(game)){
    if(species==='groudon-primal'||species==='kyogre-primal'){
     const orb=species==='groudon-primal'?'Red Orb':'Blue Orb';
@@ -782,8 +830,8 @@
   'hoenn-route-106':[1,'Reach the shore west of Dewford Town.'],
   'hoenn-route-107':[5,'Obtain Surf to leave the shore for this sea route.'],
   'hoenn-route-108':[5,'Obtain Surf to reach the waters near Sea Mauville.'],
-  'hoenn-route-109':[1,'Reach the beach south of Slateport City.'],
-  'hoenn-route-110':[1,'Take Mr. Briney’s boat to Slateport, then head north.']
+  'hoenn-route-109':[2,'Deliver the Letter to Steven, then sail to the beach south of Slateport City.'],
+  'hoenn-route-110':[2,'Deliver the Letter to Steven, take Mr. Briney’s boat to Slateport, then head north.']
  };
  const orasOpeningMethods={
   walk:[0,''],horde:[0,''],surf:[5,'Defeat Norman and obtain Surf in Petalburg City.'],
@@ -802,7 +850,7 @@
   'hoenn-route-113':[3,'Pass through Fiery Path to reach Route 113.'],
   'hoenn-route-114':[3,'Reach Fallarbor Town from Route 113.'],
   'hoenn-route-116':[0,'Leave Rustboro City through its eastern exit.'],
-  'hoenn-route-117':[1,'Head west from Mauville City.'],
+  'hoenn-route-117':[2,'Reach Mauville after delivering the Letter to Steven, then head west.'],
   'hoenn-route-118':[5,'Cross the water east of Mauville City using Surf.'],
   'hoenn-route-119':[5,'Cross Route 118 using Surf and take the north path.'],
   'hoenn-route-120':[5,'Reach Fortree City, then continue east toward Steven’s bridge.'],
@@ -818,7 +866,7 @@
  };
  const orasAdditionalSubareas={
   'hoenn-route-111 · desert':orasHordeAreas['hoenn-route-111'],
-  'hoenn-route-111 · south':[1,'Travel north from Mauville City.'],
+  'hoenn-route-111 · south':[2,'Reach Mauville after delivering the Letter to Steven, then travel north.'],
   'hoenn-route-120 · east':orasHordeAreas['hoenn-route-120'],
   'hoenn-route-120 · west':orasHordeAreas['hoenn-route-120']
  };
@@ -995,6 +1043,13 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  };
  // Acquisition ranks describe when the item can be received. Field-use badges
  // remain separate when the item arrives earlier.
+ const kalosMachineAreaGates=[
+  [['tm11','tm18','tm75','tm76','tm78'],[1,'Reach Lumiose City from Route 4 after the Bug Badge. Buy it at the South Boulevard Poké Mart.']],
+  [['tm07','tm20','tm28','tm37','tm84'],[2,'Pass through Reflection Cave after the Cliff Badge. Buy it at the Shalour City Poké Mart.']],
+  [['tm62','tm63','tm92','tm100'],[3,'Reach Coumarine City from Route 12 after the Rumble Badge. Answer the TM quiz at the marina.']],
+  [['tm14','tm15','tm25','tm38','tm52'],[6,'Cross Route 17 from Dendemille after the Fairy Badge. Buy it at the Anistar City Poké Mart.']],
+  [['tm32','tm35','tm77','tm90'],[6,'Cross Route 17 after the Fairy Badge. Visit the Anistar Pokémon Center during the stated time window.']],
+ ];
  const kalosMachineGates={
   hm01:[1,'Reach Parfum Palace after the Bug Badge.'],
   hm02:[3,'Meet Sycamore at Coumarine’s monorail after the Rumble Badge. The Plant Badge permits field use.'],
@@ -1010,7 +1065,35 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   tm86:[4,'Defeat Ramos for the Plant Badge.'],
   tm98:[3,'Defeat Korrina for the Rumble Badge.'],
   tm99:[6,'Defeat Valerie for the Fairy Badge.'],
+  tm06:[5,'After the Voltage Badge, travel east from Lumiose to Route 14. Speak to the Hex Maniac near the haunted house.'],
+  tm10:[6,'Cross Route 17 after the Fairy Badge. Speak to the Hidden Power checker in Anistar’s southeast house.'],
+  tm12:[7,'After the Psychic Badge, enter Lysandre Labs via Lysandre Café and speak to the Team Flare Grunt.'],
+  tm17:[1,'After the Bug Badge, visit Parfum Palace. Speak to the butler on the balcony.'],
+  tm19:[3,'Earn the Rumble Badge to use Surf, then return to the Muraille Coast on Route 8.'],
+  tm27:[1,'Speak to Dexio at the Lumiose gate from Route 4 after the Bug Badge.'],
+  tm29:[8,'Earn the Iceberg Badge to use Waterfall. Return to Pokémon Village and climb the waterfall.'],
+  tm42:[6,'After the Fairy Badge, proceed through the Poké Ball Factory story and visit the house near Dendemille’s windmill.'],
+  tm43:[4,'After the Plant Badge, defeat Team Flare at the Kalos Power Plant and speak to a worker.'],
+  tm44:[1,'Reach Cyllage City through the Route 8 coast. Visit the first floor of Hotel Cyllage.'],
+  tm46:[1,'Reach Camphrier Town after the Bug Badge and visit the eastern house.'],
+  tm47:[3,'Earn the Rumble Badge and visit the fourth floor of the Tower of Mastery.'],
+  tm54:[1,'Reach Lumiose from Route 4 after the Bug Badge and visit Sycamore’s lab.'],
+  tm65:[1,'Reach Ambrette from the Route 8 cliffs and ride Rhyhorn along Route 9 to Glittering Cave.'],
+  tm66:[2,'Reach Geosenge Town after the Cliff Badge and visit its Pokémon Center.'],
+  tm69:[2,'Reach Route 11 from Geosenge after the Cliff Badge and use Cut.'],
+  tm70:[2,'Enter Reflection Cave after the Cliff Badge and speak to Tierno.'],
+  tm74:[2,'Enter Reflection Cave after the Cliff Badge and descend to B2F.'],
+  tm81:[3,'Use Surf after the Rumble Badge to reach Azure Bay from Route 12.'],
+  tm88:[1,'Reach Cyllage City through the Route 8 coast. Visit the first floor of Hotel Cyllage.'],
+  tm96:[1,'Reach Ambrette Town from the Route 8 cliffs and visit the hotel.'],
  };
+ const orasMachineShops=[
+  [['tm01','tm73','tm76','tm100'],[2,'After delivering Steven’s Letter, sail to Slateport. Buy it at the outdoor market for ₽5,000.']],
+  [['tm09','tm40','tm42','tm47','tm57','tm78','tm82','tm98'],[2,'After delivering Steven’s Letter, continue north from Slateport to Mauville. Buy it at the Poké Mart for ₽10,000.']],
+  [['tm16','tm17','tm20','tm33'],[5,'Cross Route 118 with Surf and continue to Lilycove. Buy it at the department store for ₽10,000.']],
+  [['tm14','tm25','tm38','tm52','tm71'],[5,'Cross Route 118 with Surf and continue to Lilycove. Buy it at the department store for ₽30,000.']],
+  [['tm15','tm68'],[5,'Cross Route 118 with Surf and continue to Lilycove. Buy it at the department store for ₽50,000.']],
+ ];
  const orasMachineGates={
   hm01:[0,'Receive Cut in Rustboro City. The Stone Badge permits field use.'],
   hm02:[5,'Defeat Brendan or May on Route 119. The Feather Badge permits field use.'],
@@ -1027,11 +1110,51 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   tm50:[4,'Defeat Flannery for the Heat Badge.'],
   tm67:[5,'Defeat Norman for the Balance Badge.'],
   tm72:[3,'Defeat Wattson for the Dynamo Badge.'],
+  tm02:[8,'Use Surf and Waterfall to reach the dead-end room on Meteor Falls B1F.'],
+  tm03:[5,'Surf to Pacifidlog Town and speak to the man in the southeastern house.'],
+  tm05:[3,'Reach Route 114 through Fallarbor and speak to the Gentleman with a Poochyena.'],
+  tm07:[5,'Clear the Lilycove hideout, Surf to Shoal Cave on Route 125, then visit the Ice Room at low tide.'],
+  tm10:[5,'Reach Fortree after crossing Route 118 with Surf. Win the guessing game in the treehouse northwest of the Gym.'],
+  tm12:[2,'Sail to Slateport after delivering Steven’s Letter. Complete Trick House puzzle 1 on Route 110 using Cut.'],
+  tm13:[7,'Surf to Sea Mauville on Route 108. Use Dive after the Mind Badge to reach the storage hold from the northern exterior.'],
+  tm18:[5,'Use Surf to reach Sea Mauville. Find the TM northeast of the scientist on the deck.'],
+  tm21:[5,'Surf to Pacifidlog Town. Show the man in the southwest house a lead Pokémon with friendship below 50.'],
+  tm23:[3,'Rescue Professor Cozmo in Meteor Falls, then visit his house in Fallarbor Town.'],
+  tm26:[7,'Use Dive after the Mind Badge to enter Seafloor Cavern from Route 128. Use Strength to reach Room 9.'],
+  tm27:[5,'Surf to Pacifidlog Town. Show the man in the southwest house a lead Pokémon with friendship above 150.'],
+  tm28:[3,'Reach Route 114 through Fallarbor and speak to the Fossil Maniac’s brother.'],
+  tm29:[8,'Climb Ever Grande’s waterfall after the Rain Badge. Use Surf and Strength to reach the outdoor ledge from Victory Road B1F.'],
+  tm32:[3,'Pass through Fiery Path after the Dynamo Badge. Find it north of Parasol Lady Madeline on Route 113.'],
+  tm35:[8,'Climb Ever Grande’s waterfall after the Rain Badge. Use Strength to reach the boulders north of Expert Theodore on Victory Road B1F.'],
+  tm37:[4,'Earn the Heat Badge and get the Go-Goggles. Find it at the south end of the Route 111 desert.'],
+  tm41:[2,'Sail to Slateport after delivering Steven’s Letter. Speak to the Sailor in the Contest Hall.'],
+  tm44:[5,'Cross Route 118 with Surf and continue to Lilycove. Speak to the man in the easternmost house.'],
+  tm45:[2,'Reach Mauville after delivering Steven’s Letter, then head west. Speak to the Lass in Verdanturf’s Contest Hall.'],
+  tm48:[2,'Reach Mauville after delivering Steven’s Letter. Speak to the Beauty at the counter in Crooner’s Café.'],
+  tm51:[2,'Earn the Knuckle Badge, then deliver the Letter to Steven in Granite Cave.'],
+  tm54:[0,'Speak to the businessman in the Rustboro City Poké Mart.'],
+  tm55:[7,'Use Dive after the Mind Badge to enter Seafloor Cavern. Use Strength and reach the island among the Room 5 currents.'],
+  tm56:[5,'Surf to Pacifidlog Town and speak to the man in the northwestern house.'],
+  tm58:[2,'Reach Mauville after delivering Steven’s Letter. Speak to the Delinquent in the central Poké Mart.'],
+  tm63:[10,'Complete the Delta Episode, receive the S.S. Ticket and speak to the Bug Maniac in Cabin 8 of the S.S. Tidal.'],
+  tm65:[2,'Obtain the Mach Bike in Mauville. Return to Granite Cave and check the large lone rock on B2F.'],
+  tm70:[1,'Sail to Dewford after the Stone Badge and speak to the Hiker near the entrance of Granite Cave.'],
+  tm75:[3,'Reach Lavaridge after Mt. Chimney. Answer no to the Black Belt near the Poké Mart.'],
+  tm79:[5,'Clear the Lilycove hideout and Surf to Shoal Cave at low tide. Take the Mach Bike up the muddy slope in the lower room.'],
+  tm81:[8,'Climb Ever Grande’s waterfall after the Rain Badge. Use Surf and Waterfall at the southern waterfall on Victory Road 2F.'],
+  tm86:[5,'Receive the Devon Scope from Steven on Route 120, then use it to reach behind the Fortree Gym.'],
+  tm88:[5,'Visit the easternmost house in Lilycove and receive TM44 Rest first.'],
+  tm89:[7,'Resolve the Cave of Origin story and agree to help Wattson. Find it on Apartment 11’s balcony in Mauville Hills.'],
+  tm92:[3,'Use Rock Smash after the Dynamo Badge to clear Trick House puzzle 2. Find the TM in puzzle 3 and bring a Pokémon with Flash.'],
+  tm94:[3,'Use Rock Smash after the Dynamo Badge to reach Aarune near the Secret Base tree on Route 111.'],
+  tm97:[5,'After the Mt. Pyre story, enter the villain hideout from Lilycove City.'],
  };
  function machineGate(game,item){
   if(isKalos(game)||isOras(game)){
    const gate=(isKalos(game)?kalosMachineGates:orasMachineGates)[item];
    if(gate)return gate;
+   const group=(isKalos(game)?kalosMachineAreaGates:orasMachineShops).find(([items])=>items.includes(item));
+   if(group)return group[1];
    const location=machineLocation(game,item);
    if(!location)return;
    if(isKalos(game)&&location.includes('postgame'))return [10,'Enter the Hall of Fame and obtain the TMV Pass for Kiloude City.'];

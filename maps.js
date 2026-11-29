@@ -471,7 +471,11 @@ function mapMachineEntries(){
    if(!location)continue;
    for(const part of location.split(/;(?![^()]*\))/)){
     const place=mapAcquisition(part,current);
-    if(place)out.push({name:item.toUpperCase()+' · '+pretty(move)+' — '+place,place,detail:part.trim(),kind:'item',aliases:'tm hm machine '+item+' '+move,move});
+    if(!place)continue;
+    const note=['X','Y','Omega Ruby','Alpha Sapphire'].includes(current)
+     ?window.takDexAcquisitionV77?.machineGate(current,item)?.[1]:null;
+    const detail=[part.trim(),note].filter(Boolean).join(' · ');
+    out.push({name:item.toUpperCase()+' · '+pretty(move)+' — '+place,place,detail,kind:'item',aliases:'tm hm machine '+item+' '+move,move});
    }
   }
   return out;

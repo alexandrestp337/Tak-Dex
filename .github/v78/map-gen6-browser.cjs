@@ -85,6 +85,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    assert.ok(await page.evaluate(async game=>(await takDexEncounterV55.cached(game,{storedOnly:true}))?.hasSource,game));
    if(kalos){
     await encounter(game,'Friend Safari','Kiloude City','riolu',/Fighting.*Slot 3/i);
+    await search('TM07',/TM07 · Hail — Shalour City/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Reflection Cave after the Cliff Badge/);
     await search('Day Care',/Pokémon Day Care.*Route 7/);
     assert.match(await page.locator('#mapsDetails').textContent(),/compatible Pokémon.*Eggs/);
     const source=await page.evaluate(game=>takDexAcquisitionV77.hidden(game,'gulpin','gluttony'),game);
@@ -97,6 +99,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.doesNotMatch(south,/North Oras/i);
     await encounter(game,'Scorched Slab','Scorched Slab','golbat',/B3f/i);
     await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+    await search('TM13',/TM13 · Ice Beam — Sea Mauville/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Dive after the Mind Badge.*storage hold/);
     await search('Ice Rock',/Ice Rock.*Shoal Cave/);
     assert.match(await page.locator('#mapsDetails').textContent(),/level up Eevee nearby/);
     const snorunt=await encounter(game,'shoal-cave · ice-room','Shoal Cave','snorunt',/Ice Room.*31–34.*Low tide/i);
@@ -122,6 +126,17 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.equal(await page.locator('#mapsCanvas [data-map-place="Nameless Cavern"]').count(),0);
    }
    console.log(JSON.stringify({game,mapped:inventory.mapped,routes:inventory.routes,gyms:inventory.gyms.length,services:inventory.services.length}));
+  }
+  for(const [game,name,requirement] of [
+   ['X','Giratina Origin',/Griseous Orb.*Terminus Cave/],
+   ['Alpha Sapphire','Giratina Origin',/Griseous Orb.*underwater.*Route 130/]
+  ]){
+   await page.locator('#dexTab').click();
+   await page.locator('#dexGame').selectOption(game);
+   await page.locator('#dexInput').fill(name);
+   await page.locator('#dexResults').getByRole('button',{name:new RegExp(name,'i')}).first().click();
+   const card=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:requirement});
+   assert.match(await card.textContent({timeout:8000}),requirement);
   }
   await context.setOffline(true);
   await page.reload();

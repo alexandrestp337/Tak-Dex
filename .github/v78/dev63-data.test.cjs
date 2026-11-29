@@ -117,6 +117,25 @@ test('Every supported Gen VI Mega form has a sourced acquisition requirement',()
  assert.match(note('Y','rotom-wash'),/Sycamore.*Lumiose City/);
 });
 
+test('Every shipped Gen VI legacy form has a reviewed acquisition status',()=>{
+ const {pokemon}=require(path.join(root,'db74','index.json'));
+ for(const [game,maximum] of Object.entries({X:10063,Y:10063,'Omega Ruby':10090,'Alpha Sapphire':10090})){
+  const forms=Object.entries(pokemon).filter(([,id])=>id>10000&&id<=maximum);
+  assert.equal(forms.length,maximum-10000);
+  for(const [name] of forms)assert.ok(acquisition.formAcquisition(game,name)?.requirement,game+' '+name);
+ }
+ const form=(game,name)=>acquisition.formAcquisition(game,name);
+ assert.equal(form('Y','floette-eternal').method,'Unreleased form');
+ assert.match(form('X','basculin-blue-striped').requirement,/Good Rod.*Route 15/);
+ assert.match(form('Y','basculin-blue-striped').requirement,/Super Rod.*Route 15/);
+ assert.match(form('Alpha Sapphire','basculin-blue-striped').requirement,/Trade.*X or Y/);
+ assert.match(form('X','giratina-origin').requirement,/Terminus Cave.*Trade or transfer/);
+ assert.match(form('Omega Ruby','giratina-origin').requirement,/underwater.*Route 130/);
+ assert.match(form('Y','landorus-therian').requirement,/all three.*Reflection Cave/);
+ assert.match(form('Alpha Sapphire','landorus-therian').requirement,/any.*Mauville/);
+ assert.match(form('X','gourgeist-super').requirement,/Route 16.*Trade Pumpkaboo.*retain its size/);
+ assert.equal(form('Black 2','giratina-origin'),null);
+});
 test('Reviewed Gen VI hidden abilities name their real acquisition methods',()=>{
  assert.match(acquisition.hidden('X','froakie','protean'),/Frogadier.*Water Friend Safari.*Breed/);
  assert.match(acquisition.hidden('Y','braixen','magician'),/Braixen.*Fire Friend Safari/);
@@ -240,7 +259,8 @@ test('Route 22 Waterfall timing applies to the lower yellow flowers and TM26 in 
  }
  for(const game of ['Omega Ruby','Alpha Sapphire','Emerald']){
   assert.equal(acquisition.encounterRoute(game,['kalos-route-22','yellow-flowers',25,26,[]]),null);
-  assert.equal(acquisition.machineGate(game,'tm26'),undefined);
+  if(game==='Emerald')assert.equal(acquisition.machineGate(game,'tm26'),undefined);
+  else assert.match(acquisition.machineGate(game,'tm26')[1],/Seafloor Cavern.*Strength.*Room 9/);
  }
  for(const game of ['Omega Ruby','Alpha Sapphire'])assert.equal(acquisition.machineLocation(game,'tm26'),'Seafloor Cavern');
 });
@@ -260,6 +280,24 @@ test('Gen VI machine pickup is separate from field use and edition-local map des
  assert.equal(acquisition.mapAlias('Y','route-104','south-oras'),null);
 });
 
+test('Verified Gen VI machine access includes shop prices and precise story and field gates',()=>{
+ for(const game of ['X','Y']){
+  assert.deepEqual(Array.from(acquisition.machineGate(game,'tm07')),[
+   2,'Pass through Reflection Cave after the Cliff Badge. Buy it at the Shalour City Poké Mart.']);
+  assert.match(acquisition.machineGate(game,'tm19')[1],/Rumble Badge.*Surf.*Route 8/);
+  assert.match(acquisition.machineGate(game,'tm43')[1],/Plant Badge.*Kalos Power Plant/);
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire']){
+  assert.equal(acquisition.machineGate(game,'tm01')[0],2);
+  assert.match(acquisition.machineGate(game,'tm01')[1],/Steven’s Letter.*₽5,000/);
+  assert.match(acquisition.machineGate(game,'tm13')[1],/Surf.*Dive.*Mind Badge/);
+  assert.match(acquisition.machineGate(game,'tm21')[1],/friendship below 50/);
+  assert.match(acquisition.machineGate(game,'tm27')[1],/friendship above 150/);
+  assert.match(acquisition.machineGate(game,'tm63')[1],/Delta Episode.*S.S. Ticket.*Cabin 8/);
+  assert.match(acquisition.machineGate(game,'tm79')[1],/low tide.*Mach Bike/);
+  assert.equal(acquisition.encounterRoute(game,['hoenn-route-110','walk',12,12,[]]).rank,2);
+ }
+});
 test('Safari Hidden Ability sources require all slots even for a slot-one species',()=>{
  for(const game of ['X','Y']){
   assert.match(acquisition.hidden(game,'abra','magic-guard'),/Psychic Friend Safari.*slot 1.*All three slots/);
