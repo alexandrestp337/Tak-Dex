@@ -70,3 +70,10 @@ The revised Hidden Ability baseline uses the same sparse historical slot patches
 2. Extend ORAS Hidden Ability sources to verified native cave and water encounters, horde-only and fishing-only active searches, and event or breeding transfers. Distinguish wild search from inheritance. Expand breeding acquisition only with verified parents, methods, timing and edition restrictions.
 3. Reconcile the 11 unresolved Hoenn encounter-area groups, including rotating Mirage categories and aerial encounters, and Kalos roamers against artwork and retail mechanics. Represent moving or conditional destinations accordingly. The inventory still lacks independent retail completion denominators for encounter groups, legal forms, move availability and trainer rosters beyond the eight Gyms and five League entries per edition.
 4. Re-run the Gen VI inventory, focused Node tests and the mobile browser cases for each added cohort. Publish another owner-only checkpoint only after the required verification. Stop after the separately scheduled Phase 2 and await owner instructions.
+
+## Phase 1 finished
+
+- Validated Web checkpoint and rollback point: `b523a43d19d999c827b3ef55b6ceb6c25b140647`.
+- The owner-only preview v41 serves that exact build stamp. Authenticated checks confirmed five source fingerprints, and anonymous requests returned HTTP 403. [Owner-only development preview](https://tak-dex-v77-development.freeclout8.chatgpt.site/)
+- This handoff commit changes only the ledger. Resume from the latest pushed checkpoint after verifying the branch and draft PR #7. The five regional cave sources, retail resource pin, counts, passing tests, and exact next work appear above.
+- Phase 1 is finished. No background work or automatic goal continuation is scheduled by this run. Phase 2 is the separately scheduled one-time continuation at 7:45 AM EST on November 29, 2026. Gen VI remains incomplete.
