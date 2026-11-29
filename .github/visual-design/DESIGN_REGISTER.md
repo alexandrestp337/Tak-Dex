@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 15 | 2026-11-28 | Final baseline approval pending
+Revision 16 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -124,3 +124,8 @@ Owner clarified best match must be closest to input: downward list highest relev
 Owner identifies Select Espeon (1795935164824.jpeg) as equivalent to Keep Eevee: both are ordinary non-destructive Pokémon selection confirmations and should use standard neutral styling, not red fill. Preserve Cancel and existing actions; no separate baseline or layout change requested. Include in global button audit; screenshot binary upload pending.
 
 - R15: Add equivalent Select Pokémon button regression evidence to VIS-01.
+
+## FUNC — Eevee evolution planning follow-up
+Owner reports resetting the plan resolved the earlier card/editor mismatch, suggesting stale state but not proving root cause. Still required manually searching Espeon in Final despite Eevee already planned. Provide normal direct evolutionary selection across During game and Final, preserving lineage, compatible moves, independent stage movesets and edition-specific evolution conditions (Espeon friendship/daytime in Black 2). Do not require unrelated replacement search for legitimate evolution. Reproduce branching evolution workflow, stage transitions, reset/reload and persistence; preserve existing approved planner geometry and other slots. Evidence 1795935276285.jpeg; binary transfer pending. Consolidate with R14 functional finding; no interruption of scheduled database work.
+
+- R16: Record successful reset workaround and remaining direct evolution planning requirement.
