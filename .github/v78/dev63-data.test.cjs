@@ -476,7 +476,8 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  const knownMoves=new Set(Object.values(require(path.join(root,'db74','index.json')).moves));
  assert.ok(members.every(row=>row[4].length>=1&&row[4].length<=4&&row[4].every(move=>knownMoves.has(move))));
  assert.equal(members.filter(row=>row[2]).length,428);
- assert.equal(Kalos['Hex Maniac Josette · Route 19'].party.map(row=>row[0]).join(','),'pumpkaboo-average,pumpkaboo-large');
+ assert.equal(Kalos['Hex Maniac Josette · Route 19'].party.map(row=>row[0]).join(','),'pumpkaboo-small,pumpkaboo-large');
+ assert.equal(Kalos['Hex Maniac Osanna · Route 16'].party[0][0],'pumpkaboo-small');
  const pyroar=Kalos['Pokémon Ranger Melina · Route 14'].party[1];
  assert.equal(pyroar[0],'pyroar-female');
  assert.equal(pyroar[5],668);

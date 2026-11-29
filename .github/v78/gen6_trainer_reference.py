@@ -102,7 +102,7 @@ class TrainerReferences:
     @staticmethod
     def resolved_form(name, mon):
         if name == 'pumpkaboo':
-            form = ('small', 'average', 'large', 'super')[mon['formId']]
+            form = ('average', 'small', 'large', 'super')[mon['formId']]
             return 'pumpkaboo-' + form
         return name
 

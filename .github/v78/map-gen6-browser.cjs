@@ -72,6 +72,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.deepEqual(model,{name:'pyroar-female',id:668,form:'pyroar-female'});
     await page.locator('#planTrainer').selectOption('Fisherman Finn · Route 16');
     assert.match(await page.locator('#planOpp').textContent(),/Basculin.*Basculin Blue Striped/s);
+    await page.locator('#planTrainer').selectOption('Hex Maniac Josette · Route 19');
+    assert.match(await page.locator('#planOpp').textContent(),/Pumpkaboo Small.*Pumpkaboo Large/s);
    }else{
     await page.locator('#planMode').selectOption('story');
     assert.equal(await page.locator('#planTrainer option').count(),418);
