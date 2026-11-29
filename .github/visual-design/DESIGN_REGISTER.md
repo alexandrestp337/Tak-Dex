@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 4 | 2026-11-28 | Final baseline approval pending
+Revision 5 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -60,3 +60,8 @@ When leaving Interactive Maps for another Tak-Dex screen and returning, restore 
 Each gym independently expandable; all open at zero badges; newly completed gyms collapse on recognized progression, next/upcoming expanded by default; manual disclosure states survive ordinary rerenders/navigation. Preserve gym header, status, map link, existing Pokémon artwork/cards and A/P coverage. Use source-verified proportional right/down chevron; final rendered baseline pending. Evidence 1795932068731.jpeg; binary upload pending.
 
 - R4: Record fullscreen filter extension, persistent map state and approved Gym readiness concept.
+
+## VIS-14 — Owner approval and regular-mode extension
+Owner approved the fullscreen compact arrangement on 2026-11-29: search field with funnel at its end, expanded panel with landmark selector and Clear filters on one row, no Show label. Apply the same search/filter arrangement in regular mode. Move game selector to a separate full-width row above search; remove redundant Search & zoom text (retain accessible label). Preserve existing search, filter and game-selection behavior and approved map geometry. Fullscreen retains search/filter only, no added game selector. Concept approved; exact source-derived geometry to be rendered and confirmed in final baseline review. Additional screenshot 1795932514561.jpeg; binary transfer pending.
+
+- R5: Owner approves compact fullscreen arrangement and extends it to regular maps with game selector above search and redundant heading removed.
