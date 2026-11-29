@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 13 | 2026-11-28 | Final baseline approval pending
+Revision 14 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -108,3 +108,14 @@ Owner requests dynamic Type Strengths & Weaknesses based on selected ability. Bl
 Owner reiterates previously requested prefix-first search ranking. Exact name first, then starts-with query, then contains query, deterministic alphabetical ordering within equivalent groups (proposed tie-break); preserve applicable aliases and edition eligibility. Screenshot 1795934344802.jpeg shows Gy -> Gyarados, Elgyem, Scraggy; this alone does not establish a prefix ordering failure since the prefix match is first. Test queries with multiple prefix and substring matches across Pokémon, moves, items and locations; inspect existing approved ranking rules and shared search helpers before changing. Preserve selection and keyboard behavior. Final functional audit; screenshot binary transfer pending. Individual red result borders separately covered by VIS-05.
 
 - R13: Record search ranking regression audit.
+
+## FUNC — Eevee planned evolution state mismatch
+Owner screenshot 1795934976763.jpeg: selected card shows Eevee/Normal/+ Plan Final/four empty moves while editor title shows Espeon · Moveset progression. Investigate selected stage, draft vs committed plan, evolution and move state, rendering and persistence; reproduce before correcting, ensure card/editor consistent with committed state and clearly identify any unsaved draft. Preserve other slots and During/Final independence. Final functional refinement.
+
+## VIS-01/02/11 additional regression evidence
+1795935004841.jpeg Remove Eevee from Final confirmation uses filled red Remove; apply approved destructive outline/red text and compact dialog standard. 1795935068663.jpeg evolution chooser Keep Eevee uses red fill; apply neutral standard. Preserve actions and protected geometry unless approved. Screenshot binaries pending transfer.
+
+## FUNC — Search direction clarification (supersedes R13 interpretation)
+Owner clarified best match must be closest to input: downward list highest relevance at top, upward list highest relevance at bottom. Screenshot Gy shows Gyarados farthest from input, confirming visual ordering issue. Preserve logical relevance and keyboard navigation, test both opening directions, exact/prefix/substring ordering. VIS-05 red outer container and grey result borders unchanged.
+
+- R14: Record Eevee plan mismatch, additional button evidence and corrected search direction requirement.
