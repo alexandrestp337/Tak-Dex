@@ -231,6 +231,12 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    assert.match(await source.textContent({timeout:8000}),requirement);
   }
   await page.locator('#dexTab').click();
+  await page.locator('#dexGame').selectOption('X');
+  await page.locator('#dexInput').fill('Spritzee');
+  await page.locator('#dexResults').getByRole('button',{name:/^Spritzee$/i}).click();
+  const safariEgg=page.locator('#td56DexEncounters .td77-dex-acquisition').filter({hasText:/Egg move · Captivate/});
+  assert.match(await safariEgg.textContent({timeout:8000}),/female Spritzee.*Postgame.*Fairy-type Friend Safari.*slot 2/is);
+  await page.locator('#dexTab').click();
   await page.locator('#dexGame').selectOption('Omega Ruby');
   await page.locator('#dexInput').fill('Salamence');
   await page.locator('#dexResults').getByRole('button',{name:/^Salamence$/i}).click();

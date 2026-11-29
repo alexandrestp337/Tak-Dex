@@ -46,15 +46,18 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[890,878,474,452]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[1844,1808,546,522]);
  assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
- assert.equal(data.Y.swirlix,undefined);
+ assert.match(data.Y.swirlix[0].motherAccess,/Postgame.*Fairy-type Friend Safari.*slot 2/);
  assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
- assert.equal(data.X.spritzee,undefined);
+ assert.match(data.X.spritzee[0].motherAccess,/Postgame.*Fairy-type Friend Safari.*slot 2/);
  assert.match(data['Omega Ruby'].pinsir.find(row=>row.move==='close-combat').access,/Acro Bike.*long grass/);
  assert.equal(data['Alpha Sapphire'].pinsir.find(row=>row.move==='close-combat').parent,'heracross');
  assert.equal(Object.hasOwn(data['Omega Ruby'],'lotad'),false);
  assert.equal(Object.hasOwn(data['Alpha Sapphire'],'seedot'),false);
+ assert.equal(data.X.bulbasaur[0].mother,'ivysaur');
+ assert.equal(data.X.bulbasaur[0].motherPlace,'Friend Safari');
+ assert.equal(data['Omega Ruby'].pichu[0].mother,'pikachu');
 });
 
 test('Incense Egg moves record the evolved female, compatible donor and regional shop',()=>{

@@ -63,6 +63,22 @@ const dayCare={
 };
 const additions=read('oras-encounter-additions');
 const historical={15:reference('xy',0x40),16:reference('ao',0x50)};
+const safariCode=fs.readFileSync(path.join(pkhex,'PKHeX.Core','Legality','Encounters','Templates','Gen6','EncounterArea6XY.cs'),'utf8');
+const safariSpecies=new Set((safariCode.match(/AllFriendSafariSpecies\s*=>\s*\[([^\]]+)\]/)?.[1].match(/\d+/g)||[]).map(Number));
+assert.equal(safariSpecies.size,187);
+for(const id of [666,670])safariSpecies.add(id);
+function encounterGate(game,id,row){
+ const [area,method,min,max,conditions=[]]=row;
+ if(game.length===1&&area.startsWith('friend-safari · ')&&method==='walk'&&min===30&&max===30&&safariSpecies.has(id)){
+  const slot=conditions.find(condition=>/^friend-safari-slot-[123]$/.test(condition));
+  if(slot){
+   const type=area.split(' · ')[1];
+   return {rank:10,place:'Friend Safari',note:'Postgame · '+type[0].toUpperCase()+type.slice(1)+
+    '-type Friend Safari in Kiloude City. Requires slot '+slot.at(-1)+' unlocked.'};
+  }
+ }
+ return provider.encounterRoute(game,row);
+}
 // Incense babies cannot breed. Their evolved parent supplies the compatible Egg Groups.
 const incenseFamilies={
  azurill:['Sea Incense','marill','azumarill'],
@@ -76,6 +92,12 @@ const incenseFamilies={
  bonsly:['Rock Incense','sudowoodo']
 };
 const splitFamilies=new Set(['nidoran-f','illumise','volbeat']);
+function firstFamilyMember(id){
+ let current=id;
+ while(baseSpecies.get(current)?.evolves_from_species_id)current=Number(baseSpecies.get(current).evolves_from_species_id);
+ return index.species[current];
+}
+const comparedByRank=(a,b)=>a.gate.rank-b.gate.rank||a.row[2]-b.row[2]||a.row[0].localeCompare(b.row[0]);
 const output={};
 const coverage={};
 for(const [game,group] of Object.entries(versionGroups)){
@@ -87,9 +109,9 @@ for(const [game,group] of Object.entries(versionGroups)){
  for(const [idText,rows] of Object.entries(entries)){
   const id=Number(idText),trait=traits[id];
   if(!trait||trait.groups.has(13)||trait.groups.has(15)||trait.gender===255)continue;
-  const route=rows.map(row=>({row,gate:provider.encounterRoute(game,row)}))
-   .filter(({row,gate})=>gate&&gate.rank<=7&&row[2]>0&&!['gift','static','gift-egg'].includes(row[1]))
-   .sort((a,b)=>a.gate.rank-b.gate.rank||a.row[2]-b.row[2]||a.row[0].localeCompare(b.row[0]))[0];
+  const route=rows.map(row=>({row,gate:encounterGate(game,id,row)}))
+   .filter(({row,gate})=>gate&&gate.rank<=10&&row[2]>0&&!['gift','static','gift-egg'].includes(row[1]))
+   .sort(comparedByRank)[0];
   if(route){
    if(trait.gender<254)parents.push({id,route,eggGroups:trait.groups});
    if(trait.gender>0)mothers.push({id,route});
@@ -108,10 +130,20 @@ for(const [game,group] of Object.entries(versionGroups)){
    a.route.gate.rank-b.route.gate.rank||a.route.row[2]-b.route.row[2])[0];
   if(mother)incenseChildren.set(baby,{...mother,incense});
  }
- const children=new Set([...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name])),
-  ...directChildren,...incenseChildren.keys()]);
+ const evolvedMothers=new Map();
+ for(const mother of mothers){
+  const child=firstFamilyMember(mother.id);
+  if(child===index.species[mother.id]||Object.hasOwn(incenseFamilies,child)||splitFamilies.has(child))continue;
+  const current=evolvedMothers.get(child);
+  if(!current||comparedByRank(mother.route,current.route)<0)evolvedMothers.set(child,mother);
+ }
+ const direct=new Set([...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name])),...directChildren]);
+ const availableMothers=new Map(mothers.map(mother=>[mother.id,mother]));
+ const children=new Set([...direct,...incenseChildren.keys(),...evolvedMothers.keys()]);
  for(const child of children){
-  const childId=index.pokemon[child],mother=incenseChildren.get(child);
+  const childId=index.pokemon[child],caught=availableMothers.get(childId);
+  const specialMother=caught?.route.gate.rank===10?caught:null;
+  const mother=incenseChildren.get(child)||(direct.has(child)?specialMother:evolvedMothers.get(child));
   const eggGroups=traits[mother?.id||childId].groups;
   const eggMoves=new Set(learnsets.get(childId).filter(([,version,method])=>version===group&&method===2).map(([move])=>move));
   if(!eggMoves.size)continue;
@@ -132,10 +164,10 @@ for(const [game,group] of Object.entries(versionGroups)){
    const route={move:index.moves[move],dayCare:dayCare[group],...donors[0]};
    if(mother){
     const [place,method,min,max]=mother.route.row;
-    Object.assign(route,{mother:index.species[mother.id],incense:mother.incense,
-     incensePlace:group===15?'Coumarine City':'Slateport City',
+    Object.assign(route,{mother:index.species[mother.id],
      motherPlace:mother.route.gate.place||place,motherMethod:method,motherMin:min,motherMax:max,
      motherAccess:mother.route.gate.note});
+    if(mother.incense)Object.assign(route,{incense:mother.incense,incensePlace:group===15?'Coumarine City':'Slateport City'});
    }
    routes.push(route);
   }

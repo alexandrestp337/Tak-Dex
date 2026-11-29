@@ -882,10 +882,11 @@ function td63EggParents(route,species){
  const mother=td41PokemonLabel(route.mother||species);
  const father=td41PokemonLabel(route.parent);
  const breed='Breed a female '+mother+' with a compatible male '+father+'.';
- if(!route.incense)return [breed+' The move is inherited by a new offspring.'];
+ if(!route.mother)return [breed+' The move is inherited by a new offspring.'];
+ const requirement=route.incense?' Have the female hold the '+route.incense+' from '+route.incensePlace+'.':'';
  const levels=route.motherMin+(route.motherMax===route.motherMin?'':'–'+route.motherMax);
  return [
-  breed+' Have the female hold the '+route.incense+' from '+route.incensePlace+'.',
+  breed+requirement,
   mother+' encounter: '+route.motherPlace+' · '+pretty(route.motherMethod)+' · Lv. '+levels,
   route.motherAccess
  ].filter(Boolean);
