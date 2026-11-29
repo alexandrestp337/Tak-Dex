@@ -410,13 +410,13 @@
    chespin:['Vaniville Town',5,'After the League, Shauna trades Chespin for any Pokémon if you chose Fennekin.'],
    fennekin:['Vaniville Town',5,'After the League, Shauna trades Fennekin for any Pokémon if you chose Froakie.'],
    froakie:['Vaniville Town',5,'After the League, Shauna trades Froakie for any Pokémon if you chose Chespin.'],
-   magikarp:['Kalos hotels',5,'Talk to the visiting Hiker over several days, then trade Gyarados.'],
-   eevee:['Kalos hotels',5,'Talk to the visiting woman over several days, then trade any Pokémon.']
+   magikarp:['Kalos hotels',5,'On the fourth conversation with the traveling Hiker, trade Gyarados for Magikarp with Swift Swim.'],
+   eevee:['Kalos hotels',5,'On the fourth conversation with the traveling Maid, trade any Pokémon for Eevee holding a Rare Candy.']
   },
   oras:{
    makuhita:['Rustboro City',9,'Trade Slakoth, which can be caught in Petalburg Woods. Makuhita holds an X Attack.'],
    skitty:['Fortree City',30,'Trade Spinda from Route 113. Skitty holds a Magost Berry.'],
-   corsola:['Pacifidlog Town',50,'Trade Bellossom. Corsola holds a Heart Scale.']
+   corsola:['Pacifidlog Town',50,'Trade Bellossom. Corsola has Regenerator and holds a Heart Scale.']
   }
  };
  const gen6MythicalGiftLevels={
@@ -776,7 +776,18 @@
    if(ring)return ring;
   }
   if(isOras(game)&&place.endsWith(' · contest-hall')&&species==='pikachu'&&method==='gift'){
-   return 'Cosplay Pikachu gift after the first Contest Spectacular. The gift is available only once across the Contest Halls.';
+   return 'After your first Contest Spectacular, receive a female Cosplay Pikachu with Lightning Rod. It starts in Rock Star costume for a male player or Pop Star costume for a female player. This is one gift across all Contest Halls.';
+  }
+  if(isKalos(game)&&method==='gift'){
+   if(place==='kalos-route-12'&&species==='lapras')return 'After the Rumble Badge, speak to the Pokémon Breeder on Route 12. This Lapras has Water Absorb and a Docile nature.';
+   if(place==='tower-of-mastery'&&species==='lucario')return 'Receive Korrina’s male Lucario after the Mega Evolution battle. It has Steadfast, a Hasty nature and Lucarionite.';
+  }
+  if(isOras(game)&&method==='gift'){
+   if(place==='hoenn-route-119 · weather-institute'&&species==='castform')return 'Defeat Team Magma or Team Aqua at the Weather Institute. The scientist’s Castform has a Lax nature and holds Mystic Water.';
+   if(place==='mossdeep-city · stevens-house'&&species==='beldum')return 'Complete the Delta Episode, then check the Poké Ball in Steven’s house. Beldum holds an Iron Plate.';
+   if(place==='battle-resort'&&species==='camerupt')return 'After the Delta Episode, visit the former grunts’ northeast house. Leave and re-enter to receive a Quiet Camerupt holding a Passho Berry.';
+   if(place==='battle-resort'&&species==='sharpedo')return 'After the Delta Episode, visit the former grunts’ northeast house. Leave and re-enter to receive an Adamant Sharpedo holding a Wacan Berry.';
+   if(place==='southern-island'&&nativeSouthernIslandGift(game,species))return 'Meet Steven on Route 118 after obtaining Surf. Defeat the villainous team on Southern Island to receive '+(game==='Omega Ruby'?'Latios holding Latiosite.':'Latias holding Latiasite.');
   }
   if(isOras(game)&&place==='lavaridge-town'&&method==='gift-egg'){
    if(species==='wynaut')return 'Receive the Wynaut Egg from the woman near the hot springs.';
@@ -963,7 +974,7 @@
   'team-aqua-hideout':{static:[5,'Reach the hideout off Lilycove City after the Mt. Pyre story.']},
   'southern-island':{gift:[5,'Meet Steven on Route 118 after obtaining Surf, then defeat the villainous team on Southern Island.']},
   'hoenn-route-119 · weather-institute':{gift:[5,'Defeat Team Magma or Team Aqua at the Weather Institute and leave an empty party slot.']},
-  'mossdeep-city · stevens-house':{gift:[10,'Enter the Hall of Fame, then visit Steven’s house.']},
+  'mossdeep-city · stevens-house':{gift:[10,'Complete the Delta Episode, then visit Steven’s house.']},
   'cave-of-origin · b4f':{static:[7,'After the Mind Badge, stop Team Magma or Team Aqua at Seafloor Cavern.']},
   'battle-resort':{gift:[10,'Complete the Delta Episode. Visit the two former grunts’ cabin, then leave and re-enter.']},
   'new-mauville':{horde:[7,'Resolve the Cave of Origin story and obtain access by visiting Wattson in Mauville Hills.'],
@@ -1920,6 +1931,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   if((game==='Black 2'||game==='White 2')&&name==='minccino'&&ability==='skill-link')
    return 'Route 5 Hidden Grotto · Bianca’s tutorial after Elesa.';
   if(isKalos(game)){
+   if(name==='magikarp'&&ability==='swift-swim')return gen6SpecialTrades.kalos.magikarp[2]+' The Hiker rotates between the Kalos hotels.';
    const route=kalosStarterHidden[name]||Object.values(kalosStarterHidden).find(([,middle])=>name===middle.toLowerCase());
    if(route?.[0]===ability){
     const [,middle,type]=route;
@@ -1937,6 +1949,9 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    if(place)return placeName(place,game)+' · Horde Encounter. Use Honey or Sweet Scent in clear weather.';
   }
   if(isOras(game)){
+   const fixed=name==='pikachu'&&ability==='lightning-rod'
+    ?'Once per game · Receive Cosplay Pikachu after your first Contest Spectacular. It always has Lightning Rod and cannot breed.'
+    :name==='corsola'&&ability==='regenerator'?'Pacifidlog Town · '+gen6SpecialTrades.oras.corsola[2]:'';
    const sources=orasReviewedWildHidden[name];
    const example=sources?.[0]===ability&&sources[game==='Omega Ruby'?1:2];
    if(example){
@@ -1945,7 +1960,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     const encounter=method&&[place,method];
     const gate=encounter&&(conditionalEncounterNote(game,encounter,name)||encounterRoute(game,encounter)?.note);
     const access=gate?gate+' ':'';
-    if(kind==='horde')return location+access+'Check Horde Encounters for the Hidden Ability. Use Honey or Sweet Scent.';
+    if(kind==='horde')return [location+access+'Check Horde Encounters for the Hidden Ability. Use Honey or Sweet Scent.',fixed].filter(Boolean).join(' ');
     const intro={
      land:'Hidden Pokémon begin appearing after Brendan or May introduces Detector Mode on Route 102.',
      grass:'Use DexNav in the grass.',
@@ -1953,9 +1968,10 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
      surf:'Use DexNav while surfing after the Balance Badge.',
      rod:'Catch the species first, then use DexNav Search while surfing.',
     };
-    return location+access+(kind==='additional'?conditionalEncounterNote(game,[place,'dexnav'],name):intro[kind])+
-     ' Look for the Hidden Ability via DexNav at Search Level 10 or higher.';
+    return [location+access+(kind==='additional'?conditionalEncounterNote(game,[place,'dexnav'],name):intro[kind])+
+     ' Look for the Hidden Ability via DexNav at Search Level 10 or higher.',fixed].filter(Boolean).join(' ');
    }
+   if(fixed)return fixed;
   }
   const evolution=(isKalos(game)||isOras(game))&&gen6HiddenLevelParents[name];
   if(evolution?.[0]===ability){
@@ -3350,6 +3366,10 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ['Friend Safari','Kiloude City','Postgame. The train from Lumiose City requires the TMV Pass.','service','friend safari hidden ability'],
   ['Pokémon Day Care','Route 7','Leave compatible Pokémon together here to receive Eggs.','service','day care breeding egg nursery'],
   ['Fossil Lab','Ambrette Town','Restore compatible fossils at the Fossil Lab.','service','fossil revival restore'],
+  ['Korrina’s Lucario','Tower of Mastery','After the Mega Evolution battle, receive her Lucario holding Lucarionite.','npc','gift lucario mega stone'],
+  ['Pokémon Breeder · Lapras','Route 12','After the Rumble Badge, receive a level 30 Lapras.','npc','gift lapras'],
+  ...['Camphrier Town','Ambrette Town','Cyllage City','Geosenge Town','Coumarine City','Couriway Town'].map(place=>
+   ['Hotel trades',place,'Check the visiting guests. On the fourth conversation, the Hiker trades Magikarp for Gyarados and the Maid trades Eevee for any Pokémon.','service','traveling guest hiker maid hotel magikarp eevee']),
  ];
  const orasMapServices=[
   ['Name Rater','Slateport City','In the house northwest of the Pokémon Center.','service','rename nickname'],
@@ -3364,6 +3384,9 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ['Ice Rock','Shoal Cave','Reach the Ice Room at low tide and level up Eevee nearby to evolve it into Glaceon.','landmark','ice room glaceon evolution'],
   ['Pokémon Day Care','Route 117','Leave compatible Pokémon together here to receive Eggs.','service','day care breeding egg nursery'],
   ['Pokémon Day Care Annex','Battle Resort','Postgame. After the Delta Episode, visit the resort. This Day Care holds Pokémon separately from Route 117.','service','day care breeding egg nursery'],
+  ['Steven’s Beldum','Mossdeep City','Complete the Delta Episode and check the Poké Ball in Steven’s house. Beldum holds an Iron Plate.','npc','gift beldum steven iron plate'],
+  ['Camerupt and Sharpedo gifts','Battle Resort','After the Delta Episode, visit the former grunts in the northeast house. Leave and re-enter for both gifts.','npc','gift camerupt sharpedo passho wacan'],
+  ['Hot Springs gift Eggs','Lavaridge Town','Receive Wynaut near the hot springs. Return after the Cave of Origin story for Togepi.','npc','gift egg wynaut togepi hot springs'],
  ];
  function mapServices(game){
   const rows=isKalos(game)?kalosMapServices:isOras(game)?orasMapServices:null;

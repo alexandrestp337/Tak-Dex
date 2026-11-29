@@ -455,3 +455,17 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
   party.every(row=>!row[2]&&row[4].length===0)));
  assert.ok([...Object.keys(Kalos),...Object.keys(Hoenn)].every(name=>!name.includes('&')));
 });
+test('Gen VI fixed gifts and trades preserve their actual unlocks and guaranteed abilities',()=>{
+ const note=(game,place,species)=>acquisition.conditionalEncounterNote(game,[place,'gift'],species);
+ assert.match(note('Y','tower-of-mastery','lucario'),/Steadfast.*Hasty.*Lucarionite/);
+ assert.match(note('Alpha Sapphire','mossdeep-city · stevens-house','beldum'),/Delta Episode.*Iron Plate/);
+ assert.match(note('Omega Ruby','battle-resort','camerupt'),/Leave and re-enter.*Quiet.*Passho Berry/);
+ assert.match(note('Alpha Sapphire','battle-resort','sharpedo'),/Adamant.*Wacan Berry/);
+ assert.match(note('Omega Ruby','southern-island','latios'),/Latios holding Latiosite/);
+ assert.match(note('Alpha Sapphire','southern-island','latias'),/Latias holding Latiasite/);
+ assert.match(acquisition.encounterRoute('Alpha Sapphire',['mossdeep-city · stevens-house','gift']).note,/Delta Episode/);
+ assert.match(acquisition.hidden('Omega Ruby','corsola','regenerator'),/Pacifidlog Town.*Bellossom.*Regenerator/);
+ assert.match(acquisition.hidden('Alpha Sapphire','pikachu','lightning-rod'),/Contest Spectacular.*cannot breed/);
+ assert.match(acquisition.hidden('X','magikarp','swift-swim'),/fourth conversation.*Hiker.*Gyarados/);
+ assert.equal(acquisition.mapServices('Y').filter(row=>row.name==='Hotel trades').length,6);
+});
