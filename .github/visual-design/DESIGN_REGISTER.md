@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 14 | 2026-11-28 | Final baseline approval pending
+Revision 15 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -119,3 +119,8 @@ Owner screenshot 1795934976763.jpeg: selected card shows Eevee/Normal/+ Plan Fin
 Owner clarified best match must be closest to input: downward list highest relevance at top, upward list highest relevance at bottom. Screenshot Gy shows Gyarados farthest from input, confirming visual ordering issue. Preserve logical relevance and keyboard navigation, test both opening directions, exact/prefix/substring ordering. VIS-05 red outer container and grey result borders unchanged.
 
 - R14: Record Eevee plan mismatch, additional button evidence and corrected search direction requirement.
+
+## VIS-01 additional evidence — Pokémon selection confirmation
+Owner identifies Select Espeon (1795935164824.jpeg) as equivalent to Keep Eevee: both are ordinary non-destructive Pokémon selection confirmations and should use standard neutral styling, not red fill. Preserve Cancel and existing actions; no separate baseline or layout change requested. Include in global button audit; screenshot binary upload pending.
+
+- R15: Add equivalent Select Pokémon button regression evidence to VIS-01.
