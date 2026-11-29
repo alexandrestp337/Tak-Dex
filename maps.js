@@ -125,8 +125,26 @@ const unovaServices=[
 ];
 let encounterAttempted=false, mapFull=false, fullScroll=0;
 let pointers=new Map(),dragging=false,suppressClick=false,lastPointerX=0,lastPointerY=0,animationId=0;
-// Other games remain in atlas/gameRegions, only Platinum appears here.
-game.innerHTML='<option value="">Choose your game</option><option value="Emerald">Emerald</option><option value="Platinum">Platinum</option><option value="Black">Black</option><option value="White">White</option><option value="Black 2">Black 2</option><option value="White 2">White 2</option>';
+const artworkFor=g=>window.takDexMapArtwork?.forGame(g);
+const artwork=()=>artworkFor(game.value);
+const artScale=image=>1400/image.dimensions[0];
+const toMapPoints=(coords,scale)=>Array.from({length:coords.length/2},(_,i)=>[coords[i*2]*scale,coords[i*2+1]*scale]);
+function artworkPlaces(g){
+ const image=artworkFor(g),scale=artScale(image);
+ const placements=image.anchors.map(([name,kind,...coords])=>{
+  const points=toMapPoints(coords,scale);
+  const [x,y]=points[Math.floor(points.length/2)];
+  return {name,kind,x,y,path:points.length>1?points:undefined};
+ });
+ // Preserve the previously searchable Platinum and Emerald directories, plus
+ // the existing Sevii reference, without projecting their old coordinates.
+ const directory=g==='Platinum'?rows.sinnoh:g==='Emerald'?hoennPlaces:
+  ['FireRed','LeafGreen'].includes(g)?rows['sevii-islands']:[];
+ const plotted=new Set(placements.map(row=>locKey(row.name)));
+ return [...placements,...directory.filter(row=>!plotted.has(locKey(row.name))).map(({name,kind})=>({name,kind,offAtlas:true}))];
+}
+const mapGames=Object.keys(gameRegions).filter(g=>artworkFor(g)||['Emerald','Platinum','Black','White','Black 2','White 2'].includes(g));
+game.replaceChildren(new Option('Choose your game',''),...mapGames.map(g=>new Option(g,g)));
 const isSequel=g=>g==='Black 2'||g==='White 2';
 const isUnovaGame=g=>['Black','White','Black 2','White 2'].includes(g);
 const isUnova=()=>isUnovaGame(game.value);
@@ -145,11 +163,17 @@ const mapImageFor=g=>isSequel(g)?'./unova-'+(g.startsWith('White')?'white':'blac
 // matching the final viewport. The separate SVG keeps exact click targets,
 // markers and label positions. SVG <image> remains as a safe loading fallback.
 const td82BitmapImages=Object.create(null);
-let td82BitmapCanvas=null;
-const td82BitmapSource=()=>mapImageFor(game.value);
+let td82BitmapCanvas=null,privateBitmap=null;
+const hasBitmap=()=>isUnova()||!!artwork();
+const td82BitmapSource=()=>artwork()?window.takDexMapArtwork.urlFor(artwork()):mapImageFor(game.value);
+function releasePrivateBitmap(){
+ if(!privateBitmap)return;
+ privateBitmap.img.removeAttribute('src');
+ privateBitmap=null;
+}
 function td82PaintMapBitmap(){
- if(!td82BitmapCanvas||!td82BitmapCanvas.isConnected||!isUnova())return;
- const img=td82BitmapImages[td82BitmapSource()];
+ if(!td82BitmapCanvas||!td82BitmapCanvas.isConnected||!hasBitmap())return;
+ const img=artwork()?privateBitmap?.img:td82BitmapImages[td82BitmapSource()];
  if(!img?.complete||!img.naturalWidth||!img.naturalHeight)return;
  const area=td82BitmapCanvas.getBoundingClientRect();
  if(area.width<1||area.height<1)return;
@@ -170,28 +194,52 @@ function td82PaintMapBitmap(){
 }
 function td82InstallMapBitmap(){
  td82BitmapCanvas=null;
- if(!isUnova())return;
+ if(!hasBitmap())return;
  const layer=document.createElement('canvas');layer.className='td82-map-bitmap';
  layer.setAttribute('aria-hidden','true');canvas.prepend(layer);td82BitmapCanvas=layer;
- const src=td82BitmapSource();let img=td82BitmapImages[src];
+ const src=td82BitmapSource(),privateArt=!!artwork();
+ let img=privateArt?privateBitmap?.img:td82BitmapImages[src];
  if(!img){
-  img=new Image();img.decoding='async';td82BitmapImages[src]=img;
-  img.addEventListener('load',()=>{if(td82BitmapCanvas===layer&&td82BitmapSource()===src)td82PaintMapBitmap();});
-  img.addEventListener('error',()=>{if(td82BitmapCanvas===layer)layer.dataset.error='image-load-failed';});
+  img=new Image();img.decoding='async';
+  if(privateArt)privateBitmap={src,img};
+  else td82BitmapImages[src]=img;
   img.src=src;
  }
+ img.onload=()=>{if(td82BitmapCanvas===layer&&td82BitmapSource()===src)td82PaintMapBitmap();};
+ const showError=()=>{
+  if(td82BitmapCanvas!==layer||td82BitmapSource()!==src)return;
+  layer.dataset.error='image-load-failed';
+  if(privateArt)$('mapsCount').textContent='Map artwork unavailable. Location search is still available.';
+ };
+ img.onerror=showError;
+ if(img.complete&&!img.naturalWidth)showError();
  td82PaintMapBitmap();
 }
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{clampPan();updateViewport()}).observe(canvas);
 else window.addEventListener('resize',td82PaintMapBitmap,{passive:true});
-const hoenn=()=>game.value==='Emerald';
+const hoenn=()=>game.value==='Emerald'&&!artwork();
 const hoennPlaces=(window.takDexHoennLocations||[]).map(([name,left,top,w,h,kind])=>({
  name,kind,left:left*44+26,top:top*44+26,w:w*44,h:h*44,
  x:(left+w/2)*44+26,y:(top+h/2)*44+26
 }));
-const supported=()=>hoenn()||game.value==='Platinum'||isUnova();
+const supported=()=>mapGames.includes(game.value);
 const useSlice=()=>mapFull&&!fitEncounterGroup;
-function applyRegions(){region.value=hoenn()?'hoenn':game.value==='Platinum'?'sinnoh':isUnova()?'unova':'';MAP_W=hoenn()?1328:isUnova()?1400:1254;MAP_H=hoenn()?820:isSequel(game.value)?1400*3579/4469:isUnova()?1078:1254;CX=MAP_W/2;CY=MAP_H/2;canvas.classList.toggle('td74-unova-canvas',isUnova());canvas.classList.toggle('td61-sequel-canvas',isSequel(game.value));if(regionName)regionName.textContent=hoenn()?'Hoenn':region.value==='sinnoh'?'Sinnoh':region.value==='unova'?'Unova':'Choose a game';}
+function applyRegions(){
+ const image=artwork();
+ const regionKey=gameRegions[game.value]?.[0]||'';
+ region.value=regionKey;
+ MAP_W=image||isUnova()?1400:hoenn()?1328:1254;
+ MAP_H=image?image.dimensions[1]*artScale(image):hoenn()?820:isSequel(game.value)?1400*3579/4469:isUnova()?1078:1254;
+ CX=MAP_W/2;CY=MAP_H/2;
+ canvas.classList.toggle('td74-unova-canvas',isUnova());
+ canvas.classList.toggle('td61-sequel-canvas',isSequel(game.value));
+ canvas.classList.toggle('td-map-artwork-canvas',!!image);
+ if(image)canvas.style.setProperty('--map-artwork-ratio',image.dimensions.join(' / '));
+ if(regionName)regionName.textContent=image?.region||(regionKey?pretty(regionKey):'Choose a game');
+}
+const placesFor=g=>artworkFor(g)?artworkPlaces(g):isUnovaGame(g)?unovaPlaces(g):g==='Platinum'?rows.sinnoh:g==='Emerald'?hoennPlaces:[];
+const roadsFor=()=>isUnova()?unovaRoads():artwork()?Object.fromEntries(available.filter(r=>r.path).map(r=>[locKey(r.name),r.path])):paths;
+
 function isTutor(place){return !!window.takDexTutorV73?.at(game.value,place)?.length;}
 function categoryFor(row){return isTutor(row.name)?'tutor':row.kind||'landmark';}
 function matched(row){return filter.value==='all'||categoryFor(row)===filter.value;}
@@ -202,12 +250,12 @@ function panLimits(z){const {b,s}=mapGeometry();return {x:Math.max(0,CX*z-(useSl
 function clampPan(){const lim=panLimits(zoom);panX=Math.max(-lim.x,Math.min(lim.x,panX));panY=Math.max(-lim.y,Math.min(lim.y,panY));}
 function mapTransform(){return `translate(${(CX*(1-zoom)+panX).toFixed(3)},${(CY*(1-zoom)+panY).toFixed(3)}) scale(${zoom.toFixed(5)})`;}
 function updateViewport(){const svg=canvas.querySelector('svg');if(svg)svg.setAttribute('preserveAspectRatio',useSlice()?'xMidYMid slice':'xMidYMid meet');clampPan();const el=canvas.querySelector('#td73MapLayer');if(el)el.setAttribute('transform',mapTransform());
- const focus=canvas.querySelector('#td78MapFocusLabel');if(focus&&isUnova()){
+ const focus=canvas.querySelector('#td78MapFocusLabel');if(focus&&hasBitmap()){
   const row=available.find(r=>locKey(r.name)===selected);
-  if(row&&row.kind!=='route'&&Number.isFinite(row.x)&&Number.isFinite(row.y)){
+  if(row&&(row.kind!=='route'||artwork())&&Number.isFinite(row.x)&&Number.isFinite(row.y)){
    // Match the same geometrical center used by route framing. The label must
    // remain at the focused destination, not at a separate legacy route pin.
-   const routePoints=row.kind==='route'?unovaRoads()?.[selected]:null;
+   const routePoints=row.kind==='route'?roadsFor()[selected]:null;
    const anchor=routePoints?.length?{
     x:(Math.min(...routePoints.map(p=>p[0]))+Math.max(...routePoints.map(p=>p[0])))/2,
     y:(Math.min(...routePoints.map(p=>p[1]))+Math.max(...routePoints.map(p=>p[1])))/2
@@ -221,7 +269,7 @@ function updateViewport(){const svg=canvas.querySelector('svg');if(svg)svg.setAt
 }
 function stopAnimation(){if(animationId){cancelAnimationFrame(animationId);animationId=0;}}
 function moveViewport(newZoom,newPanX,newPanY,smooth=true){
- stopAnimation();const z=Math.max(1,Math.min(isUnova()?14:4.4,newZoom));
+ stopAnimation();const z=Math.max(1,Math.min(hasBitmap()?14:4.4,newZoom));
  const lim=panLimits(z);const px=Math.max(-lim.x,Math.min(lim.x,newPanX));
  const py=Math.max(-lim.y,Math.min(lim.y,newPanY));
  if(!smooth||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){zoom=z;panX=px;panY=py;updateViewport();return;}
@@ -233,7 +281,7 @@ function moveViewport(newZoom,newPanX,newPanY,smooth=true){
 }
 function focusPoint(x,y,z=2.35,smooth=true){moveViewport(z,z*(CX-x),z*(CY-y),smooth);}
 function focusRoute(name){
- const key=locKey(name),pts=(isUnova()?unovaRoads():paths)?.[key];
+ const key=locKey(name),pts=roadsFor()[key];
  if(!pts?.length){const row=getRow(name);if(row)focusPoint(row.x,row.y,isUnova()?8:2.6);return;}
  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2;
@@ -292,7 +340,23 @@ function mergeLocal(found,place,g){const m=new Map(found.map(x=>[x.name,x]));con
 function loadEncounters(){
  if(encounterPack||encounterLoading||encounterAttempted)return encounterLoading;
  const requested=activeMapGame,revision=activeMapRevision;encounterAttempted=true;
- encounterLoading=(async()=>{let p=await window.takDexEncounterV55?.get?.(requested);if(revision!==activeMapRevision||requested!==activeMapGame)return;encounterPack=p?.hasSource?p:null;const row=selected&&getRow(selected),host=$('td73-location-record');if(row&&host&&encounterPack&&row.kind!=='gym'){const records=encounterRowsFor(row.name);if(records.length)host.innerHTML=encounterHTML(mergeLocal(records,row.name,requested));}if(!page.hidden&&!suggestions.hidden)showSuggestions(true);return encounterPack;})().catch(()=>null).finally(()=>{if(requested===activeMapGame&&revision===activeMapRevision)encounterLoading=null;});return encounterLoading;
+ encounterLoading=(async()=>{let p=await window.takDexEncounterV55?.get?.(requested);if(revision!==activeMapRevision||requested!==activeMapGame)return;encounterPack=p?.hasSource?p:null;addEncounterDirectory(encounterPack,requested);if(artwork()&&!page.hidden)display();const row=selected&&getRow(selected),host=$('td73-location-record');if(row&&host&&encounterPack&&row.kind!=='gym'){const records=encounterRowsFor(row.name);if(records.length)host.innerHTML=encounterHTML(mergeLocal(records,row.name,requested));}if(!page.hidden&&!suggestions.hidden)showSuggestions(true);return encounterPack;})().catch(()=>null).finally(()=>{if(requested===activeMapGame&&revision===activeMapRevision)encounterLoading=null;});return encounterLoading;
+}
+function addEncounterDirectory(pack,g){
+ if(!artworkFor(g)||!pack?.entries)return;
+ const known=new Set(available.map(row=>locKey(row.name)));
+ const withinKnown=key=>{
+  for(let end=key.lastIndexOf('-');end>0;end=key.lastIndexOf('-',end-1))if(known.has(key.slice(0,end)))return true;
+  return false;
+ };
+ for(const records of Object.values(pack.entries)){
+  for(const record of records){
+   const raw=String(record[0]||'').split(' · ')[0],key=locKey(raw);
+   if(!key||known.has(key)||withinKnown(key))continue;
+   known.add(key);
+   available.push({name:raw,kind:/^route-\d+$/.test(key)?'route':'landmark',offAtlas:true});
+  }
+ }
 }
 function encounteredPlaces(mon){const records=encounterPack?.entries?.[mon[0]]||[],out=new Map();for(const row of records){const loc=available.filter(r=>r.kind!=='gym').slice().sort((a,b)=>b.name.length-a.name.length).find(r=>placeMatches(row[0],r.name));if(!loc)continue;const detail=recordDescription(row);if(!out.has(loc.name))out.set(loc.name,{name:loc.name,detail});}for(const local of localEncounters(activeMapGame).filter(x=>x.name===mon[1]))if(!out.has(local.place)&&getRow(local.place))out.set(local.place,{name:local.place,detail:recordDescription(local.records[0])});return [...out.values()];}
 function recordDescription(r){const sub=String(r[0]||'').split(' · ')[1],lvl=Number(r[2]);return (sub?pretty(sub)+' · ':'')+pretty(r[1]||'Encounter')+(Number.isFinite(lvl)&&lvl>0?' · Lv '+lvl+(r[3]!==r[2]?'–'+r[3]:''):'')+(r[4]?.length?' · '+r[4].map(pretty).join(', '):'')+(window.td62Progress?.encounterAccess(activeMapGame,r)?' · '+window.td62Progress.encounterAccess(activeMapGame,r):'');}
@@ -300,16 +364,17 @@ function encounterHTML(found){return found.length?'<details class="td63-map-enco
 function mapAcquisition(raw,requestedGame=activeMapGame){
  const text=String(raw||'').toLowerCase();
  const lookup=String(requestedGame||'');
- const places=lookup==='Platinum'?rows.sinnoh:isUnovaGame(lookup)?unovaPlaces(lookup):[];
+ const places=artworkFor(lookup)?placesFor(lookup):lookup==='Platinum'?rows.sinnoh:isUnovaGame(lookup)?unovaPlaces(lookup):[];
  const rowAt=name=>places.find(p=>locKey(p.name)===locKey(name));
  // Machine names must resolve inside the requested game's TM/HM catalog.
  // Never use the machine location associated with the previously rendered map.
  const slug=normalize(text),guide=window.takDexMachineGuideV65;
- const entries=lookup==='Platinum'?guide?.platinumMachines?.()||[]:isUnovaGame(lookup)?unovaMachines(lookup):[];
+ const entries=lookup==='Platinum'?guide?.platinumMachines?.()||[]:isUnovaGame(lookup)?unovaMachines(lookup):
+  artworkFor(lookup)&&lookup===activeMapGame?mapMachines:[];
  const hit=entries.find(m=>normalize(m.move)===slug||normalize(m.item)===slug||normalize(m.item+' '+m.move)===slug);
  if(hit){
   if(isSequel(lookup)&&hit.place&&rowAt(hit.place))return hit.place;
-  const rawLocation=lookup==='Platinum'?guide?.label?.('Platinum',hit.item):hit.location;
+  const rawLocation=lookup==='Platinum'?guide?.label?.('Platinum',hit.item):artworkFor(lookup)?guide?.label?.(lookup,hit.item):hit.location;
   if(rawLocation){
    const fragments=String(rawLocation).split(';');
    for(const piece of fragments){
@@ -319,7 +384,7 @@ function mapAcquisition(raw,requestedGame=activeMapGame){
   }
  }
 
- const aliases=[
+ const aliases=artworkFor(lookup)&&lookup!=='Platinum'?[]:[
   ['dreamyard basement','Dreamyard'],['shopping mall nine','Shopping Mall Nine'],['poké mart','Nimbasa City'],['pokemart','Nimbasa City'],['musical theater','Nimbasa City'],
   ['veilst one','Veilstone City'],['ve ilstone','Veilstone City'],
   ['game corner','Veilstone City'],['department store','Veilstone City'],
@@ -329,7 +394,8 @@ function mapAcquisition(raw,requestedGame=activeMapGame){
   ['prof. rowan','Sandgem Town'],['et erna condominiums','Eterna City'],
  ];
  if(isSequel(lookup)){for(const [a,b] of Object.entries(window.takDexB2W2?.aliases||{})){if(b&&text.includes(a.toLowerCase())&&rowAt(b))return b;}}
- const direct=places.filter(r=>r.kind!=='gym'&&r.name&&text.includes(r.name.toLowerCase())).sort((a,b)=>b.name.length-a.name.length);
+ const normalized='-'+locKey(text)+'-';
+ const direct=places.filter(r=>r.kind!=='gym'&&r.name&&(artworkFor(lookup)?normalized.includes('-'+locKey(r.name)+'-'):text.includes(r.name.toLowerCase()))).sort((a,b)=>b.name.length-a.name.length);
  if(direct.length)return direct[0].name;
  for(const [term,place] of aliases){if(text.includes(term)&&rowAt(place))return place;}
  for(const r of places.filter(r=>r.kind==='gym')){const base=r.name.split(' Gym')[0].toLowerCase();if(text.includes(base+' gym'))return r.name;}
@@ -338,6 +404,20 @@ function mapAcquisition(raw,requestedGame=activeMapGame){
 function mapMachineEntries(){
  if(isUnova()){return unovaMachines(game.value).map(m=>{const place=isSequel(game.value)&&!m.place?null:mapAcquisition(m.place||m.location);return place?{name:m.item.toUpperCase()+' · '+pretty(m.move)+' — '+place,place,detail:m.location,kind:'item',aliases:'tm hm machine '+m.item+' '+m.move}:null}).filter(Boolean);}
  const guide=window.takDexMachineGuideV65;
+ const current=game.value;
+ if(artwork()&&current!=='Platinum'){
+  const out=[];
+  for(const {item,move} of mapMachines){
+   const location=guide?.label?.(current,item);
+   if(!location)continue;
+   for(const part of location.split(/;(?![^()]*\))/)){
+    const place=mapAcquisition(part,current);
+    if(place)out.push({name:item.toUpperCase()+' · '+pretty(move)+' — '+place,place,detail:part.trim(),kind:'item',aliases:'tm hm machine '+item+' '+move,move});
+   }
+  }
+  return out;
+ }
+ if(current!=='Platinum')return [];
  const destinations=guide?.allLocations?.('Platinum')||[];
  const lookup=new Map((guide?.platinumMachines?.()||mapMachines).map(m=>[String(m.item).toLowerCase(),String(m.move||'')]));
  // All 100 Platinum machines are indexed by TM/HM number and move name, when data is available.
@@ -352,19 +432,22 @@ function mapMachineEntries(){
  return out;
 }
 function loadMapMachines(){
- if(mapMachines.length||mapMachineLoading)return mapMachineLoading;
+ const g=activeMapGame,revision=activeMapRevision;
+ if((g!=='Platinum'&&!artworkFor(g))||mapMachines.length||mapMachineLoading)return mapMachineLoading;
+ const current=()=>revision===activeMapRevision;
  mapMachineLoading=(async()=>{
-  const cached=await window.takDexReferenceV58?.machinesFor?.('Platinum');
-  const items=cached?.length?cached:await (typeof td70LoadMachineIndex==='function'?td70LoadMachineIndex('Platinum'):Promise.resolve([]));
+  const cached=await window.takDexReferenceV58?.machinesFor?.(g);
+  const items=cached?.length?cached:await (typeof td70LoadMachineIndex==='function'?td70LoadMachineIndex(g):Promise.resolve([]));
+  if(!current())return;
   mapMachines=items||[];
   if(!page.hidden&&!suggestions.hidden)showSuggestions(true);
- })().catch(()=>{}).finally(()=>{mapMachineLoading=null;});
+ })().catch(()=>{}).finally(()=>{if(current())mapMachineLoading=null;});
  return mapMachineLoading;
 }
 function extraLocations(g,raw=false){const a=[];const add=(name,place,detail,kind,aliases='')=>a.push({name,place,detail,kind,aliases});if(isUnovaGame(g)){for(const place of ['Driftveil City','Opelucid City','Route 9','Pokémon League',...(isSequel(g)?['Icirrus City','Lentimas Town','Victory Road']:[])])add('Dusk Ball',place,place==='Route 9'?'Purchase · Shopping Mall Nine':place==='Icirrus City'?'Purchase · postgame':'Purchase · shop','item','pokeball dusk ball shop');add('Dusk Ball','Striaton City',isSequel(g)?'Found item · postgame':'Found item','item','pokeball dusk ball');if(isSequel(g)){add('Dusk Ball','Mistralton Cave','Found item · 1F · Surf to enter and Strength to reach','item','pokeball dusk ball');add('Dusk Ball','Twist Mountain','Found item · spring, summer or autumn · postgame','item','pokeball dusk ball');}if(isSequel(g)){add('Potion','Route 19','Near the ledge shortcut','item');add('Rocky Helmet','Castelia City','Relic Passage · east chamber via Castelia Sewers · Strength required','item','held item rocky helmet relic passage');add('Amulet Coin','Castelia City','Building on street toward Route 4 · NPC gift','item','held item money');add('Rare Candy','Castelia City','Oceanfront Road · Harlequin Hunt reward','item','rare candy level');add('Yellow Shard','Mistralton Cave','1F · Strength required','item','shard tutor');add('Blue Shard','Mistralton Cave','2F · northeast of entrance','item','shard tutor');add(g==='Black 2'?'Toxic Orb':'Flame Orb','Reversal Mountain','B1F near entrance to 1F · version-specific','item','held item orb');add(g==='Black 2'?'Magmarizer':'Electirizer','Route 21','Plasma Frigate · B1F '+(g==='Black 2'?'northeast room':'southwest room')+' · story boarding after badge 8','item','evolution held item plasma frigate');add('Oran Berry','Route 19','Alder gift on second meeting','item');add('Water Stone','Route 19','Northern area · Surf required (normally after badge 5)','item');add('Nest Ball','Route 19','Northeast · Surf required (normally after badge 5)','item');add('Expert Belt','Route 19','Hidden · Surf required (normally after badge 5)','item');add('Alder','Route 19','Early story meeting','story');add('Hugh','Floccesy Ranch','Rival battle · starter Lv 8','story','rival starter battle');add('Move Deleter','Pokémon World Tournament','Service stall','service','forget remove hm moves npc');add('Move Reminder','Pokémon World Tournament','Heart Scale service','service','relearner relearn remember move npc');add('Cheren · HM Surf','Route 6','After the Plasma Frigate incident at the PWT · after badge 5','story','surf hm story cheren');}else{add('Bianca · rival battle','Route 8','After receiving the Light / Dark Stone','story','bianca rival story battle');add('Parasol Lady','Route 8','Weather rocks by time of day','npc','heat rock damp rock smooth rock icy rock weather npc');add('Professor Juniper · starter','Nuvema Town','Starter Pokémon at the beginning of the game','story','starter snivy tepig oshawott story');add('Looker · Super Rod','Nuvema Town','Postgame gift','npc','fishing super rod looker story');}}return raw?a:a.map(x=>({...x,place:getRow(x.place)?.name||mapAcquisition(x.place)})).filter(x=>x.place&&getRow(x.place));}
 function searchIndex(){
  const entries=available.map(r=>({name:r.name,place:r.name,detail:r.kind==='route'?'Route':r.kind==='town'?'Town / city':r.kind==='gym'?'Gym & Badge':'Landmark',kind:r.kind,aliases:''}));
- for(const svc of (isSequel(game.value)?[]:isUnova()?unovaServices:mapServices))entries.push(svc);entries.push(...extraLocations(game.value));
+ for(const svc of (isSequel(game.value)?[]:isUnova()?unovaServices:game.value==='Platinum'?mapServices:[]))entries.push(svc);entries.push(...extraLocations(game.value));
  const tutor=window.takDexTutorV73;
  if(tutor)for(const place of available){for(const m of tutor.at(game.value,place.name))entries.push({name:pretty(m.move)+' · Move Tutor',place:place.name,detail:m.detail+' · '+m.cost,kind:'tutor',aliases:'move '+m.move+' shard '+m.place});}
  // Search all mapped TM/HM acquisitions. The full move names come from
@@ -394,6 +477,7 @@ async function selectSearch(index,keepFocus=false){const r=activeSearch?.[index]
 }
 function display(){
  if(activeMapGame!==game.value){loadDirectory();return;}
+ if(artwork()&&page.hidden){noGame();return;}
  if(!supported()){noGame();$('mapsCount').textContent='Choose Platinum, Black, White, Black 2 or White 2.';return;}
  const displayed=available.filter(matched),plotted=available.filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.y));
  $('mapsCount').textContent=displayed.length+' locations · '+plotted.filter(p=>p.kind==='route').length+' routes';
@@ -403,8 +487,8 @@ function display(){
  }).map(r=>`<button type="button" data-location="${escape(r.name)}" aria-pressed="${locKey(r.name)===selected}" class="${locKey(r.name)===selected?'selected':''}"><span>${escape(r.name)}</span><small>${r.kind==='route'?'Route':r.kind==='gym'?'Gym · Badge':categoryFor(r)==='tutor'?'Tutor':r.kind==='town'?'Town / city':'Landmark'}</small></button>`).join(''):'<p class="note">No locations match. Change your search or category.</p>';
  // Restore the original route-shaped click targets, but NEVER draw route dots or highlight strokes.
  // The SVG hit strokes themselves have no visible paint; map/list selection remains synchronized.
- const mtCoronetHit=game.value!=='Platinum'?'':`<g class="td73-map-mountain-hit" data-kind="landmark" data-map-place="Mt. Coronet" tabindex="0" role="button" aria-label="Mt. Coronet mountain range" aria-pressed="${selected==='mount-coronet'}"><title>Mt. Coronet</title><path class="td73-mountain-zone" d="M 536,439 L 566,439 L 581,462 L 578,487 L 594,510 L 616,547 L 637,580 L 630,609 L 631,638 L 641,674 L 634,703 L 617,735 L 616,771 L 604,805 L 553,819 L 528,799 L 527,769 L 541,735 L 555,715 L 549,683 L 529,651 L 544,613 L 535,573 L 543,547 L 530,512 L 532,478 Z"/></g>`;
- const mapRoads=isUnova()?unovaRoads():paths;
+ const mtCoronetHit=game.value!=='Platinum'||artwork()?'':`<g class="td73-map-mountain-hit" data-kind="landmark" data-map-place="Mt. Coronet" tabindex="0" role="button" aria-label="Mt. Coronet mountain range" aria-pressed="${selected==='mount-coronet'}"><title>Mt. Coronet</title><path class="td73-mountain-zone" d="M 536,439 L 566,439 L 581,462 L 578,487 L 594,510 L 616,547 L 637,580 L 630,609 L 631,638 L 641,674 L 634,703 L 617,735 L 616,771 L 604,805 L 553,819 L 528,799 L 527,769 L 541,735 L 555,715 L 549,683 L 529,651 L 544,613 L 535,573 L 543,547 L 530,512 L 532,478 Z"/></g>`;
+ const mapRoads=roadsFor();
  const routes=plotted.filter(r=>r.kind==='route'&&mapRoads[locKey(r.name)]?.length>1).map(r=>{
   const chosen=locKey(r.name)===selected;
   const points=mapRoads[locKey(r.name)].map(p=>p.join(',')).join(' ');
@@ -416,7 +500,7 @@ function display(){
   const routeFallback=r.kind==='route';
   return `<g class="td73-map-place td73-map-${r.kind} ${chosen?'selected':''}" data-kind="${r.kind}" data-map-place="${escape(r.name)}" tabindex="0" role="button" aria-label="${escape(r.name)}" aria-pressed="${chosen}" transform="translate(${r.x},${r.y})"><title>${escape(r.name)}</title><circle class="td73-pin-hit" r="${isUnova()?(r.kind==='gym'?12:16):(r.kind==='gym'?20:24)}"/>${routeFallback?'':r.kind==='gym'?'<path class="td73-badge-diamond" d="M0,-11 L11,0 L0,11 L-11,0 Z"/><circle class="td73-badge-center" r="2.5"/>':`<circle class="td73-pin-halo" r="11"/><circle class="td73-pin-core" r="${chosen?8:5.5}"/>`}</g>`;
  }).join('');
-const roadLabels=available.filter(r=>game.value==='Platinum'&&r.kind==='route').map(r=>{
+const roadLabels=available.filter(r=>game.value==='Platinum'&&!artwork()&&r.kind==='route').map(r=>{
    // Separate route labels from junction badges and town dots on the illustration.
    const roadLabelOffsets={'route-209':[-36,25],'route-214':[-37,-31],'route-223':[-26,-39]};
    const pts=mapRoads[locKey(r.name)],mid=isUnova()?[r.x,r.y]:(pts?.length?pts[Math.floor((pts.length-1)/2)]:[r.x,r.y]).slice();
@@ -430,22 +514,26 @@ const townLabels=''; // The supplied Black/White maps already contain precise pr
 const encounterPins=encounterSet.map(r=>getRow(r.name)).filter(r=>r&&!r.offAtlas).map(r=>`<g transform="translate(${r.x},${r.y})" class="td74-encounter-ring" data-map-place="${escape(r.name)}"><circle r="27"/></g>`).join('');
  // Selected destinations are indicated by their highlight and details panel.
  // No extra name callout: fixed-width bubbles clipped long labels and duplicated town names.
- canvas.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_W} ${MAP_H}" preserveAspectRatio="xMidYMid meet" role="img" data-map-game="${escape(activeMapGame)}" data-map-revision="${activeMapRevision}" aria-label="${hoenn()?'Hoenn schematic':isUnova()?'Black and White Unova map':'Platinum Sinnoh map'} with selectable routes and landmarks" data-selection="${escape(selected)}"><g id="td73MapLayer" transform="${mapTransform()}">${hoenn()?`<rect class="td76-hoenn-water" width="${MAP_W}" height="${MAP_H}"/>${hoennRegions}`:`<image class="td82-map-fallback" href="${isUnova()?mapImageFor(activeMapGame):PLATINUM_IMAGE}" x="0" y="0" width="${MAP_W}" height="${MAP_H}" preserveAspectRatio="none"/>`}<g class="td73-mountain-overlay">${mtCoronetHit}</g><g class="td73-route-overlay">${routes}</g><g class="td73-pins">${hoenn()?'':pins}</g><g class="td75-unova-town-labels">${townLabels}</g><g class="td74-road-labels">${roadLabels}</g><g class="td74-encounter-overlays">${encounterPins}</g></g>${isUnova()&&selected&&!getRow(selected)?.offAtlas?`<g id="td78MapFocusLabel" class="td78-map-focus-label" aria-hidden="true"><text text-anchor="middle">${escape(getRow(selected)?.name||'')}</text></g>`:''}</svg>`;
+ canvas.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_W} ${MAP_H}" preserveAspectRatio="xMidYMid meet" role="img" data-map-game="${escape(activeMapGame)}" data-map-revision="${activeMapRevision}" aria-label="${hoenn()?'Hoenn schematic':isUnova()?'Black and White Unova map':artwork()?escape(artwork().region)+' map':'Platinum Sinnoh map'} with selectable routes and landmarks" data-selection="${escape(selected)}"><g id="td73MapLayer" transform="${mapTransform()}">${artwork()?'':hoenn()?`<rect class="td76-hoenn-water" width="${MAP_W}" height="${MAP_H}"/>${hoennRegions}`:`<image class="td82-map-fallback" href="${hasBitmap()?td82BitmapSource():PLATINUM_IMAGE}" x="0" y="0" width="${MAP_W}" height="${MAP_H}" preserveAspectRatio="none"/>`}<g class="td73-mountain-overlay">${mtCoronetHit}</g><g class="td73-route-overlay">${routes}</g><g class="td73-pins">${hoenn()?'':pins}</g><g class="td75-unova-town-labels">${townLabels}</g><g class="td74-road-labels">${roadLabels}</g><g class="td74-encounter-overlays">${encounterPins}</g></g>${hasBitmap()&&selected&&!getRow(selected)?.offAtlas?`<g id="td78MapFocusLabel" class="td78-map-focus-label" aria-hidden="true"><text text-anchor="middle">${escape(getRow(selected)?.name||'')}</text></g>`:''}</svg>`;
  td82InstallMapBitmap();
  updateViewport();
 }
 async function loadDirectory(){
- activeMapGame=game.value; ++activeMapRevision;applyRegions();
- ++detailRequest;selected='';encounterSet=[];encounterPack=null;encounterLoading=null;encounterAttempted=false;mapMachines=[];resetViewport();available=hoenn()?hoennPlaces:game.value==='Platinum'?[...rows.sinnoh]:isUnova()?unovaPlaces(game.value):[];
+ activeMapGame=game.value; ++activeMapRevision;
+ if(!artwork()||privateBitmap?.src!==td82BitmapSource())releasePrivateBitmap();
+ applyRegions();
+ ++detailRequest;selected='';encounterSet=[];encounterPack=null;encounterLoading=null;encounterAttempted=false;mapMachines=[];mapMachineLoading=null;resetViewport();available=placesFor(game.value);
  if(layout)layout.hidden=!supported();
  placeMapBack();
  if(!supported()){
   list.replaceChildren();$('mapsCount').textContent='';$('mapsHeading').textContent='Region map';details.replaceChildren();noGame();return;
  }
- $('mapsHeading').textContent=hoenn()?'Hoenn · Emerald':isUnova()?'Unova · '+game.value:'Sinnoh · Platinum';details.innerHTML='<h3>Select a location</h3>';loadEncounters();
+ $('mapsHeading').textContent=hoenn()?'Hoenn · Emerald':isUnova()?'Unova · '+game.value:(artwork()?.region||'Sinnoh')+' · '+game.value;details.innerHTML='<h3>Select a location</h3>';
+ if(artwork()&&page.hidden){noGame();return;}
+ loadEncounters();if(artwork())loadMapMachines();
  display();
 }
-function locationExtras(name){const machines=mapMachineEntries().filter(x=>locKey(x.place)===locKey(name));const extras=[...(isSequel(game.value)?[]:isUnova()?unovaServices:mapServices),...extraLocations(game.value)].filter(x=>locKey(x.place)===locKey(name));const guide=game.value==='Platinum'?window.takDexMachineGuideV65?.platinumMachines?.()||[]:unovaMachines(game.value);return (machines.length?'<details><summary>TM / HM ('+machines.length+')</summary>'+machines.map(m=>{const item=m.name.split(' · ')[0],move=guide.find(x=>x.item.toUpperCase()===item)?.move;return `<div>${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(m.name.split(' — ')[0])}</button>`:escape(m.name)}<small>${escape(m.detail)}</small></div>`}).join('')+'</details>':'')+(extras.length?'<details><summary>Items, NPCs & services</summary>'+extras.map(x=>`<div><strong>${escape(x.name)}</strong><small>${escape(x.detail)}</small></div>`).join('')+'</details>':'');}
+function locationExtras(name){const machines=mapMachineEntries().filter(x=>locKey(x.place)===locKey(name));const extras=[...(isSequel(game.value)?[]:isUnova()?unovaServices:game.value==='Platinum'?mapServices:[]),...extraLocations(game.value)].filter(x=>locKey(x.place)===locKey(name));const guide=game.value==='Platinum'?window.takDexMachineGuideV65?.platinumMachines?.()||[]:unovaMachines(game.value);return (machines.length?'<details><summary>TM / HM ('+machines.length+')</summary>'+machines.map(m=>{const item=m.name.split(' · ')[0],move=guide.find(x=>x.item.toUpperCase()===item)?.move;return `<div>${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(m.name.split(' — ')[0])}</button>`:escape(m.name)}<small>${escape(m.detail)}</small></div>`}).join('')+'</details>':'')+(extras.length?'<details><summary>Items, NPCs & services</summary>'+extras.map(x=>`<div><strong>${escape(x.name)}</strong><small>${escape(x.detail)}</small></div>`).join('')+'</details>':'');}
 function tutorList(name){return (window.takDexTutorV73?.at(game.value,name)||[]).slice(0,50);}
 function viewTutorRows(tutors){return tutors.length?'<details class="td74-tutor-disclosure"><summary>Move Tutor moves ('+tutors.length+')</summary><div class="td73-tutor-list">'+tutors.map(t=>`<div><button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(t.move)}">${escape(pretty(t.move))}</button> · ${escape(t.cost)}${t.condition?' · '+escape(t.condition):''}</div>`).join('')+'</div></details>':'';}
 async function openLocation(name,origin='user'){
@@ -459,26 +547,27 @@ async function openLocation(name,origin='user'){
  if(origin!=='search')fitEncounterGroup=false;
  if(fitEncounterGroup)fitEncounters();
  else if(row.offAtlas)resetViewport();
- else if(selected==='mount-coronet'){
+ else if(selected==='mount-coronet'&&!artwork()){
   // Frame the full mountain from Route 207/208 north to Route 216.
   focusPoint(577,627,2.0);
- }else if(origin==='move-checker'&&routeFocusOverrides[selected]){
+ }else if(origin==='move-checker'&&!artwork()&&routeFocusOverrides[selected]){
   const f=routeFocusOverrides[selected];focusPoint(f.x,f.y,f.zoom);
  }else if(row.kind==='route')focusRoute(row.name);
- else focusPoint(row.x,row.y,isUnova()?(row.kind==='gym'?10:row.kind==='town'?7.4:9):2.5);
+ else focusPoint(row.x,row.y,isUnova()?(row.kind==='gym'?10:row.kind==='town'?7.4:9):artwork()?5:2.5);
  const tutors=tutorList(row.name),mine=++detailRequest,detailGame=activeMapGame;
  const sequelGymNames={'aspertia-gym-basic-badge':'Cheren · Basic Badge','virbank-gym-toxic-badge':'Roxie · Toxic Badge','castelia-gym-insect-badge':'Burgh · Insect Badge','nimbasa-gym-bolt-badge':'Elesa · Bolt Badge','driftveil-gym-quake-badge':'Clay · Quake Badge','mistralton-gym-jet-badge':'Skyla · Jet Badge','opelucid-gym-legend-badge':'Drayden · Legend Badge','humilau-gym-wave-badge':'Marlon · Wave Badge'};
  const gymLabel=(isSequel(game.value)?sequelGymNames:gymNames)[selected]||'';
  const gymDetail=row.kind==='gym'?`<p><b>Gym leader / badge:</b> ${escape(gymLabel||'Gym Badge')}</p>`:'';
  const trainer=row.kind==='gym'?gymLabel.split(' · ')[0]:'';
  const gymButton=trainer&&!trainer.includes('/')?`<button type="button" class="td73-gym-battle-button td774-secondary" data-td73-gym-trainer="${escape(trainer)}">⚔ Open in 6v6 Battle</button>`:'';
- details.innerHTML=`<h3>${escape(row.name)}</h3>${row.offAtlas?`<p class="note">${escape(row.access)}</p>`:''}${gymDetail}${gymButton}${tutors.length?`<p><b>Move Tutor:</b> ${escape(tutors[0].detail)}</p>`:''}${viewTutorRows(tutors)}${locationExtras(row.name)}<div id="td73-location-record"></div>`;
+ details.innerHTML=`<h3>${escape(row.name)}</h3>${row.offAtlas?`<p class="note">${escape(row.access||'This location has not yet been positioned on the selected map.')}</p>`:''}${gymDetail}${gymButton}${tutors.length?`<p><b>Move Tutor:</b> ${escape(tutors[0].detail)}</p>`:''}${viewTutorRows(tutors)}<div id="td-map-location-extras">${locationExtras(row.name)}</div><div id="td73-location-record"></div>`;
  const status=$('td73-location-record'),valid=()=>mine===detailRequest&&detailGame===activeMapGame&&status?.isConnected;
+ if(artwork()&&!mapMachines.length)loadMapMachines()?.then(()=>{if(valid())$('td-map-location-extras').innerHTML=locationExtras(row.name);});
  const initial=mergeLocal(encounterRowsFor(row.name),row.name,detailGame);status.innerHTML=encounterHTML(initial)||'<small>Checking encounter records…</small>';
  if(row.kind==='gym'){status.innerHTML='';return;}
  try{const pack=encounterPack||await window.takDexEncounterV55?.cached?.(detailGame);if(!valid())return;const cached=encounterRowsFor(row.name,pack);if(cached.length){status.innerHTML=encounterHTML(mergeLocal(cached,row.name,detailGame));return;}}catch{}
  if(navigator.onLine===false){if(valid()){if(!initial.length)status.textContent='Encounter data not downloaded for this location.';else status.insertAdjacentHTML('beforeend','<small>Local records · full coverage unverified.</small>');}return;}
- try{const key=locKey(row.name),prefix=isUnovaGame(detailGame)?'unova':detailGame==='Emerald'?'hoenn':'sinnoh';let data=null;for(const n of [prefix+'-'+key,key]){try{const d=await api('location/'+encodeURIComponent(n));if(d?.region?.name&&d.region.name!==prefix)continue;if(Array.isArray(d?.areas)){data=d;break;}}catch{}}if(!valid())return;const areas=data?.areas||[],version=detailGame.toLowerCase().replace(/ /g,'-'),found=new Map();let successful=0;
+ try{const key=locKey(row.name),regions=gameRegions[detailGame]||[],candidates=[...regions.map(region=>region+'-'+key),key];let data=null;for(const n of candidates){try{const d=await api('location/'+encodeURIComponent(n));if(d?.region?.name&&!regions.includes(d.region.name))continue;if(Array.isArray(d?.areas)){data=d;break;}}catch{}}if(!valid())return;const areas=data?.areas||[],version=detailGame.toLowerCase().replace(/ /g,'-'),found=new Map();let successful=0;
  for(let i=0;i<areas.length;i+=4){const batch=areas.slice(i,i+4);await Promise.all(batch.map(async a=>{try{const area=await api('location-area/'+encodeURIComponent(a.name));if(!Array.isArray(area?.pokemon_encounters))return;successful++;for(const p of area.pokemon_encounters||[]){const vv=(p.version_details||[]).find(v=>v.version?.name===version);if(!vv)continue;let entry=found.get(p.pokemon.name);if(!entry)found.set(p.pokemon.name,entry={name:p.pokemon.name,records:[]});for(const d of vv.encounter_details||[])entry.records.push([row.name+' · '+a.name.replace((data.name||'')+'-',''),d.method?.name,d.min_level,d.max_level,(d.condition_values||[]).map(c=>c.name)]);}}catch{}}));if(!valid())return;}
  if(!valid())return;const loaded=encounterRowsFor(row.name);const rows=mergeLocal(loaded.length?loaded:[...found.values()],row.name,detailGame);status.innerHTML=encounterHTML(rows)||(data&&areas.length&&successful===areas.length?'<small>No wild encounters recorded for this version in the checked source.</small>':'<small>Encounter records unavailable for this location.</small>');if(areas.length&&successful<areas.length)status.insertAdjacentHTML('beforeend','<small>Some subareas could not be checked.</small>');else if(rows.length&&!loaded.length&&!successful)status.insertAdjacentHTML('beforeend','<small>Local records · full coverage unverified.</small>');
  }catch{if(valid()&&!initial.length)status.textContent='Encounter records unavailable for this location.';}
@@ -496,7 +585,7 @@ async function openSpecies(g,name){
  if(index>=0)selectSearch(index);
 }
 function setGame(g){
- const target=['Emerald','Platinum','Black','White','Black 2','White 2'].includes(g)?g:'';
+ const target=mapGames.includes(g)?g:'';
  if(game.value!==target||activeMapGame!==target){game.value=target;loadDirectory();}
  else if(supported()&&!canvas.querySelector('svg[data-map-game="'+target+'"]'))loadDirectory();
 }
@@ -510,7 +599,7 @@ function open(g,place){
  placeMapBack();
  for(const el of document.querySelectorAll('main > section'))el.hidden=el!==page;
  document.querySelectorAll('.main-tabs button').forEach((el,i)=>el.classList.toggle('selected',i===3));
- if(target&&!['Emerald','Platinum','Black','White','Black 2','White 2'].includes(target)){
+ if(target&&!mapGames.includes(target)){
   game.value='';loadDirectory();if(layout)layout.hidden=true;
   details.innerHTML=`<h3>Interactive map not yet available</h3><p class="note">${escape(target)} map is not enabled yet.</p>`;
   window.scrollTo(0,0);return;
@@ -522,9 +611,10 @@ function open(g,place){
  // the correct map has been loaded. No stale route numbers or Unova fallback.
  if(place&&supported()){
   search.value='';filter.value='all';encounterSet=[];
+  const revision=activeMapRevision;
   const resolved=mapAcquisition(place,activeMapGame)||window.takDexMapsV73?.resolveLocation?.(place,activeMapGame);
   Promise.resolve().then(()=>{
-   if(activeMapGame===game.value)openLocation(resolved||place,'move-checker');
+   if(revision===activeMapRevision)openLocation(resolved||place,'move-checker');
   });
  }
  window.scrollTo(0,0);
@@ -588,7 +678,7 @@ $('backMaps').addEventListener('click',()=>{
  }else window.takActivate(3);
 });
 game.addEventListener('change',()=>loadDirectory());
-window.addEventListener('td58-pack-update',()=>{encounterPack=null;encounterLoading=null;loadEncounters();});
+window.addEventListener('td58-pack-update',()=>{encounterPack=null;encounterLoading=null;encounterAttempted=false;if(!artwork()||!page.hidden)loadEncounters();});
 search.addEventListener('input',()=>{showSuggestions();const clear=$('mapsClearSelection');if(clear)clear.disabled=!(selected||search.value.trim()||encounterSet.length);});
 search.addEventListener('focus',showSuggestions);
 search.addEventListener('keydown',e=>{
@@ -611,7 +701,7 @@ list.addEventListener('click',e=>{const button=e.target.closest('[data-location]
 canvas.addEventListener('click',e=>{if(suppressClick){suppressClick=false;return;}const target=e.target.closest('[data-map-place]');if(target)openLocation(target.dataset.mapPlace,'map');});
 canvas.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const target=e.target.closest('[data-map-place]');if(target){e.preventDefault();openLocation(target.dataset.mapPlace,'map');}}});
 function zoomTo(next,px=CX,py=CY){
- stopAnimation();const z=Math.min(isUnova()?14:4.4,Math.max(1,next));
+ stopAnimation();const z=Math.min(hasBitmap()?14:4.4,Math.max(1,next));
  const x=(px-(CX*(1-zoom)+panX))/zoom,y=(py-(CY*(1-zoom)+panY))/zoom;
  moveViewport(z,px-CX*(1-z)-x*z,py-CY*(1-z)-y*z,false);
 }
@@ -626,7 +716,7 @@ function fitEncounters(){
  focusPoint((left+right)/2,(top+bottom)/2,zoom,false);
 }
 function setFull(on,restoreScroll=true){if(on===mapFull)return;mapFull=on;const bar=$('mapsFullscreen');if(on){fullScroll=window.scrollY;page.classList.add('td63-map-full');document.body.classList.add('td63-map-full-body');page.scrollTop=0;fullDetails.append(details);}else{regularDetails.prepend(details);fullDetails.open=false;page.classList.remove('td63-map-full');document.body.classList.remove('td63-map-full-body');if(restoreScroll)requestAnimationFrame(()=>window.scrollTo(0,fullScroll));}bar.textContent=on?'Exit fullscreen':'Fullscreen';bar.setAttribute('aria-label',bar.textContent);bar.title=bar.textContent;bar.setAttribute('aria-pressed',String(on));showSelection();requestAnimationFrame(()=>fitEncounterGroup?fitEncounters():updateViewport());}
-$('mapsFullscreen').onclick=()=>setFull(!mapFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapFull&&!page.hidden)setFull(false)});new MutationObserver(()=>{if(page.hidden&&mapFull)setFull(false,false)}).observe(page,{attributes:true,attributeFilter:['hidden']});
+$('mapsFullscreen').onclick=()=>setFull(!mapFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapFull&&!page.hidden)setFull(false)});new MutationObserver(()=>{if(page.hidden&&mapFull)setFull(false,false);if(page.hidden&&privateBitmap){releasePrivateBitmap();noGame();}}).observe(page,{attributes:true,attributeFilter:['hidden']});
 $('mapsZoomIn').onclick=()=>zoomTo(zoom*1.35);
 $('mapsZoomOut').onclick=()=>zoomTo(zoom/1.35);
 $('mapsClearSelection').onclick=()=>{
@@ -651,7 +741,7 @@ canvas.addEventListener('pointermove',e=>{
  if(others.length){
   const other=others[0][1],d0=Math.hypot(prev.x-other.x,prev.y-other.y),d1=Math.hypot(e.clientX-other.x,e.clientY-other.y);
   const oldMid=clientToMap({clientX:(prev.x+other.x)/2,clientY:(prev.y+other.y)/2}),mid=clientToMap({clientX:(e.clientX+other.x)/2,clientY:(e.clientY+other.y)/2});
-  if(d0>4&&d1>4){const z=Math.max(1,Math.min(isUnova()?14:4.4,zoom*d1/d0)),x=(oldMid.x-CX*(1-zoom)-panX)/zoom,y=(oldMid.y-CY*(1-zoom)-panY)/zoom;moveViewport(z,mid.x-CX*(1-z)-x*z,mid.y-CY*(1-z)-y*z,false);dragging=true;}return;
+  if(d0>4&&d1>4){const z=Math.max(1,Math.min(hasBitmap()?14:4.4,zoom*d1/d0)),x=(oldMid.x-CX*(1-zoom)-panX)/zoom,y=(oldMid.y-CY*(1-zoom)-panY)/zoom;moveViewport(z,mid.x-CX*(1-z)-x*z,mid.y-CY*(1-z)-y*z,false);dragging=true;}return;
  }
  const dx=e.clientX-prev.x,dy=e.clientY-prev.y;
  if(Math.hypot(e.clientX-lastPointerX,e.clientY-lastPointerY)>5&&!dragging){dragging=true;try{canvas.setPointerCapture(e.pointerId);}catch(_){} }
@@ -665,14 +755,14 @@ document.addEventListener('click',e=>{
 },true);
 applyRegions();noGame();
 function mapInventory(g){
- const places=isUnovaGame(g)?unovaPlaces(g):g==='Platinum'?rows.sinnoh:g==='Emerald'?hoennPlaces:null;
- if(!places)return null;
+ if(!mapGames.includes(g))return null;
+ const places=placesFor(g);
  return {places:places.length,events:extraLocations(g,true).length+(isSequel(g)?0:isUnovaGame(g)?unovaServices.length:g==='Platinum'?mapServices.length:0),
-  source:g==='Emerald'?'Bundled Hoenn vectors':'Bundled directory and optional region bitmap'};
+  source:artworkFor(g)?artworkFor(g).file:g==='Emerald'?'Bundled Hoenn vectors':'Bundled directory and optional region bitmap'};
 }
-window.takDexMapsV73={inventory:mapInventory,open,openSpecies,openLocation,mapAcquisition,setGameContext(g){setGame(g);},hasLocation:(name,g)=>{const ar=isUnovaGame(g)?unovaPlaces(g):g==='Platinum'?rows.sinnoh:g==='Emerald'?hoennPlaces:[];return ar.some(r=>locKey(r.name)===locKey(name));},resolveLocation:(name,g='Platinum')=>{
+window.takDexMapsV73={inventory:mapInventory,open,openSpecies,openLocation,mapAcquisition,setGameContext(g){setGame(g);},hasLocation:(name,g)=>{const ar=placesFor(g);return ar.some(r=>locKey(r.name)===locKey(name));},resolveLocation:(name,g='Platinum')=>{
  const raw=window.takDexAcquisitionV77?.placeName(String(name||'').trim(),g)?.split(' · ')[0]||String(name||'').split(' · ')[0].trim(),route=raw.match(/route\s+\d{3}/i);
- const places=(isUnovaGame(g)?unovaPlaces(g):g==='Platinum'?rows.sinnoh:g==='Emerald'?hoennPlaces:[]).filter(r=>r.kind!=='gym').sort((a,b)=>b.name.length-a.name.length);
+ const places=placesFor(g).filter(r=>r.kind!=='gym').sort((a,b)=>b.name.length-a.name.length);
  if(route)return places.find(r=>locKey(r.name)===locKey(route[0]))?.name||null;
  const q=locKey(sequelAlias(raw,g));
  return places.find(r=>{

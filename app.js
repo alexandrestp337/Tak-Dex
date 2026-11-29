@@ -3158,7 +3158,8 @@ for(const id of ['foeInput','foeInput2']){
  function update(){const game=$('tmGame').value,item=($('tmMove').selectedIndex<0?null:machineEntries[Number($('tmMove').value)]);if(!item){box.innerHTML='<summary>Where to get it</summary><div class="td66-section-body"><p class="note">Choose a TM/HM to see acquisition information.</p></div>';return}
   const source=reference[game]||window.takDexMachineLocationsV71?.references[vg[game]],where=label(game,item.item),how=reuse(game,item.item);
   const gates=window.td62Progress?.moveAccess(game,item.move,'machine')||[];
-  const mapped=['Emerald','Platinum','Black','White','Black 2','White 2'].includes(game)&&where?(window.takDexMapsV73?.resolveLocation?.(where,game)||where):null;
+  const legacyMap=['Emerald','Platinum','Black','White','Black 2','White 2'].includes(game);
+  const mapped=where&&(window.takDexMapsV73?.resolveLocation?.(where,game)||(legacyMap?where:null));
   box.innerHTML=`<summary>Where to get ${safe(String(item.item).toUpperCase())} · ${safe(pretty(item.move))} <span>⌄</span></summary><div class="td66-section-body"><p><b>${where?safe(where):'Location not yet verified for '+safe(game)}</b></p>${mapped?`<button type="button" class="td74-tm-map-link" data-td74-tm-map="${safe(mapped)}" data-td74-tm-game="${safe(game)}">⌖ Show on map</button>`:''}<p class="note">${safe(how)}</p>${gates.map(gate=>`<small>${safe(gate)}</small>`).join('')}`+(source?`<p class="note"><a href="${safe(source)}" target="_blank" rel="noopener noreferrer">Location reference ↗</a></p>`:'')+'</div>';
  }
  box.addEventListener('click',e=>{const b=e.target.closest('[data-td74-tm-map]');if(!b)return;e.preventDefault();e.stopPropagation();window.takDexMapsV73?.open(b.dataset.td74TmGame||$('tmGame').value,b.dataset.td74TmMap);},true);
@@ -4064,10 +4065,11 @@ function td772BindFilter(button,panel,clear){
   const hasMachines=machines.some(meta=>meta?.machines?.length);
   const completeRef=core&&hasMachines&&await validReferences([...deps],false);
   const completeEncounter=!!enc?.hasSource&&enc.schema>=64;
-  const status=completeRef&&completeEncounter&&completeArt&&trainers?'ready':
-   usableRef||hasMachines||usableArt||enc?.hasSource||g==='Platinum'&&trainers?'partial':'missing';
-  return {status,ref:{complete:completeRef},enc,art:{complete:completeArt},trainers,
-   local:names.includes(refCacheName(g))||names.includes(artCacheName(g))||!!enc||g==='Platinum'&&!!trainers};
+  const mapArt=await window.takDexMapArtwork?.status(g);
+  const status=completeRef&&completeEncounter&&completeArt&&trainers&&(!mapArt||mapArt.complete)?'ready':
+   usableRef||hasMachines||usableArt||enc?.hasSource||mapArt?.registered||g==='Platinum'&&trainers?'partial':'missing';
+  return {status,ref:{complete:completeRef},enc,art:{complete:completeArt},trainers,mapArt,
+   local:names.includes(refCacheName(g))||names.includes(artCacheName(g))||!!enc||mapArt?.registered||g==='Platinum'&&!!trainers};
  }
  async function getState(g){return inspectPack(g,'caches'in window?await caches.keys():[]);}
  function refreshStatusMap(){decorateGameSelects();return Promise.resolve();}
@@ -4097,7 +4099,7 @@ function td772BindFilter(button,panel,clear){
   const model=packStates.get(g);
   if(model){
    const {status}=model;
-   state.textContent=iconFor[status]+' '+word(status);
+   state.textContent=iconFor[status]+' '+word(status)+(model.mapArt&&!model.mapArt.complete?' · Map artwork '+(model.mapArt.bytes/1000000).toFixed(1)+' MB':'');
    downloadBtn.textContent=taskState.download?'Cancel download':status==='ready'?'✓ Downloaded':status==='partial'?'Resume download':'Download pack';
    downloadBtn.disabled=!taskState.download&&(taskState.busy||status==='ready');
   }else{
@@ -4106,18 +4108,21 @@ function td772BindFilter(button,panel,clear){
    downloadBtn.disabled=true;
   }
   const names='caches'in window?await caches.keys():[];
-  const hasData=names.some(name=>name.startsWith(REF_PREFIX)||name.startsWith(ART_PREFIX)||name==='takdex-encounter-catalog-v55'||name===TD70_PLATINUM_TRAINER_CACHE)||await hasLegacyCache();
+  const hasData=names.some(name=>name.startsWith(REF_PREFIX)||name.startsWith(ART_PREFIX)||name==='takdex-encounter-catalog-v55'||name===TD70_PLATINUM_TRAINER_CACHE||name===window.takDexMapArtwork?.cacheName)||await hasLegacyCache();
   if(token!==taskState.token)return;
   clearBtn.disabled=taskState.busy||!hasData;
   const encounters=names.includes('takdex-encounter-catalog-v55')?
    new Set((await (await caches.open('takdex-encounter-catalog-v55')).keys()).map(key=>new URL(key.url).pathname.split('/').at(-1))):new Set();
-  const candidates=games.filter(name=>name===g||names.includes(refCacheName(name))||names.includes(artCacheName(name))||encounters.has(slug(name)+'.json'));
+  const mapReceipts=names.includes(window.takDexMapArtwork?.cacheName)?
+   new Set((await (await caches.open(window.takDexMapArtwork.cacheName)).keys()).map(key=>new URL(key.url).pathname)
+    .filter(path=>path.includes('/map-artwork/receipts/')).map(path=>decodeURIComponent(path.split('/').at(-1)))):new Set();
+  const candidates=games.filter(name=>name===g||mapReceipts.has(name)||names.includes(refCacheName(name))||names.includes(artCacheName(name))||encounters.has(slug(name)+'.json'));
   const results=await Promise.all(candidates.map(name=>name===g?model:inspectPack(name,names).catch(()=>null)));
   if(token!==taskState.token)return;
   packStates.clear();
   candidates.forEach((name,i)=>{if(results[i])packStates.set(name,results[i]);});
-  const downloaded=candidates.filter(name=>packStates.get(name)?.status==='ready'&&packStates.get(name).local);
-  inventory.innerHTML=downloaded.map(name=>`<li><span><i class="td59-dot ready" aria-hidden="true"></i>${safe(name)}</span><button type="button" class="td7-danger-button" data-td59-remove="${safe(name)}" aria-label="Remove ${safe(name)}">Remove</button></li>`).join('');
+  const downloaded=candidates.filter(name=>(packStates.get(name)?.status==='ready'||packStates.get(name)?.mapArt?.registered)&&packStates.get(name).local);
+  inventory.innerHTML=downloaded.map(name=>`<li><span><i class="td59-dot ${packStates.get(name).status}" aria-hidden="true"></i>${safe(name)}</span><button type="button" class="td7-danger-button" data-td59-remove="${safe(name)}" aria-label="Remove ${safe(name)}">Remove</button></li>`).join('');
   $('td59Empty').hidden=downloaded.length>0;
   decorateGameSelects();
  }
@@ -4133,7 +4138,11 @@ function td772BindFilter(button,panel,clear){
   setProgress(g,'Starting '+g+' pack download…',true);
   try{
    const existing=await getState(g,true);
-   if(!existing.ref?.complete){
+   if(existing.mapArt&&!existing.mapArt.complete){
+    setProgress(g,'Downloading '+g+' map artwork…',true);
+    try{await window.takDexMapArtwork.download(g,signal)}catch(e){errors.push('Map: '+(e.message||e))}
+   }
+   if(!signal.aborted&&!existing.ref?.complete){
     setProgress(g,'Downloading '+g+' reference data…',true);
     try{await downloadReference(g,txt=>setProgress(g,'↻ '+txt),signal)}catch(e){errors.push('Reference: '+(e.message||e))}
    }
@@ -4159,7 +4168,7 @@ function td772BindFilter(button,panel,clear){
   if(!existing.local)return;
   if(!await td78Confirmation('Remove the '+g+' offline pack?','This removes its reference and encounter records.','Remove',true))return;
   setBusy(true);
-  try{await removeReference(g);await window.takDexEncounterV55.remove(g);await removeArtwork(g);if(g==='Platinum'){await caches.delete(TD70_PLATINUM_TRAINER_CACHE);td70TrainerCatalogPromise=null}setProgress(g,'Pack removed.',true);progress.textContent=g+' pack removed.'}
+  try{await removeReference(g);await window.takDexEncounterV55.remove(g);await removeArtwork(g);await window.takDexMapArtwork?.remove(g);if(g==='Platinum'){await caches.delete(TD70_PLATINUM_TRAINER_CACHE);td70TrainerCatalogPromise=null}setProgress(g,'Pack removed.',true);progress.textContent=g+' pack removed.'}
   catch(e){progress.textContent='⚠ Could not remove '+g+': '+(e.message||e)}
   finally{setBusy(false);await update()}
  }
@@ -4171,6 +4180,7 @@ function td772BindFilter(button,panel,clear){
   try{
    // Clearing the catalog's in-memory map matters: otherwise removed games remain usable until reload.
    await window.takDexEncounterV55.clearAll();
+   await window.takDexMapArtwork?.clear();
    if('caches' in window){for(const k of await caches.keys()){
     if(k.startsWith(REF_PREFIX)||k.startsWith(ART_PREFIX)||['takdex-encounter-catalog-v55','takdex-pokeapi-records-v1','takdex-artwork-v26'].includes(k))await caches.delete(k);
    }}

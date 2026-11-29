@@ -885,36 +885,37 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 
 /* V74 DEV8 — Black/White maps use the original supplied labeled region artwork. */
 #mapsCanvas.td74-unova-canvas{aspect-ratio:2048/1577!important;background:#020607}
-#mapsCanvas.td74-unova-canvas .td75-unova-town-labels,#mapsCanvas.td74-unova-canvas .td74-road-labels{display:none!important}
-#mapsCanvas.td74-unova-canvas .td73-map-place:not(.selected) .td73-pin-halo,
-#mapsCanvas.td74-unova-canvas .td73-map-place:not(.selected) .td73-pin-core,
-#mapsCanvas.td74-unova-canvas .td73-map-place:not(.selected) .td73-badge-diamond,
-#mapsCanvas.td74-unova-canvas .td73-map-place:not(.selected) .td73-badge-center{opacity:0!important}
-#mapsCanvas.td74-unova-canvas .td73-map-place .td73-pin-hit{fill:transparent;pointer-events:all}
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit.selected .td74-route-glow{stroke:#0c0923;stroke-width:10;opacity:.6}
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit.selected .td74-route-visible{stroke:#f34bb9;stroke-width:3;opacity:.9}
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit .td73-route-hit{stroke-width:22}
-#mapsCanvas.td74-unova-canvas .td73-map-place.selected .td73-pin-halo{opacity:1;fill:rgba(242,42,88,.45);stroke:#fff;stroke-width:2}
-#mapsCanvas.td74-unova-canvas .td73-map-place.selected .td73-pin-core{opacity:1}
-#mapsCanvas.td74-unova-canvas .td73-map-place.selected .td73-badge-diamond{opacity:.95}
-#mapsCanvas.td74-unova-canvas .td78-map-focus-label{pointer-events:none}
-#mapsCanvas.td74-unova-canvas .td78-map-focus-label text{font:900 69px system-ui,Arial,sans-serif;fill:#fff;stroke:#101820;stroke-width:15px;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 3px 3px #000);dominant-baseline:middle}
+#mapsCanvas.td-map-artwork-canvas{aspect-ratio:var(--map-artwork-ratio);min-height:0;background:var(--card,#15181f)}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td75-unova-town-labels,#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td74-road-labels{display:none!important}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-pin-halo,
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-pin-core,
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-badge-diamond,
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-badge-center{opacity:0!important}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place .td73-pin-hit{fill:transparent;pointer-events:all}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit.selected .td74-route-glow{stroke:#0c0923;stroke-width:10;opacity:.6}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit.selected .td74-route-visible{stroke:#f34bb9;stroke-width:3;opacity:.9}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit .td73-route-hit{stroke-width:22}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place.selected .td73-pin-halo{opacity:1;fill:rgba(242,42,88,.45);stroke:#fff;stroke-width:2}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place.selected .td73-pin-core{opacity:1}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place.selected .td73-badge-diamond{opacity:.95}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td78-map-focus-label{pointer-events:none}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td78-map-focus-label text{font:900 69px system-ui,Arial,sans-serif;fill:#fff;stroke:#101820;stroke-width:15px;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 3px 3px #000);dominant-baseline:middle}
 
 /* DEV8.1: Unova route outlines are approximate; preserve transparent hit areas,
    never paint inaccurate road highlights over the user-supplied printed map.
    The focused white route name and zoom still identify a selected route. */
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit .td74-route-visible,
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit .td74-route-glow{display:none!important;opacity:0!important}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit .td74-route-visible,
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit .td74-route-glow{display:none!important;opacity:0!important}
 #mapsClearSelection:disabled{opacity:.5;cursor:default}
 
 /* DEV8.2: Unova JPEG painted at final physical screen pixel resolution.
    Preserve the original SVG image until the high-DPI canvas is ready. */
-#mapsCanvas.td74-unova-canvas .td82-map-bitmap{
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td82-map-bitmap{
  position:absolute;inset:0;display:block;width:100%;height:100%;z-index:0;
  pointer-events:none;user-select:none;
 }
-#mapsCanvas.td74-unova-canvas>.td82-map-bitmap[data-ready="true"]+svg .td82-map-fallback{visibility:hidden}
-#mapsCanvas.td74-unova-canvas>svg{position:relative;z-index:1;background:transparent}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas)>.td82-map-bitmap[data-ready="true"]+svg .td82-map-fallback{visibility:hidden}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas)>svg{position:relative;z-index:1;background:transparent}
 
 /* V74 DEV1: preserve normal taps, support touch hold on visible 6v6 Pokémon. */
 [data-td-dev1-hold]{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
