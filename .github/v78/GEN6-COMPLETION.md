@@ -30,3 +30,8 @@ All 17 focused Node tests already run passed before the pause. This checkpoint h
 3. Continue with source-checked ORAS DexNav Hidden Abilities, then named Shoal Cave tide rooms and remaining named cave cohorts. Keep anonymous rooms unresolved until an independent reference matches their species, method, levels, and floor. Extend the measurable retail denominator for trainers, forms and remaining map destinations before claiming completion.
 
 There is no repository or tooling blocker to resuming. Conflicting retail sources and uncertain room or access mappings still limit those individual records. Do not resume research, implementation, broader testing, packaging, publication or Gen I until the owner lifts the pause.
+
+## Phase 1 verification checkpoint
+
+- Chromium at a 412 CSS-pixel mobile viewport opened Route 104 South, Scorched Slab and New Mauville for both Hoenn editions, and Friend Safari from Kiloude for both Kalos editions. It also exercised all eight Gyms per edition, map search, and selected contextual 6v6 return paths.
+- The offline reload initially reproduced an Alpha Sapphire race. The Maps cached lookup received the raw encounter pack and could overwrite the already enriched New Mauville records. Maps now uses the same supplement merger for the saved pack. All four edition runs passed after downloading their maps and encounter packs and reloading offline.

@@ -619,7 +619,16 @@ async function openLocation(name,origin='user'){
  if(artwork()&&!mapMachines.length)loadMapMachines()?.then(()=>{if(valid())$('td-map-location-extras').innerHTML=locationExtras(row.name);});
  const initial=mergeLocal(encounterRowsFor(row.name),row.name,detailGame);status.innerHTML=encounterHTML(initial)||'<small>Checking encounter records…</small>';
  if(row.kind==='gym'){status.innerHTML='';return;}
- try{const pack=encounterPack||await window.takDexEncounterV55?.cached?.(detailGame);if(!valid())return;const cached=encounterRowsFor(row.name,pack);if(cached.length){status.innerHTML=encounterHTML(mergeLocal(cached,row.name,detailGame));return;}}catch{}
+ try{
+  let pack=encounterPack;
+  if(!pack){
+   const saved=await window.takDexEncounterV55?.cached?.(detailGame);
+   pack=await (window.takDexDB74?.withEncounterAdditions(saved)||saved);
+  }
+  if(!valid())return;
+  const cached=encounterRowsFor(row.name,encounterPack||pack);
+  if(cached.length){status.innerHTML=encounterHTML(mergeLocal(cached,row.name,detailGame));return;}
+ }catch{}
  if(navigator.onLine===false){if(valid()){if(!initial.length)status.textContent='Encounter data not downloaded for this location.';else status.insertAdjacentHTML('beforeend','<small>Local records · full coverage unverified.</small>');}return;}
  try{const key=locKey(row.name),regions=gameRegions[detailGame]||[],candidates=[...regions.map(region=>region+'-'+key),key];let data=null;for(const n of candidates){try{const d=await api('location/'+encodeURIComponent(n));if(d?.region?.name&&!regions.includes(d.region.name))continue;if(Array.isArray(d?.areas)){data=d;break;}}catch{}}if(!valid())return;const areas=data?.areas||[],version=detailGame.toLowerCase().replace(/ /g,'-'),found=new Map();let successful=0;
  for(let i=0;i<areas.length;i+=4){const batch=areas.slice(i,i+4);await Promise.all(batch.map(async a=>{try{const area=await api('location-area/'+encodeURIComponent(a.name));if(!Array.isArray(area?.pokemon_encounters))return;successful++;for(const p of area.pokemon_encounters||[]){const vv=(p.version_details||[]).find(v=>v.version?.name===version);if(!vv)continue;let entry=found.get(p.pokemon.name);if(!entry)found.set(p.pokemon.name,entry={name:p.pokemon.name,records:[]});for(const d of vv.encounter_details||[])entry.records.push([row.name+' · '+a.name.replace((data.name||'')+'-',''),d.method?.name,d.min_level,d.max_level,(d.condition_values||[]).map(c=>c.name)]);}}catch{}}));if(!valid())return;}

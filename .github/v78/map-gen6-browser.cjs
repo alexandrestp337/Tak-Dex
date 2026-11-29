@@ -18,6 +18,15 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    await page.locator('#mapsSearch').fill(text);
    await page.locator('#mapsSuggestions').getByRole('option',{name:option}).click();
   }
+  async function encounter(game,place,label,species,pattern){
+   await open(game,place);
+   assert.equal(await page.locator('#mapsDetails > h3').textContent(),label);
+   const selector=`#td73-location-record [data-td63-map-mon="${species}"] + small`;
+   await page.waitForFunction(([selector,source,flags])=>new RegExp(source,flags).test(
+    document.querySelector(selector)?.textContent||''),[selector,pattern.source,pattern.flags],{timeout:8000})
+    .catch(async error=>{throw new Error(game+' '+place+': '+await page.locator('#td73-location-record').textContent(),{cause:error});});
+   return await page.locator(selector).textContent();
+  }
   for(const game of games){
    const kalos=game.length===1;
    await open(game);
@@ -69,7 +78,28 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     await search('TM97',/TM97 · Dark Pulse — Lilycove Hideout/);
     assert.equal(await page.locator('#mapsDetails > h3').textContent(),'Lilycove Hideout');
    }
+   await page.evaluate(async game=>{
+    await takDexMapArtwork.download(game);
+    await takDexEncounterV55.refresh(game,()=>{});
+   },game);
+   assert.ok(await page.evaluate(async game=>(await takDexEncounterV55.cached(game,{storedOnly:true}))?.hasSource,game));
+   if(kalos){
+    await encounter(game,'Friend Safari','Kiloude City','riolu',/Fighting.*Slot 3/i);
+   }else{
+    const south=await encounter(game,'hoenn-route-104 · south-oras','Route 104 South','wingull',/South Oras/i);
+    assert.doesNotMatch(south,/North Oras/i);
+    await encounter(game,'Scorched Slab','Scorched Slab','golbat',/B3f/i);
+    await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+   }
    console.log(JSON.stringify({game,mapped:inventory.mapped,routes:inventory.routes,gyms:inventory.gyms.length,services:inventory.services.length}));
+  }
+  await context.setOffline(true);
+  await page.reload();
+  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  for(const game of games){
+   if(game.length===1)await encounter(game,'Friend Safari','Kiloude City','riolu',/Fighting.*Slot 3/i);
+   else await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+   console.log(game+' offline map and encounters passed');
   }
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
