@@ -51,6 +51,24 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    await page.locator('#mapsDetails').getByRole('button',{name:'Open in 6v6 Battle'}).click();
    assert.equal(await page.locator('#planGame').inputValue(),game);
    assert.equal(await page.locator('#planTrainer').inputValue(),leader);
+   if(kalos){
+    await page.locator('#planMode').selectOption('story');
+    assert.equal(await page.locator('#planTrainer option').count(),56);
+    await page.locator('#planTrainer').selectOption('Xerosic · Lysandre Labs');
+    const rival=page.locator('#planOpp > details').nth(1);
+    assert.match(await rival.locator('summary').textContent(),/Malamar/);
+    assert.match(await rival.locator('[data-field="move"]').first().inputValue(),/superpower/i);
+    await page.locator('#planTrainer').selectOption('Shauna · Route 19 · Chespin starter');
+    assert.match(await page.locator('#planOpp').textContent(),/Greninja/);
+   }else{
+    await page.locator('#planMode').selectOption('story');
+    assert.equal(await page.locator('#planTrainer option').count(),44);
+    const admin=game==='Omega Ruby'?'Tabitha':'Shelly';
+    await page.locator('#planTrainer').selectOption(admin+' · Weather Institute');
+    assert.match(await page.locator('#planOpp > details').first().locator('summary').textContent(),
+     game==='Omega Ruby'?/Camerupt/:/Sharpedo/);
+    assert.doesNotMatch(await page.locator('#planTrainer').textContent(),game==='Omega Ruby'?/Shelly/:/Tabitha/);
+   }
    await page.locator('#backPlanner').getByText('Maps',{exact:false}).click();
    await page.locator('#mapsCanvas canvas[data-ready=true]').waitFor();
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),name);

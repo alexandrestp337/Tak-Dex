@@ -243,6 +243,17 @@ test('Reviewed Mirage slots replace stale area labels while unresolved ranges re
  assert.ok(data['Omega Ruby'][538].some(row=>row[0]==='hoenn-route-112 · north'));
  assert.ok(data['Alpha Sapphire'][539].some(row=>row[0]==='hoenn-route-112 · north'));
 });
+test('Kalos story presets include the verified friends and Flare scientists',()=>{
+ const script=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ const start=script.indexOf('const td63KalosStory='),end=script.indexOf('const td63FirstChallengePresets=',start);
+ const story=vm.runInNewContext(script.slice(start,end)+'\n td63KalosStory');
+ assert.equal(Object.keys(story).length,56);
+ assert.deepEqual(Array.from(story['Tierno · Route 5'][0].slice(0,3)),['corphish',12,'shell-armor']);
+ assert.deepEqual(Array.from(story['Xerosic · Lysandre Labs'][1][4]),['superpower','payback','psycho-cut','retaliate']);
+ assert.equal(story['Shauna · Aquacorde Town · Fennekin starter'][0][0],'chespin');
+ assert.equal(story['Shauna · Route 19 · Chespin starter'][2][0],'greninja');
+ assert.equal(story['Mable · Frost Cavern'][0][2],'flash-fire');
+});
 test('Regional map notes distinguish dynamic sightings from fixed capture sites',()=>{
  const note=acquisition.mapEncounterContext;
  assert.match(note('X','roaming-kalos'),/different routes.*final capture.*Sea Spirit/);

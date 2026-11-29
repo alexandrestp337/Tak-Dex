@@ -124,7 +124,7 @@ const url=process.argv[2]||'http://localhost:8919/';
     assert.deepEqual(parties,{count:22,form:'Pyroar Female',types:['fire','normal'],ability:'rivalry',
      noivern:['air-slash','dragon-pulse','flamethrower','super-fang'],gardevoir:'trace',mienfoo:'inner-focus',jumpluff:['acrobatics','leech-seed','grass-knot']});
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),40);
+    assert.equal(await page.locator('#planTrainer option').count(),56);
     await page.locator('#planTrainer').selectOption('Lysandre · Secret HQ · final battle');
     const gyarados=page.locator('#planOpp > details').nth(3);
     assert.match(await gyarados.locator('summary').textContent(),/Gyarados/);

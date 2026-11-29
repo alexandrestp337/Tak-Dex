@@ -184,7 +184,7 @@ async function openDex(page,game,name){
     assert.ok((await slot.locator('[data-field="move"]').evaluateAll(inputs=>inputs.map(input=>input.value))).every(Boolean));
     await page.locator('#planMode').selectOption('story');
     const names=await page.locator('#planTrainer option').allTextContents();
-    assert.equal(names.length,42);
+    assert.equal(names.length,44);
     const boss=oras==='Omega Ruby'?'Maxie':'Archie';
     const other=boss==='Maxie'?'Archie':'Maxie';
     assert.ok(names.includes(boss+' · Seafloor Cavern'));

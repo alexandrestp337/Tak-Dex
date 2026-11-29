@@ -1936,7 +1936,23 @@ const td63KalosStory={
  "Lysandre · Lysandre Labs":[["mienfoo",45,"inner-focus","",["swords-dance","high-jump-kick","acrobatics"]],["murkrow",45,"super-luck","",["foul-play","aerial-ace","retaliate","steel-wing"]],["pyroar-male",47,"rivalry","",["hyper-voice","fire-blast","dark-pulse"]],["gyarados",49,"intimidate","",["aqua-tail","earthquake","iron-head","outrage"]]],
  "Lysandre · Secret HQ · first battle":[["mienshao",47,"inner-focus","",["swords-dance","high-jump-kick","acrobatics"]],["honchkrow",47,"insomnia","",["night-slash","aerial-ace","retaliate","steel-wing"]],["pyroar-male",49,"unnerve","",["hyper-voice","fire-blast","dark-pulse"]],["gyarados",51,"intimidate","",["aqua-tail","earthquake","iron-head","outrage"]]],
  "Lysandre · Secret HQ · final battle":[["mienshao",49,"inner-focus","",["swords-dance","high-jump-kick","acrobatics"]],["honchkrow",49,"super-luck","",["night-slash","aerial-ace","retaliate","steel-wing"]],["pyroar-male",51,"unnerve","",["hyper-voice","fire-blast","dark-pulse"]],["gyarados",53,"intimidate","gyaradosite",["aqua-tail","earthquake","iron-head","outrage"]]],
- "AZ · post-League parade":[["torkoal",60,"white-smoke","",["lava-plume","stone-edge","body-slam","return"]],["golurk",60,"no-guard","",["phantom-force","heavy-slam","mega-punch","return"]],["sigilyph",60,"magic-guard","",["psychic","air-slash","cosmic-power","return"]]]
+ "AZ · post-League parade":[["torkoal",60,"white-smoke","",["lava-plume","stone-edge","body-slam","return"]],["golurk",60,"no-guard","",["phantom-force","heavy-slam","mega-punch","return"]],["sigilyph",60,"magic-guard","",["psychic","air-slash","cosmic-power","return"]]],
+ "Shauna · Aquacorde Town · Chespin starter":[["froakie",5,"torrent","",["pound","growl","bubble"]]],
+ "Shauna · Aquacorde Town · Fennekin starter":[["chespin",5,"overgrow","",["tackle","growl","vine-whip"]]],
+ "Shauna · Aquacorde Town · Froakie starter":[["fennekin",5,"blaze","",["scratch","tail-whip","ember"]]],
+ "Shauna · Route 19 · Chespin starter":[["delcatty",49,"cute-charm","",["charm","play-rough","feint-attack","return"]],["goodra",49,"sap-sipper","",["dragon-pulse","sludge-wave","body-slam","earthquake"]],["greninja",51,"torrent","",["water-shuriken","extrasensory","double-team"]]],
+ "Shauna · Route 19 · Fennekin starter":[["delcatty",49,"cute-charm","",["charm","play-rough","feint-attack","return"]],["goodra",49,"sap-sipper","",["dragon-pulse","sludge-wave","body-slam","earthquake"]],["chesnaught",51,"overgrow","",["spiky-shield","seed-bomb","brick-break"]]],
+ "Shauna · Route 19 · Froakie starter":[["delcatty",49,"cute-charm","",["charm","play-rough","feint-attack","return"]],["goodra",49,"sap-sipper","",["dragon-pulse","sludge-wave","body-slam","earthquake"]],["delphox",51,"blaze","",["mystical-fire","psychic","calm-mind"]]],
+ "Tierno · Route 5":[["corphish",12,"shell-armor","",["vice-grip","swords-dance"]]],
+ "Tierno · Route 19":[["talonflame",48,"flame-body","",["swords-dance","acrobatics","quick-attack"]],["roserade",49,"poison-point","",["petal-dance"]],["crawdaunt",52,"shell-armor","",["swords-dance","crabhammer","night-slash"]]],
+ "Trevor · Route 19":[["raichu",49,"static","",["thunderbolt","quick-attack","nuzzle","slam"]],["aerodactyl",49,"rock-head","",["crunch","ancient-power","sky-drop","supersonic"]],["florges",51,"flower-veil","",["moonblast","energy-ball","confide","misty-terrain"]]],
+ "Aliana · Kalos Power Plant":[["mightyena",38,"intimidate","",["roar","swagger","assurance","scary-face"]]],
+ "Aliana · Lysandre Labs":[["mightyena",46,"intimidate","",["taunt","sucker-punch","crunch","embargo"]],["druddigon",48,"sheer-force","",["dragon-claw","crunch","shadow-claw","surf"]]],
+ "Bryony · Lysandre Labs":[["liepard",46,"limber","",["fake-out","sucker-punch","taunt","slash"]],["bisharp",48,"inner-focus","",["night-slash","iron-head","x-scissor","shadow-claw"]]],
+ "Celosia · Lysandre Labs":[["manectric",46,"static","",["thunderbolt","quick-attack","flamethrower","thunder-wave"]],["drapion",48,"battle-armor","",["night-slash","x-scissor","poison-jab","acupressure"]]],
+ "Mable · Frost Cavern":[["houndoom",48,"flash-fire","",["fire-fang","feint-attack","embargo","foul-play"]]],
+ "Mable · Lysandre Labs":[["houndoom",46,"early-bird","",["snarl","flamethrower","sludge-bomb","foul-play"]],["weavile",48,"pressure","",["night-slash","quick-attack","ice-shard","low-sweep"]]],
+ "Xerosic · Lysandre Labs":[["crobat",46,"inner-focus","",["x-scissor","cross-poison","steel-wing","air-slash"]],["malamar",48,"contrary","",["superpower","payback","psycho-cut","retaliate"]]]
 };
 const td63FirstChallengePresets=rowsByTrainer=>Object.fromEntries(Object.entries(rowsByTrainer).map(([trainer,rows])=>[
  trainer,{v1:rows.map(([species,level,,,moves])=>[species,level,...moves])}
@@ -2014,6 +2030,8 @@ const td63OrasCommonStory={
 };
 const td63OrasStoryByGame={
  "Omega Ruby":{
+  "Tabitha · Mt. Chimney":[["koffing",24,"levitate","",["assurance","clear-smog","sludge","self-destruct"]],["numel",24,"oblivious","",["magnitude","flame-burst","amnesia","lava-plume"]]],
+  "Tabitha · Weather Institute":[["camerupt",32,"solid-rock","",["lava-plume","earth-power","curse","take-down"]]],
   "Maxie · Mt. Chimney":[["mightyena",25,"intimidate","",["roar","snarl","swagger","assurance"]],["golbat",25,"inner-focus","",["wing-attack","confuse-ray","air-cutter","swift"]],["camerupt",27,"solid-rock","",["flame-burst","amnesia","lava-plume","earth-power"]]],
   "Maxie · Seafloor Cavern":[["mightyena",41,"quick-feet","",["scary-face","take-down","taunt","embargo"]],["weezing",41,"levitate","",["haze","double-hit","sludge-bomb","explosion"]],["crobat",41,"inner-focus","",["poison-fang","mean-look","acrobatics","haze"]],["camerupt",43,"magma-armor","cameruptite",["curse","take-down","rock-slide","yawn"]]],
   "Courtney · Southern Island":[["camerupt",31,"solid-rock","",["lava-plume","earth-power","curse","take-down"]],["koffing",29,"levitate","",["sludge","self-destruct","haze","gyro-ball"]]],
@@ -2022,6 +2040,8 @@ const td63OrasStoryByGame={
   "Courtney · Petalburg City":[["camerupt",53,"solid-rock","",["rock-slide","yawn","earthquake","eruption"]]]
  },
  "Alpha Sapphire":{
+  "Shelly · Mt. Chimney":[["grimer",24,"sticky-hold","",["disable","sludge","mud-bomb","minimize"]],["carvanha",24,"rough-skin","",["aqua-jet","assurance","screech","swagger"]]],
+  "Shelly · Weather Institute":[["sharpedo",32,"rough-skin","",["swagger","ice-fang","scary-face","slash"]]],
   "Archie · Mt. Chimney":[["mightyena",25,"quick-feet","",["roar","snarl","swagger","assurance"]],["golbat",25,"inner-focus","",["wing-attack","confuse-ray","air-cutter","swift"]],["sharpedo",27,"rough-skin","",["assurance","screech","swagger","ice-fang"]]],
   "Archie · Seafloor Cavern":[["mightyena",41,"quick-feet","",["scary-face","take-down","taunt","embargo"]],["muk",41,"stench","",["sludge-wave","screech","venom-drench","gunk-shot"]],["crobat",41,"inner-focus","",["poison-fang","mean-look","acrobatics","haze"]],["sharpedo",43,"rough-skin","sharpedonite",["scary-face","slash","poison-fang","crunch"]]],
   "Matt · Southern Island":[["sharpedo",31,"rough-skin","",["swagger","scary-face","ice-fang","slash"]],["grimer",29,"stench","",["mud-bomb","minimize","fling","sludge-bomb"]]],
