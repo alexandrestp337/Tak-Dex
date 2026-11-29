@@ -395,7 +395,8 @@ function addEncounterDirectory(pack,g){
    const alias=window.takDexAcquisitionV77?.mapAlias(g,key);
    if(!key||known.has(key)||withinKnown(key)||alias&&known.has(locKey(alias)))continue;
    known.add(key);
-   available.push({name:pretty(raw.replace(/^(kanto|johto|hoenn|sinnoh|kalos)-/,'')),kind:/^route-\d+$/.test(key)?'route':'landmark',offAtlas:true});
+   const access=window.takDexAcquisitionV77?.mapEncounterContext(g,key);
+   available.push({name:pretty(raw.replace(/^(kanto|johto|hoenn|sinnoh|kalos)-/,'')),kind:/^route-\d+$/.test(key)?'route':'landmark',offAtlas:true,access});
   }
  }
  return available.length!==before;

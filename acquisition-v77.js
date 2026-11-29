@@ -2875,6 +2875,21 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn']]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
+ const hoennOffAtlas={
+  'crescent-isle':'Soar south of Ever Grande City. Crescent Isle appears at random or through StreetPass.',
+  'fabled-cave':'Soar to the island east of Seaside Cycling Road with a Lv. 100 Pokémon in the party.',
+  'gnarled-den':'Soar to the west side of Mt. Chimney with Reshiram and Zekrom in the party.',
+  'nameless-cavern':'Soar northeast of Sootopolis City with three Pokémon at maximum friendship.',
+  'pathless-plain':'Soar south of Pacifidlog Town with three Pokémon at maximum Effort Values.',
+  'trackless-forest':'Soar east of Petalburg Woods with Ho-Oh or Lugia in the party.',
+  'soaring-in-the-sky':'Use the Eon Flute and fly into a flock of wild Pokémon to encounter it.',
+ };
+ function mapEncounterContext(game,slug){
+  if(isKalos(game)&&slug==='roaming-kalos')return 'Postgame roaming sightings can occur on different routes. The final capture is in Sea Spirit’s Den.';
+  if(!isOras(game))return '';
+  if(/^mirage-spot-(cave|forest|island|mountain)$/.test(slug))return 'Use the Eon Flute. Mirage destinations of this type rotate daily and can also be shared through StreetPass.';
+  return hoennOffAtlas[slug]||'';
+ }
  function mapAlias(game,slug,section){
   if(isKalos(game)){
    return ({
@@ -2899,5 +2914,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,transferOnly,documentedUnovaAlternative};
 })(globalThis);

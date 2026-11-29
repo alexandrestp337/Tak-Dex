@@ -46,7 +46,13 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[634,622,235,215]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[864,854,424,388]);
+ assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
+ assert.equal(data.Y.swirlix,undefined);
+ assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
+ assert.equal(data.X.spritzee,undefined);
+ assert.match(data['Omega Ruby'].pinsir.find(row=>row.move==='close-combat').access,/Acro Bike.*long grass/);
+ assert.equal(data['Alpha Sapphire'].pinsir.find(row=>row.move==='close-combat').parent,'heracross');
  assert.equal(Object.hasOwn(data['Omega Ruby'],'lotad'),false);
  assert.equal(Object.hasOwn(data['Alpha Sapphire'],'seedot'),false);
 });
@@ -196,6 +202,14 @@ test('Hoenn Safari grass and Victory Road fishing keep their specific access con
  }
 });
 
+test('Regional map notes distinguish dynamic sightings from fixed capture sites',()=>{
+ const note=acquisition.mapEncounterContext;
+ assert.match(note('X','roaming-kalos'),/different routes.*final capture.*Sea Spirit/);
+ assert.match(note('Omega Ruby','mirage-spot-cave'),/Eon Flute.*rotate daily/);
+ assert.match(note('Alpha Sapphire','gnarled-den'),/west side of Mt. Chimney.*Reshiram and Zekrom/);
+ assert.match(note('Alpha Sapphire','pathless-plain'),/south of Pacifidlog.*maximum Effort Values/);
+ assert.equal(note('Emerald','gnarled-den'),'');
+});
 test('Route 22 Waterfall timing applies to the lower yellow flowers and TM26 in X and Y',()=>{
  const cohort=['azumarill','bibarel','diggersby','dunsparce','farfetchd','litleo','psyduck','riolu'];
  for(const game of ['X','Y']){

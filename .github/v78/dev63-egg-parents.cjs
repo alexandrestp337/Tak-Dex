@@ -63,31 +63,36 @@ const dayCare={
 };
 const additions=read('oras-encounter-additions');
 const historical={15:reference('xy',0x40),16:reference('ao',0x50)};
+// X/Y and ORAS still require incense for these baby species. Check those separately.
+const incenseOrSplit=new Set(['azurill','budew','chingling','happiny','mantyke','mime-jr','munchlax',
+ 'wynaut','bonsly','nidoran-f','illumise','volbeat']);
 const output={};
 const coverage={};
 for(const [game,group] of Object.entries(versionGroups)){
  const {traits,eggs,levelUp}=historical[group];
  const encounters=read('e-'+game.toLowerCase().replaceAll(' ','-'));
- const parents=[];
+ const parents=[],mothers=[];
  const entries={...encounters.entries};
  for(const [id,rows] of Object.entries(additions[game]||{}))entries[id]=[...(entries[id]||[]),...rows];
  for(const [idText,rows] of Object.entries(entries)){
   const id=Number(idText),trait=traits[id];
-  if(!trait||trait.groups.has(13)||trait.groups.has(15)||trait.gender>=254)continue;
+  if(!trait||trait.groups.has(13)||trait.groups.has(15)||trait.gender===255)continue;
   const route=rows.map(row=>({row,gate:provider.encounterRoute(game,row)}))
    .filter(({row,gate})=>gate&&gate.rank<=7&&row[2]>0&&!['gift','static','gift-egg'].includes(row[1]))
    .sort((a,b)=>a.gate.rank-b.gate.rank||a.row[2]-b.row[2]||a.row[0].localeCompare(b.row[0]))[0];
-  if(route)parents.push({id,route,eggGroups:trait.groups});
+  if(route){
+   if(trait.gender<254)parents.push({id,route,eggGroups:trait.groups});
+   if(trait.gender>0)mothers.push(id);
+  }
  }
  output[game]={};
  coverage[game]={recipients:0,eligible:0,documented:0};
  const native=new Set(parents.map(({id})=>id));
- const earlyChildren=parents.filter(({id,route})=>{
+ const directChildren=mothers.filter(id=>{
   const species=baseSpecies.get(id);
-  return route.gate.rank<=4&&traits[id].gender>0&&species&&!species.evolves_from_species_id&&
-   !['nidoran-f','illumise','volbeat'].includes(species.identifier);
- }).map(({id})=>index.species[id]);
- const children=new Set([...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name])),...earlyChildren]);
+  return species&&index.pokemon[species.identifier]===id&&!species.evolves_from_species_id&&!incenseOrSplit.has(species.identifier);
+ }).map(id=>index.species[id]);
+ const children=new Set([...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name])),...directChildren]);
  for(const child of children){
   const childId=index.pokemon[child],eggGroups=traits[childId].groups;
   const eggMoves=new Set(learnsets.get(childId).filter(([,version,method])=>version===group&&method===2).map(([move])=>move));

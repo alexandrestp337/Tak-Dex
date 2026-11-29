@@ -89,6 +89,9 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#mapsDetails').textContent(),/compatible Pokémon.*Eggs/);
     const source=await page.evaluate(game=>takDexAcquisitionV77.hidden(game,'gulpin','gluttony'),game);
     assert.match(source,/Route 5.*Horde Encounter/);
+    await search('Roaming Kalos',/^Roaming Kalos Landmark$/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/different routes.*final capture.*Sea Spirit/);
+    assert.equal(await page.locator('#mapsCanvas [data-map-place="Roaming Kalos"]').count(),0);
    }else{
     const south=await encounter(game,'hoenn-route-104 · south-oras','Route 104 South','wingull',/South Oras/i);
     assert.doesNotMatch(south,/North Oras/i);
@@ -114,6 +117,9 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(wild[1],/Granite Cave.*Balance Badge/);
     assert.match(wild[2],/surfing.*Balance Badge/);
     assert.match(wild[3],/long grass.*DexNav/);
+    await search('Nameless Cavern',/^Nameless Cavern Landmark$/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/northeast of Sootopolis.*maximum friendship/);
+    assert.equal(await page.locator('#mapsCanvas [data-map-place="Nameless Cavern"]').count(),0);
    }
    console.log(JSON.stringify({game,mapped:inventory.mapped,routes:inventory.routes,gyms:inventory.gyms.length,services:inventory.services.length}));
   }
@@ -127,7 +133,13 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
     await encounter(game,'shoal-cave · ice-room','Shoal Cave','snorunt',/Ice Room.*31–34.*Low tide/i);
    }
-   console.log(game+' offline map and encounters passed');
+   const donor=await page.evaluate(async game=>{
+    const species=game==='X'?'swirlix':game==='Y'?'spritzee':'pinsir';
+    const move=game==='X'?'copycat':game==='Y'?'captivate':'close-combat';
+    return (await takDexDB74.eggParentRoutes(game,species)).find(record=>record.move===move)?.parent;
+   },game);
+   assert.equal(donor,game.length===1?'skitty':'heracross');
+   console.log(game+' offline map, encounters and Egg move parent passed');
   }
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});
