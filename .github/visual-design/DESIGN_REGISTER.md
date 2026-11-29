@@ -1,5 +1,5 @@
 # Tak-Dex — living visual design register
-Revision 12 | 2026-11-28 | Final baseline approval pending
+Revision 13 | 2026-11-28 | Final baseline approval pending
 
 ## Workflow and handover
 This branch is documentation-only; do not merge it into the application or deploy it. The project manager maintains this register on demand and as new feedback arrives. Future general handover TXT documents link to this register rather than duplicate it. Keep stable IDs, exact owner requirements, evidence, revision history, approval status and protected exceptions. Inspect latest accepted source and computed styles before rendering; verify both themes at 360/412 CSS px and desktop. Obtain owner approval of baseline standards BEFORE app-wide implementation. Preserve previously approved sizes/layouts unless explicitly authorized; consistency is not forced uniformity. Consolidate related work, resume rather than restart unnecessarily, and use internal checkpoints across five-hour allowance windows. Include all referenced evidence in Codex assignments and verify packaging. Document approved exact CSS in VISUAL_DESIGN_STANDARD.md. Never claim physical or browser testing that did not occur.
@@ -103,3 +103,8 @@ Owner explicitly approved the shortened comparison title “{species A} vs. {spe
 Owner requests dynamic Type Strengths & Weaknesses based on selected ability. Black 2 Koffing with Levitate currently shows Ground 2x despite selected ability; expected ordinary Ground damaging attacks 0x, Psychic remains 2x. Recalculate immediately on ability/edition/species change using shared historical battle mechanics; no ability selected retains base typing, do not assume unknown ability. Account for applicable immunities, multipliers and conditional offensive/defensive effects with explicit conditions and exceptions (e.g. Mold Breaker, Gravity); distinguish type effectiveness from damage modifiers and status move interactions. Verify legal historical abilities, including screenshot's Stench (Hidden) in Black 2, rather than assume legality. Preserve layout. Regression evidence 1795933851345.jpeg; binary transfer pending. Final functional audit, not ongoing Gen VI overnight development.
 
 - R12: Add ability-aware Pokédex matchup requirement.
+
+## FUNC — Search relevance ordering regression audit
+Owner reiterates previously requested prefix-first search ranking. Exact name first, then starts-with query, then contains query, deterministic alphabetical ordering within equivalent groups (proposed tie-break); preserve applicable aliases and edition eligibility. Screenshot 1795934344802.jpeg shows Gy -> Gyarados, Elgyem, Scraggy; this alone does not establish a prefix ordering failure since the prefix match is first. Test queries with multiple prefix and substring matches across Pokémon, moves, items and locations; inspect existing approved ranking rules and shared search helpers before changing. Preserve selection and keyboard behavior. Final functional audit; screenshot binary transfer pending. Individual red result borders separately covered by VIS-05.
+
+- R13: Record search ranking regression audit.
