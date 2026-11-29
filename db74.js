@@ -62,10 +62,14 @@
   return entries===pack.entries?pack:{...pack,entries};
  }
  async function withEncounterAdditions(pack){
-  if(pack?.game==='Y')return correctCachedKalosYHordes(pack);
-  if(!pack||!['Omega Ruby','Alpha Sapphire'].includes(pack.game))return pack;
+  if(!pack||!['X','Y','Omega Ruby','Alpha Sapphire'].includes(pack.game))return pack;
   if(!encounterAdditions.has(pack)){
-   encounterAdditions.set(pack,read('oras-encounter-additions.json').then(data=>{
+   encounterAdditions.set(pack,(async()=>{
+    const gen6Evolutions=await read('gen6-evolutions.json').catch(()=>null);
+    const patched=pack.game==='Y'?correctCachedKalosYHordes(pack):pack;
+    if(pack.game==='X'||pack.game==='Y')return {...patched,gen6Evolutions};
+    const data=await read('oras-encounter-additions.json').catch(()=>null);
+    if(!data)return {...patched,gen6Evolutions};
     const members=new Set(pack.mons.map(row=>String(row[0]))),entries={...pack.entries};
     let supplementalGroups=0;
     for(const [id,additions] of Object.entries(data[pack.game])){
@@ -73,8 +77,8 @@
      const {rows,added}=window.takDexOfflineData.mergeWildRows(entries[id]||[],additions);
      if(added){entries[id]=rows;supplementalGroups+=added;}
     }
-    return {...pack,entries,supplementalGroups};
-   }).catch(()=>pack));
+    return {...pack,entries,supplementalGroups,gen6Evolutions};
+   })());
   }
   return encounterAdditions.get(pack);
  }

@@ -631,3 +631,31 @@ test('Gen VI Maison rosters preserve both courses, exact reference sets and batt
  }
  assert.equal(acquisition.maisonTrainers('Emerald').length,0);
 });
+
+test('Gen VI fossil routes keep edition, level, field requirements and level evolution in the planner',()=>{
+ const routes=require(path.join(root,'db74','gen6-evolutions.json'));
+ const xy={...pack('X'),gen6Evolutions:routes};
+ const hoenn={...pack('Omega Ruby'),gen6Evolutions:routes};
+ const aerodactyl=acquisition.lookup('X','aerodactyl',[]);
+ assert.equal(aerodactyl.rank,1);
+ assert.equal(aerodactyl.minLevel,20);
+ assert.match(aerodactyl.note,/Team Flare.*Rock Smash.*Old Amber/);
+ assert.equal(acquisition.lookup('X','omanyte',[]),null);
+ assert.equal(acquisition.lookup('Y','omanyte',[]).rank,10);
+ assert.equal(acquisition.lookup('Omega Ruby','kabuto',[]).rank,7);
+ assert.equal(acquisition.lookup('Alpha Sapphire','kabuto',[]),null);
+ assert.equal(acquisition.lookup('Omega Ruby','tyrunt',[]),null);
+ assert.match(acquisition.specialAcquisition('Omega Ruby','tyrunt').detail,/as a held item from X or Y/);
+ const cradily=acquisition.levelPath('Omega Ruby',346,hoenn,[]);
+ assert.equal(cradily.rank,4);
+ assert.equal(cradily.path.initial.place,'Rustboro City · Devon Corporation');
+ assert.equal(cradily.path.stage,'Lileep');
+ assert.equal(cradily.path.level,40);
+ assert.match(cradily.path.initial.note,/Route 111 desert.*Go-Goggles|Go-Goggles.*Route 111 desert/);
+ const accepted=acquisition.plannerRoutes('X',{id:409},xy,[]);
+ assert.equal(accepted.length,1);
+ assert.equal(accepted[0].steps[0].level,30);
+ assert.equal(accepted[0].initial.method,'fossil');
+ assert.equal(acquisition.levelPath('X',687,xy,[]),null); // Special evolution condition.
+ assert.equal(acquisition.levelPath('Omega Ruby',139,hoenn,[]),null); // Edition-exclusive fossil.
+});

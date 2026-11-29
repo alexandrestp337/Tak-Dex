@@ -236,6 +236,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    ['X','Volcanion',/Past Mystery Gift.*70 example.*distribution has ended/is],
    ['Y','Xerneas',/Trade or transfer.*Pokémon X\./is],
    ['Omega Ruby','Bulbasaur',/Trade or transfer.*compatible game.*earlier game/is],
+   ['X','Aerodactyl',/Ambrette Town.*Fossil Lab.*Lv 20.*Glittering Cave.*Rock Smash.*Old Amber/is],
+   ['Alpha Sapphire','Cradily',/Rustboro City.*Devon Corporation.*Go-Goggles.*Lileep.*Level 40/is],
    ['Y','Furfrou',/Friseur Furfrou.*10 style points.*50 style points.*five days/is],
    ['Alpha Sapphire','Shellos',/search Routes 103 and 110.*East Sea Shellos/i],
    ['X','Giratina Origin',/Griseous Orb.*Terminus Cave/],
@@ -328,6 +330,13 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     return td62Progress.acquisition(game,{id,name},pack,[],null).source;
    },game);
    assert.equal(trade,game.length===1?'serebii-xy-transfer-catalog':'serebii-oras-transfer-catalog');
+   const evolved=await page.evaluate(async game=>{
+    const pack=await takDexEncounterV55.get(game),kalos=game.length===1;
+    const id=kalos?409:346,name=kalos?'rampardos':'cradily';
+    const path=td62Progress.acquisition(game,{id,name},pack,[],null).path;
+    return [path?.stage,path?.level,path?.initial?.method];
+   },game);
+   assert.deepEqual(evolved,game.length===1?['Cranidos',30,'fossil']:['Lileep',40,'fossil']);
    const donor=await page.evaluate(async game=>{
     const species=game==='X'?'swirlix':game==='Y'?'spritzee':'pinsir';
     const move=game==='X'?'copycat':game==='Y'?'captivate':'close-combat';

@@ -449,23 +449,33 @@
   if(trade)return {place:trade[0],method:'In-game trade',levels:'Lv '+trade[1],detail:trade[2]};
   const fossil=gen6FossilNames[species];
   if(!fossil||kalos&&(species==='tyrunt'||species==='amaura'))return null;
-  const place=kalos?'Ambrette Town Fossil Lab':'Devon Corporation, Rustboro City';
+  const place=kalos?'Ambrette Town · Fossil Lab':'Rustboro City · Devon Corporation';
   const edition=(kalos?kalosFossilEditions:orasFossilEditions)[species];
   if(edition&&edition!==game){
    return {place,method:'Fossil revival',levels:'Lv 20',detail:'The '+fossil+' is found in '+edition+'. Trade it as a held item, or trade for the revived Pokémon.'};
   }
-  let detail;
+  let detail,rank=null;
   if(kalos){
-   detail=(species==='aerodactyl'?'Before the League, or later, use':'After entering the Hall of Fame, use')+
+   const amber=species==='aerodactyl';
+   rank=amber?1:10;
+   detail=(amber?'Finish the Team Flare encounter in Glittering Cave. Then use':'Enter the Hall of Fame, then use')+
     ' Rock Smash in the last room of Glittering Cave to find '+fossil+'.';
   }else if(species==='tyrunt'||species==='amaura'){
    detail='Trade the '+fossil+' as a held item from X or Y, then restore it in Rustboro City.';
   }else if(species==='lileep'||species==='anorith'){
+   rank=4;
    detail='Earn the Heat Badge and get the Go-Goggles. Choose the '+fossil+' in the Route 111 desert. The other choice requires a trade.';
   }else{
+   rank=7;
    detail='Resolve the Cave of Origin story, obtain the Eon Flute, and use Rock Smash on Mirage spots to find '+fossil+'.';
   }
-  return {place,method:'Fossil revival',levels:'Lv 20',detail};
+  return {place,method:'Fossil revival',levels:'Lv 20',detail,rank};
+ }
+ function gen6FossilRoute(game,species){
+  if(!Object.hasOwn(gen6FossilNames,species))return null;
+  const record=specialAcquisition(game,species);
+  if(!Number.isInteger(record?.rank))return null;
+  return {...early(record.rank,record.place,'fossil',record.detail),minLevel:20,maxLevel:20,source:'gen6-fossil-revival'};
  }
  const kalosKantoStones={
   'venusaur-mega':'Venusaurite', 'charizard-mega-x':'Charizardite X',
@@ -2197,7 +2207,10 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  };
  const catalogIndexes=new WeakMap();
  function levelPath(game,id,pack,owned){
-  if((!isJohto(game)&&!isKanto(game)&&!['Black','White','Black 2','White 2'].includes(game))||!pack?.mons||!auditedLevelEvolutions[id])return null;
+  if(!pack?.mons)return null;
+  const gen6=isKalos(game)||isOras(game);
+  if(!gen6&&((!isJohto(game)&&!isKanto(game)&&!['Black','White','Black 2','White 2'].includes(game))||!auditedLevelEvolutions[id]))return null;
+  if(gen6&&!gen6LevelStep(pack,id))return null;
   if(!catalogIndexes.has(pack)){
    const rows=new Map(pack.mons.map(row=>[row[0],row]));
    const counts=new Map();
@@ -2205,6 +2218,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    catalogIndexes.set(pack,{rows,counts});
   }
   const {rows,counts}=catalogIndexes.get(pack);
+  if(gen6)return gen6LevelPath(game,pack,rows,id,owned);
   const parent=rows.get(rows.get(id)?.[4]),parentId=parent?.[0];
   if(!parentId||counts.get(parentId)!==1)return null;
   const initial=lookup(game,parent[1],pack.entries?.[parentId])||levelPath(game,parentId,pack,owned);
@@ -2215,6 +2229,26 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   const rank=initial?.confirmed?initial.rank:0;
   return {...early(rank,place,'evolution',requirement),path:{stage:title(parent[1]),initial:initial?.confirmed?initial:{method:'already owned',rank},requirement},
    source:'pokeapi-unconditional-level-evolution'};
+ }
+ function gen6LevelStep(pack,id){
+  const [parent,conditions]=pack.gen6Evolutions?.[id]||[];
+  const level=conditions?.length===1?Number(/^Level (\d+)\.$/.exec(conditions[0])?.[1]):0;
+  return level?{parent,level,requirement:'Level '+level}:null;
+ }
+ function gen6LevelPath(game,pack,rows,id,owned){
+  const {parent,level,requirement}=gen6LevelStep(pack,id);
+  const previous=rows.get(parent);
+  if(!previous)return null;
+  const parentName=previous[1],member=owned?.find(mon=>Number(mon?.id)===parent);
+  const direct=lookup(game,parentName,pack.entries?.[parent]);
+  const evolved=gen6LevelStep(pack,parent)?gen6LevelPath(game,pack,rows,parent,owned):null;
+  const initial=member?{method:'already owned',rank:0}:evolved&&(!direct||evolved.rank<direct.rank)?evolved:direct;
+  if(!initial?.confirmed&&!member)return null;
+  const first=initial.path?.initial||initial;
+  const chain=[initial.path?.requirement,requirement].filter(Boolean).join(' → ');
+  return {...early(initial.rank,first.place,'evolution',chain),
+   path:{stage:initial.path?.stage||title(parentName),initial:first,requirement:chain,level},
+   source:'gen6-retail-level-evolution'};
  }
  const versionFamilies={
   Black:['solosis','duosion','reuniclus','elekid','electabuzz','electivire','magby','magmar','magmortar','budew','slakoth'],
@@ -2624,8 +2658,14 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   return direct&&direct.rank<=rank?{...direct,alternatives:[trade]}:trade;
  }
  function lookup(game,name,encounters){
-  if(isKalos(game))return kalosAcquisition(game,name,encounters);
-  if(isOras(game))return land(game,encounters);
+  if(isKalos(game)||isOras(game)){
+   const direct=isKalos(game)?kalosAcquisition(game,name,encounters):land(game,encounters);
+   const fossil=gen6FossilRoute(game,name);
+   if(!fossil)return direct;
+   if(!direct)return fossil;
+   return direct.rank<=fossil.rank?{...direct,alternatives:[...(direct.alternatives||[]),fossil]}:
+    {...fossil,alternatives:[direct,...(direct.alternatives||[])]};
+  }
   if(isKanto(game)){
    const yellow=game==='Yellow';
    const gifts={
@@ -3359,7 +3399,9 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    const steps=onward.map(([nextId,nextName],i)=>{
     const note=audited[start+i+1]?.path;
     const previous=chain[start+i]?.[1];
-    const level=auditedLevelEvolutions[nextId]||0;
+    const gen6=pack.gen6Evolutions;
+    const gen6Step=gen6LevelStep(pack,nextId);
+    const level=gen6?(gen6Step?.parent===chain[start+i]?.[0]?gen6Step.level:0):auditedLevelEvolutions[nextId]||0;
     const sourceStage=note?.stage?.toLowerCase().replaceAll(' ','-');
     const rule=nextId===604&&previous==='eelektrik'&&sourceStage==='tynamo'?{...note,requirement:'Use a Thunder Stone from Chargestone Cave'}:
      nextId===169&&previous==='golbat'&&sourceStage==='zubat'?{...note,requirement:'Level up with high friendship'}:
