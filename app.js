@@ -1985,13 +1985,14 @@ const td63KalosStory={
 const td63FirstChallengePresets=rowsByTrainer=>Object.fromEntries(Object.entries(rowsByTrainer).map(([trainer,rows])=>[
  trainer,{v1:rows.map(([species,level,,,moves])=>[species,level,...moves])}
 ]));
-const td63RouteTrainerParties=region=>Object.fromEntries(
- Object.entries(window.takDexGen6RouteTrainers?.[region]||{}).map(([name,{party}])=>[name,party]));
-const td63KalosRouteParties=td63RouteTrainerParties('Kalos');
-const td63HoennRouteParties=td63RouteTrainerParties('Hoenn');
+const td63RouteTrainersByGame=Object.fromEntries(['X','Y','Omega Ruby','Alpha Sapphire'].map(game=>[
+ game,window.takDexAcquisitionV77?.routeTrainers(game)||{}
+]));
+const td63RouteTrainerParties=game=>Object.fromEntries(
+ Object.entries(td63RouteTrainersByGame[game]||{}).map(([name,{party}])=>[name,party]));
 for(const game of ['X','Y']){
  trainerRostersV57[game]={gym:td63FirstChallengePresets(td61KalosGyms),elite:td63FirstChallengePresets(td63KalosLeague),
-  story:td63FirstChallengePresets({...td63KalosStory,...td63KalosRouteParties})};
+  story:td63FirstChallengePresets({...td63KalosStory,...td63RouteTrainerParties(game)})};
  trainerSourceV57[game]='https://pokemondb.net/x-y/gymleaders-elitefour';
 }
 
@@ -2085,7 +2086,7 @@ const td63OrasStoryByGame={
 };
 for(const game of ['Omega Ruby','Alpha Sapphire']){
  trainerRostersV57[game]={...td62OrasPresets,
-  story:td63FirstChallengePresets({...td63OrasCommonStory,...td63OrasStoryByGame[game],...td63HoennRouteParties})};
+  story:td63FirstChallengePresets({...td63OrasCommonStory,...td63OrasStoryByGame[game],...td63RouteTrainerParties(game)})};
  trainerSourceV57[game]='https://pokemondb.net/omega-ruby-alpha-sapphire/gymleaders-elitefour';
 }
 // DEV6.1: independent B2/W2 opponent data. v1 normal, v2 normal rematch, v3 first Challenge Mode, v4 Challenge Mode rematch.
@@ -2368,12 +2369,13 @@ function td61SyncVersionOptions(sel){const control=$('planVersion');const option
 let td70TrainerRosterToken=0,td77OpponentContext="";
 function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
   const sequel=['Black 2','White 2'].includes(game);
+  const route=mode==='story'&&version==='v1'?td63RouteTrainersByGame[game]?.[trainer]?.party[i]:null;
   const kalos=(game==='X'||game==='Y')&&version==='v1'?(mode==='gym'?td61KalosGyms:mode==='elite'?td63KalosLeague:
-   mode==='story'?(td63KalosStory[trainer]?td63KalosStory:td63KalosRouteParties):null)?.[trainer]?.[i]:null;
+   mode==='story'?td63KalosStory:null)?.[trainer]?.[i]:null;
   const oras=td63OrasStoryByGame[game]?(mode==='story'&&version==='v1'?
-   (td63OrasStoryByGame[game][trainer]||td63OrasCommonStory[trainer]||td63HoennRouteParties[trainer])?.[i]:
+   (td63OrasStoryByGame[game][trainer]||td63OrasCommonStory[trainer])?.[i]:
    td62OrasTrainers[mode]?.[trainer]?.[version]?.[i]):null;
-  const gen6=kalos||oras;
+  const gen6=kalos||oras||route;
   const exact=sequel?window.takDexB2W2?.rosters?.[mode]?.[trainer]?.[version]?.[i]:(game==='Platinum'&&mode==='elite')?window.takDexPlatinumLeagueV77?.get(trainer,version,name):gen6?{name:gen6[0],ability:gen6[2],item:gen6[3],moves:gen6[4]}:null;
   const verified=window.takDexUnovaTrainerReference?.(game,trainer,version,td51NameKey(name),level);
   const canonical=td51NameKey(name);
@@ -2456,9 +2458,9 @@ function loadPlannerRoster(){
  if(mode!=='custom')$('planResults').innerHTML='';
  if(['Black 2','White 2'].includes(game)&&['v3','v4'].includes(version)&&mode!=='custom')$('eliteNote').textContent='Challenge Mode: stats use Normal Mode levels and 30 IVs; displayed levels are used for damage. Nature and EVs remain estimates.';else if(mode!=='custom')$('eliteNote').textContent='';
  if(mode==='story'){
-  const region=game==='X'||game==='Y'?'Kalos':['Omega Ruby','Alpha Sapphire'].includes(game)?'Hoenn':'';
-  const route=window.takDexGen6RouteTrainers?.[region]?.[trainer];
-  if(route)$('eliteNote').textContent=[route.condition,'Opponent moves and abilities unverified.'].filter(Boolean).join(' · ');
+  const route=td63RouteTrainersByGame[game]?.[trainer];
+  if(route)$('eliteNote').textContent=[route.condition,route.party.some(row=>!row[4].length)&&'Some opponent moves unverified.',
+   route.party.some(row=>!row[2])&&'Some opponent abilities unverified.'].filter(Boolean).join(' · ');
  }
  if(game==='Platinum'&&mode!=='custom'&&row&&!(mode==='elite'&&version==='v2'&&window.takDexPlatinumLeagueV77?.get(trainer,version,row[0]?.[0]))){
   $('eliteNote').insertAdjacentHTML('beforeend',' <span id="td70TrainerLoadNote">Loading Platinum opponent attacks…</span>');

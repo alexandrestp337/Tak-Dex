@@ -53,7 +53,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    assert.equal(await page.locator('#planTrainer').inputValue(),leader);
    if(kalos){
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),168);
+    assert.equal(await page.locator('#planTrainer option').count(),171);
     await page.locator('#planTrainer').selectOption('Xerosic · Lysandre Labs');
     const rival=page.locator('#planOpp > details').nth(1);
     assert.match(await rival.locator('summary').textContent(),/Malamar/);
@@ -62,6 +62,14 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#planOpp').textContent(),/Greninja/);
     await page.locator('#planTrainer').selectOption('Preschooler Oliver · Route 3');
     assert.match(await page.locator('#planOpp').textContent(),/Caterpie.*Azurill/s);
+    assert.match(await page.locator('#planOpp > details').first().locator('[data-field="move"]').first().inputValue(),/tackle/i);
+    await page.locator('#planTrainer').selectOption('Pokémon Ranger Melina · Route 14');
+    assert.match(await page.locator('#planOpp > details').nth(1).locator('summary').textContent(),/Pyroar Female/);
+    const model=await page.evaluate(()=>{
+     const row=plannerOpp[1];
+     return {name:row.name,id:row.id,form:row.trainerForm};
+    });
+    assert.deepEqual(model,{name:'pyroar-female',id:668,form:'pyroar-female'});
     await page.locator('#planTrainer').selectOption('Fisherman Finn · Route 16');
     assert.match(await page.locator('#planOpp').textContent(),/Basculin.*Basculin Blue Striped/s);
    }else{
@@ -72,11 +80,14 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#planOpp > details').first().locator('summary').textContent(),
      game==='Omega Ruby'?/Camerupt/:/Sharpedo/);
     assert.doesNotMatch(await page.locator('#planTrainer').textContent(),game==='Omega Ruby'?/Shelly/:/Tabitha/);
+    assert.equal(await page.locator('#planTrainer option').filter({hasText:'Collector Hector'}).count(),1);
+    await page.locator('#planTrainer').selectOption('Collector Hector ('+game+') · Route 115');
+    assert.match(await page.locator('#planOpp').textContent(),game==='Omega Ruby'?/Seviper/:/Zangoose/);
     await page.locator('#planTrainer').selectOption('Bug Catcher Kent · Route 119');
     assert.match(await page.locator('#planOpp').textContent(),/Dustox/);
+    assert.match(await page.locator('#planOpp > details').first().locator('[data-field="move"]').first().inputValue(),/venoshock/i);
    }
-   assert.match(await page.locator('#eliteNote').textContent(),/Opponent moves and abilities unverified/);
-   assert.equal(await page.locator('#planOpp > details').first().locator('[data-field="move"]').first().inputValue(),'');
+   assert.match(await page.locator('#eliteNote').textContent(),/opponent abilities unverified/i);
    await page.locator('#backPlanner').getByText('Maps',{exact:false}).click();
    await page.locator('#mapsCanvas canvas[data-ready=true]').waitFor();
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),name);

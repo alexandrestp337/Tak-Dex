@@ -3388,17 +3388,20 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ['Camerupt and Sharpedo gifts','Battle Resort','After the Delta Episode, visit the former grunts in the northeast house. Leave and re-enter for both gifts.','npc','gift camerupt sharpedo passho wacan'],
   ['Hot Springs gift Eggs','Lavaridge Town','Receive Wynaut near the hot springs. Return after the Cave of Origin story for Togepi.','npc','gift egg wynaut togepi hot springs'],
  ];
+ function routeTrainers(game){
+  const region=isKalos(game)?'Kalos':isOras(game)?'Hoenn':'';
+  const registry=typeof window==='undefined'?null:window.takDexGen6RouteTrainers;
+  return Object.fromEntries(Object.entries(registry?.[region]||{}).filter(([,route])=>!route.edition||route.edition===game));
+ }
  function mapServices(game){
   const rows=isKalos(game)?kalosMapServices:isOras(game)?orasMapServices:null;
   if(!rows)return [];
   const reminder=moveReminder(game);
-  const region=isKalos(game)?'Kalos':'Hoenn';
-  const registry=typeof window==='undefined'?null:window.takDexGen6RouteTrainers;
-  const routeTrainers=Object.entries(registry?.[region]||{}).map(([label,{place,condition,party}])=>{
+  const trainers=Object.entries(routeTrainers(game)).map(([label,{place,condition,party}])=>{
    const roster=party.map(([name,level])=>name.replaceAll('-',' ').replace(/\b[a-z]/g,c=>c.toUpperCase())+' Lv. '+level);
    return [label.split(' · ')[0],place,[condition,roster.join(', ')].filter(Boolean).join(' · '),'story','trainer battle'];
   });
-  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...routeTrainers]
+  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
  const hoennOffAtlas={
@@ -3443,5 +3446,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,transferOnly,documentedUnovaAlternative};
 })(globalThis);

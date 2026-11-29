@@ -165,3 +165,27 @@ The owner reviewed Phase 1 and authorized immediate work from `f942678`. Phase 2
 - Both endpoints match the pinned slots in 715 compared local groups in X, 714 in Y and 1,215 per Hoenn edition. The remaining Hoenn mismatch is Graveler at the Mirage Forest west of Route 105. Serebii gives 36–38, Bulbapedia gives 33–38 and the pinned slot data expose 33–36 at the available granularity. Keep the discrepancy flagged pending a per-Mirage-map retail record. The audit excludes stationary Devon Scope encounters and cannot establish the exact method where the reference uses a shared Standard slot. [Graveler per-edition location table](https://www.serebii.net/pokedex-xy/location/075.shtml) · [Mirage Forest location article](https://bulbapedia.bulbagarden.net/wiki/Mirage_Forest_(west_of_Route_105))
 - Focused Node tests passed 35/35. Chromium passed all four editions online and offline at 412 CSS px and read the corrected Route 7 Psyduck record in Pokémon Y. The existing optional encounter pack loading policy remains in place.
 - Owner-only preview v46 serves `596fad2e41726e04da28813950586a1cbac80eb3`. This published checkpoint includes the numbered routes and gift audit. Its authenticated stamp and five asset fingerprints matched. Anonymous access returned HTTP 403.
+
+### Edition-specific trainer moves, abilities and forms
+
+- Matched the numbered-route article parties by trainer name, species and level to the four independent edition exports. The roster data now include moves for all 200 party slots per Kalos edition and all 686 per Hoenn edition. The level-derived sets also match the pinned retail level-up order. The 13 Kalos and 415 Hoenn slots with an independently confirmed assigned ability use that ability. The remaining slots expose the existing unverified status. The routes keep their verified map destinations and field conditions. Trainer IVs, EVs and natures were outside this comparison. [Trainer exports at the reviewed revision](https://github.com/JonatanUHC/PokeFeur/tree/012259145f9f29fb33d64ecc218dff1c966bb1fd/vanilla_exports) · [Retail ability and learnset data](https://github.com/kwsch/PKHeX/tree/a5311f9f55a84376fd2e2499b25d9fb9640d9f2d/PKHeX.Core/Resources)
+- Collector Hector’s Seviper appears only in Omega Ruby and his Zangoose only in Alpha Sapphire. The raw exports also established both Pumpkaboo sizes and the female Pyroar parties. Female Pyroar uses the existing base species battle record with the exact trainer form label. Swimmer David’s Corphish is level 24 and Swimmer Franklin’s Whiscash is level 38. Both levels agree with the North American and European exports and Pokéarth. These changes resolve the four previously omitted form records. [Hoenn Route 109](https://www.serebii.net/pokearth/hoenn/route109.shtml) · [Hoenn Route 133](https://www.serebii.net/pokearth/hoenn/route133.shtml)
+- Each of the four editions passed the mobile online/offline flow. Chromium selected the two regional Hector parties, loaded the known opponent moves, confirmed Melina’s form label and battle ID, and verified every mapped trainer anchor. The focused Node suites passed 35/35. Reproduce the data with `python -B .github/v78/gen6-route-trainers.py /workspace/work/gen6-cont-sources /workspace/work/gen6-cont-sources/PokeFeur/vanilla_exports /workspace/work/PKHeX`.
+
+### Latest coverage and continuation
+
+| Category | X | Y | Omega Ruby | Alpha Sapphire | Still open |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Independent base species stats, types and abilities | 721/721 | 721/721 | 721/721 | 721/721 | Edition-level obtainability and mechanically distinct form comparison |
+| Legacy form IDs with documented acquisition or status | 63/63 | 63/63 | 90/90 | 90/90 | Independent battle form stat and complete event variant audits |
+| Local base-species evolution links | 355/355 | 355/355 | 355/355 | 355/355 | Validate additional planner routes where an evolved capture changes acquisition |
+| Wild species/location pairs | 382/382 | 382/382 | 614/614 | 614/614 | Exact method tiers, some floor names, the flagged Graveler range |
+| Numbered-route singles with known moves | 115 | 115 | 374 | 374 | Non-numbered caves, towns, interior locations, facilities and multi-battles |
+| Indexed machine timings | 105/105 | 105/105 | 107/107 | 107/107 | Moving Mirage sites have no fixed artwork anchors |
+| Tutor locations and costs | 9/9 | 9/9 | 70/70 | 70/70 | Some exact first-use story conditions and compatibility |
+| Direct Egg move examples | 890/3,106 | 878/3,106 | 474/3,109 | 452/3,109 | Postgame and gift donors, ordinary evolution families, chain paths and transfers |
+| Documented Hidden Ability origins | 316 | 309 | 210 | 207 | Breeding and special distributions, with an edition-level attainability denominator |
+| Plotted encounter parent areas | 45/46 | 45/46 | 69/80 | 69/80 | Roaming, airborne and rotating sites have searchable context without a false artwork pin |
+| Gen VI moves with verified base PP | 617/617 | 617/617 | 621/621 | 621/621 | Some conditional effect and contextual move descriptions |
+
+The numbered-route catalog is verified within the stated scope. Gen VI as a whole remains open. Continue with broader donor availability and breeding paths. Then match the non-numbered trainer locations and remaining acquisition and battle data to the saved sources. Preserve explicit unresolved findings rather than treating the presence of a species, move or trainer ID as proof of accessibility.

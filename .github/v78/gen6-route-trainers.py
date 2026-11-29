@@ -6,7 +6,13 @@ import unicodedata
 from pathlib import Path
 
 from lxml import html
+from gen6_trainer_reference import TrainerReferences
 
+# Both regional exports and Pokéarth agree on these two levels.
+LEVEL_CORRECTIONS = {
+    ('Hoenn', 109, 'Swimmer ♂ David', 'corphish'): 24,
+    ('Hoenn', 133, 'Swimmer ♂ Franklin', 'whiscash'): 38,
+}
 
 def plain(node):
     return ' '.join(node.text_content().split())
@@ -31,7 +37,7 @@ def pokemon(cell, known_species):
         name += '-red-striped' if 'Red-Striped Form' in text else '-blue-striped'
     level = int(re.search(r'Lv\.\s*(\d+)', text)[1])
     assert 1 <= level <= 100
-    if name not in known_species:
+    if name not in known_species and name not in ('pyroar-female', 'pumpkaboo'):
         return None
     item = plain(cell.xpath('.//td[@colspan="2"]/small')[0])
     return [name, level, '', '' if item == 'No item' else slug(item), []]
@@ -61,7 +67,7 @@ def selected_table(document, game, number):
     raise AssertionError(f'Missing party table for {game} Route {number}')
 
 
-def location_records(filename, game, number, known_species):
+def location_records(filename, game, number, known_species, references):
     document = html.parse(filename)
     table = selected_table(document, game, number)
     if table is None:
@@ -82,7 +88,15 @@ def location_records(filename, game, number, known_species):
         cols = row.xpath('./td')
         if len(cols) != 2 or not cols[0].get('rowspan'):
             continue
-        name = plain(cols[0].xpath('.//td/b[1]')[0])
+        trainer = cols[0].xpath('.//td/b[1]')[0]
+        name = plain(trainer)
+        version_markers = trainer.xpath('.//sup')
+        edition = ''
+        if version_markers:
+            marker, = map(plain, version_markers)
+            edition = {'OR': 'Omega Ruby', 'AS': 'Alpha Sapphire'}[marker]
+            assert name.endswith(marker)
+            name = name.removesuffix(marker).strip()
         team = [pokemon(cols[1], known_species)]
         for _ in range(int(cols[0].get('rowspan')) - 1):
             member, = next(rows).xpath('./td')
@@ -93,6 +107,10 @@ def location_records(filename, game, number, known_species):
         if any(member is None for member in team):
             skipped.append((name, 'unindexed species or form'))
             continue
+        for member in team:
+            corrected = LEVEL_CORRECTIONS.get((game, number, name, member[0]))
+            if corrected:
+                member[1] = corrected
         note = next((plain(n) for n in cols[0].xpath('.//small') if plain(n).startswith(('After ', 'Requires '))), '')
         conditions = [value for value in [note, requirement] if value]
         if name.startswith('Sky Trainer'):
@@ -101,6 +119,13 @@ def location_records(filename, game, number, known_species):
             conditions.append('Eastern side · Requires Surf.')
         if name == 'Team Flare Grunt':
             name += ' (' + team[0][0].replace('-', ' ').title() + ')'
+        if references:
+            games = [edition] if edition else ['X', 'Y'] if game == 'Kalos' else ['Omega Ruby', 'Alpha Sapphire']
+            names = [name.split(' (')[0], name]
+            team = references.verify(names, team, games) or team
+        if any(member[0] not in known_species and len(member) < 6 for member in team):
+            skipped.append((name, 'unindexed species or form'))
+            continue
         place = f'Route {number}'
         label_place = place + (' ' + section if section else '')
         if number == 104 and section == 'South':
@@ -109,15 +134,18 @@ def location_records(filename, game, number, known_species):
             conditions.append(section + ' section')
         if note.startswith('After '):
             name += ' (' + note[0].lower() + note[1:] + ')'
-        key = name + ' · ' + label_place
+        key = name + (f' ({edition})' if edition else '') + ' · ' + label_place
         assert key not in result, (filename, key)
         result[key] = {'place': place, 'condition': ' · '.join(conditions), 'party': team}
+        if edition:
+            result[key]['edition'] = edition
     return result, skipped
 
 
 repo = Path(__file__).resolve().parents[2]
 source = Path(sys.argv[1])
 species = json.loads((repo / 'db74/index.json').read_text())['pokemon']
+references = TrainerReferences(sys.argv[2], sys.argv[3], repo / 'db74') if len(sys.argv) == 4 else None
 result = {}
 for game, route_prefix, numbers in [
     ('Kalos', 'Kalos', range(1, 23)),
@@ -125,13 +153,15 @@ for game, route_prefix, numbers in [
 ]:
     region_records = {}
     for number in numbers:
-        rows, skipped = location_records(source / f'{route_prefix}_Route_{number}.html', game, number, species)
+        rows, skipped = location_records(source / f'{route_prefix}_Route_{number}.html', game, number, species, references)
         print(f'{game} Route {number}: {len(rows)} rosters, omitted {skipped}', file=sys.stderr)
         region_records.update(rows)
     result[game] = region_records
 
 encode = lambda value: json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 print('// Gen VI route battle references. Generated by .github/v78/gen6-route-trainers.py.')
+if references:
+    print('// Location articles, pinned PKHeX Gen VI personal data and PokeFeur vanilla exports.')
 print('window.takDexGen6RouteTrainers={')
 for region, records in result.items():
     print(f' {encode(region)}:{{')
