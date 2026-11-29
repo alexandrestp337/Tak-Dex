@@ -63,9 +63,19 @@ const dayCare={
 };
 const additions=read('oras-encounter-additions');
 const historical={15:reference('xy',0x40),16:reference('ao',0x50)};
-// X/Y and ORAS still require incense for these baby species. Check those separately.
-const incenseOrSplit=new Set(['azurill','budew','chingling','happiny','mantyke','mime-jr','munchlax',
- 'wynaut','bonsly','nidoran-f','illumise','volbeat']);
+// Incense babies cannot breed. Their evolved parent supplies the compatible Egg Groups.
+const incenseFamilies={
+ azurill:['Sea Incense','marill','azumarill'],
+ budew:['Rose Incense','roselia','roserade'],
+ chingling:['Pure Incense','chimecho'],
+ happiny:['Luck Incense','chansey','blissey'],
+ mantyke:['Wave Incense','mantine'],
+ 'mime-jr':['Odd Incense','mr-mime'],
+ munchlax:['Full Incense','snorlax'],
+ wynaut:['Lax Incense','wobbuffet'],
+ bonsly:['Rock Incense','sudowoodo']
+};
+const splitFamilies=new Set(['nidoran-f','illumise','volbeat']);
 const output={};
 const coverage={};
 for(const [game,group] of Object.entries(versionGroups)){
@@ -82,19 +92,27 @@ for(const [game,group] of Object.entries(versionGroups)){
    .sort((a,b)=>a.gate.rank-b.gate.rank||a.row[2]-b.row[2]||a.row[0].localeCompare(b.row[0]))[0];
   if(route){
    if(trait.gender<254)parents.push({id,route,eggGroups:trait.groups});
-   if(trait.gender>0)mothers.push(id);
+   if(trait.gender>0)mothers.push({id,route});
   }
  }
  output[game]={};
  coverage[game]={recipients:0,eligible:0,documented:0};
  const native=new Set(parents.map(({id})=>id));
- const directChildren=mothers.filter(id=>{
+ const directChildren=mothers.filter(({id})=>{
   const species=baseSpecies.get(id);
-  return species&&index.pokemon[species.identifier]===id&&!species.evolves_from_species_id&&!incenseOrSplit.has(species.identifier);
- }).map(id=>index.species[id]);
- const children=new Set([...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name])),...directChildren]);
+  return species&&index.pokemon[species.identifier]===id&&!species.evolves_from_species_id&&!Object.hasOwn(incenseFamilies,species.identifier)&&!splitFamilies.has(species.identifier);
+ }).map(({id})=>index.species[id]);
+ const incenseChildren=new Map();
+ for(const [baby,[incense,...evolutions]] of Object.entries(incenseFamilies)){
+  const mother=mothers.filter(({id})=>evolutions.includes(index.species[id])).sort((a,b)=>
+   a.route.gate.rank-b.route.gate.rank||a.route.row[2]-b.route.row[2])[0];
+  if(mother)incenseChildren.set(baby,{...mother,incense});
+ }
+ const children=new Set([...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name])),
+  ...directChildren,...incenseChildren.keys()]);
  for(const child of children){
-  const childId=index.pokemon[child],eggGroups=traits[childId].groups;
+  const childId=index.pokemon[child],mother=incenseChildren.get(child);
+  const eggGroups=traits[mother?.id||childId].groups;
   const eggMoves=new Set(learnsets.get(childId).filter(([,version,method])=>version===group&&method===2).map(([move])=>move));
   if(!eggMoves.size)continue;
   const routes=[];
@@ -110,7 +128,16 @@ for(const [game,group] of Object.entries(versionGroups)){
     return [{parent,level,place:route.gate.place,method:route.row[1],rank:route.gate.rank,
      min:route.row[2],max:route.row[3],access:route.gate.note}];
    }).sort((a,b)=>a.rank-b.rank||a.level-b.level||a.parent.localeCompare(b.parent));
-   if(donors.length)routes.push({move:index.moves[move],dayCare:dayCare[group],...donors[0]});
+   if(!donors.length)continue;
+   const route={move:index.moves[move],dayCare:dayCare[group],...donors[0]};
+   if(mother){
+    const [place,method,min,max]=mother.route.row;
+    Object.assign(route,{mother:index.species[mother.id],incense:mother.incense,
+     incensePlace:group===15?'Coumarine City':'Slateport City',
+     motherPlace:mother.route.gate.place||place,motherMethod:method,motherMin:min,motherMax:max,
+     motherAccess:mother.route.gate.note});
+   }
+   routes.push(route);
   }
   if(routes.length)output[game][child]=routes.sort((a,b)=>a.move.localeCompare(b.move));
   coverage[game].recipients++;

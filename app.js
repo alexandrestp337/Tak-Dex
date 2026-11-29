@@ -878,6 +878,18 @@ function td71EggDayCareAccess(game){
  return ['X','Y'].includes(game)?'Use the Poké Flute and clear Snorlax from the Route 7 bridge.':
   ['Omega Ruby','Alpha Sapphire'].includes(game)?'Reach Mauville City and head west to Route 117.':'';
 }
+function td63EggParents(route,species){
+ const mother=td41PokemonLabel(route.mother||species);
+ const father=td41PokemonLabel(route.parent);
+ const breed='Breed a female '+mother+' with a compatible male '+father+'.';
+ if(!route.incense)return [breed+' The move is inherited by a new offspring.'];
+ const levels=route.motherMin+(route.motherMax===route.motherMin?'':'–'+route.motherMax);
+ return [
+  breed+' Have the female hold the '+route.incense+' from '+route.incensePlace+'.',
+  mother+' encounter: '+route.motherPlace+' · '+pretty(route.motherMethod)+' · Lv. '+levels,
+  route.motherAccess
+ ].filter(Boolean);
+}
 function td71MoveInstance(move,gen,game,ivs){
  return td73MoveKey(move)==='hidden-power'?{...move,...td71HiddenPower(gen,ivs,game)}:move;
 }
@@ -1844,11 +1856,10 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
     const eggRoutes=await window.takDexDB74?.eggParentRoutes(game,pokemon.name).catch(()=>[])||[];
     for(const route of eggRoutes){
      const levels='Lv '+route.min+(route.max===route.min?'':'–'+route.max);
-     const parent=td41PokemonLabel(route.parent);
      entries.push({markup:td77MoveAcquisitionRow('Egg move · '+pretty(route.move),route.dayCare,[
       td71EggDayCareAccess(game),
-      'Breed a female '+td41PokemonLabel(pokemon.name)+' with a male '+parent+'. The move is inherited by a new offspring.',
-      parent+' learns it at Lv '+route.level+'; use the Move Reminder if needed.',
+      ...td63EggParents(route,pokemon.name),
+      td41PokemonLabel(route.parent)+' learns it at Lv '+route.level+'; use the Move Reminder if needed.',
       route.place+' · '+pretty(route.method)+' · '+levels,route.access
      ],game)});
     }
@@ -4859,7 +4870,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
      for(const route of egg){
       contextual.unshift(method('Egg move',[
        links(route.dayCare,game),safe(td71EggDayCareAccess(game)),
-       safe('Breed a female '+pretty(species)+' with a compatible male '+pretty(route.parent)+'. A new offspring inherits the move.'),
+       ...td63EggParents(route,species).map(line=>links(line,game)),
        safe(pretty(route.parent)+' learns it at Lv. '+route.level+'. Use the Move Reminder if needed.'),
        links(route.place,game)+' · '+safe(pretty(route.method)+' · Lv. '+route.min+(route.max===route.min?'':'–'+route.max)),
        route.access&&safe(route.access)
@@ -5507,7 +5518,7 @@ document.addEventListener('keydown',event=>{
    const egg=(eggSources.get(game+':'+moveKey(before||p.name))||[]).find(route=>route.move===target);
    const eggRoute={label:'Egg move',uncertain:true,details:egg?[
     egg.dayCare+' · '+td71EggDayCareAccess(game),
-    'Breed a female '+pretty(before||p.name)+' with a compatible male '+pretty(egg.parent)+'. The move is inherited by a new offspring.',
+    ...td63EggParents(egg,before||p.name),
     pretty(egg.parent)+' learns it at Lv. '+egg.level+'. Use the Move Reminder if the parent has already passed that level.',
     'Parent encounter: '+egg.place+' · '+pretty(egg.method)+' · Lv. '+egg.min+(egg.max>egg.min?'–'+egg.max:'')+'. '+egg.access
    ]:['Requires a compatible parent and a new offspring. A direct parent route is unverified for this game.']};

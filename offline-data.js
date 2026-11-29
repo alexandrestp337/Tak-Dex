@@ -57,7 +57,10 @@
    Object.values(value[game]).every(rows=>list(rows,row=>object(row)&&
     ['move','parent','dayCare','place','method'].every(key=>text(row[key]))&&
     ['level','min','max','rank'].every(key=>Number.isInteger(row[key]))&&
-    row.min>0&&row.max>=row.min&&row.level>=1&&row.level<=100&&row.rank>=0&&row.rank<=7&&typeof row.access==='string')));
+    row.min>0&&row.max>=row.min&&row.level>=1&&row.level<=100&&row.rank>=0&&row.rank<=7&&typeof row.access==='string'&&
+    (row.incense===undefined||['incense','mother','incensePlace','motherPlace','motherMethod'].every(key=>text(row[key]))&&
+     Number.isInteger(row.motherMin)&&Number.isInteger(row.motherMax)&&row.motherMin>0&&row.motherMax>=row.motherMin&&
+     row.motherMax<=100&&typeof row.motherAccess==='string'))));
   if(file==='planner-v77.json')return Object.keys(value).length>0&&Object.values(value).every(row=>Array.isArray(row)&&Array.isArray(row[1])&&row[1].length===6);
   return true;
  }

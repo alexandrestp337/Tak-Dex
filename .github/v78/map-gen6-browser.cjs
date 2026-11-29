@@ -76,6 +76,9 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    await search('Move Reminder',/Move Reminder/);
    assert.match(await page.locator('#mapsDetails').textContent(),/One Heart Scale/);
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),kalos?'Dendemille Town':'Fallarbor Town');
+   await search('Incense Shop',new RegExp('Incense Shop.*'+(kalos?'Coumarine City':'Slateport City')));
+   assert.match(await page.locator('#mapsDetails').textContent(),/Incense Shop/i);
+   assert.equal(await page.locator('#mapsDetails > h3').textContent(),kalos?'Coumarine City':'Slateport City');
    if(kalos){
     await search('Super Rod',/Super Rod/);
     assert.equal(await page.locator('#mapsDetails > h3').textContent(),'Route 16');
@@ -174,6 +177,15 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    await page.locator('#dexInput').fill('Eevee');
    await page.locator('#dexResults').getByRole('button',{name:/Eevee/i}).first().click();
    await page.waitForFunction(source=>new RegExp(source).test(document.querySelector('#dexResult')?.textContent||''),note.source,{timeout:12000});
+  }
+  for(const [game,place] of [['X','Coumarine City'],['Alpha Sapphire','Slateport City']]){
+   await page.locator('#dexTab').click();
+   await page.locator('#dexGame').selectOption(game);
+   await page.locator('#dexInput').fill('Azurill');
+   await page.locator('#dexResults').getByRole('button',{name:/^Azurill$/i}).click();
+   const requirement=new RegExp('Breed a female Marill.*Sea Incense.*'+place,'i');
+   const source=page.locator('#td56DexEncounters').filter({hasText:requirement});
+   assert.match(await source.textContent({timeout:8000}),requirement);
   }
   await page.locator('#dexTab').click();
   await page.locator('#dexGame').selectOption('Omega Ruby');

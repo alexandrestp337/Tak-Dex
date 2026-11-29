@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[864,854,424,388]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[890,878,474,452]);
  assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
  assert.equal(data.Y.swirlix,undefined);
  assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
@@ -55,6 +55,19 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Alpha Sapphire'].pinsir.find(row=>row.move==='close-combat').parent,'heracross');
  assert.equal(Object.hasOwn(data['Omega Ruby'],'lotad'),false);
  assert.equal(Object.hasOwn(data['Alpha Sapphire'],'seedot'),false);
+});
+
+test('Incense Egg moves record the evolved female, compatible donor and regional shop',()=>{
+ const data=require(path.join(root,'db74','egg-parents-gen6.json'));
+ const {bundleShape}=require(path.join(root,'offline-data.js'));
+ const kalos=data.X.azurill.find(row=>row.move==='body-slam');
+ const hoenn=data['Omega Ruby'].azurill.find(row=>row.move==='body-slam');
+ assert.deepEqual([kalos.mother,kalos.parent,kalos.incense,kalos.incensePlace],['marill','lapras','Sea Incense','Coumarine City']);
+ assert.deepEqual([hoenn.mother,hoenn.parent,hoenn.incensePlace],['marill','jigglypuff','Slateport City']);
+ assert.equal(data['Alpha Sapphire'].chingling[0].incense,'Pure Incense');
+ assert.equal(data.Y.bonsly[0].incense,'Rock Incense');
+ const invalid={...data,X:{azurill:[{...kalos,mother:'',motherMin:-1}]}};
+ assert.equal(bundleShape('egg-parents-gen6.json',invalid),false);
 });
 
 
