@@ -34,16 +34,17 @@ test('The independent 90 HP threshold produces 12.5% on hit and accounts for acc
  const {a,d,m,rolls}=fixtures[0];
  const reply={name:'Scratch',type:'normal',damageClass:'physical',power:40,accuracy:100};
  assert.equal(rolls.at(-1),91);
- const base=engine.against(a,d,m,reply,5);
+ const target=hp=>({...d,battleStats:{...d.battleStats,hp}});
+ const base=engine.against(a,target(90),m,reply,5);
  assert.equal(base.firstKo,.125);
  assert.equal(base.preemptiveKo,.125);
  assert.equal(engine.koLabel(base),'OHKO chance: 12.5%');
- assert.equal(engine.against(a,d,{...m,accuracy:90},reply,5).firstKo,.1125);
- assert.equal(engine.against(a,{...d,currentHP:92},m,reply,5).firstKo,0);
- assert.equal(engine.against(a,{...d,currentHP:76},m,reply,5).firstKo,1);
+ assert.equal(engine.against(a,target(90),{...m,accuracy:90},reply,5).firstKo,.1125);
+ assert.equal(engine.against(a,target(92),m,reply,5).firstKo,0);
+ assert.equal(engine.against(a,target(76),m,reply,5).firstKo,1);
  // Enumerate the independent two-hit cumulative damage with misses.
  const weighted=rolls.map(damage=>[damage,.9/16]).concat([[0,.1]]);
- const nonRecharge=engine.against(a,{...d,currentHP:130},{...m,accuracy:90},reply,5);
+ const nonRecharge=engine.against(a,target(130),{...m,accuracy:90},reply,5);
  const expected=weighted.reduce((sum,[x,px])=>sum+weighted.reduce((partial,[y,py])=>
   partial+(x+y>=130?px*py:0),0),0);
  assert.ok(Math.abs(nonRecharge.twoHitKo-expected)<1e-10);
@@ -84,7 +85,7 @@ test('Known status, order and survival safeguards constrain estimates',()=>{
  assert.equal(context.td78ImportedStatus({statusWord:64},4),undefined);
  const {a,d,m}=fixtures[0];
  const reply={name:'Scratch',type:'normal',damageClass:'physical',power:40,accuracy:100,priority:0};
- const certain={...d,currentHP:70};
+ const certain={...d,battleStats:{...d.battleStats,hp:70}};
  assert.equal(engine.against({...a,status:'paralysis'},certain,m,reply,5).firstKo,.75);
  assert.equal(engine.orderChance({...a,status:'paralysis'},d,m,reply,5),0);
  assert.equal(engine.orderChance({...a,status:'paralysis'},d,{...m,priority:1},reply,5),1);
@@ -112,4 +113,16 @@ test('Fixed current-HP attacks use measured HP and recompute after damage',()=>{
  assert.equal(context.estimateDamage(attacker,{...defender,currentHP:45},half,5),22);
  assert.equal(context.estimateDamage(attacker,defender,difference,5),50);
  assert.equal(context.estimateDamage(attacker,{...defender,currentHP:undefined},half,5),null);
+});
+
+test('Imported remaining HP stays available to contextual moves and ordinary KO thresholds use max HP',()=>{
+ const {a,d,m}=fixtures[0];
+ const reply={name:'Scratch',type:'normal',damageClass:'physical',power:40,accuracy:100};
+ const full={...d,currentHP:d.battleStats.hp};
+ const hurt={...d,currentHP:10};
+ assert.deepEqual(engine.against(a,hurt,m,reply,5),engine.against(a,full,m,reply,5));
+ assert.equal(hurt.currentHP,10);
+ const half={name:'Super Fang',type:'normal',accuracy:90,damageClass:'physical',power:null};
+ assert.equal(engine.against(a,hurt,half,reply,5).maximum,5);
+ assert.equal(engine.against(a,full,half,reply,5).maximum,Math.floor(d.battleStats.hp/2));
 });

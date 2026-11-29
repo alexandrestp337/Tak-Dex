@@ -14,7 +14,9 @@ test('Legacy, v1 and v2 retain choices and permit absent historical identities w
  assert.equal(validate({format:'takdex-team',team:team()},games).plan,null);
  const source=file(),result=validate(source,games);
  assert.deepEqual(result.plan,source.plan);
- assert.equal(result.warnings.length,1);
+ assert.deepEqual(result.warnings,['A saved acquisition refers to a Pokémon outside the exported party.']);
+ source.plan.deadline='unrestricted';
+ assert.deepEqual(validate(source,games).plan,source.plan);
 });
 test('Malformed nested move, stats, names, resource URLs, role values and unsupported schema are rejected',()=>{
  const invalid=[

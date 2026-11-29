@@ -127,7 +127,7 @@
   if(!object(plan)||plan.game!==game||!Array.isArray(plan.slots)||plan.slots.length>6)fail('plan');
   if(plan.mode!=null)enumValue(plan.mode,'plan.mode',['during','final']);
   if(plan.progress!=null)string(plan.progress,'plan.progress',200);
-  const validDeadline=value=>typeof value==='string'&&/^(?:|actual|start|badge-[1-8]|pre-league|post-league|postgame)$/.test(value);
+  const validDeadline=value=>typeof value==='string'&&/^(?:|actual|start|badge-[1-8]|pre-league|post-league|postgame|unrestricted)$/.test(value);
   if(plan.deadline!=null&&!validDeadline(plan.deadline))fail('plan.deadline');
   if(plan.stageDeadlines!=null&&(!object(plan.stageDeadlines)||!validDeadline(plan.stageDeadlines.during)||!validDeadline(plan.stageDeadlines.final)))fail('plan.stageDeadlines');
   optionalInteger(plan,'editorSlot','plan',0,5);

@@ -107,8 +107,8 @@ async function storage(browser){
   await a.reload();
   await openPlanner(a);
   const linkedTile=a.locator('#td4Slots [data-td4-slot="0"]');
-  await linkedTile.locator('.td772-stage strong').getByText('Blitzle',{exact:true}).waitFor();
-  assert.match(await linkedTile.innerText(),/Blitzle.*Zebstrika/s);
+  await linkedTile.locator('.td772-stage strong').getByText('Zebstrika',{exact:true}).waitFor();
+  assert.deepEqual(await linkedTile.locator('.td772-stage strong').allTextContents(),['Zebstrika']);
   console.log('Cross-tab case-insensitive names, modal focus and dimensions, compact stat reset, portable trade-route export/import, persisted trade fulfillment and same-PID evolution after reorder passed.');
  }finally{await context.close();}
 }

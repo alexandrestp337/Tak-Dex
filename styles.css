@@ -2211,3 +2211,12 @@ button:is(#removePoke,#td59Clear,[data-td59-remove],#td78Confirmation .td7-dange
 @media (hover:none){
  #td41MoveSlots .td79-move-choice .td77-move-option:hover{background:transparent;box-shadow:none}
 }
+
+/* Keep the first-ranked option next to the input when the existing menu opens above it. */
+:is(#battlePage,#plannerPage) .battle-search .suggestions:not([hidden]),
+#plannerPage .td68-open-up:not([hidden]){
+ display:flex;
+ flex-direction:column-reverse;
+}
+:is(#battlePage,#plannerPage) .battle-search .suggestions:not([hidden])>button,
+#plannerPage .td68-open-up:not([hidden])>button{flex-shrink:0}
