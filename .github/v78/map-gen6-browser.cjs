@@ -53,7 +53,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    assert.equal(await page.locator('#planTrainer').inputValue(),leader);
    if(kalos){
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),320);
+    assert.equal(await page.locator('#planTrainer option').count(),322);
     await page.locator('#planTrainer').selectOption('Xerosic · Lysandre Labs');
     const rival=page.locator('#planOpp > details').nth(1);
     assert.match(await rival.locator('summary').textContent(),/Malamar/);
@@ -80,7 +80,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#planOpp').textContent(),/Exeggutor/);
    }else{
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),game==='Omega Ruby'?539:543);
+    assert.equal(await page.locator('#planTrainer option').count(),game==='Omega Ruby'?541:545);
     const admin=game==='Omega Ruby'?'Tabitha':'Shelly';
     await page.locator('#planTrainer').selectOption(admin+' · Weather Institute');
     assert.match(await page.locator('#planOpp > details').first().locator('summary').textContent(),
@@ -100,6 +100,10 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     await page.locator('#planTrainer').selectOption('Poké Fan Marissa · Sootopolis Gym');
     assert.match(await page.locator('#planOpp > details').first().locator('[data-field="item"]').inputValue(),/oran-berry/i);
    }
+   await page.locator('#planTrainer').selectOption('Battle Chatelaine Nita · Super Single Battle');
+   assert.match(await page.locator('#planOpp').textContent(),/Tornadus.*Thundurus.*Landorus/s);
+   assert.match(await page.locator('#planOpp > details').nth(2).locator('[data-field="item"]').inputValue(),/choice-scarf/i);
+   assert.equal(await page.locator('#planTrainer option').filter({hasText:'Battle Chatelaine Dana'}).count(),0);
    await page.locator('#backPlanner').getByText('Maps',{exact:false}).click();
    await page.locator('#mapsCanvas canvas[data-ready=true]').waitFor();
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),name);
@@ -124,6 +128,9 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     assert.match(await page.locator('#mapsDetails').textContent(),/Azumarill Lv. 43/);
    }
 
+   await search('Battle Chatelaine Dana',/Battle Chatelaine Dana · Super Triple Battle/);
+   assert.equal(await page.locator('#mapsDetails > h3').textContent(),kalos?'Kiloude City':'Battle Resort');
+   assert.match(await page.locator('#mapsDetails').textContent(),/Super Triple Battle.*49-win streak.*Regice Lv. 50/s);
    await search('Move Reminder',/Move Reminder/);
    assert.match(await page.locator('#mapsDetails').textContent(),/One Heart Scale/);
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),kalos?'Dendemille Town':'Fallarbor Town');

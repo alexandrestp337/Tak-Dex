@@ -3577,10 +3577,36 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ['Hot Springs gift Eggs','Lavaridge Town','Receive Wynaut near the hot springs. Return after the Cave of Origin story for Togepi.','npc','gift egg wynaut togepi hot springs'],
   ['Light Ball','Route 120','Find it at the north edge of the southernmost long grass patch.','item','pikachu light ball volt tackle breeding'],
  ];
+ // Fixed Maison opponents cross-checked by gen6-maison.py.
+ const gen6MaisonParties=[
+  ["Nita","Single","Normal",[{"name":"purugly","level":50,"item":"big-root","moves":["hypnosis","dream-eater","shadow-ball","round"],"nature":"modest","evs":[0,0,0,252,0,252],"stats":[138,84,76,118,71,156]},{"name":"wigglytuff","level":50,"item":"shell-bell","moves":["disarming-voice","round","focus-blast","thunderbolt"],"nature":"modest","evs":[252,0,0,252,0,0],"stats":[239,73,57,141,62,57]},{"name":"grumpig","level":50,"item":"wise-glasses","moves":["psychic","shadow-ball","power-gem","energy-ball"],"nature":"modest","evs":[0,0,0,252,0,252],"stats":[147,51,77,147,122,124]}]],
+  ["Nita","Single","Super",[{"name":"tornadus","level":50,"item":"yache-berry","moves":["substitute","double-team","focus-blast","hurricane"],"nature":"modest","evs":[252,0,0,252,0,0],"stats":[186,121,90,194,100,131]},{"name":"thundurus","level":50,"item":"sitrus-berry","moves":["wild-charge","u-turn","crunch","sky-drop"],"nature":"jolly","evs":[0,252,0,0,0,252],"stats":[154,167,90,130,100,179]},{"name":"landorus","level":50,"item":"choice-scarf","moves":["earth-power","extrasensory","focus-blast","grass-knot"],"nature":"modest","evs":[0,0,0,252,0,252],"stats":[164,130,110,183,100,153]}]],
+  ["Evelyn","Double","Normal",[{"name":"primeape","level":50,"item":"scope-lens","moves":["cross-chop","stone-edge","retaliate","earthquake"],"nature":"jolly","evs":[0,252,0,0,0,252],"stats":[132,149,72,64,82,152]},{"name":"persian","level":50,"item":"life-orb","moves":["round","fake-out","power-gem","dark-pulse"],"nature":"timid","evs":[0,0,0,252,0,252],"stats":[132,73,72,109,77,174]},{"name":"pachirisu","level":50,"item":"sitrus-berry","moves":["volt-switch","u-turn","super-fang","light-screen"],"nature":"jolly","evs":[0,252,0,0,0,252],"stats":[127,89,82,51,102,152]},{"name":"lumineon","level":50,"item":"expert-belt","moves":["rain-dance","surf","ice-beam","silver-wind"],"nature":"timid","evs":[0,0,0,252,0,252],"stats":[136,72,88,113,98,148]}]],
+  ["Evelyn","Double","Super",[{"name":"raikou","level":50,"item":"air-balloon","moves":["thunderbolt","volt-switch","shadow-ball","protect"],"nature":"timid","evs":[0,0,0,252,0,252],"stats":[165,94,95,167,120,183]},{"name":"entei","level":50,"item":"life-orb","moves":["sacred-fire","iron-head","stone-edge","protect"],"nature":"adamant","evs":[252,252,0,0,0,0],"stats":[222,183,105,99,95,120]},{"name":"suicune","level":50,"item":"lum-berry","moves":["icy-wind","surf","blizzard","protect"],"nature":"timid","evs":[0,0,0,252,0,252],"stats":[175,85,135,142,135,150]},{"name":"latios","level":50,"item":"lax-incense","moves":["calm-mind","luster-purge","dragon-pulse","recover"],"nature":"bold","evs":[252,0,252,0,0,0],"stats":[187,99,145,150,130,130]}]],
+  ["Dana","Triple","Normal",[{"name":"piloswine","level":50,"item":"persim-berry","moves":["blizzard","thrash","earthquake","hail"],"nature":"bashful","evs":[0,252,0,252,0,0],"stats":[167,144,92,104,72,62]},{"name":"dragalge","level":50,"item":"bright-powder","moves":["waterfall","facade","double-team","poison-tail"],"nature":"adamant","evs":[0,252,0,0,0,252],"stats":[132,130,102,98,135,88]},{"name":"whimsicott","level":50,"item":"sitrus-berry","moves":["energy-ball","moonblast","leech-seed","tailwind"],"nature":"modest","evs":[0,0,0,252,0,252],"stats":[127,71,97,133,87,160]},{"name":"magneton","level":50,"item":"shuca-berry","moves":["thunderbolt","flash-cannon","screech","metal-sound"],"nature":"calm","evs":[0,0,252,0,252,0],"stats":[117,64,139,132,125,82]},{"name":"girafarig","level":50,"item":"colbur-berry","moves":["psychic","thunderbolt","energy-ball","dazzling-gleam"],"nature":"modest","evs":[0,0,0,252,0,252],"stats":[137,82,77,147,77,129]},{"name":"magcargo","level":50,"item":"white-herb","moves":["overheat","earth-power","gyro-ball","body-slam"],"nature":"quiet","evs":[0,252,0,252,0,0],"stats":[117,94,132,136,92,37]}]],
+  ["Dana","Triple","Super",[{"name":"articuno","level":50,"item":"charti-berry","moves":["frost-breath","reflect","steel-wing","u-turn"],"nature":"jolly","evs":[0,252,0,0,0,252],"stats":[165,137,120,103,145,150]},{"name":"zapdos","level":50,"item":"petaya-berry","moves":["thunder","light-screen","rain-dance","drill-peck"],"nature":"naive","evs":[0,0,0,252,0,252],"stats":[165,110,105,177,99,167]},{"name":"moltres","level":50,"item":"white-herb","moves":["overheat","air-slash","tailwind","will-o-wisp"],"nature":"modest","evs":[0,0,0,252,0,252],"stats":[165,108,110,194,105,142]},{"name":"regirock","level":50,"item":"luminous-moss","moves":["ice-punch","rock-slide","drain-punch","earthquake"],"nature":"adamant","evs":[252,252,0,0,0,0],"stats":[187,167,220,63,120,70]},{"name":"regice","level":50,"item":"zoom-lens","moves":["thunder","blizzard","focus-blast","thunder-wave"],"nature":"impish","evs":[252,0,0,0,252,0],"stats":[187,70,132,108,252,70]},{"name":"registeel","level":50,"item":"kings-rock","moves":["rock-polish","earthquake","iron-head","thunder-punch"],"nature":"jolly","evs":[0,252,0,0,0,252],"stats":[155,127,170,85,170,112]}]],
+  ["Morgan","Rotation","Normal",[{"name":"mantine","level":50,"item":"wacan-berry","moves":["air-slash","scald","wide-guard","aqua-ring"],"nature":"timid","evs":[0,0,0,252,0,252],"stats":[132,46,82,124,152,125]},{"name":"sawsbuck","level":50,"item":"shell-bell","moves":["horn-leech","double-edge","megahorn","leech-seed"],"nature":"adamant","evs":[0,252,0,0,0,252],"stats":[147,158,82,64,82,139]},{"name":"swalot","level":50,"item":"black-sludge","moves":["stockpile","toxic","protect","earthquake"],"nature":"calm","evs":[0,0,252,0,252,0],"stats":[167,76,127,85,139,67]},{"name":"klefki","level":50,"item":"apicot-berry","moves":["flash-cannon","recycle","draining-kiss","metal-sound"],"nature":"modest","evs":[0,0,0,252,252,0],"stats":[124,82,103,136,131,87]}]],
+  ["Morgan","Rotation","Super",[{"name":"cobalion","level":50,"item":"maranga-berry","moves":["metal-burst","sacred-sword","quick-attack","iron-head"],"nature":"brave","evs":[252,252,0,0,0,0],"stats":[198,156,149,110,92,115]},{"name":"terrakion","level":50,"item":"sitrus-berry","moves":["swords-dance","sacred-sword","earthquake","rock-slide"],"nature":"jolly","evs":[0,252,0,0,0,252],"stats":[166,181,110,82,110,176]},{"name":"virizion","level":50,"item":"coba-berry","moves":["leaf-blade","stone-edge","sacred-sword","protect"],"nature":"jolly","evs":[0,252,0,0,0,252],"stats":[166,142,92,99,149,176]},{"name":"latias","level":50,"item":"lax-incense","moves":["calm-mind","mist-ball","dragon-pulse","recover"],"nature":"bold","evs":[252,0,252,0,0,0],"stats":[187,90,156,130,150,130]}]],
+ ];
+ function maisonTrainers(game){
+  if(!isKalos(game)&&!isOras(game))return [];
+  const place=isKalos(game)?'Kiloude City':'Battle Resort';
+  const access=isKalos(game)?'Postgame · Reach Kiloude City by train from Lumiose with the TMV Pass.'
+   :'Postgame · Reach the Battle Resort after the Delta Episode.';
+  return gen6MaisonParties.map(([trainer,format,course,roster])=>{
+   const normal=course==='Normal',mode=format+' Battle';
+   const condition=access+' '+(normal?mode+' 20, after a 19-win streak.'
+    :'Win the Normal course to unlock Super '+mode+'. Battle 50, after a 49-win streak.');
+   return {label:'Battle Chatelaine '+trainer+' · '+(normal?mode:'Super '+mode),place,format,
+    condition,roster,party:roster.map(({name,level,item,moves})=>[name,level,'',item,moves])};
+  });
+ }
  function routeTrainers(game){
   const region=isKalos(game)?'Kalos':isOras(game)?'Hoenn':'';
   const registry=typeof window==='undefined'?null:window.takDexGen6RouteTrainers;
-  return Object.fromEntries(Object.entries(registry?.[region]||{}).filter(([,route])=>!route.edition||route.edition===game));
+  const routes=Object.entries(registry?.[region]||{}).filter(([,route])=>!route.edition||route.edition===game);
+  for(const record of maisonTrainers(game).filter(row=>row.format==='Single'))routes.push([record.label,record]);
+  return Object.fromEntries(routes);
  }
  function mapServices(game){
   const rows=isKalos(game)?kalosMapServices:isOras(game)?orasMapServices:null;
@@ -3588,9 +3614,16 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   const reminder=moveReminder(game);
   const trainers=Object.entries(routeTrainers(game)).map(([label,{place,condition,party}])=>{
    const roster=party.map(([name,level])=>name.replaceAll('-',' ').replace(/\b[a-z]/g,c=>c.toUpperCase())+' Lv. '+level);
-   return [label.split(' · ')[0],place,[condition,roster.join(', ')].filter(Boolean).join(' · '),'story','trainer battle'];
+   return [label.startsWith('Battle Chatelaine ')?label:label.split(' · ')[0],place,[condition,roster.join(', ')].filter(Boolean).join(' · '),'story','trainer battle'];
   });
-  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers]
+  const facility=maisonTrainers(game).filter(row=>row.format!=='Single').map(({label,place,condition,roster})=>
+   [label,place,condition+' · '+roster.map(({name,level})=>title(name)+' Lv. '+level).join(', '),'story','trainer battle maison']);
+  const multi=facility.length?[
+   ['Battle Maison Super Multi',isKalos(game)?'Kiloude City':'Battle Resort',
+    'Win Normal Multi to unlock Super Multi. At battle 50, two Chatelaines appear. Each brings two Pokémon from her Super course.',
+    'story','trainer battle maison multi']
+  ]:[];
+  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
  const hoennOffAtlas={
@@ -3635,5 +3668,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
 })(globalThis);

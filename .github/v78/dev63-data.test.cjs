@@ -610,3 +610,24 @@ test('Gen VI edition origin and pair-wide exclusions distinguish Safari, sea for
  assert.equal(transfer('Y',489,'phione'),null); // Breeding from an imported/event parent.
  assert.equal(transfer('Emerald',644,'zekrom'),null);
 });
+
+test('Gen VI Maison rosters preserve both courses, exact reference sets and battle formats',()=>{
+ for(const [game,map] of [['X','Kiloude City'],['Y','Kiloude City'],['Omega Ruby','Battle Resort'],['Alpha Sapphire','Battle Resort']]){
+  const facilities=acquisition.maisonTrainers(game);
+  assert.equal(facilities.length,8);
+  assert.equal(facilities.flatMap(record=>record.roster).length,34);
+  assert.ok(facilities.every(record=>record.place===map));
+  const normals=facilities.filter(record=>!record.label.includes('Super'));
+  assert.ok(normals.every(record=>/19-win streak/.test(record.condition)));
+  const dana=facilities.find(record=>record.label==='Battle Chatelaine Dana · Super Triple Battle');
+  assert.equal(dana.roster.find(mon=>mon.name==='regice').item,'zoom-lens');
+  assert.ok(dana.roster.find(mon=>mon.name==='registeel').moves.includes('rock-polish'));
+  assert.equal(normals.find(record=>record.format==='Double').roster[0].moves[2],'retaliate');
+  assert.equal(Object.keys(acquisition.routeTrainers(game)).length,2);
+  const nita=acquisition.routeTrainers(game)['Battle Chatelaine Nita · Super Single Battle'];
+  assert.ok(nita.party.at(-1)[0].startsWith('landorus'));
+  assert.equal(nita.party.at(-1)[3],'choice-scarf');
+  assert.ok(acquisition.mapServices(game).some(row=>row.name===dana.label&&row.place===map&&row.detail.includes('Regice Lv. 50')));
+ }
+ assert.equal(acquisition.maisonTrainers('Emerald').length,0);
+});
