@@ -60,16 +60,16 @@ async function openMap(page,game,place){
      const image=await page.evaluate(game=>{
       const image=window.takDexMapArtwork.forGame(game);return image&&{name:image.file,dims:image.dimensions};
      },game);
+     assert.ok(Math.abs(geometry.rendered-1)<0.005,game+' square regular viewport');
      if(image){
       assert.ok(Math.abs(geometry.ratio-image.dims[0]/image.dims[1])<0.0001,game);
-      assert.ok(Math.abs(geometry.ratio-geometry.rendered)<0.015,game+' regular image ratio');
      }
      assert.equal(await page.locator('#mapsDetails h3').textContent(),anchor);
      if(evidence&&game===groups[i][0]&&theme==='dark'&&[360,1280].includes(width)){
       await page.locator('#mapsCanvas').screenshot({path:path.join(evidence,key(game)+'-'+width+'.png')});
      }
      await page.locator('#mapsFullscreen').click();
-     await page.waitForFunction(()=>document.querySelector('#mapsCanvas svg')?.getAttribute('preserveAspectRatio')==='xMidYMid slice');
+     await page.locator('#mapsPage.td63-map-full').waitFor();
      assert.equal(await page.locator(locatorGame).getAttribute('data-selection'),key(anchor));
      const fullPixels=await page.locator(ready).evaluate(canvas=>canvas.width*canvas.height);
      assert.ok(fullPixels>0&&fullPixels<6100000);

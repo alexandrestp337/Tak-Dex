@@ -885,7 +885,6 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 
 /* V74 DEV8 — Black/White maps use the original supplied labeled region artwork. */
 #mapsCanvas.td74-unova-canvas{aspect-ratio:2048/1577!important;background:#020607}
-#mapsCanvas.td-map-artwork-canvas{aspect-ratio:var(--map-artwork-ratio);min-height:0;background:var(--card,#15181f)}
 #mapsCanvas .td-map-artwork-error{position:absolute;top:50%;inset-inline:1em;transform:translateY(-50%);margin:0;text-align:center;z-index:2;pointer-events:none}
 #mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td75-unova-town-labels,#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td74-road-labels{display:none!important}
 #mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-pin-halo,
@@ -1119,7 +1118,7 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 #td56ComparePage .td52-evo-path{margin-bottom:5px;align-items:center}#td56ComparePage .td52-evo-path>small{flex-basis:100%}
 
 /* DEV6.1: original B2/W2 source aspect, compact Move Checker form. */
-#mapsCanvas.td61-sequel-canvas{aspect-ratio:4469/3579!important}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas){aspect-ratio:1/1!important;min-height:0;background:var(--card,#15181f)}
 #td68MovePage .td5-filter,#td68MovePage #td5FilterFields{display:flex;flex-direction:column;gap:9px}
 #td68MovePage .td5-filter[hidden],#td68MovePage #td5FilterFields[hidden],#td68MovePage .td5-filter label[hidden]{display:none!important}
 #td68MovePage .td5-filter label{margin:0!important;padding:0;gap:6px}

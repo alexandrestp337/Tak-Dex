@@ -183,13 +183,12 @@ function td82PaintMapBitmap(){
  if(td82BitmapCanvas.height!==h)td82BitmapCanvas.height=h;
  const ctx=td82BitmapCanvas.getContext('2d',{alpha:false});if(!ctx)return;
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- // Invert the exact mapTransform() applied to the interactive SVG layer,
- // then sample that visible source rectangle from the original full-size JPEG.
- const tx=CX*(1-zoom)+panX,ty=CY*(1-zoom)+panY;
- const scale=(useSlice()?Math.max:Math.min)(area.width/MAP_W,area.height/MAP_H)||1;const dx=(area.width-MAP_W*scale)/2,dy=(area.height-MAP_H*scale)/2;
- ctx.fillStyle=getComputedStyle(canvas).backgroundColor||'#101216';ctx.fillRect(0,0,w,h);
- ctx.save();ctx.scale(w/area.width,h/area.height);ctx.beginPath();ctx.rect(useSlice()?0:dx,useSlice()?0:dy,useSlice()?area.width:MAP_W*scale,useSlice()?area.height:MAP_H*scale);ctx.clip();
- ctx.drawImage(img,dx+tx*scale,dy+ty*scale,MAP_W*zoom*scale,MAP_H*zoom*scale);ctx.restore();
+ // The bitmap and the SVG project the same camera into the viewport.
+ const {s:scale,dx,dy}=mapGeometry(),{x,y,z}=camera();
+ ctx.fillStyle=getComputedStyle(canvas).backgroundColor||'#15181f';ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.scale(w/area.width,h/area.height);
+ ctx.beginPath();ctx.rect(0,0,area.width,area.height);ctx.clip();
+ ctx.drawImage(img,dx+x*scale,dy+y*scale,MAP_W*z*scale,MAP_H*z*scale);ctx.restore();
  td82BitmapCanvas.dataset.ready='true';
  if(artwork()&&td82BitmapCanvas.dataset.error){
   delete td82BitmapCanvas.dataset.error;canvas.querySelector('.td-map-artwork-error')?.remove();renderDirectory();
@@ -235,18 +234,17 @@ const hoennPlaces=(window.takDexHoennLocations||[]).map(([name,left,top,w,h,kind
  x:(left+w/2)*44+26,y:(top+h/2)*44+26
 }));
 const supported=()=>mapGames.includes(game.value);
-const useSlice=()=>mapFull&&!fitEncounterGroup;
+const useSlice=()=>!hasBitmap()&&mapFull&&!fitEncounterGroup;
 function applyRegions(){
  const image=artwork();
  const regionKey=gameRegions[game.value]?.[0]||'';
  region.value=regionKey;
  MAP_W=image||isUnova()?1400:hoenn()?1328:1254;
- MAP_H=image?image.dimensions[1]*artScale(image):hoenn()?820:isSequel(game.value)?1400*3579/4469:isUnova()?1078:1254;
+ MAP_H=image?image.dimensions[1]*artScale(image):hoenn()?820:isSequel(game.value)?1400*3579/4469:isUnova()?1400*3510/4557:1254;
  CX=MAP_W/2;CY=MAP_H/2;
  canvas.classList.toggle('td74-unova-canvas',isUnova());
  canvas.classList.toggle('td61-sequel-canvas',isSequel(game.value));
  canvas.classList.toggle('td-map-artwork-canvas',!!image);
- if(image)canvas.style.setProperty('--map-artwork-ratio',image.dimensions.join(' / '));
  if(regionName)regionName.textContent=image?.region||(regionKey?pretty(regionKey):'Choose a game');
 }
 const placesFor=g=>artworkFor(g)?artworkPlaces(g):isUnovaGame(g)?unovaPlaces(g):g==='Platinum'?rows.sinnoh:g==='Emerald'?hoennPlaces:[];
@@ -257,10 +255,19 @@ function categoryFor(row){return isTutor(row.name)?'tutor':row.kind||'landmark';
 function matched(row){return filter.value==='all'||categoryFor(row)===filter.value;}
 function getRow(name){const key=locKey(name);return available.find(r=>locKey(r.name)===key)||null;}
 function resetViewport(){stopAnimation();fitEncounterGroup=false;zoom=1;panX=0;panY=0;}
-function mapGeometry(){const b=(canvas.querySelector('svg')||canvas).getBoundingClientRect();const s=(useSlice()?Math.max:Math.min)(b.width/MAP_W,b.height/MAP_H)||1;return {b,s};}
-function panLimits(z){const {b,s}=mapGeometry();return {x:Math.max(0,CX*z-(useSlice()&&b.width?b.width/s/2:CX)),y:Math.max(0,CY*z-(useSlice()&&b.height?b.height/s/2:CY))};}
+function mapGeometry(){
+ const b=(canvas.querySelector('svg')||canvas).getBoundingClientRect();
+ const s=(useSlice()?Math.max:Math.min)(b.width/MAP_W,b.height/MAP_H)||1;
+ return {b,s,dx:(b.width-MAP_W*s)/2,dy:(b.height-MAP_H*s)/2};
+}
+function panLimits(z){
+ const {b,s}=mapGeometry(),viewportBounds=hasBitmap()||useSlice();
+ return {x:Math.max(0,CX*z-(viewportBounds&&b.width?b.width/s/2:CX)),
+  y:Math.max(0,CY*z-(viewportBounds&&b.height?b.height/s/2:CY))};
+}
 function clampPan(){const lim=panLimits(zoom);panX=Math.max(-lim.x,Math.min(lim.x,panX));panY=Math.max(-lim.y,Math.min(lim.y,panY));}
-function mapTransform(){return `translate(${(CX*(1-zoom)+panX).toFixed(3)},${(CY*(1-zoom)+panY).toFixed(3)}) scale(${zoom.toFixed(5)})`;}
+function camera(){return {x:Number((CX*(1-zoom)+panX).toFixed(3)),y:Number((CY*(1-zoom)+panY).toFixed(3)),z:Number(zoom.toFixed(5))};}
+function mapTransform(){const {x,y,z}=camera();return `translate(${x},${y}) scale(${z.toFixed(5)})`;}
 function updateViewport(){const svg=canvas.querySelector('svg');if(svg)svg.setAttribute('preserveAspectRatio',useSlice()?'xMidYMid slice':'xMidYMid meet');clampPan();const el=canvas.querySelector('#td73MapLayer');if(el)el.setAttribute('transform',mapTransform());
  const focus=canvas.querySelector('#td78MapFocusLabel');if(focus&&hasBitmap()){
   const row=available.find(r=>locKey(r.name)===selected);
@@ -272,7 +279,7 @@ function updateViewport(){const svg=canvas.querySelector('svg');if(svg)svg.setAt
     x:(Math.min(...routePoints.map(p=>p[0]))+Math.max(...routePoints.map(p=>p[0])))/2,
     y:(Math.min(...routePoints.map(p=>p[1]))+Math.max(...routePoints.map(p=>p[1])))/2
    }:row;
-   const x=CX*(1-zoom)+panX+anchor.x*zoom,y=CY*(1-zoom)+panY+anchor.y*zoom;
+   const frame=camera(),x=frame.x+anchor.x*frame.z,y=frame.y+anchor.y*frame.z;
    focus.setAttribute('transform',`translate(${Math.max(100,Math.min(MAP_W-100,x)).toFixed(2)},${Math.max(48,Math.min(MAP_H-20,y-38)).toFixed(2)})`);
    focus.removeAttribute('hidden');focus.setAttribute('visibility','visible');
   }else focus.setAttribute('visibility','hidden');
@@ -735,14 +742,14 @@ function zoomTo(next,px=CX,py=CY){
  const x=(px-(CX*(1-zoom)+panX))/zoom,y=(py-(CY*(1-zoom)+panY))/zoom;
  moveViewport(z,px-CX*(1-z)-x*z,py-CY*(1-z)-y*z,false);
 }
-function clientToMap(e){const {b,s:scale}=mapGeometry();return {x:(e.clientX-b.left-(b.width-MAP_W*scale)/2)/scale,y:(e.clientY-b.top-(b.height-MAP_H*scale)/2)/scale};}
+function clientToMap(e){const {b,s,dx,dy}=mapGeometry();return {x:(e.clientX-b.left-dx)/s,y:(e.clientY-b.top-dy)/s};}
 function fitEncounters(){
  const points=encounterSet.map(place=>getRow(place.name)).filter(p=>p&&!p.offAtlas);
  if(points.length<2)return;
  const left=Math.min(...points.map(p=>p.x)),right=Math.max(...points.map(p=>p.x));
  const top=Math.min(...points.map(p=>p.y)),bottom=Math.max(...points.map(p=>p.y));
  const {b,s}=mapGeometry(),padding=26/s+27;
- const zoom=Math.min(MAP_W/(right-left+2*padding),MAP_H/(bottom-top+2*padding));
+ const zoom=Math.min((b.width/s)/(right-left+2*padding),(b.height/s)/(bottom-top+2*padding));
  focusPoint((left+right)/2,(top+bottom)/2,zoom,false);
 }
 function setFull(on,restoreScroll=true){if(on===mapFull)return;mapFull=on;const bar=$('mapsFullscreen');if(on){fullScroll=window.scrollY;page.classList.add('td63-map-full');document.body.classList.add('td63-map-full-body');page.scrollTop=0;fullDetails.append(details);}else{regularDetails.prepend(details);fullDetails.open=false;page.classList.remove('td63-map-full');document.body.classList.remove('td63-map-full-body');if(restoreScroll)requestAnimationFrame(()=>window.scrollTo(0,fullScroll));}bar.textContent=on?'Exit fullscreen':'Fullscreen';bar.setAttribute('aria-label',bar.textContent);bar.title=bar.textContent;bar.setAttribute('aria-pressed',String(on));showSelection();requestAnimationFrame(()=>fitEncounterGroup?fitEncounters():updateViewport());}

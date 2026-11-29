@@ -8,7 +8,6 @@ const baseline=process.env.TD_MAP_BASELINE;
 const evidence=process.env.TD_MAP_EVIDENCE;
 const games=['Red','Yellow','Gold','Ruby','Emerald','FireRed','Diamond','Platinum',
  'HeartGold','Black','White','Black 2','White 2','Omega Ruby','X'];
-const unova=games.slice(9,13);
 const selector='#mapsCanvas canvas[data-ready=true]';
 
 async function trackBitmap(page){
@@ -70,15 +69,17 @@ async function inspect(page,game){
  assert.ok(Math.abs(aspect/original-1)<.0005,`${game} viewport aspect ${aspect} vs ${original}`);
  assert.ok(Math.abs(drawAspect/aspect-1)<.00001,`${game} bitmap aspect`);
  assert.ok(data.mapClipped&&maxAnchorError<.15,`${game} transform drift ${maxAnchorError}`);
- // At reset and during standard pan/zoom the bitmap must cover the visible clip.
- // A 1.6-pixel tolerance accounts for raster rounding in accepted Gen V sizes.
- const visible=mode.endsWith('slice')?size:[Math.min(size[0],size[1]*aspect),Math.min(size[1],size[0]/aspect)];
- for(let i=0;i<2;i++){
-  const inset=(size[i]-visible[i])/2;
-  assert.ok(bounds[i]<=inset+1.6&&bounds[i+2]>=size[i]-inset-1.6,
-   `${game}, ${mode}, image does not cover axis ${i}, bounds ${bounds}, clip ${visible}`);
+ assert.equal(mode,'xMidYMid meet',game+' shared artwork fit');
+ return {...data,coverage:[0,1].reduce((coverage,axis)=>coverage*Math.max(0,
+  Math.min(size[axis],bounds[axis+2])-Math.max(0,bounds[axis]))/size[axis],1)};
+
+}
+function assertComplete(frame,game){
+ for(const axis of [0,1]){
+  const {bounds,size}=frame;
+  assert.ok(bounds[axis]>=-1&&bounds[axis+2]<=size[axis]+1,game+' minimum zoom crops artwork');
+  assert.ok(Math.abs(bounds[axis]-(size[axis]-bounds[axis+2]))<1,game+' minimum zoom is not centered');
  }
- return data;
 }
 async function verifyBytes(page,game){
  return page.evaluate(async game=>{
@@ -103,23 +104,21 @@ async function verifyBytes(page,game){
   const page=await ctx.newPage();await trackBitmap(page);
   await ctx.route('**/*',route=>[origin,baseline].some(url=>url&&route.request().url().startsWith(url))?route.continue():route.abort());
   await page.goto(origin);await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  const before=baseline?await ctx.newPage():null;
-  if(before){await trackBitmap(before);await before.goto(baseline);await before.waitForFunction(()=>!!navigator.serviceWorker.controller);}
+  if(baseline){
+   const before=await ctx.newPage();
+   await before.goto(baseline);await open(before,'FireRed');
+   await open(page,'FireRed');
+   const ref=await before.locator('#mapsCanvas').boundingBox(),square=await page.locator('#mapsCanvas').boundingBox();
+   assert.equal(square.width,ref.width,'retain FireRed viewport width');
+   assert.ok(Math.abs(square.height/ref.height-1)<.015,'square FireRed with a minimal height change');
+   console.log(JSON.stringify({phase:'reference',accepted:[ref.width,ref.height],candidate:[square.width,square.height]}));
+   await before.close();
+  }
   for(const game of games){
    await page.evaluate(game=>takDexMapArtwork.download(game),game);
    const asset=await verifyBytes(page,game);
-   if(unova.includes(game)&&before){
-    await open(page,game);await open(before,game);
-    for(const full of [false,true]){
-     if(full){await page.locator('#mapsFullscreen').click();await before.locator('#mapsFullscreen').click();}
-     const candidate=await inspect(page,game),reference=await inspect(before,game);
-     assert.deepEqual(candidate,reference,`${game} differs from accepted baseline in ${full?'fullscreen':'regular'}`);
-    }
-    await page.locator('#mapsFullscreen').click();await before.locator('#mapsFullscreen').click();
-   }
    console.log(JSON.stringify({phase:'download',game,...asset}));
   }
-  if(before)await before.close();
   const count=await page.evaluate(async()=> (await (await caches.open(takDexMapArtwork.cacheName)).keys()).length);
   assert.equal(count,30,'one file and one receipt per distinct artwork');
   // Load every map after an offline hard page reload from a clean in-memory renderer.
@@ -130,10 +129,12 @@ async function verifyBytes(page,game){
    for(const game of games){
     await open(page,game);
     const regular=await inspect(page,game);
-    assert.equal(regular.mode,'xMidYMid meet');
+    assert.ok(Math.abs(regular.cssWidth-regular.cssHeight)<1,game+' regular viewport is square');
+    assertComplete(regular,game);
     await page.locator('#mapsFullscreen').click();
-    await page.waitForFunction(()=>document.querySelector('#mapsCanvas svg').getAttribute('preserveAspectRatio').endsWith('slice'));
+    await page.locator('#mapsPage.td63-map-full').waitFor();
     const fullscreen=await inspect(page,game);
+    assertComplete(fullscreen,game);
     if(width===360&&evidence)await page.locator('#mapsCanvas').screenshot({path:join(evidence,`${game.replaceAll(' ','-')}-offline-full.png`)});
     await page.locator('#mapsZoomIn').click();
     const canvas=await page.locator('#mapsCanvas').boundingBox();
@@ -141,11 +142,20 @@ async function verifyBytes(page,game){
     await page.mouse.move(...center);await page.mouse.down();
     await page.mouse.move(center[0]+canvas.width/2-10,center[1]+canvas.height/2-10,{steps:2});await page.mouse.up();
     const panned=await inspect(page,game);
+    assert.ok(panned.coverage>=fullscreen.coverage-.001,game+' first zoom reduces empty space');
+    if(fullscreen.coverage<.99)assert.ok(panned.coverage>fullscreen.coverage+.01,game+' first zoom must use the formerly empty area');
+    for(let i=0;i<10;i++)await page.locator('#mapsZoomIn').click();
+    const filled=await inspect(page,game);
+    assert.ok(filled.coverage>.999,game+' maximum zoom retains empty stripes');
+    for(let i=0;i<12;i++)await page.locator('#mapsZoomOut').click();
+    const minimum=await inspect(page,game);
+    assertComplete(minimum,game);
+    assert.deepEqual(minimum.bounds,fullscreen.bounds,game+' zoom-out must restore complete artwork');
     await page.locator('#mapsZoomReset').click();
     await page.locator('#mapsFullscreen').click();
     const returned=await inspect(page,game);
     assert.deepEqual(returned.bounds,regular.bounds,`${game} changed after reset and return`);
-    console.log(JSON.stringify({phase:'offline',width,game,regular,fullscreen,panned}));
+    console.log(JSON.stringify({phase:'offline',width,game,regular,fullscreen,panned,filled:filled.coverage}));
    }
   }
  }finally{await browser.close();}
