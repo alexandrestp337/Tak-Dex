@@ -59,8 +59,15 @@ for(const [game,group,lastMove,lastLegacyForm] of type){
  const eggPairs=new Set();
  for(const [id,row] of versionRows){
   const [name,,,,,,abilities,pastAbilities]=row;
-  const hidden=Object.entries(pastAbilities).filter(([gen])=>Number(gen)>=6).sort((a,b)=>+a[0]-+b[0])[0]?.[1]||abilities;
-  const abilityName=hidden.find(([,name,isHidden])=>name&&isHidden)?.[1];
+  // Historical ability records are sparse slot changes, as in historicalAbilities in app.js.
+  const slots=new Map(abilities.map(([slot,name,isHidden])=>[slot,{name,isHidden}]));
+  for(const [,changes] of Object.entries(pastAbilities).filter(([gen])=>Number(gen)>=6).sort((a,b)=>+b[0]-+a[0])){
+   for(const [slot,name,isHidden] of changes){
+    if(name)slots.set(slot,{name,isHidden});
+    else slots.delete(slot);
+   }
+  }
+  const abilityName=[...slots.values()].find(({name,isHidden})=>name&&isHidden)?.name;
   if(+id<=721&&abilityName){
    ha.present++;
    if(acquisition.hidden(game,name,abilityName))ha.documented++;

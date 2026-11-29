@@ -85,11 +85,27 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    assert.ok(await page.evaluate(async game=>(await takDexEncounterV55.cached(game,{storedOnly:true}))?.hasSource,game));
    if(kalos){
     await encounter(game,'Friend Safari','Kiloude City','riolu',/Fighting.*Slot 3/i);
+    await search('Day Care',/Pokémon Day Care.*Route 7/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/compatible Pokémon.*Eggs/);
+    const source=await page.evaluate(game=>takDexAcquisitionV77.hidden(game,'gulpin','gluttony'),game);
+    assert.match(source,/Route 5.*Horde Encounter/);
    }else{
     const south=await encounter(game,'hoenn-route-104 · south-oras','Route 104 South','wingull',/South Oras/i);
     assert.doesNotMatch(south,/North Oras/i);
     await encounter(game,'Scorched Slab','Scorched Slab','golbat',/B3f/i);
     await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+    await search('Ice Rock',/Ice Rock.*Shoal Cave/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/level up Eevee nearby/);
+    const snorunt=await encounter(game,'shoal-cave · ice-room','Shoal Cave','snorunt',/Ice Room.*31–34.*Low tide/i);
+    assert.doesNotMatch(snorunt,/B3f/i);
+    await encounter(game,'shoal-cave · high-tide','Shoal Cave','cubchoo',/High Tide.*Dexnav.*Cave of Origin/i);
+    await encounter(game,'meteor-falls · backsmall-room','Meteor Falls','bagon',/37–40.*Waterfall/i);
+    const source=await page.evaluate(async game=>{
+     const pokemon=await takDexDB74.api('pokemon/cubchoo');
+     const ability=historicalAbilities(pokemon,game).find(record=>record.is_hidden)?.ability?.name;
+     return takDexAcquisitionV77.hidden(game,'cubchoo',ability);
+    },game);
+    assert.match(source,/Shoal Cave.*Search Level 10/);
    }
    console.log(JSON.stringify({game,mapped:inventory.mapped,routes:inventory.routes,gyms:inventory.gyms.length,services:inventory.services.length}));
   }
@@ -98,7 +114,10 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
   for(const game of games){
    if(game.length===1)await encounter(game,'Friend Safari','Kiloude City','riolu',/Fighting.*Slot 3/i);
-   else await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+   else{
+    await encounter(game,'New Mauville','New Mauville','magnemite',/22–25/);
+    await encounter(game,'shoal-cave · ice-room','Shoal Cave','snorunt',/Ice Room.*31–34.*Low tide/i);
+   }
    console.log(game+' offline map and encounters passed');
   }
  }finally{await browser.close();}

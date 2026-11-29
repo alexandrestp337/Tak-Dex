@@ -1,8 +1,8 @@
-# Gen VI completion ledger and paused checkpoint
+# Gen VI completion ledger
 
-Resume on `v78-database-development` from the commit containing this ledger. The accepted development baseline and live owner preview v39 are still `c6973155d4edc418d3cd07e436a8ce11e188b18a`. Development is paused at the owner's direction. Gen VI remains incomplete and Gen I awaits explicit owner acceptance of Gen VI.
+Work continues on `v78-database-development` and draft PR #7. The accepted pre-phase baseline was `c6973155d4edc418d3cd07e436a8ce11e188b18a`. Phase 1 resumed from paused commit `0fe17855b5b40de7f27409a451fc9e75e65edaaf`. Gen VI remains incomplete and Gen I awaits owner acceptance of Gen VI.
 
-## Work secured
+## Work secured before Phase 1
 
 - Added a reproducible inventory for all four editions. It measures shipped species, forms and documented form requirements, encounters and access, move records and learnsets, machines, tutors, evolutionary family links, breeding, Hidden Abilities and interactive targets. Counts from the shipped data measure current coverage. A separate retail denominator and independent verification are still required to mark a category complete.
 - Added source-checked X/Y Friend Safari data for 183 species with distinct Generation VI Hidden Abilities. Including existing breeding explanations, 184 base species per edition now have a documented method. The data requires all three Safari slots to be unlocked even when the Pokémon appears in the first or second slot. [Friend Safari tables and access](https://bulbapedia.bulbagarden.net/wiki/Friend_Safari) · [Pinned PKHeX reference](https://github.com/kwsch/PKHeX/tree/a5311f9f55a84376fd2e2499b25d9fb9640d9f2d/PKHeX.Core/Resources)
@@ -23,15 +23,50 @@ Resume on `v78-database-development` from the commit containing this ledger. The
 
 All 17 focused Node tests already run passed before the pause. This checkpoint has no new Chromium, service-worker upgrade, or deployment result.
 
-## Exact resume steps
+## Historical pause instructions
 
 1. Recheck local HEAD and the remote before editing. Run `node .github/v78/gen6-inventory.cjs` and compare with `node .github/v78/gen6-inventory.cjs c697315`. Regenerate cross-checks using the local references in `/workspace/scratch/dev61-source` and PKHeX `a5311f9` in `/workspace/work/PKHeX`. The reviewed Safari HTML is preserved as `gen6-friend-safari-reviewed.html` in the reference directory.
 2. On the local map preview, check that Route 104 South opens the southern encounter records in both ORAS editions and that Friend Safari links resolve to Kiloude City in X and Y. Check the new ORAS encounter additions after an offline reload. These browser checks were pending at pause.
 3. Continue with source-checked ORAS DexNav Hidden Abilities, then named Shoal Cave tide rooms and remaining named cave cohorts. Keep anonymous rooms unresolved until an independent reference matches their species, method, levels, and floor. Extend the measurable retail denominator for trainers, forms and remaining map destinations before claiming completion.
 
-There is no repository or tooling blocker to resuming. Conflicting retail sources and uncertain room or access mappings still limit those individual records. Do not resume research, implementation, broader testing, packaging, publication or Gen I until the owner lifts the pause.
+The owner lifted this pause for the scheduled Phase 1 run. Conflicting retail sources and uncertain room or access mappings still limit individual records.
 
 ## Phase 1 verification checkpoint
 
 - Chromium at a 412 CSS-pixel mobile viewport opened Route 104 South, Scorched Slab and New Mauville for both Hoenn editions, and Friend Safari from Kiloude for both Kalos editions. It also exercised all eight Gyms per edition, map search, and selected contextual 6v6 return paths.
 - The offline reload initially reproduced an Alpha Sapphire race. The Maps cached lookup received the raw encounter pack and could overwrite the already enriched New Mauville records. Maps now uses the same supplement merger for the saved pack. All four edition runs passed after downloading their maps and encounter packs and reloading offline.
+
+The owner-only preview initially served this verification checkpoint as v40. The authenticated response matched build stamp `e879f6225c13f7d117fc6901e22eb82d558997ac` and five source fingerprints. Anonymous requests returned HTTP 403.
+
+## Phase 1 database refinement
+
+| Measure | X | Y | Omega Ruby | Alpha Sapphire |
+| --- | ---: | ---: | ---: | ---: |
+| Visible encounter groups | 947 → 947 | 946 → 946 | 871 → 991 | 868 → 988 |
+| Encounter groups with a verified timing gate | 512 → 512 | 512 → 512 | 451 → 526 | 448 → 523 |
+| Supplemental groups | — | — | 470 → 590 | 467 → 587 |
+| Species represented by regional encounter records | 358 → 358 | 357 → 357 | 213 → 225 | 210 → 222 |
+| Base species with a documented Hidden Ability method | 186 → 237 | 186 → 234 | 2 → 79 | 2 → 75 |
+| Searchable NPCs, landmarks and services | 9 → 11 | 9 → 11 | 8 → 12 | 8 → 12 |
+| Mapped encounter areas | 45/46 | 45/46 | 65/76 | 65/76 |
+
+The revised Hidden Ability baseline uses the same sparse historical slot patches as the application. The earlier inventory undercounted existing routes for two X/Y species. The current inventory counts 638 base species with a Hidden Ability in each app catalog. That figure includes Pokémon absent from an edition's retail obtainability roster.
+
+- **Hoenn:** Added 120 supplemental encounter groups per edition across Shoal Cave, Granite Cave, Meteor Falls, the Cave of Origin and Seafloor Cavern. Room names, versions and encounter methods come from the location articles. Each level range was independently checked against the pinned PKHeX retail encounter resources. Shoal Cave records name both tide windows, the Ice Room, rod requirements and the separate post-Cave-of-Origin DexNav gate. The unique level-17 Snorunt horde identifies its legacy B3F group as the Ice Room. Anonymous horde floors still retain their source labels where a unique assignment is unavailable. [Shoal Cave](https://bulbapedia.bulbagarden.net/wiki/Shoal_Cave) · [Granite Cave](https://bulbapedia.bulbagarden.net/wiki/Granite_Cave) · [Meteor Falls](https://bulbapedia.bulbagarden.net/wiki/Meteor_Falls) · [Cave of Origin](https://bulbapedia.bulbagarden.net/wiki/Cave_of_Origin) · [Seafloor Cavern](https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern)
+- **Hidden Abilities:** Added edition-specific Kalos Horde and Hoenn DexNav examples using the original encounter slots and Generation VI personal tables. The DexNav examples distinguish native outdoor encounters from additional species unlocked by Groudon or Kyogre and identify Search Level 10 as the first nonzero Hidden Ability chance. Existing Friend Safari details remain available. [Horde mechanics](https://bulbapedia.bulbagarden.net/wiki/Horde_Encounter) · [DexNav mechanics](https://bulbapedia.bulbagarden.net/wiki/DexNav) · [Pinned PKHeX retail data and ability names](https://github.com/kwsch/PKHeX/tree/a5311f9f55a84376fd2e2499b25d9fb9640d9f2d/PKHeX.Core/Resources)
+- **Interactive maps:** Linked the Kalos Day Care and Ambrette Fossil Lab and the two Hoenn Day Care locations, Shell Bell exchange and Ice Rock. All additions use established regional anchors. The two Hoenn cave regions with no standalone anchor retain the verified parent destinations, Sootopolis City and Route 128. [Kalos Route 7](https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_7) · [Ambrette Town](https://bulbapedia.bulbagarden.net/wiki/Ambrette_Town) · [Hoenn Route 117](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_117) · [Battle Resort](https://bulbapedia.bulbagarden.net/wiki/Battle_Resort)
+- **Offline:** The schema now recognizes supplemental Horde rows. The cache version and revised asset URLs advance to `78.0.0-gen6.3`. The original encounter packs and maps retain their bytes.
+
+### Reproduction and verification
+
+1. Run `dev63-oras-encounters.py` with the saved reference HTML directory and the pinned PKHeX checkout to reproduce `db74/oras-encounter-additions.json`. Repeat with `--include-existing` and pass that output to `gen6-oras-dexnav.py` after its PKHeX argument. Run `gen6-kalos-horde.py` with the same PKHeX checkout to reproduce the Kalos table. Location articles used by the generator are stored in `/workspace/scratch/dev61-source`.
+2. `node --test .github/v78/{dev63-data,dev5-offline,map-artwork}.test.cjs` passed 20/20. The Gen VI mobile browser suite passed in all four editions online and offline at 412 CSS px. It covers both Kalos Friend Safaris and the Route 7 Day Care, both Hoenn Route 104 South records, Scorched Slab, New Mauville, Shoal Cave, Meteor Falls, versioned abilities, eight Gyms per game, map search and contextual 6v6 return.
+3. The all-map Chromium offline test verified 15 full artwork downloads and 45 offline map and viewport combinations at 360, 412 and 1280 CSS px. It checked the original aspect ratios, complete regular and fullscreen fitting, overlay alignment, zoom and pan, and removal of letterboxing as zoom increases. Maximum measured anchor deviation was 0.00013 canvas px.
+4. The worker upgrade test passed with the archived pre-Phase 1 development shell at `/workspace/work/map-phase2/accepted`, including failed essential upgrade retention, retry without an optional map, optional JSON repair and offline reload. Physical-device and Android verification were outside this Web phase.
+
+### Next checkpoint scope
+
+1. Continue with the Hoenn Safari Zone and Victory Road. For each named room or bike-gated quadrant, match edition, species, method and levels against the location article and the appropriate retail encounter rows. Use the parent map coordinate when the artwork has no internal point. Do this before naming the ambiguous Shoal Cave legacy horde floors or remaining anonymous rooms.
+2. Extend ORAS Hidden Ability sources to verified native cave and water encounters, horde-only and fishing-only active searches, and event or breeding transfers. Distinguish wild search from inheritance. Expand breeding acquisition only with verified parents, methods, timing and edition restrictions.
+3. Reconcile the 11 unresolved Hoenn encounter-area groups, including rotating Mirage categories and aerial encounters, and Kalos roamers against artwork and retail mechanics. Represent moving or conditional destinations accordingly. The inventory still lacks independent retail completion denominators for encounter groups, legal forms, move availability and trainer rosters beyond the eight Gyms and five League entries per edition.
+4. Re-run the Gen VI inventory, focused Node tests and the mobile browser cases for each added cohort. Publish another owner-only checkpoint only after the required verification. Stop after the separately scheduled Phase 2 and await owner instructions.

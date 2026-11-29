@@ -14,7 +14,7 @@ function pack(game){
 test('All visible X/Y and ORAS grouped encounters have a timing gate or a sourced note',()=>{
  const expected={
   X:[512,435,0],Y:[512,434,0],
-  'Omega Ruby':[212,189,6],'Alpha Sapphire':[212,189,6]
+  'Omega Ruby':[219,182,6],'Alpha Sapphire':[219,182,6]
  };
  for(const [game,sizes] of Object.entries(expected)){
   const data=pack(game),species=new Map(data.mons.map(row=>[row[0],row[1]]));
@@ -59,7 +59,7 @@ test('Supplemental ORAS rows are valid, source-scoped and usable',()=>{
  for(const [game,entries] of Object.entries(data)){
   const raw=pack(game),members=new Set(raw.mons.map(row=>String(row[0])));
   const rows=Object.values(entries).flat();
-  assert.equal(rows.length,game==='Omega Ruby'?470:467);
+  assert.equal(rows.length,game==='Omega Ruby'?590:587);
   for(const [id,group] of Object.entries(entries)){
    assert.ok(members.has(id));
    assert.equal(new Set(group.map(row=>JSON.stringify(row))).size,group.length);
@@ -117,6 +117,60 @@ test('Reviewed Gen VI hidden abilities name their real acquisition methods',()=>
  assert.equal(acquisition.hidden('Y','braixen','blaze'),'');
  assert.match(acquisition.hidden('Omega Ruby','shroomish','quick-feet'),/Petalburg Woods.*DexNav/);
  assert.equal(acquisition.hidden('X','shroomish','quick-feet'),'');
+});
+
+test('Kalos hordes and Hoenn DexNav use historical abilities and edition-specific paths',()=>{
+ const hidden=acquisition.hidden;
+ for(const game of ['X','Y']){
+  assert.match(hidden(game,'gulpin','gluttony'),/Route 5.*Horde.*clear weather/);
+  assert.match(hidden(game,'zangoose','toxic-boost'),/Route 8.*Horde/);
+  assert.equal(hidden(game,'gulpin','sticky-hold'),'');
+ }
+ assert.match(hidden('Omega Ruby','seedot','pickpocket'),/Route 102.*Detector Mode.*Search Level 10/);
+ assert.equal(hidden('Alpha Sapphire','seedot','pickpocket'),'');
+ assert.match(hidden('Alpha Sapphire','lotad','own-tempo'),/Route 102.*Search Level 10/);
+ assert.match(hidden('Omega Ruby','skrelp','adaptability'),/Route 105.*Cave of Origin.*surfing.*Search Level 10/);
+ assert.equal(hidden('Alpha Sapphire','skrelp','adaptability'),'');
+ assert.match(hidden('Omega Ruby','cubchoo','rattled'),/Shoal Cave.*tide.*Cave of Origin.*Search Level 10/);
+});
+
+test('Shoal Cave named rooms preserve encounter method, tides and distinct ice-room hordes',()=>{
+ const rows=require(path.join(root,'db74','oras-encounter-additions.json'));
+ for(const [game,entries] of Object.entries(rows)){
+  const room=(id,method)=>entries[id].filter(row=>row[0].startsWith('shoal-cave · ')&&row[1]===method);
+  assert.deepEqual(room(361,'walk'),[['shoal-cave · ice-room','walk',31,34,[]],['shoal-cave · low-tide','walk',34,34,[]]]);
+  assert.deepEqual(room(42,'surf'),[['shoal-cave · high-tide','surf',25,35,[]]]);
+  assert.deepEqual(room(87,'dexnav').map(row=>row[0]),['shoal-cave · high-tide','shoal-cave · low-tide']);
+  assert.match(acquisition.conditionalEncounterNote(game,room(42,'surf')[0]),/Route 125.*High tide.*9 AM–3 PM.*Surf inside/);
+  assert.match(acquisition.conditionalEncounterNote(game,room(361,'walk')[0]),/Low tide.*3–9 AM/);
+  assert.match(acquisition.conditionalEncounterNote(game,room(320,'super-rod')[0]),/Super Rod in Mossdeep City/);
+  const ice=pack(game).entries[361].find(row=>row[0]==='shoal-cave · b3f');
+  assert.equal(acquisition.encounterDisplay(game,ice,'snorunt')[0],'shoal-cave · ice-room');
+  assert.equal(acquisition.encounterDisplay('Emerald',ice,'snorunt')[0],'shoal-cave · b3f');
+ }
+});
+
+test('Named Hoenn cave encounters preserve floors, editions and separate field requirements',()=>{
+ const data=require(path.join(root,'db74','oras-encounter-additions.json'));
+ for(const [game,entries] of Object.entries(data)){
+  const actual=game==='Omega Ruby'?303:302;
+  const opposite=game==='Omega Ruby'?302:303;
+  const basement='granite-cave · b2f';
+  const route=(id,place,method)=>entries[id].find(row=>row[0]===place&&row[1]===method);
+  assert.ok(route(actual,basement,'walk'));
+  assert.equal((entries[opposite]||[]).some(row=>row[0]===basement),false);
+  const gran=acquisition.encounterRoute(game,route(actual,basement,'walk'));
+  assert.equal(gran.rank,2);
+  assert.match(gran.note,/Mach Bike/);
+  const bagon=route(371,'meteor-falls · backsmall-room','walk');
+  assert.deepEqual(bagon.slice(2,4),[37,40]);
+  assert.equal(acquisition.encounterRoute(game,bagon).rank,8);
+  assert.match(acquisition.encounterRoute(game,bagon).note,/Waterfall.*Rain Badge/);
+  const cavern=route(73,'seafloor-cavern · entrance','surf');
+  assert.deepEqual(cavern.slice(2,4),[30,35]);
+  assert.match(acquisition.encounterRoute(game,cavern).note,/Dive.*Mind Badge.*Surf/);
+  assert.match(acquisition.encounterRoute(game,route(actual,'cave-of-origin','walk')).note,/Seafloor Cavern.*Sootopolis/);
+ }
 });
 
 test('Route 22 Waterfall timing applies to the lower yellow flowers and TM26 in X and Y',()=>{

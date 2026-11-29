@@ -374,6 +374,10 @@
  function encounterDisplay(game,row,species){
   // The source contains a duplicate battle row for the edition's story gift.
   if(row[0]==='southern-island'&&row[1]==='static'&&nativeSouthernIslandGift(game,species))return null;
+  if(isOras(game)&&row[0]==='shoal-cave · b3f'&&row[1]==='horde'&&row[2]===17&&row[3]===17
+    &&['zubat','spheal','snorunt'].includes(species)){
+   return ['shoal-cave · ice-room',...row.slice(1)];
+  }
   if(isOras(game)&&row[1]==='static'){
    const schedule=orasRingWindows[species];
    if(schedule?.[0]===row[0])return [...row.slice(0,4),[]];
@@ -590,6 +594,34 @@
   'island-cave · area':'Read the Braille and stand still for two minutes.',
   'ancient-tomb · area':'Use Fly in the middle of the room.'
  };
+ function orasNamedCaveRoute(place,method){
+  let access;
+  if(/^granite-cave · (1f|b[12]f)$/.test(place)){
+   access=place==='granite-cave · 1f'?[1,'Take Mr. Briney’s boat to Dewford and enter from Route 106.']:
+    [2,'Obtain the Mach Bike in Mauville City to reach the basement floors.'];
+  }else if(place==='meteor-falls'){
+   access=[3,'Enter the main cavern from Route 114.'];
+  }else if(/^meteor-falls · (rear-caverns|backsmall-room)$/.test(place)){
+   access=[8,'Use Surf and Waterfall after the Rain Badge to reach the rear caverns.'];
+  }else if(place==='cave-of-origin'){
+   access=[7,'After the Mind Badge, stop Team Magma or Team Aqua at Seafloor Cavern to enter from Sootopolis.'];
+  }else if(place.startsWith('seafloor-cavern · ')){
+   access=[7,'Use Dive on Route 128 after the Mind Badge.'+
+    (place.endsWith('entrance')?'':' Some interior paths require Strength, Rock Smash or Surf.')];
+  }
+  if(!access)return null;
+  const methods={
+   'walk':[0,''],'horde':[0,''],'surf':[5,'Use Surf.'],
+   'rock-smash':[3,'Use Rock Smash after the Dynamo Badge.'],
+   'old-rod':[1,'Obtain the Old Rod in Dewford Town.'],
+   'good-rod':[5,'Obtain the Good Rod on Route 118.'],
+   'super-rod':[null,'Obtain the Super Rod in Mossdeep City.'],
+   'dexnav':[null,'Resolve the Cave of Origin story to unlock this DexNav encounter.'],
+  };
+  const gate=methods[method];
+  if(!gate)return null;
+  return {rank:gate[0]===null?null:Math.max(access[0],gate[0]),note:[access[1],gate[1]].filter(Boolean).join(' ')};
+ }
  function conditionalEncounterNote(game,row,species){
   const [place,method,min,max,conditions=[]]=row;
   if(isOras(game)&&place==='southern-island'&&method==='static'&&species&&!nativeSouthernIslandGift(game,species)){
@@ -624,9 +656,23 @@
    return 'Resolve the Cave of Origin story and catch all three giants in this save. Ask the girl in Pacifidlog Town, and return during daylight on a later day. Bring the trio, with Regice nicknamed and holding an ice-based item.';
   }
   if(isOras(game)&&place.startsWith('shoal-cave · ')){
-   if(place.endsWith('high-tide'))return 'Reach Shoal Cave north of Mossdeep City and use Surf while the tide is high.';
-   if(place.endsWith('low-tide'))return 'Reach Shoal Cave north of Mossdeep City and visit at low tide.';
-   return 'Reach Shoal Cave north of Mossdeep City. Access to the cave’s lower areas depends on the tide.';
+   const room=place.split(' · ')[1];
+   const high=room==='high-tide';
+   const named=high||room==='low-tide'||room==='ice-room';
+   const access='Clear the Lilycove hideout, then Surf to Shoal Cave on Route 125.';
+   if(!named)return access+' Access within the cave depends on the tide.';
+   const tide=high?'High tide · 9 AM–3 PM or 9 PM–3 AM.':'Low tide · 3–9 AM or 3–9 PM.';
+   const gate=method==='dexnav'?'Resolve the Cave of Origin story, then use DexNav.':
+    method==='rock-smash'?'Use Rock Smash on the lower rocks.':
+    method==='super-rod'?'Obtain the Super Rod in Mossdeep City.':
+    method==='good-rod'?'Obtain the Good Rod on Route 118.':
+    method==='old-rod'?'Obtain the Old Rod in Dewford Town.':
+    method==='surf'?'Surf inside the flooded cave.':'';
+   return [access,tide,gate].filter(Boolean).join(' ');
+  }
+  if(isOras(game)){
+   const cave=orasNamedCaveRoute(place,method);
+   if(cave)return cave.note;
   }
   if(isOras(game)&&orasOpenSea[place]&&['surf','old-rod','good-rod','super-rod','dexnav'].includes(method)){
    const sea=orasOpenSea[place];
@@ -793,6 +839,8 @@
  function orasEncounterRoute(game,row){
   const [place,method,min,max,conditions=[]]=row;
   if(conditions.length)return null;
+  const cave=orasNamedCaveRoute(place,method);
+  if(cave?.rank!=null)return {...early(cave.rank,placeName(place,game),method,cave.note),source:'oras-named-cave-tables'};
   if(place==='sky-pillar · apex'&&method==='static'&&min===max&&min===70){
    return {...early(10,placeName(place,game),method,'Reach Sky Pillar during the Delta Episode.'),source:'oras-story-encounter'};
   }
@@ -1172,8 +1220,148 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "xatu":["magic-bounce","Psychic",3],
   "zebstrika":["sap-sipper","Electric",3],
  };
- const orasDexNavHidden={
-  ralts:['telepathy','Route 102'],shroomish:['quick-feet','Petalburg Woods']
+ const kalosHordeHidden={
+  "arbok":["unnerve","route-19","route-19"],
+  "aron":["heavy-metal","terminus-cave",null],
+  "axew":["unnerve","connecting-cave","connecting-cave"],
+  "bellsprout":["gluttony","route-14","route-14"],
+  "carbink":["sturdy","reflection-cave","reflection-cave"],
+  "cubchoo":["rattled","frost-cavern","frost-cavern"],
+  "durant":["truant","route-18","route-18"],
+  "ekans":["unnerve","route-14","route-14"],
+  "electrike":["minus",null,"route-10"],
+  "exeggcute":["harvest","azure-bay","azure-bay"],
+  "floatzel":["water-veil","victory-road","victory-road"],
+  "foongus":["regenerator","pokemon-village","pokemon-village"],
+  "geodude":["sand-veil","route-18","route-18"],
+  "gligar":["immunity","route-19","route-19"],
+  "graveler":["sand-veil","victory-road","victory-road"],
+  "gulpin":["gluttony","route-5","route-5"],
+  "heatmor":["white-smoke","route-18",null],
+  "hoppip":["infiltrator","route-7","route-7"],
+  "houndour":["unnerve","route-10",null],
+  "klefki":["magician","route-15","route-15"],
+  "larvitar":["sand-veil",null,"terminus-cave"],
+  "lickitung":["cloud-nine","victory-road","victory-road"],
+  "lombre":["own-tempo","pokemon-village","pokemon-village"],
+  "mareep":["plus","route-12","route-12"],
+  "miltank":["sap-sipper","route-12","route-12"],
+  "mime-jr":["technician","reflection-cave","reflection-cave"],
+  "minun":["volt-absorb","route-5","route-5"],
+  "murkrow":["prankster","route-15","route-15"],
+  "nidoran-f":["hustle","route-11","route-11"],
+  "nidoran-m":["hustle","route-11","route-11"],
+  "nosepass":["sand-force","route-10","route-10"],
+  "plusle":["lightning-rod","route-5","route-5"],
+  "poliwag":["swift-swim","pokemon-village","pokemon-village"],
+  "psyduck":["swift-swim","route-7",null],
+  "roggenrola":["sand-force","reflection-cave","reflection-cave"],
+  "roselia":["leaf-guard","route-7",null],
+  "scraggy":["intimidate","route-5","route-5"],
+  "scyther":["steadfast","route-21","route-21"],
+  "seviper":["infiltrator","route-8","route-8"],
+  "skorupi":["keen-eye","route-14","route-14"],
+  "slowpoke":["regenerator","azure-bay","azure-bay"],
+  "smoochum":["hydration","frost-cavern","frost-cavern"],
+  "spinda":["contrary","route-21","route-21"],
+  "starly":["reckless","route-11","route-11"],
+  "stunky":["keen-eye","route-11","route-11"],
+  "sudowoodo":["rattled","route-20","route-20"],
+  "swablu":["cloud-nine","route-21","route-21"],
+  "taillow":["scrappy","route-8","route-8"],
+  "tauros":["sheer-force","route-12","route-12"],
+  "trevenant":["harvest","route-20","route-20"],
+  "vanillite":["weak-armor","frost-cavern","frost-cavern"],
+  "weepinbell":["gluttony","route-19","route-19"],
+  "whismur":["rattled","connecting-cave","connecting-cave"],
+  "wingull":["rain-dish","azure-bay","azure-bay"],
+  "yanma":["frisk","route-10","route-10"],
+  "zangoose":["toxic-boost","route-8","route-8"],
+  "zubat":["infiltrator","connecting-cave","connecting-cave"],
+ };
+ const orasReviewedDexNavHidden={
+  "aipom":["skill-link",["hoenn-route-118","additional"],["hoenn-route-118","additional"]],
+  "alomomola":["regenerator",["hoenn-route-122","additional"],["hoenn-route-122","additional"]],
+  "axew":["unnerve",["granite-cave · 1f","additional"],["granite-cave · 1f","additional"]],
+  "bouffalant":["soundproof",["hoenn-route-113","additional"],["hoenn-route-113","additional"]],
+  "chatot":["big-pecks",["hoenn-route-103","additional"],["hoenn-route-103","additional"]],
+  "clefairy":["friend-guard",["hoenn-route-115","additional"],["hoenn-route-115","additional"]],
+  "cottonee":["chlorophyll",["petalburg-woods","additional"],["petalburg-woods","additional"]],
+  "cubchoo":["rattled",["shoal-cave · high-tide","additional"],["shoal-cave · high-tide","additional"]],
+  "deerling":["serene-grace",["hoenn-route-117","additional"],["hoenn-route-117","additional"]],
+  "delibird":["insomnia",["shoal-cave · high-tide","additional"],["shoal-cave · high-tide","additional"]],
+  "dewgong":["ice-body",["shoal-cave · high-tide","additional"],["shoal-cave · high-tide","additional"]],
+  "diglett":["sand-force",["fiery-path","additional"],["fiery-path","additional"]],
+  "druddigon":["mold-breaker",["meteor-falls","additional"],["meteor-falls","additional"]],
+  "dwebble":["weak-armor",["hoenn-route-111 · desert","additional"],["hoenn-route-111 · desert","additional"]],
+  "eevee":["anticipation",["hoenn-route-116","additional"],["hoenn-route-116","additional"]],
+  "electrike":["minus",["hoenn-route-110","land"],["hoenn-route-110","land"]],
+  "elgyem":["analytic",["hoenn-route-121","additional"],["hoenn-route-121","additional"]],
+  "finneon":["water-veil",["hoenn-route-122","additional"],["hoenn-route-122","additional"]],
+  "gible":["rough-skin",["hoenn-route-111 · desert","additional"],["hoenn-route-111 · desert","additional"]],
+  "gloom":["stench",["hoenn-route-119","land"],["hoenn-route-119","land"]],
+  "gothita":["shadow-tag",["hoenn-route-102","additional"],["hoenn-route-102","additional"]],
+  "gulpin":["gluttony",["hoenn-route-110","land"],["hoenn-route-110","land"]],
+  "hypno":["inner-focus",["hoenn-route-121","additional"],["hoenn-route-121","additional"]],
+  "illumise":["prankster",["hoenn-route-117","land"],null],
+  "jigglypuff":["friend-guard",["hoenn-route-115","land"],["hoenn-route-115","land"]],
+  "joltik":["swarm",["hoenn-route-116","additional"],["hoenn-route-116","additional"]],
+  "kecleon":["protean",["hoenn-route-118","land"],["hoenn-route-118","land"]],
+  "klefki":["magician",["hoenn-route-113","additional"],["hoenn-route-113","additional"]],
+  "krabby":["sheer-force",["hoenn-route-105","additional"],["hoenn-route-105","additional"]],
+  "lillipup":["run-away",["hoenn-route-101","additional"],["hoenn-route-101","additional"]],
+  "linoone":["quick-feet",["hoenn-route-118","land"],["hoenn-route-118","land"]],
+  "lombre":["own-tempo",null,["hoenn-route-114","land"]],
+  "lotad":["own-tempo",null,["hoenn-route-102","land"]],
+  "luxio":["guts",["hoenn-route-118","additional"],["hoenn-route-118","additional"]],
+  "mankey":["defiant",["jagged-pass","additional"],["jagged-pass","additional"]],
+  "marill":["sap-sipper",["hoenn-route-117","land"],["hoenn-route-117","land"]],
+  "minun":["volt-absorb",["hoenn-route-110","land"],null],
+  "nincada":["run-away",["hoenn-route-116","land"],["hoenn-route-116","land"]],
+  "nuzleaf":["pickpocket",["hoenn-route-114","land"],null],
+  "oddish":["run-away",["hoenn-route-110","land"],["hoenn-route-110","land"]],
+  "onix":["weak-armor",["granite-cave · 1f","additional"],["granite-cave · 1f","additional"]],
+  "paras":["damp",["petalburg-woods","additional"],["petalburg-woods","additional"]],
+  "pelipper":["rain-dish",["hoenn-route-118","land"],["hoenn-route-118","land"]],
+  "phantump":["harvest",["petalburg-woods","additional"],["petalburg-woods","additional"]],
+  "pidove":["rivalry",["hoenn-route-104 · north-oras","additional"],["hoenn-route-104 · north-oras","additional"]],
+  "ponyta":["flame-body",["jagged-pass","additional"],["jagged-pass","additional"]],
+  "poochyena":["rattled",["hoenn-route-101","land"],["hoenn-route-101","land"]],
+  "ralts":["telepathy",["hoenn-route-102","land"],["hoenn-route-102","land"]],
+  "raticate":["hustle",["hoenn-route-118","additional"],["hoenn-route-118","additional"]],
+  "rattata":["hustle",["hoenn-route-117","additional"],["hoenn-route-117","additional"]],
+  "roggenrola":["sand-force",["fiery-path","additional"],["fiery-path","additional"]],
+  "roselia":["leaf-guard",["hoenn-route-117","land"],["hoenn-route-117","land"]],
+  "sandile":["anger-point",["hoenn-route-111 · desert","additional"],["hoenn-route-111 · desert","additional"]],
+  "sandshrew":["sand-rush",["hoenn-route-113","land"],["hoenn-route-113","land"]],
+  "scraggy":["intimidate",["hoenn-route-113","additional"],["hoenn-route-113","additional"]],
+  "seedot":["pickpocket",["hoenn-route-102","land"],null],
+  "seel":["ice-body",["hoenn-route-125","additional"],["hoenn-route-125","additional"]],
+  "seviper":["infiltrator",null,["hoenn-route-114","land"]],
+  "sewaddle":["overcoat",["hoenn-route-101","additional"],["hoenn-route-101","additional"]],
+  "shellos":["sand-force",["hoenn-route-103","additional"],["hoenn-route-103","additional"]],
+  "shroomish":["quick-feet",["petalburg-woods","land"],["petalburg-woods","land"]],
+  "shuppet":["cursed-body",["hoenn-route-121","land"],["hoenn-route-121","land"]],
+  "skarmory":["weak-armor",["hoenn-route-113","land"],["hoenn-route-113","land"]],
+  "skitty":["wonder-skin",["hoenn-route-116","land"],["hoenn-route-116","land"]],
+  "skorupi":["keen-eye",["hoenn-route-114","additional"],["hoenn-route-114","additional"]],
+  "skrelp":["adaptability",["hoenn-route-105","additional"],null],
+  "spinda":["contrary",["hoenn-route-113","land"],["hoenn-route-113","land"]],
+  "surskit":["rain-dish",["hoenn-route-102","land"],["hoenn-route-102","land"]],
+  "swablu":["cloud-nine",["hoenn-route-114","land"],["hoenn-route-114","land"]],
+  "taillow":["scrappy",["hoenn-route-104 · north-oras","land"],["hoenn-route-104 · north-oras","land"]],
+  "timburr":["iron-fist",["granite-cave · 1f","additional"],["granite-cave · 1f","additional"]],
+  "tropius":["harvest",["hoenn-route-119","land"],["hoenn-route-119","land"]],
+  "trubbish":["aftermath",["hoenn-route-110","additional"],["hoenn-route-110","additional"]],
+  "tympole":["water-absorb",["hoenn-route-102","additional"],["hoenn-route-102","additional"]],
+  "tyrogue":["vital-spirit",["fiery-path","additional"],["fiery-path","additional"]],
+  "volbeat":["prankster",["hoenn-route-117","land"],null],
+  "voltorb":["aftermath",["hoenn-route-110","land"],["hoenn-route-110","land"]],
+  "whismur":["rattled",["hoenn-route-116","land"],["hoenn-route-116","land"]],
+  "wingull":["rain-dish",["hoenn-route-103","land"],["hoenn-route-103","land"]],
+  "wurmple":["run-away",["hoenn-route-101","land"],["hoenn-route-101","land"]],
+  "zangoose":["toxic-boost",["hoenn-route-114","land"],null],
+  "zigzagoon":["quick-feet",["hoenn-route-101","land"],["hoenn-route-101","land"]],
  };
  function hidden(game,name,ability){
   if((game==='Black 2'||game==='White 2')&&name==='minccino'&&ability==='skill-link')
@@ -1191,9 +1379,19 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     return 'Postgame · '+type+' Friend Safari in Kiloude City, slot '+slot+
      '. All three slots must be unlocked for Hidden Abilities.';
    }
+   const sources=kalosHordeHidden[name];
+   const place=sources?.[0]===ability&&sources[game==='X'?1:2];
+   if(place)return placeName(place,game)+' · Horde Encounter. Use Honey or Sweet Scent in clear weather.';
   }
-  if(isOras(game)&&orasDexNavHidden[name]?.[0]===ability){
-   return orasDexNavHidden[name][1]+' · Find this ability in hidden encounters with DexNav as its Search Level rises.';
+  if(isOras(game)){
+   const sources=orasReviewedDexNavHidden[name];
+   const example=sources?.[0]===ability&&sources[game==='Omega Ruby'?1:2];
+   if(example){
+    const [place,kind]=example;
+    const access=kind==='additional'?conditionalEncounterNote(game,[place,'dexnav'],name):
+     'Hidden Pokémon begin appearing after Brendan or May introduces Detector Mode on Route 102.';
+    return placeName(place,game)+' · '+access+' Look for the Hidden Ability via DexNav at Search Level 10 or higher.';
+   }
   }
   return '';
  }
@@ -2579,6 +2777,8 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ['Good Rod','Coumarine City','Receive it at the marina.','npc','fishing marina'],
   ['Super Rod','Route 16','Receive it in the Fishing Shack.','npc','fishing shack'],
   ['Friend Safari','Kiloude City','Postgame. The train from Lumiose City requires the TMV Pass.','service','friend safari hidden ability'],
+  ['Pokémon Day Care','Route 7','Leave compatible Pokémon together here to receive Eggs.','service','day care breeding egg nursery'],
+  ['Fossil Lab','Ambrette Town','Restore compatible fossils at the Fossil Lab.','service','fossil revival restore'],
  ];
  const orasMapServices=[
   ['Name Rater','Slateport City','In the house northwest of the Pokémon Center.','service','rename nickname'],
@@ -2588,6 +2788,10 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ['Old Rod','Dewford Town','Receive it from the fisherman east of the Gym.','npc','fishing'],
   ['Good Rod','Route 118','Receive it from the fisherman on the eastern shore.','npc','fishing'],
   ['Super Rod','Mossdeep City','Receive it from the fisherman in the house east of the Gym.','npc','fishing'],
+  ['Shell Bell','Shoal Cave','Give the man at the entrance four Shoal Salts from low tide and four Shoal Shells from high tide.','service','shoal salt shoal shell'],
+  ['Ice Rock','Shoal Cave','Reach the Ice Room at low tide and level up Eevee nearby to evolve it into Glaceon.','landmark','ice room glaceon evolution'],
+  ['Pokémon Day Care','Route 117','Leave compatible Pokémon together here to receive Eggs.','service','day care breeding egg nursery'],
+  ['Pokémon Day Care Annex','Battle Resort','Postgame. After the Delta Episode, visit the resort. This Day Care holds Pokémon separately from Route 117.','service','day care breeding egg nursery'],
  ];
  function mapServices(game){
   const rows=isKalos(game)?kalosMapServices:isOras(game)?orasMapServices:null;

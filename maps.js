@@ -366,7 +366,15 @@ function placeMatches(raw,name){
  if(alias)return locKey(alias)===k;
  return a===k||a.startsWith(k+'-')||locKey(sequelAlias(a,activeMapGame))===k;
 }
-function encounterRowsFor(place,pack=encounterPack){const found=[];for(const mon of pack?.mons||[]){const rec=(pack.entries?.[mon[0]]||[]).filter(r=>placeMatches(r[0],place));if(rec.length)found.push({name:mon[1],records:rec});}return found;}
+function encounterRowsFor(place,pack=encounterPack){
+ const found=[],review=['Omega Ruby','Alpha Sapphire'].includes(activeMapGame)&&window.takDexAcquisitionV77?.encounterDisplay;
+ for(const [id,name] of pack?.mons||[]){
+  const rows=pack.entries?.[id]||[];
+  const records=(review?rows.map(row=>review(activeMapGame,row,name)):rows).filter(row=>row&&placeMatches(row[0],place));
+  if(records.length)found.push({name,records});
+ }
+ return found;
+}
 function mergeLocal(found,place,g){const m=new Map(found.map(x=>[x.name,x]));const existing=new Set(m.keys());for(const x of localEncounters(g).filter(r=>r.place===place)){if(existing.has(x.name))continue;if(!m.has(x.name))m.set(x.name,{name:x.name,records:[]});m.get(x.name).records.push(...x.records);}return [...m.values()];}
 function loadEncounters(){
  if(encounterPack||encounterLoading||encounterAttempted)return encounterLoading;

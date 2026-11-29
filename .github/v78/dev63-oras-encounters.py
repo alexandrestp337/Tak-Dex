@@ -9,6 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / 'db74'
 HTML, PKHEX = map(Path, sys.argv[1:3])
+INCLUDE_EXISTING = '--include-existing' in sys.argv[3:]
 RESOURCES = PKHEX / 'PKHeX.Core/Resources'
 METHODS = {'Walking': ('walk', (0, 1)), 'Surfing': ('surf', (0, 2)),
            'Old Rod': ('old-rod', (0, 3)), 'Good Rod': ('good-rod', (0, 4)),
@@ -91,6 +92,57 @@ def candidates(file, area_names):
                 yield INDEX[name[1]], area_names[area], method, codes, int(levels[1]), int(levels[2] or levels[1]), editions
 
 
+NAMED_CAVES = {
+    'Shoal_Cave': ('shoal-cave', 'Shoal Cave', {
+        'High_tide_2': 'high-tide', 'Low_tide_2': 'low-tide', 'Ice_room_2': 'ice-room'}),
+    'Granite_Cave': ('granite-cave', 'Granite Cave', {
+        '1F_2': '1f', 'B1F_2': 'b1f', 'B2F_2': 'b2f'}),
+    'Meteor_Falls': ('meteor-falls', 'Meteor Falls', {
+        '1F_1R_2': '', '1F_2R_&_B1F_1R_2': 'rear-caverns', 'B1F_2R_2': 'backsmall-room'}),
+    'Cave_of_Origin': ('cave-of-origin', 'Cave of Origin', {'Generation_VI': ''}),
+    'Seafloor_Cavern': ('seafloor-cavern', 'Seafloor Cavern', {
+        'Entrance': 'entrance', 'Room_1,_room_2,_and_room_4': 'rooms-1-2-and-4',
+        'Room_5_and_room_6': 'rooms-5-and-6', 'Room_3,_room_7,_room_8,_and_room_9': 'rooms-3-7-8-and-9'}),
+}
+CAVE_METHODS = {'Cave': ('walk', (0,)), 'Horde Encounter': ('horde', (7,)),
+                'Surfing': ('surf', (0, 2)), 'FishingOld Rod': ('old-rod', (0, 3)),
+                'FishingGood Rod': ('good-rod', (0, 4)),
+                'FishingSuper Rod': ('super-rod', (0, 5)), 'Rock Smash': ('rock-smash', (6,))}
+
+
+def named_cave_candidates():
+    """Named Gen VI rooms and methods from the reviewed location articles."""
+    from lxml import html as parser
+
+    for file, (place, label, rooms) in NAMED_CAVES.items():
+        article = parser.parse(HTML / (file + '.html'))
+        for heading, room in rooms.items():
+            region = article.xpath('//*[@id="Generation_VI"]/..')[0]
+            anchor, = article.xpath('//*[@id=$heading]/..', heading=heading)
+            if anchor != region:
+                assert anchor in list(region.itersiblings())
+            table, = anchor.xpath('following-sibling::table[1]')
+            hidden = False
+            for row in table.xpath('./tr|./tbody/tr'):
+                cells = row.xpath('./td')
+                if len(cells) != 4:
+                    title = ' '.join(row.text_content().split())
+                    if title:
+                        hidden = title.startswith('Exclusively as hidden Pokémon')
+                    continue
+                species = ' '.join(cells[0].text_content().split()).lower()
+                method, codes = CAVE_METHODS[' '.join(cells[1].text_content().split())]
+                if hidden:
+                    assert method == 'walk'
+                    method = 'dexnav'
+                levels = [int(level) for level in re.findall(r'\d+', cells[2].text_content())]
+                editions = {cell.text_content().strip() for cell in row.xpath('./th')
+                            if cell.text_content().strip() in ('OR', 'AS')
+                            and '#FFF' not in cell.get('style', '').upper()}
+                assert editions and levels
+                yield INDEX[species], place, label, room, method, codes, min(levels), max(levels), editions
+
+
 def additions(game, edition):
     known = check_slots(edition)
     pack = json.loads((ROOT / ('e-' + game.lower().replace(' ', '-') + '.json')).read_text())
@@ -112,12 +164,25 @@ def additions(game, edition):
             if not {low, high} <= actual:
                 continue
             subarea = place + ' · ' + part if part else place
-            if any(k[0] == subarea and k[1] == method and not (len(k) > 4 and k[4])
+            if not INCLUDE_EXISTING and any(k[0] == subarea and k[1] == method and not (len(k) > 4 and k[4])
                    for k in pack['entries'].get(str(pokemon), [])):
                 continue
             key = (subarea, method)
             before = output[pokemon].get(key, (low, high))
             output[pokemon][key] = min(before[0], low), max(before[1], high)
+    for pokemon, base, label, room, method, codes, low, high, editions in named_cave_candidates():
+        if edition not in editions or pokemon not in members:
+            continue
+        actual = set().union(*(known[(label, code, pokemon)] for code in codes))
+        if not {low, high} <= actual:
+            print('Unmatched cave row:', edition, base, room, pokemon, method, low, high, file=sys.stderr)
+            continue
+        place = base + ' · ' + room if room else base
+        # The distinct Snorunt horde cohort identifies the legacy B3F as the Ice Room.
+        bundled = 'shoal-cave · b3f' if place == 'shoal-cave · ice-room' and method == 'horde' else place
+        if not INCLUDE_EXISTING and [bundled, method, low, high, []] in pack['entries'].get(str(pokemon), []):
+            continue
+        output[pokemon][(place, method)] = low, high
     return {str(pokemon): [[place, method, low, high, []] for (place, method), (low, high) in sorted(rows.items())]
             for pokemon, rows in sorted(output.items())}
 
