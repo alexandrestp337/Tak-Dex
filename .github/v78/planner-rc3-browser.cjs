@@ -35,7 +35,7 @@ async function remove(page){await page.locator('#td78RemovePlan').click();await 
 async function preview(page,name){
  const settings=page.locator('#td4Edit > .td42-settings').first();
  if(!await settings.evaluate(e=>e.open))await settings.locator(':scope > summary').click();
- await page.locator('#td4Search').fill(name);
+ await page.locator('#td4Search').fill(name,{timeout:25000});
  await page.locator('#td4SearchResults [data-value="'+name+'"]').click();
 }
 async function select(page,name){

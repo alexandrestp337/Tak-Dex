@@ -139,7 +139,7 @@ async function persistedUpgrade(browser,before,after){
  const stale=structuredClone(after.plan);
  const root=resolve(__dirname,'../..');
  const baselineAssets=new Map(['index.html','app.js','sw.js','styles.css','dev1-import.js'].map(name=>
-  [name,execFileSync('git',['show','84d5c1e:'+name],{cwd:root})]));
+  [name,execFileSync('git',['show','2c2fa12:'+name],{cwd:root})]));
  const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css',
   '.webmanifest':'application/manifest+json','.json':'application/json','.png':'image/png','.jpg':'image/jpeg'};
  let release='baseline';
@@ -178,7 +178,7 @@ async function persistedUpgrade(browser,before,after){
   await openPlanner(page,id);
   await tile(page).getByText('Previously matched · Not in party',{exact:true}).waitFor();
   assert.equal(await selected(page).count(),1);
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Correction RC2');
+  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC3');
   const arcanineArt=page.locator('#td4Slots [data-td4-slot="2"] .td772-stage strong');
   assert.deepEqual(await arcanineArt.allTextContents(),['Growlithe','Arcanine']);
   const beforeUpgrade=await snapshot(page,id);
@@ -194,14 +194,14 @@ async function persistedUpgrade(browser,before,after){
    await changed;
   });
   await page.waitForFunction(async()=>{
-   const cached=await caches.open('takdex-v78.0.0-functional.4');
+   const cached=await caches.open('takdex-v78.0.0-functional.5');
    const page=await cached.match(new URL('index.html',location.href));
    return !!page;
   });
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Correction RC2'); // The old document stays truthful.
+  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC3'); // The old document stays truthful.
   await page.reload();
   await page.locator('#td78Build').waitFor();
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC3');
+  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC4');
   await openPlanner(page,id);
   await selected(page).waitFor();
   assert.deepEqual(await arcanineArt.allTextContents(),['Growlithe','Arcanine']);
@@ -217,9 +217,9 @@ async function persistedUpgrade(browser,before,after){
   await context.setOffline(true);
   await page.reload();
   await page.locator('#td78Build').waitFor();
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC3');
+  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC4');
   assert.equal((await snapshot(page,id)).slots[3].fulfilledPid,129);
-  console.log('Upgraded an existing v56 storage envelope without importing again. Confirmed the loaded header, protected an inactive-stage owner, and verified saved plans and artwork cache offline.');
+  console.log('Upgraded an existing v57 storage envelope without importing again. Confirmed the loaded header, protected an inactive-stage owner, and verified saved plans and artwork cache offline.');
  }finally{
   await context.close();
   await new Promise(done=>server.close(done));
