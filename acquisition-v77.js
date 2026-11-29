@@ -3369,7 +3369,13 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   const rows=isKalos(game)?kalosMapServices:isOras(game)?orasMapServices:null;
   if(!rows)return [];
   const reminder=moveReminder(game);
-  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn']]
+  const region=isKalos(game)?'Kalos':'Hoenn';
+  const registry=typeof window==='undefined'?null:window.takDexGen6RouteTrainers;
+  const routeTrainers=Object.entries(registry?.[region]||{}).map(([label,{place,condition,party}])=>{
+   const roster=party.map(([name,level])=>name.replaceAll('-',' ').replace(/\b[a-z]/g,c=>c.toUpperCase())+' Lv. '+level);
+   return [label.split(' · ')[0],place,[condition,roster.join(', ')].filter(Boolean).join(' · '),'story','trainer battle'];
+  });
+  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...routeTrainers]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
  const hoennOffAtlas={

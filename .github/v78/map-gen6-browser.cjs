@@ -53,25 +53,38 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    assert.equal(await page.locator('#planTrainer').inputValue(),leader);
    if(kalos){
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),56);
+    assert.equal(await page.locator('#planTrainer option').count(),87);
     await page.locator('#planTrainer').selectOption('Xerosic · Lysandre Labs');
     const rival=page.locator('#planOpp > details').nth(1);
     assert.match(await rival.locator('summary').textContent(),/Malamar/);
     assert.match(await rival.locator('[data-field="move"]').first().inputValue(),/superpower/i);
     await page.locator('#planTrainer').selectOption('Shauna · Route 19 · Chespin starter');
     assert.match(await page.locator('#planOpp').textContent(),/Greninja/);
+    await page.locator('#planTrainer').selectOption('Preschooler Oliver · Route 3');
+    assert.match(await page.locator('#planOpp').textContent(),/Caterpie.*Azurill/s);
    }else{
     await page.locator('#planMode').selectOption('story');
-    assert.equal(await page.locator('#planTrainer option').count(),44);
+    assert.equal(await page.locator('#planTrainer option').count(),111);
     const admin=game==='Omega Ruby'?'Tabitha':'Shelly';
     await page.locator('#planTrainer').selectOption(admin+' · Weather Institute');
     assert.match(await page.locator('#planOpp > details').first().locator('summary').textContent(),
      game==='Omega Ruby'?/Camerupt/:/Sharpedo/);
     assert.doesNotMatch(await page.locator('#planTrainer').textContent(),game==='Omega Ruby'?/Shelly/:/Tabitha/);
+    await page.locator('#planTrainer').selectOption('Youngster Calvin · Route 102');
+    assert.match(await page.locator('#planOpp').textContent(),/Zigzagoon/);
    }
+   assert.match(await page.locator('#eliteNote').textContent(),/Opponent moves and abilities unverified/);
+   assert.equal(await page.locator('#planOpp > details').first().locator('[data-field="move"]').first().inputValue(),'');
    await page.locator('#backPlanner').getByText('Maps',{exact:false}).click();
    await page.locator('#mapsCanvas canvas[data-ready=true]').waitFor();
    assert.equal(await page.locator('#mapsDetails > h3').textContent(),name);
+   if(kalos){
+    await search('Preschooler Oliver',/Preschooler Oliver.*Route 3/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Caterpie Lv. 2, Azurill Lv. 4/);
+   }else{
+    await search('Youngster Calvin',/Youngster Calvin Route 102/);
+    assert.match(await page.locator('#mapsDetails').textContent(),/Zigzagoon Lv. 4/);
+   }
 
    await search('Move Reminder',/Move Reminder/);
    assert.match(await page.locator('#mapsDetails').textContent(),/One Heart Scale/);
