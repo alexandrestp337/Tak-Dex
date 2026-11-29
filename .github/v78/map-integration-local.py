@@ -53,7 +53,7 @@ class PreviewHandler(SimpleHTTPRequestHandler):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('originals', type=Path)
+    parser.add_argument('originals', type=Path, nargs='?', default=REPO / 'map-artwork')
     parser.add_argument('--port', default=8940, type=int)
     options = parser.parse_args()
     handler = partial(PreviewHandler, originals=options.originals.resolve())

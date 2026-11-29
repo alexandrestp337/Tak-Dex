@@ -51,3 +51,16 @@ test('Digitized locations and route hit regions stay in the corresponding origin
   }
  }
 });
+test('Explicit Unova downloads preserve accepted URLs and original file hashes',()=>{
+ const maps=context(false);
+ for(const [game,url] of [
+  ['Black','./unova-black-v78.jpg?v=74.8.3'],['White','./unova-white-v78.jpg?v=74.8.3'],
+  ['Black 2','./unova-black-2-v74.jpg?v=74.6.1'],['White 2','./unova-white-2-v74.jpg?v=74.6.1']
+ ]){
+  const image=maps.forPack(game);
+  assert.equal(maps.urlFor(image),url);
+  const bytes=fs.readFileSync(path.join(__dirname,'../..',image.file));
+  assert.equal(bytes.length,image.bytes);
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),image.sha256);
+ }
+});

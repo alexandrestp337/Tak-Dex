@@ -158,7 +158,7 @@ const unovaPlaces=g=>[
 const unovaMachines=g=>atlasFor(g)?.machines||[];
 const sequelAlias=(name,g)=>isSequel(g)?Object.entries(window.takDexB2W2?.aliases||{}).find(([n,v])=>v&&locKey(n)===locKey(name))?.[1]||name:name;
 const unovaRoads=()=>atlasFor(game.value)?.routePaths||{};
-const mapImageFor=g=>isSequel(g)?'./unova-'+(g.startsWith('White')?'white':'black')+'-2-v74.jpg?v=74.6.1':g==='White'?'./unova-white-v78.jpg?v=74.8.3':'./unova-black-v78.jpg?v=74.8.3';
+const mapImageFor=g=>window.takDexMapArtwork.urlFor(window.takDexMapArtwork.forPack(g));
 // DEV8.2: paint Unova JPEG source pixels directly onto a high-DPI raster
 // matching the final viewport. The separate SVG keeps exact click targets,
 // markers and label positions. SVG <image> remains as a safe loading fallback.
