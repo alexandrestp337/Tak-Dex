@@ -881,6 +881,13 @@ function td71EggDayCareAccess(game){
 function td71MoveInstance(move,gen,game,ivs){
  return td73MoveKey(move)==='hidden-power'?{...move,...td71HiddenPower(gen,ivs,game)}:move;
 }
+const td63Gen6RecoveryMoves=new Set(['recover','soft-boiled','rest','milk-drink','slack-off','roost']);
+function td63Gen6MoveMetadata(name,gen){
+ if(gen!==6)return null;
+ if(name==='water-shuriken')return {damageClass:'physical'};
+ if(td63Gen6RecoveryMoves.has(name))return {pp:10};
+ return null;
+}
 function moveGenerationData(data,gen,game){
  let power=data.power,accuracy=data.accuracy,pp=data.pp,type=data.type?.name,damageClass=data.damage_class?.name,priority=data.priority||0,target=data.target?.name;
  const point=game&&TD72_MOVE_GROUP_TIME[vg[game]]!==undefined
@@ -906,7 +913,7 @@ function moveGenerationData(data,gen,game){
  }
  if(data.name==='assurance'&&gen>=4&&gen<=5)power=50;
  if(damageClass==='status'||td71FixedDamageMoves.has(data.name))power=null;
- const normalized={power,accuracy,pp,type,damageClass,metaGeneration:gen,historicalRevision:4,historicalGame:game||null,priority,meta:data.meta||null,statChanges:data.stat_changes||[],target};
+ const normalized={power,accuracy,pp,type,damageClass,metaGeneration:gen,historicalRevision:4,historicalGame:game||null,priority,meta:data.meta||null,statChanges:data.stat_changes||[],target,...td63Gen6MoveMetadata(data.name,gen)};
  return data.name==='hidden-power'?{...normalized,...td71HiddenPower(gen,null,game)}:normalized;
 }
 // Guard against saved team records produced by the older historical parser.
@@ -922,9 +929,11 @@ const TD72_MAINLINE_MOVE_CORRECTIONS={
 function td72MainlineCorrection(m,gen){
  if(!m||gen>7||gen<1)return false;
  const key=String(m.name||'').trim().replace(/([a-z])([A-Z])/g,'$1-$2').toLowerCase().replace(/[\s_]+/g,'-');
- const expected=TD72_MAINLINE_MOVE_CORRECTIONS[key];
- if(!expected||gen<(expected.minGen||1))return false;
  let changed=false;
+ const gen6=td63Gen6MoveMetadata(key,gen);
+ if(gen6)for(const [field,value] of Object.entries(gen6))if(m[field]!==value){m[field]=value;changed=true;}
+ const expected=TD72_MAINLINE_MOVE_CORRECTIONS[key];
+ if(!expected||gen<(expected.minGen||1))return changed;
  for(const [k,v] of [['power',gen<6?(expected.powerBefore6??expected.power):expected.power],['pp',gen<=3?(expected.ppBefore4??expected.pp):expected.pp]])if(m[k]!==v){m[k]=v;changed=true;}
  return changed;
 }
@@ -1170,7 +1179,10 @@ function moveStats(m){return `<span class="move-stats">PWR ${safe(movePowerText(
 async function enrichMove(m,gen,game){
  if(!m)return m;
  if(typeof m==='string')m={name:pretty(m)};
- if(m.metaGeneration===gen&&m.historicalRevision===4&&m.historicalGame===game&&m.power!==undefined&&m.accuracy!==undefined&&m.target!==undefined&&m.type&&m.damageClass)return m;
+ if(m.metaGeneration===gen&&m.historicalRevision===4&&m.historicalGame===game&&m.power!==undefined&&m.accuracy!==undefined&&m.target!==undefined&&m.type&&m.damageClass){
+  const corrections=td63Gen6MoveMetadata(td73MoveKey(m),gen);
+  return corrections?{...m,...corrections}:m;
+ }
  try{
   const data=await api('move/'+String(m.name).toLowerCase().replace(/\s+/g,'-'));
   const historical=moveGenerationData(data,gen,game);return {...m,...historical,alwaysHit:ALWAYS_HIT_MOVES.has(pretty(data.name)),metaGeneration:gen,historicalRevision:4,historicalGame:game};
@@ -1726,10 +1738,15 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
  try{
   const pokemon=await api('pokemon/'+encodeURIComponent(name));
   if(!td7PokemonAllowed(pokemon.name,pokemon.id,game)){result.textContent='This Pokémon form is not available in the selected game.';return;}
-  const chain=await api('pokemon-species/'+pokemon.species.name)
-   .then(species=>api(species.evolution_chain.url.replace('https://pokeapi.co/api/v2/','')))
-   .catch(()=>null);
-  const evo=[];function walk(node,depth,ancestorNames=[]){const conditions=node.evolution_details.map(d=>[d.min_level?'Lv '+d.min_level:'',d.item?.name||'',d.trigger?.name==='trade'?'Trade':'',d.min_happiness?'Friendship':'',d.time_of_day||'',d.held_item?.name||'',d.known_move?.name||'',d.location?.name||''].filter(Boolean).join(' · ')).filter(Boolean);evo.push({name:node.species.name,id:Number(node.species.url.match(/\/(\d+)\/$/)?.[1]||0),depth,conditions,ancestorNames});node.evolves_to.forEach(n=>walk(n,depth+1,[...ancestorNames,node.species.name]))}if(chain?.chain)walk(chain.chain,0);const td71MaxSpecies=game==='All Games'?1025:[151,251,386,493,649,721,809,905,1025][gameGeneration(game)-1]||1025;const visibleEvo=evo.filter(e=>e.id>0&&e.id<=td71MaxSpecies);
+  const speciesId=Number(pokemon.species.url?.match(/\/(\d+)\/$/)?.[1]);
+  const evo=gameGeneration(game)===6?await window.takDexDB74?.evolutionFamily(game,speciesId).catch(()=>[])||[]:[];
+  if(!evo.length){
+   const chain=await api('pokemon-species/'+pokemon.species.name)
+    .then(species=>api(species.evolution_chain.url.replace('https://pokeapi.co/api/v2/','')))
+    .catch(()=>null);
+   function walk(node,depth,ancestorNames=[]){const conditions=node.evolution_details.map(d=>[d.min_level?'Lv '+d.min_level:'',d.item?.name||'',d.trigger?.name==='trade'?'Trade':'',d.min_happiness?'Friendship':'',d.time_of_day||'',d.held_item?.name||'',d.known_move?.name||'',d.location?.name||''].filter(Boolean).join(' · ')).filter(Boolean);evo.push({name:node.species.name,id:Number(node.species.url.match(/\/(\d+)\/$/)?.[1]||0),depth,conditions,ancestorNames});node.evolves_to.forEach(n=>walk(n,depth+1,[...ancestorNames,node.species.name]))}if(chain?.chain)walk(chain.chain,0);
+  }
+  const td71MaxSpecies=game==='All Games'?1025:[151,251,386,493,649,721,809,905,1025][gameGeneration(game)-1]||1025;const visibleEvo=evo.filter(e=>e.id>0&&e.id<=td71MaxSpecies);
   // V25: resolve each evolution form independently: typing can change on evolution.
   // A failed lookup leaves a neutral label instead of inventing a type.
   await Promise.all(visibleEvo.map(async e=>{
@@ -1770,7 +1787,7 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
    <select id="td77DexAbility">${onlyAbility?'':'<option value="">Select ability…</option>'}
     ${[...abilityOptions].map(([name,hidden])=>`<option value="${safe(name)}">${safe(pretty(name))}${hidden?' (Hidden)':''}</option>`).join('')}
    </select>${td3AbilityDescriptionHtml(onlyAbility,abilityGame)}<small id="td77HiddenAbility" hidden>Hidden ability · In-game acquisition varies by version.</small></div>`:'';
-  result.innerHTML=`<section class="card td66-pokemon-card"><div class="td71-dex-hero"><article class="dex-entry" data-td71-quick-compare="${safe(pokemon.name)}"><img src="${safe(img)}" alt=""><div><h3>${safe(td41PokemonLabel(pokemon.name))}</h3><div class="pills">${dexTypes.map(pill).join('')}</div><p>${safe(game)} · #${pokemon.id}</p></div></article>${td71StatsHtml}${abilityHtml}</div>${matchupHtml}</section><details class="card td66-dex-section" data-dex-section="evolutions" ${tak67DexSectionOpen('evolutions')?'open':''}><summary>Evolutions <span>⌄</span></summary><div class="td66-section-body">${!chain?.chain?'<p class="note">Evolution details unavailable.</p>':visibleEvo.length===1?'<p class="note">Does not evolve in the selected game.</p>':visibleEvo.map(e=>`<div class="evo-line" style="padding-left:${Math.min(e.depth*14,40)}px">${e.depth?'↳ ':''}<button type="button" class="evo-navigate" data-dex-evolution="${safe(e.name)}" data-td71-quick-compare="${safe(e.name)}" data-dex-evolution-id="${e.id}" aria-label="View ${safe(pretty(e.name))} in Pokédex"><img class="evo-art" loading="lazy" decoding="async" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${e.id}.png" alt=""><span class="evo-description"><strong>${safe(pretty(e.name))}</strong><span class="pills evo-types">${(e.types||[]).map(pill).join('')||'<small>Type unavailable offline</small>'}</span>${e.conditions.length?' <small>('+safe(e.conditions.join(' / '))+')</small>':''}</span></button></div>`).join('')}</div></details><details class="card td66-dex-section" data-dex-section="learnset" ${tak67DexSectionOpen('learnset')?'open':''}><summary>Level-up learnset · ${safe(learnsetReference)} <span>⌄</span></summary><div class="td66-section-body">${details.length?details.map(m=>`<div class="td681-move-row td681-learn-row"><div class="td681-move-head${m.requirement||m.level===0?' td77-special-learn':''}">${m.requirement||m.level===0?'':'<b class="td681-level">Lv '+safe(m.level)+'</b>'}<span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(m.name)}"${m.requirement?` data-td77-reminder="${safe(m.requirement.text+' · '+td41PokemonLabel(pokemon.name))}"`:''}>${safe(pretty(m.name))}</button>${dexTypes.includes(m.type)&&m.damageClass!=='status'?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${m.type?pill(m.type):''}</span></div><div class="td681-move-meta"><span>${safe(pretty(m.damageClass||'Unverified'))}</span><span>${safe(td77MoveStatsText(m))} · PP ${safe(Number.isFinite(m.pp)?m.pp:'—')}</span></div>${m.requirement?td77ReminderRow(m.requirement,game,m.retainFrom):m.level===0?'<small>On evolution</small>':''}</div>`).join(''):'No level-up moves listed for this version.'}</div></details><details class="card td62-smart" id="td62SmartMoves" data-dex-section="advisor" ${tak67DexSectionOpen('advisor')?'open':''}><summary>✦ Smart Move Advisor <span>⌄</span></summary><div id="td62SmartBody" class="td62-body"><p class="note">Expand to check this Pokémon’s learnable moves in ${safe(learnsetReference)}.</p></div></details><details class="card td66-dex-section" id="td56DexEncounters" data-dex-section="encounters" ${tak67DexSectionOpen('encounters')?'open':''}><summary>Encounter &amp; acquisitions · ${safe(game)} <span>⌄</span></summary><div class="td66-section-body"><p class="note">Checking encounter records…</p></div></details>`;
+  result.innerHTML=`<section class="card td66-pokemon-card"><div class="td71-dex-hero"><article class="dex-entry" data-td71-quick-compare="${safe(pokemon.name)}"><img src="${safe(img)}" alt=""><div><h3>${safe(td41PokemonLabel(pokemon.name))}</h3><div class="pills">${dexTypes.map(pill).join('')}</div><p>${safe(game)} · #${pokemon.id}</p></div></article>${td71StatsHtml}${abilityHtml}</div>${matchupHtml}</section><details class="card td66-dex-section" data-dex-section="evolutions" ${tak67DexSectionOpen('evolutions')?'open':''}><summary>Evolutions <span>⌄</span></summary><div class="td66-section-body">${!visibleEvo.length?'<p class="note">Evolution details unavailable.</p>':visibleEvo.length===1?'<p class="note">Does not evolve in the selected game.</p>':visibleEvo.map(e=>`<div class="evo-line" style="padding-left:${Math.min(e.depth*14,40)}px">${e.depth?'↳ ':''}<button type="button" class="evo-navigate" data-dex-evolution="${safe(e.name)}" data-td71-quick-compare="${safe(e.name)}" data-dex-evolution-id="${e.id}" aria-label="View ${safe(pretty(e.name))} in Pokédex"><img class="evo-art" loading="lazy" decoding="async" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${e.id}.png" alt=""><span class="evo-description"><strong>${safe(pretty(e.name))}</strong><span class="pills evo-types">${(e.types||[]).map(pill).join('')||'<small>Type unavailable offline</small>'}</span>${e.conditions.length?' <small>('+safe(e.conditions.join(' / '))+')</small>':''}</span></button></div>`).join('')}</div></details><details class="card td66-dex-section" data-dex-section="learnset" ${tak67DexSectionOpen('learnset')?'open':''}><summary>Level-up learnset · ${safe(learnsetReference)} <span>⌄</span></summary><div class="td66-section-body">${details.length?details.map(m=>`<div class="td681-move-row td681-learn-row"><div class="td681-move-head${m.requirement||m.level===0?' td77-special-learn':''}">${m.requirement||m.level===0?'':'<b class="td681-level">Lv '+safe(m.level)+'</b>'}<span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(m.name)}"${m.requirement?` data-td77-reminder="${safe(m.requirement.text+' · '+td41PokemonLabel(pokemon.name))}"`:''}>${safe(pretty(m.name))}</button>${dexTypes.includes(m.type)&&m.damageClass!=='status'?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${m.type?pill(m.type):''}</span></div><div class="td681-move-meta"><span>${safe(pretty(m.damageClass||'Unverified'))}</span><span>${safe(td77MoveStatsText(m))} · PP ${safe(Number.isFinite(m.pp)?m.pp:'—')}</span></div>${m.requirement?td77ReminderRow(m.requirement,game,m.retainFrom):m.level===0?'<small>On evolution</small>':''}</div>`).join(''):'No level-up moves listed for this version.'}</div></details><details class="card td62-smart" id="td62SmartMoves" data-dex-section="advisor" ${tak67DexSectionOpen('advisor')?'open':''}><summary>✦ Smart Move Advisor <span>⌄</span></summary><div id="td62SmartBody" class="td62-body"><p class="note">Expand to check this Pokémon’s learnable moves in ${safe(learnsetReference)}.</p></div></details><details class="card td66-dex-section" id="td56DexEncounters" data-dex-section="encounters" ${tak67DexSectionOpen('encounters')?'open':''}><summary>Encounter &amp; acquisitions · ${safe(game)} <span>⌄</span></summary><div class="td66-section-body"><p class="note">Checking encounter records…</p></div></details>`;
   const abilitySelect=$('td77DexAbility');
   if(abilitySelect){
    const update=()=>{

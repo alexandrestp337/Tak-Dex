@@ -153,6 +153,7 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    console.log(JSON.stringify({game,mapped:inventory.mapped,routes:inventory.routes,gyms:inventory.gyms.length,services:inventory.services.length}));
   }
   for(const [game,name,requirement] of [
+   ['X','Volcanion',/Past Mystery Gift.*70 example.*distribution has ended/is],
    ['X','Giratina Origin',/Griseous Orb.*Terminus Cave/],
    ['Alpha Sapphire','Giratina Origin',/Griseous Orb.*underwater.*Route 130/]
   ]){
@@ -163,6 +164,29 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
    const card=page.locator('#td56DexEncounters .td77-acquisition-entry').filter({hasText:requirement});
    assert.match(await card.textContent({timeout:8000}),requirement);
   }
+  for(const [game,note] of [
+   ['Y',/Moss Rock on Route 20/],['Omega Ruby',/Moss Rock in Petalburg Woods/]
+  ]){
+   await page.locator('#dexTab').click();
+   await page.locator('#dexGame').selectOption(game);
+   await page.locator('#dexInput').fill('Eevee');
+   await page.locator('#dexResults').getByRole('button',{name:/Eevee/i}).first().click();
+   await page.waitForFunction(source=>new RegExp(source).test(document.querySelector('#dexResult')?.textContent||''),note.source,{timeout:12000});
+  }
+  await page.locator('#dexTab').click();
+  await page.locator('#dexGame').selectOption('Omega Ruby');
+  await page.locator('#dexInput').fill('Salamence');
+  await page.locator('#dexResults').getByRole('button',{name:/^Salamence$/i}).click();
+  await page.locator('#td77DexAbility').selectOption('moxie');
+  assert.match(await page.locator('#td77HiddenAbility').textContent(),/Evolve Bagon at level 30.*Evolve Shelgon at level 50/);
+  const metadata=await page.evaluate(async()=>{
+   const [shuriken,recover]=await Promise.all(['water-shuriken','recover'].map(move=>api('move/'+move)));
+   const legacy={name:'Water Shuriken',damageClass:'special'};
+   td72MainlineCorrection(legacy,6);
+   return [moveGenerationData(shuriken,6,'X').damageClass,moveGenerationData(shuriken,7,'Sun').damageClass,
+    moveGenerationData(recover,6,'Alpha Sapphire').pp,legacy.damageClass];
+  });
+  assert.deepEqual(metadata,['physical','special',10,'physical']);
   await context.setOffline(true);
   await page.reload();
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -189,7 +213,11 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
     return [stats.hp,stats.attack,stats.defense,abilities];
    },game);
    assert.deepEqual(history,[70,50,30,[['levitate'],['levitate']]]);
-   console.log(game+' offline map, encounters, Egg move and historical data passed');
+   const family=await page.evaluate(async game=>(await takDexDB74.evolutionFamily(game,700)).map(row=>row.name),game);
+   assert.equal(family[0],'eevee');
+   assert.equal(family.length,9);
+   assert.ok(family.includes('sylveon'));
+   console.log(game+' offline map, encounters, Egg moves, evolutions and historical data passed');
   }
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1});

@@ -64,9 +64,42 @@
   }
   return encounterAdditions.get(pack);
  }
+ async function evolutionFamily(game,id){
+  const kalos=game==='X'||game==='Y';
+  if(!kalos&&game!=='Omega Ruby'&&game!=='Alpha Sapphire')return [];
+  if(!Number.isInteger(id)||id<1||id>721)return [];
+  const [routes,{species}]=await Promise.all([read('gen6-evolutions.json'),read('index.json')]);
+  const conditions={
+   'magnetic-field':kalos?'Level up in the magnetic field on Route 13.':'Level up inside New Mauville.',
+   'moss-rock':kalos?'Level up near the Moss Rock on Route 20.':'Level up near the Moss Rock in Petalburg Woods. Bring Cut.',
+   'ice-rock':kalos?'Level up near the Ice Rock in Frost Cavern. Bring Surf.':'Level up in the Shoal Cave Ice Room at low tide.',
+  };
+  const children=new Map();
+  for(const [target,[parent]] of Object.entries(routes)){
+   if(!children.has(parent))children.set(parent,[]);
+   children.get(parent).push(Number(target));
+  }
+  let root=id;
+  const lineage=new Set();
+  while(routes[root]&&!lineage.has(root)){
+   lineage.add(root);
+   root=routes[root][0];
+  }
+  if(routes[root])return [];
+  const stages=[];
+  function visit(current,ancestors){
+   const name=species[current];
+   const requirements=routes[current]?.[1]||[];
+   stages.push({name,id:current,depth:ancestors.length,ancestorNames:ancestors,
+    conditions:requirements.map(requirement=>conditions[requirement]||requirement)});
+   for(const next of children.get(current)||[])visit(next,[...ancestors,name]);
+  }
+  visit(root,[]);
+  return stages;
+ }
  async function eggParentRoutes(game,species){
   if(!['X','Y','Omega Ruby','Alpha Sapphire'].includes(game))return [];
   return (await read('egg-parents-gen6.json'))[game]?.[species]||[];
  }
- window.takDexDB74={api,encounter,machines,inventory,eggParentRoutes,withEncounterAdditions};
+ window.takDexDB74={api,encounter,machines,inventory,evolutionFamily,eggParentRoutes,withEncounterAdditions};
 })();

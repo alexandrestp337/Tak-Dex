@@ -96,6 +96,35 @@ test('Fossil and in-game trade conditions stay edition specific',()=>{
  assert.equal(get('Emerald','kabuto'),null);
 });
 
+test('Gen VI local evolution catalog preserves branching and special requirements',()=>{
+ const {bundleShape}=require(path.join(root,'offline-data.js'));
+ const routes=require(path.join(root,'db74','gen6-evolutions.json'));
+ assert.ok(bundleShape('gen6-evolutions.json',routes));
+ assert.equal(Object.keys(routes).length,355);
+ assert.deepEqual(routes[350],[349,['Trade while holding a Prism Scale.','Level up with Beauty at least 170.']]);
+ assert.match(routes[292][1][0],/free party slot.*regular Poké Ball/);
+ assert.deepEqual(routes[470],[133,['moss-rock']]);
+ assert.deepEqual(routes[471],[133,['ice-rock']]);
+ assert.match(routes[675][1][0],/Level 32.*Dark-type Pokémon in the party/);
+ assert.match(routes[700][1][0],/Fairy-type move.*two hearts/);
+ assert.match(routes[706][1][0],/Level 50.*rain in the overworld/);
+ assert.equal(bundleShape('gen6-evolutions.json',{350:routes[350]}),false);
+});
+test('Gen VI Mythical distributions and Phione breeding are distinguished from native encounters',()=>{
+ const find=acquisition.specialAcquisition;
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  for(const [name,level] of [['mew',100],['diancie',50],['hoopa',50],['volcanion',70]]){
+   const gift=find(game,name);
+   assert.equal(gift.method,'Past Mystery Gift');
+   assert.equal(gift.levels,'Lv '+level+' example');
+   assert.match(gift.detail,/historical distribution.*distribution has ended.*Trade/);
+  }
+  assert.match(find(game,'phione').detail,/Manaphy.*Ditto.*cannot evolve/);
+ }
+ assert.match(find('X','deoxys-normal').detail,/Trade.*Omega Ruby or Alpha Sapphire/);
+ assert.equal(find('Omega Ruby','deoxys-normal'),null);
+ assert.equal(find('Platinum','manaphy'),null);
+});
 test('Every supported Gen VI Mega form has a sourced acquisition requirement',()=>{
  const {pokemon}=require(path.join(root,'db74','index.json'));
  for(const [game,[maximum,count]] of Object.entries({X:[10063,30],Y:[10063,30],'Omega Ruby':[10090,48],'Alpha Sapphire':[10090,48]})){
@@ -164,6 +193,18 @@ test('Kalos hordes and Hoenn DexNav use historical abilities and edition-specifi
  assert.match(hidden('Alpha Sapphire','pinsir','moxie'),/Safari Zone.*Mach Bike and Surf.*long grass.*DexNav/);
 });
 
+test('Gen VI Hidden Ability sources follow only verified level evolutions',()=>{
+ const get=acquisition.hidden;
+ for(const game of ['X','Y']){
+  assert.match(get(game,'salamence','moxie'),/Dragon Friend Safari.*Evolve Shelgon at level 50/);
+  assert.equal(get(game,'salamence','intimidate'),'');
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire']){
+  assert.match(get(game,'salamence','moxie'),/Meteor Falls.*Horde.*Evolve Bagon at level 30.*Evolve Shelgon at level 50/);
+  assert.match(get(game,'frillish-male','damp'),/Cave of Origin.*surfing.*Search Level 10/);
+ }
+ assert.equal(get('Black','salamence','moxie'),'');
+});
 test('Shoal Cave named rooms preserve encounter method, tides and distinct ice-room hordes',()=>{
  const rows=require(path.join(root,'db74','oras-encounter-additions.json'));
  for(const [game,entries] of Object.entries(rows)){
