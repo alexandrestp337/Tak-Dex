@@ -191,6 +191,9 @@ function td82PaintMapBitmap(){
  ctx.save();ctx.scale(w/area.width,h/area.height);ctx.beginPath();ctx.rect(useSlice()?0:dx,useSlice()?0:dy,useSlice()?area.width:MAP_W*scale,useSlice()?area.height:MAP_H*scale);ctx.clip();
  ctx.drawImage(img,dx+tx*scale,dy+ty*scale,MAP_W*zoom*scale,MAP_H*zoom*scale);ctx.restore();
  td82BitmapCanvas.dataset.ready='true';
+ if(artwork()&&td82BitmapCanvas.dataset.error){
+  delete td82BitmapCanvas.dataset.error;canvas.querySelector('.td-map-artwork-error')?.remove();renderDirectory();
+ }
 }
 function td82InstallMapBitmap(){
  td82BitmapCanvas=null;
@@ -209,7 +212,16 @@ function td82InstallMapBitmap(){
  const showError=()=>{
   if(td82BitmapCanvas!==layer||td82BitmapSource()!==src)return;
   layer.dataset.error='image-load-failed';
-  if(privateArt)$('mapsCount').textContent='Map artwork unavailable. Location search is still available.';
+  if(privateArt){
+   const message='Map artwork unavailable. Location search is still available.';
+   $('mapsCount').textContent=message;
+   if(canvas.querySelector('.td-map-artwork-error'))return;
+   const note=document.createElement('p');
+   note.className='note td-map-artwork-error';
+   note.setAttribute('role','status');
+   note.textContent=message;
+   canvas.append(note);
+  }
  };
  img.onerror=showError;
  if(img.complete&&!img.naturalWidth)showError();
@@ -340,10 +352,11 @@ function mergeLocal(found,place,g){const m=new Map(found.map(x=>[x.name,x]));con
 function loadEncounters(){
  if(encounterPack||encounterLoading||encounterAttempted)return encounterLoading;
  const requested=activeMapGame,revision=activeMapRevision;encounterAttempted=true;
- encounterLoading=(async()=>{let p=await window.takDexEncounterV55?.get?.(requested);if(revision!==activeMapRevision||requested!==activeMapGame)return;encounterPack=p?.hasSource?p:null;addEncounterDirectory(encounterPack,requested);if(artwork()&&!page.hidden)display();const row=selected&&getRow(selected),host=$('td73-location-record');if(row&&host&&encounterPack&&row.kind!=='gym'){const records=encounterRowsFor(row.name);if(records.length)host.innerHTML=encounterHTML(mergeLocal(records,row.name,requested));}if(!page.hidden&&!suggestions.hidden)showSuggestions(true);return encounterPack;})().catch(()=>null).finally(()=>{if(requested===activeMapGame&&revision===activeMapRevision)encounterLoading=null;});return encounterLoading;
+ encounterLoading=(async()=>{let p=await window.takDexEncounterV55?.get?.(requested);if(revision!==activeMapRevision||requested!==activeMapGame)return;encounterPack=p?.hasSource?p:null;if(addEncounterDirectory(encounterPack,requested)&&!page.hidden)renderDirectory();const row=selected&&getRow(selected),host=$('td73-location-record');if(row&&host&&encounterPack&&row.kind!=='gym'){const records=encounterRowsFor(row.name);if(records.length)host.innerHTML=encounterHTML(mergeLocal(records,row.name,requested));}if(!page.hidden&&!suggestions.hidden)showSuggestions(true);return encounterPack;})().catch(()=>null).finally(()=>{if(requested===activeMapGame&&revision===activeMapRevision)encounterLoading=null;});return encounterLoading;
 }
 function addEncounterDirectory(pack,g){
- if(!artworkFor(g)||!pack?.entries)return;
+ if(!artworkFor(g)||!pack?.entries)return false;
+ const before=available.length;
  const known=new Set(available.map(row=>locKey(row.name)));
  const withinKnown=key=>{
   for(let end=key.lastIndexOf('-');end>0;end=key.lastIndexOf('-',end-1))if(known.has(key.slice(0,end)))return true;
@@ -354,13 +367,24 @@ function addEncounterDirectory(pack,g){
    const raw=String(record[0]||'').split(' · ')[0],key=locKey(raw);
    if(!key||known.has(key)||withinKnown(key))continue;
    known.add(key);
-   available.push({name:raw,kind:/^route-\d+$/.test(key)?'route':'landmark',offAtlas:true});
+   available.push({name:pretty(raw.replace(/^(kanto|johto|hoenn|sinnoh|kalos)-/,'')),kind:/^route-\d+$/.test(key)?'route':'landmark',offAtlas:true});
   }
  }
+ return available.length!==before;
 }
 function encounteredPlaces(mon){const records=encounterPack?.entries?.[mon[0]]||[],out=new Map();for(const row of records){const loc=available.filter(r=>r.kind!=='gym').slice().sort((a,b)=>b.name.length-a.name.length).find(r=>placeMatches(row[0],r.name));if(!loc)continue;const detail=recordDescription(row);if(!out.has(loc.name))out.set(loc.name,{name:loc.name,detail});}for(const local of localEncounters(activeMapGame).filter(x=>x.name===mon[1]))if(!out.has(local.place)&&getRow(local.place))out.set(local.place,{name:local.place,detail:recordDescription(local.records[0])});return [...out.values()];}
 function recordDescription(r){const sub=String(r[0]||'').split(' · ')[1],lvl=Number(r[2]);return (sub?pretty(sub)+' · ':'')+pretty(r[1]||'Encounter')+(Number.isFinite(lvl)&&lvl>0?' · Lv '+lvl+(r[3]!==r[2]?'–'+r[3]:''):'')+(r[4]?.length?' · '+r[4].map(pretty).join(', '):'')+(window.td62Progress?.encounterAccess(activeMapGame,r)?' · '+window.td62Progress.encounterAccess(activeMapGame,r):'');}
 function encounterHTML(found){return found.length?'<details class="td63-map-encounters"><summary>Wild encounters ('+found.length+')</summary>'+found.sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<div><button type="button" class="td73-tutor-move" data-td63-map-mon="${escape(x.name)}">${escape(pretty(x.name))}</button><small>${[...new Set(x.records.map(recordDescription))].map(escape).join(' · ')}</small></div>`).join('')+'</details>':'';}
+function findArtworkLocation(raw,g){
+ const source=String(raw||'').trim().split(/ · |[;()]/)[0].trim();
+ const name=window.takDexAcquisitionV77?.placeName(source,g)||source;
+ const q=locKey(name),places=g===activeMapGame?available:placesFor(g);
+ return places.filter(r=>r.kind!=='gym').sort((a,b)=>b.name.length-a.name.length).find(r=>{
+  const key=locKey(r.name);
+  return q===key||q.startsWith(key+'-')||
+   r.kind==='town'&&key.endsWith('-city')&&q===key.replace(/-city$/,'-gym');
+ })?.name||null;
+}
 function mapAcquisition(raw,requestedGame=activeMapGame){
  const text=String(raw||'').toLowerCase();
  const lookup=String(requestedGame||'');
@@ -376,6 +400,7 @@ function mapAcquisition(raw,requestedGame=activeMapGame){
   if(isSequel(lookup)&&hit.place&&rowAt(hit.place))return hit.place;
   const rawLocation=lookup==='Platinum'?guide?.label?.('Platinum',hit.item):artworkFor(lookup)?guide?.label?.(lookup,hit.item):hit.location;
   if(rawLocation){
+   if(artworkFor(lookup)&&lookup!=='Platinum')return findArtworkLocation(rawLocation,lookup);
    const fragments=String(rawLocation).split(';');
    for(const piece of fragments){
     const matches=places.filter(r=>r.kind!=='gym'&&piece.toLowerCase().includes(r.name.toLowerCase())).sort((a,b)=>b.name.length-a.name.length);
@@ -384,7 +409,8 @@ function mapAcquisition(raw,requestedGame=activeMapGame){
   }
  }
 
- const aliases=artworkFor(lookup)&&lookup!=='Platinum'?[]:[
+ if(artworkFor(lookup)&&lookup!=='Platinum')return findArtworkLocation(raw,lookup);
+ const aliases=[
   ['dreamyard basement','Dreamyard'],['shopping mall nine','Shopping Mall Nine'],['poké mart','Nimbasa City'],['pokemart','Nimbasa City'],['musical theater','Nimbasa City'],
   ['veilst one','Veilstone City'],['ve ilstone','Veilstone City'],
   ['game corner','Veilstone City'],['department store','Veilstone City'],
@@ -469,22 +495,26 @@ function showSuggestions(preserve=false){
  $('td78MapSearchStatus').textContent=hits.length?hits.length+' locations available.':'No matching locations.';
 }
 async function selectSearch(index,keepFocus=false){const r=activeSearch?.[index];if(!r)return;
- search.value=r.name;hideSuggestions();if(!keepFocus)search.blur();encounterSet=r.encounters||[];fitEncounterGroup=encounterSet.length>1;openLocation(r.place,'search');
+ search.value=r.name;hideSuggestions();if(!keepFocus)search.blur();encounterSet=r.encounters||[];fitEncounterGroup=(artwork()?encounterSet.filter(place=>!getRow(place.name)?.offAtlas).length:encounterSet.length)>1;openLocation(r.place,'search');
  $('td78MapSearchStatus').textContent=r.name+' selected.';
  if(r.place!==r.name){details.insertAdjacentHTML('afterbegin',`<p class="td74-map-target"><strong>${escape(r.name)}</strong> · ${escape(r.detail)}</p>`);}
  if(r.encounters?.length>1)details.insertAdjacentHTML('beforeend','<div class="td74-encounter-places"><strong>Encounter locations</strong>'+r.encounters.map(p=>`<button type="button" data-td74-encounter-place="${escape(p.name)}">${escape(p.name)} · ${escape(p.detail)}</button>`).join('')+'</div>');
  const b=$('mapsCanvas');if(!mapFull&&window.innerWidth<=720)b.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-function display(){
- if(activeMapGame!==game.value){loadDirectory();return;}
- if(artwork()&&page.hidden){noGame();return;}
- if(!supported()){noGame();$('mapsCount').textContent='Choose Platinum, Black, White, Black 2 or White 2.';return;}
- const displayed=available.filter(matched),plotted=available.filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.y));
- $('mapsCount').textContent=displayed.length+' locations · '+plotted.filter(p=>p.kind==='route').length+' routes';
+function renderDirectory(){
+ const displayed=available.filter(matched);
+ if(!canvas.querySelector('.td82-map-bitmap[data-error]'))$('mapsCount').textContent=displayed.length+' locations · '+available.filter(p=>p.kind==='route'&&!p.offAtlas).length+' routes';
  list.innerHTML=displayed.length?displayed.slice().sort((a,b)=>{
   if(a.kind==='route'&&b.kind==='route')return Number(a.name.match(/\d+/)?.[0])-Number(b.name.match(/\d+/)?.[0]);
   return a.name.localeCompare(b.name);
  }).map(r=>`<button type="button" data-location="${escape(r.name)}" aria-pressed="${locKey(r.name)===selected}" class="${locKey(r.name)===selected?'selected':''}"><span>${escape(r.name)}</span><small>${r.kind==='route'?'Route':r.kind==='gym'?'Gym · Badge':categoryFor(r)==='tutor'?'Tutor':r.kind==='town'?'Town / city':'Landmark'}</small></button>`).join(''):'<p class="note">No locations match. Change your search or category.</p>';
+}
+function display(){
+ if(activeMapGame!==game.value){loadDirectory();return;}
+ if(artwork()&&page.hidden){noGame();return;}
+ if(!supported()){noGame();$('mapsCount').textContent='Choose a game to view its map.';return;}
+ renderDirectory();
+ const plotted=available.filter(r=>Number.isFinite(r.x)&&Number.isFinite(r.y));
  // Restore the original route-shaped click targets, but NEVER draw route dots or highlight strokes.
  // The SVG hit strokes themselves have no visible paint; map/list selection remains synchronized.
  const mtCoronetHit=game.value!=='Platinum'||artwork()?'':`<g class="td73-map-mountain-hit" data-kind="landmark" data-map-place="Mt. Coronet" tabindex="0" role="button" aria-label="Mt. Coronet mountain range" aria-pressed="${selected==='mount-coronet'}"><title>Mt. Coronet</title><path class="td73-mountain-zone" d="M 536,439 L 566,439 L 581,462 L 578,487 L 594,510 L 616,547 L 637,580 L 630,609 L 631,638 L 641,674 L 634,703 L 617,735 L 616,771 L 604,805 L 553,819 L 528,799 L 527,769 L 541,735 L 555,715 L 549,683 L 529,651 L 544,613 L 535,573 L 543,547 L 530,512 L 532,478 Z"/></g>`;
@@ -498,7 +528,7 @@ function display(){
   const chosen=locKey(r.name)===selected;
   // Routes not represented by a drawn road (e.g. sea routes) keep invisible point targets.
   const routeFallback=r.kind==='route';
-  return `<g class="td73-map-place td73-map-${r.kind} ${chosen?'selected':''}" data-kind="${r.kind}" data-map-place="${escape(r.name)}" tabindex="0" role="button" aria-label="${escape(r.name)}" aria-pressed="${chosen}" transform="translate(${r.x},${r.y})"><title>${escape(r.name)}</title><circle class="td73-pin-hit" r="${isUnova()?(r.kind==='gym'?12:16):(r.kind==='gym'?20:24)}"/>${routeFallback?'':r.kind==='gym'?'<path class="td73-badge-diamond" d="M0,-11 L11,0 L0,11 L-11,0 Z"/><circle class="td73-badge-center" r="2.5"/>':`<circle class="td73-pin-halo" r="11"/><circle class="td73-pin-core" r="${chosen?8:5.5}"/>`}</g>`;
+  return `<g class="td73-map-place td73-map-${r.kind} ${chosen?'selected':''}" data-kind="${r.kind}" data-map-place="${escape(r.name)}" tabindex="0" role="button" aria-label="${escape(r.name)}" aria-pressed="${chosen}" transform="translate(${r.x},${r.y})"><title>${escape(r.name)}</title><circle class="td73-pin-hit" r="${hasBitmap()?(r.kind==='gym'?12:16):(r.kind==='gym'?20:24)}"/>${routeFallback?'':r.kind==='gym'?'<path class="td73-badge-diamond" d="M0,-11 L11,0 L0,11 L-11,0 Z"/><circle class="td73-badge-center" r="2.5"/>':`<circle class="td73-pin-halo" r="11"/><circle class="td73-pin-core" r="${chosen?8:5.5}"/>`}</g>`;
  }).join('');
 const roadLabels=available.filter(r=>game.value==='Platinum'&&!artwork()&&r.kind==='route').map(r=>{
    // Separate route labels from junction badges and town dots on the illustration.
@@ -533,7 +563,7 @@ async function loadDirectory(){
  loadEncounters();if(artwork())loadMapMachines();
  display();
 }
-function locationExtras(name){const machines=mapMachineEntries().filter(x=>locKey(x.place)===locKey(name));const extras=[...(isSequel(game.value)?[]:isUnova()?unovaServices:game.value==='Platinum'?mapServices:[]),...extraLocations(game.value)].filter(x=>locKey(x.place)===locKey(name));const guide=game.value==='Platinum'?window.takDexMachineGuideV65?.platinumMachines?.()||[]:unovaMachines(game.value);return (machines.length?'<details><summary>TM / HM ('+machines.length+')</summary>'+machines.map(m=>{const item=m.name.split(' · ')[0],move=guide.find(x=>x.item.toUpperCase()===item)?.move;return `<div>${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(m.name.split(' — ')[0])}</button>`:escape(m.name)}<small>${escape(m.detail)}</small></div>`}).join('')+'</details>':'')+(extras.length?'<details><summary>Items, NPCs & services</summary>'+extras.map(x=>`<div><strong>${escape(x.name)}</strong><small>${escape(x.detail)}</small></div>`).join('')+'</details>':'');}
+function locationExtras(name){const machines=mapMachineEntries().filter(x=>locKey(x.place)===locKey(name));const extras=[...(isSequel(game.value)?[]:isUnova()?unovaServices:game.value==='Platinum'?mapServices:[]),...extraLocations(game.value)].filter(x=>locKey(x.place)===locKey(name));const guide=game.value==='Platinum'?window.takDexMachineGuideV65?.platinumMachines?.()||[]:unovaMachines(game.value);return (machines.length?'<details><summary>TM / HM ('+machines.length+')</summary>'+machines.map(m=>{const item=m.name.split(' · ')[0],move=m.move||guide.find(x=>x.item.toUpperCase()===item)?.move;return `<div>${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(m.name.split(' — ')[0])}</button>`:escape(m.name)}<small>${escape(m.detail)}</small></div>`}).join('')+'</details>':'')+(extras.length?'<details><summary>Items, NPCs & services</summary>'+extras.map(x=>`<div><strong>${escape(x.name)}</strong><small>${escape(x.detail)}</small></div>`).join('')+'</details>':'');}
 function tutorList(name){return (window.takDexTutorV73?.at(game.value,name)||[]).slice(0,50);}
 function viewTutorRows(tutors){return tutors.length?'<details class="td74-tutor-disclosure"><summary>Move Tutor moves ('+tutors.length+')</summary><div class="td73-tutor-list">'+tutors.map(t=>`<div><button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(t.move)}">${escape(pretty(t.move))}</button> · ${escape(t.cost)}${t.condition?' · '+escape(t.condition):''}</div>`).join('')+'</div></details>':'';}
 async function openLocation(name,origin='user'){
@@ -761,6 +791,7 @@ function mapInventory(g){
   source:artworkFor(g)?artworkFor(g).file:g==='Emerald'?'Bundled Hoenn vectors':'Bundled directory and optional region bitmap'};
 }
 window.takDexMapsV73={inventory:mapInventory,open,openSpecies,openLocation,mapAcquisition,setGameContext(g){setGame(g);},hasLocation:(name,g)=>{const ar=placesFor(g);return ar.some(r=>locKey(r.name)===locKey(name));},resolveLocation:(name,g='Platinum')=>{
+ if(artworkFor(g)&&g!=='Platinum')return findArtworkLocation(name,g);
  const raw=window.takDexAcquisitionV77?.placeName(String(name||'').trim(),g)?.split(' · ')[0]||String(name||'').split(' · ')[0].trim(),route=raw.match(/route\s+\d{3}/i);
  const places=placesFor(g).filter(r=>r.kind!=='gym').sort((a,b)=>b.name.length-a.name.length);
  if(route)return places.find(r=>locKey(r.name)===locKey(route[0]))?.name||null;

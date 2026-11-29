@@ -886,6 +886,7 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 /* V74 DEV8 — Black/White maps use the original supplied labeled region artwork. */
 #mapsCanvas.td74-unova-canvas{aspect-ratio:2048/1577!important;background:#020607}
 #mapsCanvas.td-map-artwork-canvas{aspect-ratio:var(--map-artwork-ratio);min-height:0;background:var(--card,#15181f)}
+#mapsCanvas .td-map-artwork-error{position:absolute;top:50%;inset-inline:1em;transform:translateY(-50%);margin:0;text-align:center;z-index:2;pointer-events:none}
 #mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td75-unova-town-labels,#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td74-road-labels{display:none!important}
 #mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-pin-halo,
 #mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-pin-core,

@@ -12,6 +12,12 @@ const groups=[
 const anchors=['Pallet Town','Pallet Town','New Bark Town','Littleroot Town','Littleroot Town',
  'Pallet Town','Twinleaf Town','Twinleaf Town','New Bark Town','Striaton City','Striaton City',
  'Striaton City','Striaton City','Lumiose City','Littleroot Town'];
+const representative={
+ Red:['Route 1','Seafoam Islands'],Yellow:['Route 1','Seafoam Islands'],Gold:['Route 43','Lake of Rage'],
+ Ruby:['Route 117','Granite Cave'],Emerald:['Route 117','Granite Cave'],FireRed:['Route 4','Mt. Moon'],
+ Diamond:['Route 202','Lake Verity'],Platinum:['Route 202','Lake Verity'],HeartGold:['Route 43','Lake of Rage'],
+ X:['Route 22','Santalune Forest'],'Omega Ruby':['Route 117','Battle Resort']
+};
 const locatorGame='#mapsCanvas svg';
 const ready='#mapsCanvas canvas[data-ready=true]';
 function key(s){return s.toLowerCase().replaceAll(' ','-');}
@@ -28,7 +34,7 @@ async function openMap(page,game,place){
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  if(evidence)fs.mkdirSync(evidence,{recursive:true});
  try{
-  for(const [width,dpr,theme] of [[360,3,'dark'],[412,2,'light'],[412,3,'dark'],[360,2,'light'],[1280,1,'dark']]){
+  for(const [width,dpr,theme] of (process.env.TD_MAP_MOBILE_ONLY?[[360,3,'dark']]:[[360,3,'dark'],[412,2,'light'],[412,3,'dark'],[360,2,'light'],[1280,1,'dark']])){
    const context=await browser.newContext({viewport:{width,height:820},deviceScaleFactor:dpr,colorScheme:theme,hasTouch:width<500,isMobile:width<500,reducedMotion:'reduce'});
    await context.route('**/*',r=>r.request().url().startsWith(target)?r.continue():r.abort());
    try{
@@ -75,6 +81,35 @@ async function openMap(page,game,place){
      console.log(JSON.stringify({game,width,theme,dpr,elapsed,geometry,fullPixels}));
     }
     if(width===360&&theme==='dark'){
+     for(const [game,[route,landmark]] of Object.entries(representative)){
+      await openMap(page,game,anchors[groups.findIndex(group=>group.includes(game))]);
+      await page.locator('#mapsZoomReset').click();
+      await page.locator('#mapsCanvas').scrollIntoViewIfNeeded();
+      const target=await page.locator('[data-kind=route][data-map-place="'+route+'"] .td73-route-hit').evaluate(line=>{
+       const p=line.getPointAtLength(line.getTotalLength()/2).matrixTransform(line.getScreenCTM());
+       return {x:p.x,y:p.y,hit:document.elementFromPoint(p.x,p.y)?.closest('[data-map-place]')?.dataset.mapPlace};
+      });
+      assert.equal(target.hit,route,'Route midpoint hit target for '+game);
+      await page.touchscreen.tap(target.x,target.y);
+      await page.waitForFunction(route=>document.querySelector('#mapsCanvas svg')?.dataset.selection===route,key(route));
+      if(evidence)await page.locator('#mapsCanvas').screenshot({path:path.join(evidence,key(game)+'-route.png')});
+      await page.evaluate(landmark=>takDexMapsV73.openLocation(landmark),landmark);
+      assert.equal(await page.locator('#mapsDetails h3').textContent(),landmark);
+      if(evidence)await page.locator('#mapsCanvas').screenshot({path:path.join(evidence,key(game)+'-landmark.png')});
+      console.log('PASS route touch and landmark',game,route,landmark);
+     }
+     // Use Chromium's input dispatcher so pinch exercises the actual touch pointer handler.
+     await page.evaluate(()=>takDexMapsV73.open('X'));
+     await page.locator('#mapsZoomReset').click();
+     const bounds=await page.locator('#mapsCanvas').boundingBox();
+     const cdp=await context.newCDPSession(page);
+     const points=distance=>[-distance,distance].map((delta,id)=>({x:Math.floor(bounds.x+bounds.width/2+delta),y:Math.floor(bounds.y+bounds.height/2),id}));
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:points(24)});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:points(68)});
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     await page.waitForFunction(()=>!document.getElementById('td73MapLayer')?.getAttribute('transform').endsWith('scale(1.00000)'));
+     console.log('PASS Chromium two-finger pinch zoom');
+
      await page.evaluate(()=>takDexMapsV73.open('X'));
      const search=page.locator('#mapsSearch');await search.fill('route 22');
      await page.locator('#mapsSuggestions').getByText('Route 22',{exact:true}).first().click();
