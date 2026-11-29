@@ -238,7 +238,8 @@ const games=['X','Y','Omega Ruby','Alpha Sapphire'];
   assert.match(await safariEgg.textContent({timeout:8000}),/female Spritzee.*Postgame.*Fairy-type Friend Safari.*slot 2/is);
   for(const [game,pokemon,move,note] of [
    ['X','Goldeen','Sleep Talk',/Inkay · TM88 · Hotel Cyllage/],
-   ['Omega Ruby','Treecko','Endeavor',/Aron · Move Tutor · Battle Resort.*16 BP.*Delta Episode/is]
+   ['Omega Ruby','Treecko','Endeavor',/Aron · Move Tutor · Battle Resort.*16 BP.*Delta Episode/is],
+   ['Y','Bagon','Endure',/Chain breeding.*female Hoppip.*male Pachirisu.*female Ivysaur.*male Hoppip.*female Axew.*male Bulbasaur.*female Bagon.*male Axew/is]
   ]){
    await page.locator('#dexTab').click();
    await page.locator('#dexGame').selectOption(game);

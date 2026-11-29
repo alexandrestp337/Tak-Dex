@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[1854,1818,615,590]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2011,1961,656,635]);
  assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
  assert.match(data.Y.swirlix[0].motherAccess,/Postgame.*Fairy-type Friend Safari.*slot 2/);
  assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
@@ -518,4 +518,19 @@ test('Native Egg donors can learn an eligible move by machine or Hoenn tutor',()
  assert.equal(hoenn.training.cost,'16 BP');
  assert.match(hoenn.training.requirement,/Delta Episode/);
  assert.equal(data.X.froakie.find(row=>row.move==='camouflage').training,undefined);
+});
+test('Gen VI Egg chains preserve the verified order, version gates and native sources',()=>{
+ const data=require(path.join(root,'db74','egg-parents-gen6.json'));
+ const counts=Object.values(data).map(game=>Object.values(game).flat().filter(row=>row.chain).length);
+ assert.deepEqual(counts,[157,143,41,45]);
+ const chain=data.Y.bagon.find(row=>row.move==='endure');
+ assert.equal(chain.rank,10);
+ assert.deepEqual(chain.chain.map(step=>step.offspring),['hoppip','bulbasaur','axew']);
+ assert.match(chain.chain[1].motherAccess,/Postgame.*Friend Safari/);
+ const tropius=data['Omega Ruby'].treecko.find(row=>row.move==='leech-seed');
+ assert.equal(tropius.rank,5);
+ assert.equal(tropius.chain[0].motherPlace,'Route 119');
+ const {bundleShape}=require(path.join(root,'offline-data.js'));
+ const wrong={...chain,chain:[chain.chain[0],{...chain.chain[1],parent:'axew'},chain.chain[2]]};
+ assert.equal(bundleShape('egg-parents-gen6.json',{...data,Y:{bagon:[wrong]}}),false);
 });

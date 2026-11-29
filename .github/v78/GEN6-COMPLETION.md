@@ -183,7 +183,7 @@ The owner reviewed Phase 1 and authorized immediate work from `f942678`. Phase 2
 | Numbered-route singles with known moves | 115 | 115 | 374 | 374 | Non-numbered caves, towns, interior locations, facilities and multi-battles |
 | Indexed machine timings | 105/105 | 105/105 | 107/107 | 107/107 | Moving Mirage sites have no fixed artwork anchors |
 | Tutor locations and costs | 9/9 | 9/9 | 70/70 | 70/70 | Some exact first-use story conditions and compatibility |
-| Direct Egg move examples | 890/3,106 | 878/3,106 | 474/3,109 | 452/3,109 | Postgame and gift donors, ordinary evolution families, chain paths and transfers |
+| Documented Egg move examples | 2,011/3,106 | 1,961/3,106 | 656/3,109 | 635/3,109 | Gift and transfer donors, special held-item breeding, and other unresolved parent paths |
 | Documented Hidden Ability origins | 316 | 309 | 210 | 207 | Breeding and special distributions, with an edition-level attainability denominator |
 | Plotted encounter parent areas | 45/46 | 45/46 | 69/80 | 69/80 | Roaming, airborne and rotating sites have searchable context without a false artwork pin |
 | Gen VI moves with verified base PP | 617/617 | 617/617 | 621/621 | 621/621 | Some conditional effect and contextual move descriptions |
@@ -200,3 +200,8 @@ The numbered-route catalog is verified within the stated scope. Gen VI as a whol
 
 - Added 10 X, 10 Y, 69 Omega Ruby and 68 Alpha Sapphire examples where a compatible father can be taught a valid Egg Move by a machine or Battle Resort tutor. That brings the totals to 1,854, 1,818, 615 and 590, respectively. The generator first checks the receiving species’ retail Egg Move list, then checks the donor’s historical compatibility bit and edition learnset. The previously verified level-up routes retain priority. [Breeding and Egg Moves](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_breeding) · [Machine, tutor and Egg Move reference tables](https://github.com/kwsch/PKHeX/tree/a5311f9f55a84376fd2e2499b25d9fb9640d9f2d/PKHeX.Core)
 - Chromium rendered Goldeen’s Sleep Talk route through Inkay and TM88 in X and Treecko’s Endeavor route through Aron and the 16 BP Battle Resort tutor in Omega Ruby. All four editions passed online and offline at 412 CSS px. The focused Node suites passed 36/36. Routes identify the training source and cost where applicable.
+
+### Verified chain breeding
+
+- Added 157 X, 143 Y, 41 Omega Ruby and 45 Alpha Sapphire Egg move chains. The four edition totals are now 2,011, 1,961, 656 and 635. The generator starts with confirmed native donor routes and then checks each new cross against the historical sexes, compatible Egg Groups and exact recipient Egg Move list. It retains the female’s acquisition conditions for each cross and the latest prerequisite for the full chain. It found paths through up to three intermediates in Kalos and two in Hoenn. No previous species/move pair was removed. [Chain breeding](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_breeding#Chain_breeding)
+- All 37 focused Node tests passed. Mobile Chromium read the full ordered Bagon Endure chain in Y, including the friend-dependent maternal source, and passed online and offline in all four editions. The asset validator rejects broken chain order. The existing Pokédex, contextual Move Checker and Team Planner use the same route data.

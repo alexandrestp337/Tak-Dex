@@ -887,7 +887,7 @@ function td63EggParents(route,species){
  const levels=route.motherMin+(route.motherMax===route.motherMin?'':'–'+route.motherMax);
  return [
   breed+requirement,
-  mother+' encounter: '+route.motherPlace+' · '+pretty(route.motherMethod)+' · Lv. '+levels,
+  'Female encounter · '+route.motherPlace+' · '+pretty(route.motherMethod)+' · Lv. '+levels,
   route.motherAccess
  ].filter(Boolean);
 }
@@ -896,6 +896,21 @@ function td63EggTraining(route){
  const training=route.training;
  if(!training)return [parent+' learns it at Lv. '+route.level+'. Use the Move Reminder if needed.'];
  return [parent+' · '+training.label+' · '+training.place,training.cost,training.requirement].filter(Boolean);
+}
+function td63EggDonorDetails(route){
+ const levels=route.min+(route.max===route.min?'':'–'+route.max);
+ return [...td63EggTraining(route),'Male encounter · '+route.place+' · '+pretty(route.method)+' · Lv. '+levels,route.access].filter(Boolean);
+}
+function td63EggDetails(route,species){
+ const parents=td63EggParents(route,species);
+ if(!route.chain)return [...parents,...td63EggDonorDetails(route)];
+ const [first,...rest]=route.chain;
+ return [
+  'Chain breeding · Keep a male offspring that knows the move at each step.',
+  ...td63EggParents(first,first.offspring),...td63EggDonorDetails(first),
+  ...rest.flatMap(step=>td63EggParents(step,step.offspring)),
+  ...parents
+ ];
 }
 function td71MoveInstance(move,gen,game,ivs){
  return td73MoveKey(move)==='hidden-power'?{...move,...td71HiddenPower(gen,ivs,game)}:move;
@@ -1862,12 +1877,9 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
     }
     const eggRoutes=await window.takDexDB74?.eggParentRoutes(game,pokemon.name).catch(()=>[])||[];
     for(const route of eggRoutes){
-     const levels='Lv '+route.min+(route.max===route.min?'':'–'+route.max);
      entries.push({markup:td77MoveAcquisitionRow('Egg move · '+pretty(route.move),route.dayCare,[
       td71EggDayCareAccess(game),
-      ...td63EggParents(route,pokemon.name),
-      ...td63EggTraining(route),
-      route.place+' · '+pretty(route.method)+' · '+levels,route.access
+      ...td63EggDetails(route,pokemon.name)
      ],game)});
     }
     const formatted=cat.format(records,game,matching,pokemon.name);
@@ -4895,10 +4907,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
      for(const route of egg){
       contextual.unshift(method('Egg move',[
        links(route.dayCare,game),safe(td71EggDayCareAccess(game)),
-       ...td63EggParents(route,species).map(line=>links(line,game)),
-       ...td63EggTraining(route).map(line=>links(line,game)),
-       links(route.place,game)+' · '+safe(pretty(route.method)+' · Lv. '+route.min+(route.max===route.min?'':'–'+route.max)),
-       route.access&&safe(route.access)
+       ...td63EggDetails(route,species).map(line=>links(line,game))
       ].filter(Boolean)));
      }
     }
@@ -5543,9 +5552,7 @@ document.addEventListener('keydown',event=>{
    const egg=(eggSources.get(game+':'+moveKey(before||p.name))||[]).find(route=>route.move===target);
    const eggRoute={label:'Egg move',uncertain:true,details:egg?[
     egg.dayCare+' · '+td71EggDayCareAccess(game),
-    ...td63EggParents(egg,before||p.name),
-    ...td63EggTraining(egg),
-    'Parent encounter: '+egg.place+' · '+pretty(egg.method)+' · Lv. '+egg.min+(egg.max>egg.min?'–'+egg.max:'')+'. '+egg.access
+    ...td63EggDetails(egg,before||p.name)
    ]:['Requires a compatible parent and a new offspring. A direct parent route is unverified for this game.']};
    const expected=routes.findIndex(r=>r.label==='Egg move');
    if(expected<0)routes.push(eggRoute);else routes[expected]=eggRoute;

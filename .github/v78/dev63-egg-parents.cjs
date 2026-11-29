@@ -127,6 +127,49 @@ function firstFamilyMember(id){
  return index.species[current];
 }
 const comparedByRank=(a,b)=>a.gate.rank-b.gate.rank||a.row[2]-b.row[2]||a.row[0].localeCompare(b.row[0]);
+function motherSource(mother,group){
+ if(!mother)return {};
+ const [place,method,min,max]=mother.route.row;
+ const source={mother:index.species[mother.id],motherPlace:mother.route.gate.place||place,
+  motherMethod:method,motherMin:min,motherMax:max,motherAccess:mother.route.gate.note};
+ if(mother.incense)Object.assign(source,{incense:mother.incense,incensePlace:group===15?'Coumarine City':'Slateport City'});
+ return source;
+}
+function addChainRoutes(profiles,group){
+ const compatible=(a,b)=>[...a].some(eggGroup=>b.has(eggGroup));
+ let additions;
+ do{
+  const donors=new Map();
+  for(const profile of profiles){
+   if(!profile.mayPassEggMoves)continue;
+   for(const route of profile.routes){
+    if(!donors.has(route.move))donors.set(route.move,[]);
+    donors.get(route.move).push({profile,route});
+   }
+  }
+  additions=[];
+  for(const profile of profiles){
+   const documented=new Set(profile.routes.map(route=>route.move));
+   for(const move of profile.moves){
+    if(documented.has(move))continue;
+    const donorsForMove=(donors.get(move)||[]).filter(({profile:donor,route})=>
+     donor.child!==profile.child&&compatible(donor.donorGroups,profile.eggGroups)&&
+     !route.chain?.some(step=>step.offspring===profile.child));
+    const selected=donorsForMove.sort((a,b)=>(a.route.chain?.length||0)-(b.route.chain?.length||0)||
+     a.route.rank-b.route.rank||a.profile.child.localeCompare(b.profile.child))[0];
+    if(!selected)continue;
+    const {chain=[],move:_,dayCare:care,...source}=selected.route;
+    const rank=Math.max(selected.route.rank,selected.profile.availableMother?.route.gate.rank||0,
+     profile.availableMother?.route.gate.rank||0);
+    additions.push([profile,{move,dayCare:care,parent:selected.profile.child,level:0,place:care,method:'egg',rank,
+     min:1,max:1,access:'Hatch a male offspring that knows the move.',
+     chain:[...chain,{offspring:selected.profile.child,...motherSource(selected.profile.availableMother,group),...source}],
+     ...motherSource(profile.availableMother,group)}]);
+   }
+  }
+  for(const [profile,route] of additions)profile.routes.push(route);
+ }while(additions.length);
+}
 const output={};
 const coverage={};
 for(const [game,group] of Object.entries(versionGroups)){
@@ -170,16 +213,17 @@ for(const [game,group] of Object.entries(versionGroups)){
  const direct=new Set([...starterChildren[group],...localChildren[group].filter(name=>native.has(index.pokemon[name])),...directChildren]);
  const availableMothers=new Map(mothers.map(mother=>[mother.id,mother]));
  const children=new Set([...direct,...incenseChildren.keys(),...evolvedMothers.keys()]);
+ const profiles=[];
  for(const child of children){
   const childId=index.pokemon[child],caught=availableMothers.get(childId);
   const specialMother=caught?.route.gate.rank===10?caught:null;
   const mother=incenseChildren.get(child)||(direct.has(child)?specialMother:evolvedMothers.get(child));
   const eggGroups=traits[mother?.id||childId].groups;
-  const eggMoves=new Set(learnsets.get(childId).filter(([,version,method])=>version===group&&method===2).map(([move])=>move));
+  const eggMoves=new Set(learnsets.get(childId).filter(([move,version,method])=>
+   version===group&&method===2&&eggs[childId]?.has(move)).map(([move])=>move));
   if(!eggMoves.size)continue;
   const routes=[];
   for(const move of eggMoves){
-   if(!eggs[childId]?.has(move))continue;
    const candidates=parents.filter(({id,eggGroups:parentGroups})=>id!==childId&&[...eggGroups].some(g=>parentGroups.has(g)));
    const toDonor=({id,route},level)=>({parent:index.species[id],level,place:route.gate.place,method:route.row[1],
     rank:route.gate.rank,min:route.row[2],max:route.row[3],access:route.gate.note});
@@ -201,19 +245,20 @@ for(const [game,group] of Object.entries(versionGroups)){
    }
    donors.sort((a,b)=>a.rank-b.rank||a.level-b.level||a.parent.localeCompare(b.parent));
    if(!donors.length)continue;
-   const route={move:index.moves[move],dayCare:dayCare[group],...donors[0]};
-   if(mother){
-    const [place,method,min,max]=mother.route.row;
-    Object.assign(route,{mother:index.species[mother.id],
-     motherPlace:mother.route.gate.place||place,motherMethod:method,motherMin:min,motherMax:max,
-     motherAccess:mother.route.gate.note});
-    if(mother.incense)Object.assign(route,{incense:mother.incense,incensePlace:group===15?'Coumarine City':'Slateport City'});
-   }
-   routes.push(route);
+   routes.push({move:index.moves[move],dayCare:dayCare[group],...donors[0],...motherSource(mother,group)});
   }
+  const childTraits=traits[childId];
+  const mayPassEggMoves=childTraits.gender<254&&!childTraits.groups.has(13)&&!childTraits.groups.has(15)&&
+   !starterChildren[group].includes(child);
+  profiles.push({child,availableMother:mother||caught,eggGroups,donorGroups:childTraits.groups,
+   moves:[...eggMoves].map(move=>index.moves[move]),routes,mayPassEggMoves});
+ }
+ addChainRoutes(profiles,group);
+ for(const profile of profiles){
+  const {child,moves,routes}=profile;
   if(routes.length)output[game][child]=routes.sort((a,b)=>a.move.localeCompare(b.move));
   coverage[game].recipients++;
-  coverage[game].eligible+=eggMoves.size;
+  coverage[game].eligible+=moves.length;
   coverage[game].documented+=routes.length;
  }
 }

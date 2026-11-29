@@ -53,17 +53,25 @@
   if(file==='gen6-evolutions.json')return Object.keys(value).length===355&&
    Object.entries(value).every(([id,row])=>/^\d+$/.test(id)&&Number(id)>0&&Number(id)<=721&&Array.isArray(row)&&row.length===2&&
     Number.isInteger(row[0])&&row[0]>0&&row[0]<=721&&row[1]?.length>0&&list(row[1],text));
-  if(file==='egg-parents-gen6.json')return ['X','Y','Omega Ruby','Alpha Sapphire'].every(game=>object(value[game])&&
-   Object.values(value[game]).every(rows=>list(rows,row=>object(row)&&
-    ['move','parent','dayCare','place','method'].every(key=>text(row[key]))&&
+  if(file==='egg-parents-gen6.json'){
+   const donor=(row,hatched)=>object(row)&&
+    ['parent','place','method'].every(key=>text(row[key]))&&
     ['level','min','max','rank'].every(key=>Number.isInteger(row[key]))&&
     row.min>0&&row.max>=row.min&&row.rank>=0&&row.rank<=10&&typeof row.access==='string'&&
-    (row.training===undefined?row.level>=1&&row.level<=100:
-     row.level===0&&object(row.training)&&['label','place','requirement'].every(key=>text(row.training[key]))&&typeof row.training.cost==='string')&&
+    (hatched?row.method==='egg'&&row.level===0&&row.training===undefined:
+     row.method!=='egg'&&(row.training===undefined?row.level>=1&&row.level<=100:
+      row.level===0&&object(row.training)&&['label','place','requirement'].every(key=>text(row.training[key]))&&typeof row.training.cost==='string'))&&
     (row.mother===undefined||['mother','motherPlace','motherMethod'].every(key=>text(row[key]))&&
      Number.isInteger(row.motherMin)&&Number.isInteger(row.motherMax)&&row.motherMin>0&&row.motherMax>=row.motherMin&&
      row.motherMax<=100&&typeof row.motherAccess==='string')&&
-    (row.incense===undefined||text(row.mother)&&text(row.incense)&&text(row.incensePlace)))));
+    (row.incense===undefined||text(row.mother)&&text(row.incense)&&text(row.incensePlace));
+   const route=row=>object(row)&&text(row.move)&&text(row.dayCare)&&(row.chain===undefined?donor(row,false):
+    donor(row,true)&&Array.isArray(row.chain)&&row.chain.length>0&&row.chain.at(-1)?.offspring===row.parent&&
+    row.chain.every((step,index)=>donor(step,index>0)&&text(step.offspring)&&
+     (index===0||step.parent===row.chain[index-1]?.offspring)));
+   return ['X','Y','Omega Ruby','Alpha Sapphire'].every(game=>object(value[game])&&
+    Object.values(value[game]).every(rows=>list(rows,route)));
+  }
   if(file==='planner-v77.json')return Object.keys(value).length>0&&Object.values(value).every(row=>Array.isArray(row)&&Array.isArray(row[1])&&row[1].length===6);
   return true;
  }
