@@ -17,6 +17,11 @@ const plan={game:team.game,mode:'final',deadline:'badge-4',editorSlot:2,slots:[
  null,null,null],independentSlots:{2:{during:{id:58,name:'growlithe',types:['fire'],confirmedCandidate:true,
   acquisitionRoute:{id:wild,startId:58},duringMoves:[move('flame-wheel'),move('bite'),move(),move()],
   duringManualSlots:[true,true,false,true]}}}};
+if(process.env.TD_VISUAL_BATCH2){
+ plan.slots[1]={id:9,name:'blastoise',types:['water'],confirmedCandidate:true,
+  duringTargetId:8,duringSpecies:'wartortle',duringMoves:[move('water-gun')],
+  plannedMoves:[move('hydro-pump')],acquisitionRoute:{id:'8|link trade||0|0',startId:8}};
+}
 const tile=(page,i)=>page.locator('#td4Slots [data-td4-slot="'+i+'"]');
 const art=(page,i)=>tile(page,i).locator('.td772-stage strong').allTextContents();
 const view=async(page,name)=>{const tab=page.locator('#td77MoveViews [data-view="'+name+'"]');if(await tab.getAttribute('aria-selected')!=='true')await tab.click();};
@@ -182,8 +187,11 @@ async function run(page){
     const ink=range.getBoundingClientRect(),box=el.closest('.movechip').getBoundingClientRect();
     return range.getClientRects().length===1&&ink.left>=box.left-1&&ink.right<=box.right+1;
    }));
-   const [left,right]=await Promise.all([0,2].map(i=>tile(page,i).locator('.td42-tile-moves>*').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().top))));
-   assert.deepEqual(left,right);
+   await tile(page,at).click();
+   assert.deepEqual(await art(page,1),['Wartortle','Blastoise']);
+   const rows=await page.evaluate(()=>[0,1].map(i=>[...document.querySelectorAll('#td4Slots [data-td4-slot="'+i+'"] .td42-tile-moves>*')].map(e=>e.getBoundingClientRect().top)));
+   assert.deepEqual(rows[0],rows[1]);
+   await edit(page,at);
   }
   const pair=tile(page,0);
   await pair.scrollIntoViewIfNeeded();
@@ -227,8 +235,11 @@ async function run(page){
     },{id,team,plan,store,key,theme});
     const page=await context.newPage();page.setDefaultTimeout(18000);await page.goto(origin);
     if(process.env.TD_VISUAL_BATCH2){
-     await page.locator('[data-td71-toggle="'+id+'"]').click();
      const teamAction=page.locator('[data-edit-card="'+id+'"]');
+     const teamToggle=page.locator('[data-td71-toggle="'+id+'"]');
+     await teamToggle.waitFor();
+     if(!await teamAction.isVisible()&&await teamToggle.getAttribute('aria-expanded')!=='true')await teamToggle.click();
+     await teamAction.waitFor();
      const actionHeight=(await teamAction.boundingBox()).height;
      await teamAction.click();
      const dialog=page.locator('#editTeamDialog');
