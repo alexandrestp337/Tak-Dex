@@ -1,4 +1,4 @@
-const TD78_BUILD='V78 Visual Refinement Overnight';
+const TD78_BUILD='V78 Visual Corrections Phase 1';
 if(document.querySelector('meta[name="takdex-preview"][content="owner"]'))
  document.getElementById('td78Build')?.replaceChildren(TD78_BUILD);
 const $=id=>document.getElementById(id), games=['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire','Sun','Moon','Ultra Sun','Ultra Moon','Sword','Shield','Brilliant Diamond','Shining Pearl','Scarlet','Violet'];
@@ -6145,7 +6145,7 @@ document.addEventListener('keydown',event=>{
    return `<div class="td74-mon-chip td-gym-coverage-card td74-readonly-moves" style="--td-hit-rows:${rows}">
     <span class="td74-mon-art"><img alt="" loading="lazy" src="${safe(sprite(member))}"></span>
     <span class="td74-mon-name">${safe(td41PokemonLabel(member.name))}</span>
-    ${[...moves.values()].map(hit=>`<span class="td74-saved-move" style="--c:${colors[hit.type]}">
+    ${[...moves.values()].map(hit=>`<span class="movechip td74-saved-move" style="--c:${colors[hit.type]}">
      <span>${safe(pretty(hit.name))}</span>${hit.stab?'<small>STAB</small>':''}</span>`).join('')}
    </div>`;
   }).join('')}</div>`;

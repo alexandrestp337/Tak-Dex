@@ -2409,8 +2409,8 @@ select:not([multiple]):not([size]){
  white-space:normal;overflow:visible;overflow-wrap:normal;word-break:normal;
 }
 #td77Gyms .td-gym-coverage-card .td74-saved-move{
- width:100%;min-width:0;justify-content:center;text-align:center;gap:2px 4px;
- border-radius:6px;padding:3px 2px;font-size:.73rem;line-height:1.15;
+ width:100%;min-width:0;max-width:100%;justify-content:center;text-align:center;margin:0;
+ line-height:1.15;
  overflow-wrap:normal;word-break:normal;
 }
 #td77Gyms .td-gym-coverage-card .td74-saved-move small{white-space:nowrap}
