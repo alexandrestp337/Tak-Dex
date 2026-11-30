@@ -124,6 +124,7 @@ const unovaServices=[
  {name:'Heart Scale Lady',place:'Driftveil City',detail:'Requests a Pokémon with a specified TM move daily',kind:'service',aliases:'heart scale daily challenge'},
 ];
 let encounterAttempted=false, mapFull=false, fullScroll=0, focusLabelZoom=1;
+const focusLabelWidths=new WeakMap();
 let pointers=new Map(),dragging=false,suppressClick=false,lastPointerX=0,lastPointerY=0,animationId=0;
 const artworkFor=g=>window.takDexMapArtwork?.forGame(g);
 const artwork=()=>artworkFor(game.value);
@@ -289,7 +290,9 @@ function updateViewport(){const svg=canvas.querySelector('svg');if(svg)svg.setAt
    const frame=camera(),x=frame.x+anchor.x*frame.z,y=frame.y+anchor.y*frame.z;
    // Preserve the label at the automatic framing scale and let it shrink with the map.
    const scale=Math.min(1,frame.z/focusLabelZoom);
-   const halfWidth=(focus.firstElementChild.getBBox().width/2+10)*scale;
+   let width=focusLabelWidths.get(focus);
+   if(!width){width=focus.firstElementChild.getBBox().width;if(width)focusLabelWidths.set(focus,width);}
+   const halfWidth=(width/2+10)*scale;
    const {b,s}=mapGeometry(),viewportWidth=b.width/s;
    const left=Math.max(0,(MAP_W-viewportWidth)/2),right=MAP_W-left;
    const labelX=Math.max(left+halfWidth,Math.min(right-halfWidth,x));
@@ -679,7 +682,7 @@ async function openSpecies(g,name){
 function setGame(g){
  const target=mapGames.includes(g)?g:'';
  if(game.value!==target||activeMapGame!==target){game.value=target;loadDirectory();}
- else if(supported()&&!canvas.querySelector('svg[data-map-game="'+target+'"]'))loadDirectory();
+ else if(supported()&&!page.hidden&&!canvas.querySelector('svg[data-map-game="'+target+'"]'))display();
 }
 function open(g,place){
  let target=g;
