@@ -2304,3 +2304,46 @@ select:not([multiple]):not([size]){
 #teams .td72-team-actions .delete-team-link{
  padding:4px 8px!important;font:600 .75rem/1.15 system-ui,sans-serif!important
 }
+
+/* Goal Cycle 1: preserve local control sizes while sharing action roles. */
+#td4TeamPlannerPage .td-cycle-plan-title{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start
+}
+.td-cycle-plan-title h3{margin:0;overflow-wrap:anywhere}
+#td4TeamPlannerPage .td-cycle-plan-title #td4Seed{padding:4px 7px!important;min-height:28px!important}
+.td-cycle-deadline-label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#td72DeadlineInfo{
+ display:grid;place-items:center;width:28px;height:28px;padding:0;margin:0;font-size:1rem
+}
+#td72DeadlineInfo[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+#td72DeadlineHelp{max-width:min(390px,calc(100vw - 24px));border-radius:6px;padding:10px 12px}
+#td72DeadlineHelp h3,#td72DeadlineHelp p,#td72DeadlineHelp ul{margin:0 0 8px}
+#td72DeadlineHelp button{width:100%;margin:0}
+#td72DeadlineHelp .note{color:var(--muted)}
+#td78Confirmation .buttons{display:flex;gap:6px}
+#td78Confirmation .buttons button{flex:1;margin:0;min-width:0;min-height:34px}
+#editTeamDialog .buttons{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
+.td77-planner-actions h3{overflow-wrap:anywhere}
+#mapsPage .td73-map-filters>#mapsGame{margin:0;width:100%;grid-column:1/-1}
+#mapsPage.td63-map-full #mapsGame{display:none}
+#mapsPage.td63-map-full .td73-map-filters>.td772-filter-line{display:grid}
+#mapsPage .td73-map-filters :is(#mapsSearch,#td772MapFilter){box-sizing:border-box;height:44px;min-height:44px}
+#mapsPage .td73-map-filters #td772MapFilter:not(.selected){
+ color:var(--text);border-color:var(--edge);background:var(--td-secondary-bg,var(--card))
+}
+#mapsPage .td73-map-filters #td772MapFilter.selected{color:var(--accent);border-color:var(--accent)}
+#td772MapFilterPanel:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:4px;margin:0
+}
+#td772MapFilterPanel #mapsCategory{grid-row:1;grid-column:1;height:34px;margin:0}
+#td772MapFilterPanel .td78-filter-header{grid-row:1;grid-column:2;margin:0;padding:0}
+#td772MapFilterPanel .td78-filter-header button{min-height:34px;margin:0}
+:is(.suggestions,.td74-map-suggestions,.td65-move-options,.td66-pokemon-options){
+ border:1px solid var(--accent)
+}
+:is(.suggestions,.td74-map-suggestions,.td65-move-options,.td66-pokemon-options)>button{
+ border-bottom:1px solid var(--edge)!important
+}
+:is(.td65-move-options,.td66-pokemon-options).td68-open-up:not([hidden]){
+ display:flex;flex-direction:column-reverse
+}
