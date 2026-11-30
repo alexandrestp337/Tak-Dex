@@ -647,7 +647,7 @@ async function openLocation(name,origin='user'){
  const gymDetail=row.kind==='gym'?`<p><b>Gym leader / badge:</b> ${escape(gymLabel||'Gym Badge')}</p>`:'';
  const trainer=row.kind==='gym'?gymLabel.split(' · ')[0]:'';
  const gymButton=trainer&&!trainer.includes('/')?`<button type="button" class="td73-gym-battle-button td774-secondary" data-td73-gym-trainer="${escape(trainer)}">⚔ Open in 6v6 Battle</button>`:'';
- details.innerHTML=`<h3>${escape(row.name)}</h3>${row.offAtlas?`<p class="note">${escape(row.access||'This location has not yet been positioned on the selected map.')}</p>`:''}${gymDetail}${gymButton}${tutors.length?`<p><b>Move Tutor:</b> ${escape(tutors[0].detail)}</p>`:''}${viewTutorRows(tutors)}<div id="td-map-location-extras">${locationExtras(row.name)}</div><div id="td73-location-record"></div>`;
+ details.innerHTML=`<h3 class="td-map-location-heading">${escape(row.name)}</h3>${row.offAtlas?`<p class="note">${escape(row.access||'This location has not yet been positioned on the selected map.')}</p>`:''}${gymDetail}${gymButton}${tutors.length?`<p><b>Move Tutor:</b> ${escape(tutors[0].detail)}</p>`:''}${viewTutorRows(tutors)}<div id="td-map-location-extras">${locationExtras(row.name)}</div><div id="td73-location-record"></div>`;
  const status=$('td73-location-record'),valid=()=>mine===detailRequest&&detailGame===activeMapGame&&status?.isConnected;
  if(artwork()&&!mapMachines.length)loadMapMachines()?.then(()=>{if(valid())$('td-map-location-extras').innerHTML=locationExtras(row.name);});
  const initial=mergeLocal(encounterRowsFor(row.name),row.name,detailGame);status.innerHTML=encounterHTML(initial)||'<small>Checking encounter records…</small>';

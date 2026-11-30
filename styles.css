@@ -1782,7 +1782,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 }
 #td4TeamPlannerPage #td4Slots .td42-tile-moves{grid-template-rows:subgrid;grid-row:span 4;row-gap:2px;margin:0}
 #td4TeamPlannerPage #td4Slots .td42-tile-moves>*{min-height:0;align-content:center}
-#td4TeamPlannerPage #td4Slots .td42-tile-moves .movechip{margin:0;padding-block:3px}
+#td4TeamPlannerPage :is(#td4Slots .td42-tile-moves,.td-gym-coverage-grid) .movechip{margin:0;padding:3px 1px;font-size:clamp(.66rem,2.9vw,.78rem);line-height:1.12}
 #td4TeamPlannerPage #td4Slots .td42-empty-move{display:grid;place-items:center;font-size:.74rem;line-height:1.1;padding:2px}
 #td4TeamPlannerPage .td43-candidate-pick .pills{margin:1px 0 0}
 #td4TeamPlannerPage .td43-candidate-pick .td773-candidate-meta small{font-size:.72rem;font-weight:550}
@@ -2399,18 +2399,32 @@ select:not([multiple]):not([size]){
 
 
 /* VF-015: share the opponent tracks and align each batch of three cards. */
-#td77Gyms .td43-league-detail{padding-inline:0}
-#td77Gyms .td-gym-coverage-card{
+#td4TeamPlannerPage .td43-league-detail{padding-inline:0}
+#td4TeamPlannerPage .td-gym-coverage-card{
  grid-column:span 2;grid-row:span var(--td-hit-rows);
  display:grid;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);
  align-items:stretch;align-content:start;
 }
-#td77Gyms .td-gym-coverage-card .td74-mon-name{
+#td4TeamPlannerPage .td-gym-coverage-card .td74-mon-name{
  white-space:normal;overflow:visible;overflow-wrap:normal;word-break:normal;
 }
-#td77Gyms .td-gym-coverage-card .td74-saved-move{
- width:100%;min-width:0;max-width:100%;justify-content:center;text-align:center;margin:0;
- line-height:1.15;
+#td4TeamPlannerPage .td-gym-coverage-card .movechip{
+ display:flex;flex-wrap:wrap;align-items:center;gap:0 .25em;width:100%;min-width:0;max-width:100%;justify-content:center;text-align:center;margin:0;
  overflow-wrap:normal;word-break:normal;
 }
-#td77Gyms .td-gym-coverage-card .td74-saved-move small{white-space:nowrap}
+#td4TeamPlannerPage .td-gym-coverage-card .movechip small{white-space:nowrap}
+
+
+#td76FullMapDetails .td-map-location-heading{display:none}
+#mapsPage:not(.td63-map-full) #mapsDetails{margin-inline:0}
+#moveFields .td74-builder-move-link svg{display:block;width:1.1em;height:1.1em;margin:auto}
+#td77BuilderBattle .td74-stat-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#td77BuilderBattle .td76-stat-name{flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:.4em}
+#td77BuilderBattle section+section{border-top:1px solid var(--edge)}
+#moveNote:empty{display:none}
+:is(#addTeam,#td74BuilderDex,#openTypeExplorer,#td72MoveTypeToggle,#td59Back,#td70AboutBack){
+ box-sizing:border-box;min-height:32px;padding-block:4px
+}
+.td774-move-lines{display:block}
+.td774-move-lines>.td774-move-title{display:flex;justify-content:space-between}
+.td774-move-lines>.td774-move-metrics{white-space:normal;margin-inline-start:.35em}
