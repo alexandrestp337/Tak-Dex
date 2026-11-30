@@ -2383,3 +2383,8 @@ select:not([multiple]):not([size]){
 #td68MoveResult .td68-effect{max-width:none;width:100%;line-height:1.32;overflow-wrap:anywhere}
 #td68MoveResult .td68-effect p{margin:0 0 .5em;line-height:inherit}
 #td68MoveResult .td68-effect p:last-child{margin-bottom:0}
+
+@media(max-width:480px){
+ #td68MoveResult .td68-history:not(.td72-hidden-power){font-size:clamp(.7rem,3.35vw,.86rem)}
+ #td68MoveResult .td68-history:not(.td72-hidden-power) :is(th,td){padding-inline:2px}
+}

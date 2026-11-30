@@ -199,8 +199,8 @@ async function run(browser,theme){
   await page.locator('#battleTab').tap();
   const input=page.locator('#foeInput'),menu=page.locator('#foeResults');
   await input.fill('dra');
-  const first=menu.getByRole('button').first();
-  const middle=menu.getByRole('button',{name:'Seadra',exact:true});
+  const first=menu.getByRole('option').first();
+  const middle=menu.getByRole('option',{name:'Seadra',exact:true});
   await middle.waitFor();
   assert.match(await first.textContent(),/^Dra/);
   const boxes=await Promise.all([input,first,middle].map(el=>el.boundingBox()));

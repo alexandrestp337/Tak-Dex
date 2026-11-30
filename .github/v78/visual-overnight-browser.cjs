@@ -99,13 +99,15 @@ const team={id:'overnight-test',game:'Black 2',name:'Visual test',pokemon:[null,
     });
     assert.ok(Math.abs(typography.ratio-1.32)<.02);
     assert.ok(Math.abs(typography.parent-typography.width)<2&&typography.scroll<=typography.width+1);
+    const history=page.locator('#td68MoveResult .td68-history');
+    assert.ok(await history.evaluate(el=>el.scrollWidth<=el.parentElement.clientWidth+1));
     const acquisition=page.locator('#td68MoveResult details.card');
     await acquisition.locator('summary').click();
     const egg=acquisition.locator('div:has(>p>b:text-is("X · Egg move"))');
     await egg.getByText(/learns it at Lv/).waitFor();
     assert.equal(await egg.locator('p').filter({hasText:'Use the Move Reminder if needed.'}).innerText(),'Use the Move Reminder if needed.');
     assert.equal(await acquisition.locator('details').count(),0);
-    if(process.env.TD_OVERNIGHT_EVIDENCE)await page.screenshot({
+    if(process.env.TD_OVERNIGHT_EVIDENCE)await acquisition.screenshot({
      path:process.env.TD_OVERNIGHT_EVIDENCE+'/'+width+'-'+theme+'-egg.png'
     });
     console.log(width,theme,'Gym, spacing, Maps and Move Checker passed');

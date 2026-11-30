@@ -8,6 +8,9 @@ const {chromium}=require('playwright-core');
 
 const [beforeFile,afterFile]=process.argv.slice(2);
 const baseline=process.argv.includes('--baseline');
+const visual=process.argv.includes('--visual-upgrade');
+const upgradeFrom=visual?'V78 Visual Goal Cycle 1':'V78 Planner Lifecycle RC5';
+const upgradeTo=visual?'V78 Visual Refinement Overnight':'V78 Planner Lifecycle RC6';
 let origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
 const store='takdex-v78-state-v1';
 let oldPid,newPid;
@@ -78,7 +81,7 @@ async function recover(page,id,prior){
  for(const [index,name] of [[0,'Pignite'],[1,'Emboar']]){
   await touchHold(page,tile(page));
   const options=page.locator('dialog[open] [data-td77-action-dex]');
-  assert.deepEqual(await options.allTextContents(),['Pokédex · Pignite','Pokédex · Emboar']);
+  assert.deepEqual(await options.allTextContents(),visual?['Pignite','Emboar']:['Pokédex · Pignite','Pokédex · Emboar']);
   await options.nth(index).tap();
   await page.locator('#dexResult .td75-dex-back-row').getByText(name,{exact:true}).waitFor();
   await page.locator('#td73DexReturn').tap();
@@ -138,8 +141,8 @@ async function persistedUpgrade(browser,before,after){
  const retained=structuredClone(after.plan);
  const stale=structuredClone(after.plan);
  const root=resolve(__dirname,'../..');
- const baselineAssets=new Map(['index.html','app.js','sw.js','styles.css','dev1-import.js'].map(name=>
-  [name,execFileSync('git',['show','80914dc:'+name],{cwd:root})]));
+ const baselineAssets=new Map(['index.html','app.js','sw.js','styles.css','maps.js','dev1-import.js'].map(name=>
+  [name,execFileSync('git',['show',(visual?'8eba949':'80914dc')+':'+name],{cwd:root})]));
  const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css',
   '.webmanifest':'application/manifest+json','.json':'application/json','.png':'image/png','.jpg':'image/jpeg'};
  let release='baseline';
@@ -178,11 +181,12 @@ async function persistedUpgrade(browser,before,after){
   await openPlanner(page,id);
   await tile(page).getByText('Previously matched · Not in party',{exact:true}).waitFor();
   assert.equal(await selected(page).count(),1);
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC5');
+  assert.equal(await page.locator('#td78Build').textContent(),upgradeFrom);
   const arcanineArt=page.locator('#td4Slots [data-td4-slot="2"] .td772-stage strong');
   assert.deepEqual(await arcanineArt.allTextContents(),['Growlithe','Arcanine']);
   const beforeUpgrade=await snapshot(page,id);
-  await page.evaluate(async()=>{
+  if(visual)await page.evaluate(()=>takDexMapArtwork.download('Black 2'));
+  else await page.evaluate(async()=>{
    const cache=await caches.open('takdex-map-artwork-v1');
    await cache.put(new URL('fixture-map.png',location.href),new Response('retained'));
   });
@@ -198,22 +202,22 @@ async function persistedUpgrade(browser,before,after){
    await registration.update();
    await changed;
   });
-  await page.waitForFunction(async()=>{
-   const cached=await caches.open('takdex-v78.0.0-functional.7');
+  await page.waitForFunction(async cacheName=>{
+   const cached=await caches.open(cacheName);
    const page=await cached.match(new URL('index.html',location.href));
    return !!page;
-  });
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC5'); // The old document stays truthful.
+  },visual?'takdex-v78.0.0-visual.5':'takdex-v78.0.0-functional.7');
+  assert.equal(await page.locator('#td78Build').textContent(),upgradeFrom); // The old document stays truthful.
   await page.reload();
   await page.locator('#td78Build').waitFor();
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC6');
+  assert.equal(await page.locator('#td78Build').textContent(),upgradeTo);
   await openPlanner(page,id);
   await selected(page).waitFor();
   assert.deepEqual(await arcanineArt.allTextContents(),['Growlithe','Arcanine']);
   assert.deepEqual((await snapshot(page,id)).slots[2].plannedMoves,beforeUpgrade.slots[2].plannedMoves);
   assert.match(await selected(page).locator('..').textContent(),/matching IVs.*matching nature.*matching ability.*compatible level progression/);
   await recover(page,id,beforeUpgrade);
-  assert.equal(await page.evaluate(async()=>!!await (await caches.open('takdex-map-artwork-v1')).match(new URL('fixture-map.png',location.href))),true);
+  assert.equal(await page.evaluate(async visual=>!!await (await caches.open('takdex-map-artwork-v1')).match(visual?takDexMapArtwork.urlFor(takDexMapArtwork.forPack('Black 2')):new URL('fixture-map.png',location.href)),visual),true);
   await page.locator('#td4Back').tap();
   await openPlanner(page,other);
   assert.equal(await selected(page).count(),0);
@@ -222,10 +226,10 @@ async function persistedUpgrade(browser,before,after){
   await context.setOffline(true);
   await page.reload();
   await page.locator('#td78Build').waitFor();
-  assert.equal(await page.locator('#td78Build').textContent(),'V78 Planner Lifecycle RC6');
+  assert.equal(await page.locator('#td78Build').textContent(),upgradeTo);
   assert.equal((await snapshot(page,id)).slots[3].fulfilledPid,129);
   assert.equal(await page.evaluate(async()=>Object.keys((await takDexEncounterV55.cached('Black 2')).entries).length),packEntries);
-  console.log('Upgraded existing v59 storage. Confirmed the header, inactive-stage ownership protection, and offline retention of saved plans, artwork and the Black 2 encounter pack.');
+  console.log('Upgraded existing '+(visual?'v63':'v59')+' storage. Confirmed the header, inactive-stage ownership protection, and offline retention of saved plans, artwork and the Black 2 encounter pack.');
  }finally{
   await context.close();
   await new Promise(done=>server.close(done));
