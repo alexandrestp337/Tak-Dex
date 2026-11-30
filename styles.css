@@ -458,7 +458,7 @@ body.light .app-header .brand h1 {text-shadow:0 0 5px #fff,0 0 12px #fff}
 .td72-foe-ability{display:block;font-size:.77rem;margin:8px 0;max-width:340px}
 .td72-foe-ability select{font-size:.82rem;padding:8px;margin-top:4px}
 #td68MovePage .td72-move-header-actions{display:flex;align-items:center;gap:6px}
-#td68MovePage .td72-move-header-actions button{font-size:.8rem;padding:8px 10px;white-space:nowrap}
+#td68MovePage .td72-move-header-actions button{white-space:nowrap}
 #td72MoveTypePanel{padding:0 0 12px}
 :is(#td72MoveTypePanel,#typeExplorerPage,#td77TypeOptions,.td78-move-filter-panel) .td72-move-types,#td4TeamPlannerPage #td77TypeOptions .td78-filter-header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
 :is(#td72MoveTypePanel,#typeExplorerPage,#td77TypeOptions,.td78-move-filter-panel) .td72-move-types button{background:var(--type-fill);border:1px solid var(--td72-color);color:var(--text);font-size:.83rem;padding:9px 4px;min-width:0}
@@ -556,8 +556,6 @@ body.light .app-header .brand h1 {text-shadow:0 0 5px #fff,0 0 12px #fff}
 #mapsDetails h3{margin-top:0}
 #mapsDetails .td73-detail-actions{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 #mapsDetails .td73-detail-actions button{font-size:.8rem}
-#mapsDetails .td73-tutor-list{display:grid;gap:5px;margin-top:8px}
-#mapsDetails .td73-tutor-list div{padding:6px 8px;background:color-mix(in srgb,var(--accent) 5%,transparent);border-radius:7px;font-size:.8rem}
 .td73-map-footnote{margin:9px 1px 0;font-size:.76rem}
 @media(max-width:720px){.td73-map-layout{grid-template-columns:1fr}.td73-map-filters{grid-template-columns:1fr 1fr}}
 @media(max-width:390px){.td73-map-filters{grid-template-columns:1fr}}
@@ -1241,8 +1239,8 @@ body.td63-map-full-body{overflow:hidden!important}
 /* DEV7.1 — shared controls and responsive consistency. Keep accepted card layouts. */
 footer::after{content:none!important;display:none!important}
 footer{text-align:center;line-height:1.4}
-#morePage .tool-card>.tool-link{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-height:48px;padding:14px 16px;margin:0 0 8px;border-radius:10px;gap:10px;line-height:1.25}
-#morePage .tool-card>.tool-link:last-child{margin-bottom:0}
+:is(#morePage .tool-card,#td70AboutPage .td70-about-card)>.tool-link{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-height:48px;padding:14px 16px;margin:0 0 8px;border-radius:10px;gap:10px;line-height:1.25}
+:is(#morePage .tool-card,#td70AboutPage .td70-about-card)>.tool-link:last-child{margin-bottom:0}
 #morePage .td71-theme-control{display:flex;justify-content:center;margin:12px 0 0;padding:0;background:none;border:0}
 #morePage .td71-theme-control>button{width:auto;max-width:100%;margin:0}
 #td4Edit .td7-reset-top{position:static;display:flex;justify-content:flex-end;min-height:30px;margin:0 0 4px}
@@ -1361,7 +1359,7 @@ main .section-label{margin-block:4px 8px;}
 #plannerPage>.tool-card.td73-compact-stack,#tmPage>.tool-card{gap:8px;padding:12px 14px;}
 #mapsPage:not(.td63-map-full) .td73-map-filters{gap:8px;}
 #mapsPage:not(.td63-map-full) .td73-map-layout .card{margin-block:0 8px;}
-#morePage .tool-card>.tool-link{margin:0;min-height:44px;padding-block:10px;}
+:is(#morePage .tool-card,#td70AboutPage .td70-about-card)>.tool-link{margin:0;min-height:44px;padding-block:10px;}
 #td4TeamPlannerPage>.tool-card{gap:8px;padding:12px 14px;}
 #td68MovePage .td5-filter label,#td68MovePage #td5FilterFields label{margin-block:0!important;gap:5px;}
 #td7FeedbackForm label{margin-block:0 6px;}
@@ -2273,7 +2271,8 @@ dialog.td77-planner-actions h3{margin:0 0 8px}
 }
 
 /* Batch 2: shared action geometry and existing theme roles. */
-:is(#teams .td72-team-actions,#pokeForm .buttons:has(>#savePoke))>button{
+:is(#teams .td72-team-actions,#pokeForm .buttons:has(>#savePoke))>button,
+button:is(#addTeam,#closeTeam,#td74BuilderDex,#openTypeExplorer,#typeExplorerBack,#td4Back,#td4BackTop,#td56Back,#td59Back,#td70AboutBack,#td68CoverageBack,#td72MoveTypeToggle,#td68MoveBack,#backPlanner,#backTypeChecker,#td73DexReturn,.td64-move-back,#mapsBackFallback #backMaps){
  box-sizing:border-box;height:32px;min-height:32px;padding:4px 8px;margin-block:0;
  font:600 .75rem/1.15 system-ui,sans-serif;border-radius:8px
 }
@@ -2329,7 +2328,16 @@ select:not([multiple]):not([size]){
 #td72DeadlineHelp button{width:100%;margin:0}
 #td72DeadlineHelp .note{color:var(--muted)}
 #td78Confirmation .buttons{display:flex;gap:6px}
-#td78Confirmation .buttons button{flex:1;margin:0;min-width:0;min-height:34px}
+#td78Confirmation{padding:10px var(--td77-panel-pad)}
+#td78Confirmation h3,#td78Confirmation p{margin:0 0 var(--td77-stack-gap)}
+#td78Confirmation p{line-height:1.25;overflow-wrap:anywhere}
+#td78Confirmation .buttons{margin:0}
+#td78Confirmation .buttons button{
+ flex:1;height:28px;min-height:0;min-width:0;margin:0;padding:0 3px;
+ border-radius:6px;font:600 12px/1.1 system-ui,sans-serif
+}
+#td78Confirmation:focus{outline:none}
+#td78Confirmation button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #editTeamDialog .buttons{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
 .td77-planner-actions h3{overflow-wrap:anywhere}
 #mapsPage .td73-map-filters>#mapsGame{margin:0;width:100%;grid-column:1/-1}
@@ -2423,9 +2431,6 @@ select:not([multiple]):not([size]){
 #pokeForm #td77BuilderBattle .td74-stat-field .td76-stat-name{flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:.4em}
 #td77BuilderBattle section+section{border-top:1px solid var(--edge)}
 #moveNote:empty{display:none}
-:is(#addTeam,#td74BuilderDex,#openTypeExplorer,#td72MoveTypeToggle,#td59Back,#td70AboutBack){
- box-sizing:border-box;min-height:32px;padding-block:4px
-}
 .td774-move-lines{display:block}
 .td774-move-lines>.td774-move-title{display:flex;justify-content:space-between}
 .td774-move-lines>.td774-move-metrics{white-space:normal;margin-inline-start:.35em}
@@ -2442,7 +2447,7 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 .td76-damage-track{background:linear-gradient(to right,#219167 0 var(--low),#75d7ac var(--low),var(--td-damage-track) var(--high) 100%)}
 .td76-damage-track.incoming{background:linear-gradient(to right,#bd314d 0 var(--low),#f18597 var(--low),var(--td-damage-track) var(--high) 100%)}
 #planOpp .td63-slot:not([open]){padding-block:0}
-#planOpp .td63-slot:not([open])>.td63-slot-summary{padding-block:4px}
+#plannerPage #planOpp .td63-slot:not([open])>.td63-slot-summary{min-height:32px;padding:2px 6px}
 :is(.td56-arrow,.tm-combo-arrow,.td65-browse,.td66-pokemon-browse){display:none!important}
 #plannerPage .td65-move-search{grid-template-columns:minmax(0,1fr)}
 #plannerPage .td74-pokemon-search.td7-input-shell input{padding-right:42px!important}
@@ -2459,14 +2464,64 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td68MoveResult>.card{margin:0}
 #td68MoveResult>.card h2{margin-block-start:0}
 #td68MovePage .td72-compat-row>span:last-child{text-align:center}
-#dexResult .td74-dex-actions{margin-block:4px}
-#dexResult #td77DexAbility{margin-block:4px}
+#dexResult #td77DexAbility{display:grid;gap:var(--td77-field-gap);margin:0}
+#dexResult #td77DexAbility :is(label,select){margin:0}
+#dexResult .td74-dex-actions{margin-block:var(--td77-stack-gap)}
+.td74-mon-chip .td51-learn-method{width:100%;text-align:center;overflow-wrap:normal}
 #td59OfflinePage>.bar{margin-block-end:8px}
 #td68OpenCoverage{width:100%}
 .td77-encounter-access{margin-block-start:2px}
-#td41MoveSlots .td77-move-comparison .td77-planner-move-info>small:not(.td77-inline-metrics){grid-column:2;text-align:right}
-:is(.td77-move-result-lines,.td77-planner-move-info)>.td77-inline-metrics{
+#td41MoveSlots :is(.td77-planner-move-info,.td77-move-result-lines)>.td-move-category,
+#td41MoveSlots :is(.td77-planner-move-info,.td77-move-result-lines)>.td77-inline-metrics{
  grid-column:1/-1;text-align:left;white-space:normal
 }
-.td77-inline-metrics .pill{margin:0 .25em 0 0;white-space:nowrap}
+#td41MoveSlots .td42-move-flow .td77-planner-move-info>strong{grid-column:1}
+#td41MoveSlots .td42-move-flow .td77-planner-move-info>.pill{grid-area:1/2}
+.td-metric-token{white-space:nowrap}
+#moveFields .moveType{display:block}
+#moveFields .moveType .pill{margin-inline-end:.35em}
+#moveFields .moveType .move-stats{display:inline;white-space:normal}
+#td41MoveSlots .td79-move-choice{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:0 var(--td77-field-gap)}
+#td41MoveSlots .td79-move-choice .td77-move-option{display:grid;grid-template-columns:subgrid;grid-column:1/-1;grid-row:1;width:100%;padding:4px 0}
+#td41MoveSlots .td79-move-choice .td77-move-result-lines{display:grid;grid-template-columns:subgrid;grid-column:1/-1}
+#td41MoveSlots .td79-move-choice .td77-move-result-lines>strong{visibility:hidden}
+#td41MoveSlots .td79-move-choice .td78-suggestion-name{
+ position:relative;inset:auto;grid-column:1;grid-row:1;justify-self:start;align-self:start;
+ max-width:100%;min-width:0;font-size:inherit;padding-block:4px
+}
+#td41MoveSlots .td78-move-results{padding:2px 0;scroll-padding-block:3px}
+
 :is(.td772-context-heading,.td74-builder-heading-actions)>button{min-height:32px;padding-block:4px}
+
+
+/* Shared location contents. Fullscreen moves the same panel into its disclosure. */
+#mapsPage:not(.td63-map-full) :is(.td73-map-layout,.td73-map-side){display:grid;gap:var(--td77-stack-gap)}
+#mapsPage:not(.td63-map-full) .td73-map-layout .card{margin:0}
+#mapsPage:not(.td63-map-full) #mapsDetails:has(>.td-map-empty){padding-block:var(--td77-field-gap)}
+#mapsDetails>.td-map-empty{margin:0}
+#mapsDetails .td-map-move-entries{display:grid;gap:var(--td77-field-gap);padding:0 0 var(--td77-field-gap);border:0}
+#mapsDetails .td-map-move-entry{
+ display:grid;gap:2px;padding:var(--td77-field-gap) var(--td78-map-inset);
+ border:1px solid var(--edge);border-radius:var(--td76-selection-radius);font-size:.8rem
+}
+#mapsDetails .td-map-move-entry .td73-tutor-move{justify-self:start;text-align:left}
+#mapsDetails .td-map-move-entry small{margin:0}
+
+
+@layer td-autocomplete {
+ :is(.suggestions,.td74-map-suggestions):not(.td78-editor-shell>.suggestions):not([hidden]){
+  border:1px solid var(--accent)!important;border-radius:var(--td76-selection-radius)!important;
+  padding:0!important;background:var(--card)!important
+ }
+ :is(.suggestions,.td74-map-suggestions):not(.td78-editor-shell>.suggestions)>button{
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  margin:0!important;padding:8px 10px!important;font-weight:600
+ }
+ :is(.suggestions,.td74-map-suggestions):not(.td68-open-up,:is(#battlePage,#plannerPage) .battle-search>.suggestions)>button:has(~button){
+  border-bottom:1px solid var(--edge)!important
+ }
+ :is(.td68-open-up,:is(#battlePage,#plannerPage) .battle-search>.suggestions)>button~button{border-bottom:1px solid var(--edge)!important}
+ :is(.suggestions,.td74-map-suggestions)>button[aria-selected=true]{
+  outline:none!important;background:color-mix(in srgb,var(--accent) 12%,var(--card))!important
+ }
+}

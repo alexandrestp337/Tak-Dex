@@ -291,13 +291,12 @@ function updateViewport(){const svg=canvas.querySelector('svg');if(svg)svg.setAt
    // Preserve the label at the automatic framing scale and let it shrink with the map.
    let width=focusLabelWidths.get(focus);
    if(!width){width=focus.firstElementChild.getBBox().width;if(width)focusLabelWidths.set(focus,width);}
-   const {b,s}=mapGeometry(),viewportWidth=b.width/s;
+   const {b,s,dx,dy}=mapGeometry(),viewportWidth=b.width/s;
    const scale=Math.min(1,frame.z/focusLabelZoom,viewportWidth>0?viewportWidth/(width+20):1);
-   const halfWidth=(width/2+10)*scale;
-   const left=Math.max(0,(MAP_W-viewportWidth)/2),right=MAP_W-left;
-   const labelX=Math.max(left+halfWidth,Math.min(right-halfWidth,x));
-   focus.setAttribute('transform',`translate(${labelX.toFixed(2)},${Math.max(48*scale,Math.min(MAP_H-20*scale,y-38*scale)).toFixed(2)}) scale(${scale.toFixed(5)})`);
-   focus.removeAttribute('hidden');focus.setAttribute('visibility','visible');
+   // The anchor travels with the artwork. The viewport only clips it.
+   const visible=x*s+dx>=0&&x*s+dx<=b.width&&y*s+dy>=0&&y*s+dy<=b.height;
+   focus.setAttribute('transform',`translate(${x.toFixed(2)},${(y-38*scale).toFixed(2)}) scale(${scale.toFixed(5)})`);
+   focus.setAttribute('visibility',visible?'visible':'hidden');
   }else focus.setAttribute('visibility','hidden');
  }
  td82PaintMapBitmap();
@@ -612,17 +611,32 @@ async function loadDirectory(){
   if(mapFull)setFull(false,false);
   list.replaceChildren();$('mapsCount').textContent='';$('mapsHeading').textContent='Region map';details.replaceChildren();noGame();return;
  }
- $('mapsHeading').textContent=hoenn()?'Hoenn · Emerald':isUnova()?'Unova · '+game.value:(artwork()?.region||'Sinnoh')+' · '+game.value;details.innerHTML='<h3>Select a location</h3>';
+ $('mapsHeading').textContent=hoenn()?'Hoenn · Emerald':isUnova()?'Unova · '+game.value:(artwork()?.region||'Sinnoh')+' · '+game.value;details.innerHTML='<p class="td-map-empty">Select a location</p>';
  if(artwork()&&page.hidden){noGame();return;}
  loadEncounters();if(artwork())loadMapMachines();
  display();
 }
-function locationExtras(name){const machines=mapMachineEntries().filter(x=>locKey(x.place)===locKey(name));const extras=[...(isSequel(game.value)?[]:isUnova()?unovaServices:game.value==='Platinum'?mapServices:[]),...extraLocations(game.value)].filter(x=>locKey(x.place)===locKey(name));const guide=game.value==='Platinum'?window.takDexMachineGuideV65?.platinumMachines?.()||[]:unovaMachines(game.value);return (machines.length?'<details><summary>TM / HM ('+machines.length+')</summary>'+machines.map(m=>{const item=m.name.split(' · ')[0],move=m.move||guide.find(x=>x.item.toUpperCase()===item)?.move;return `<div>${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(m.name.split(' — ')[0])}</button>`:escape(m.name)}<small>${escape(m.detail)}</small></div>`}).join('')+'</details>':'')+(extras.length?'<details><summary>Items, NPCs & services</summary>'+extras.map(x=>`<div><strong>${escape(x.name)}</strong><small>${escape(x.detail)}</small></div>`).join('')+'</details>':'');}
+function mapMoveEntries(title,entries){
+ if(!entries.length)return '';
+ return `<details><summary>${title} (${entries.length})</summary><div class="td-map-move-entries">${entries.map(({name,move,detail})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small></article>`).join('')}</div></details>`;
+}
+function locationExtras(name){
+ const atPlace=row=>locKey(row.place)===locKey(name);
+ const machines=mapMachineEntries().filter(atPlace);
+ const extras=[...(isSequel(game.value)?[]:isUnova()?unovaServices:game.value==='Platinum'?mapServices:[]),...extraLocations(game.value)].filter(atPlace);
+ const guide=game.value==='Platinum'?window.takDexMachineGuideV65?.platinumMachines?.()||[]:unovaMachines(game.value);
+ const rows=machines.map(m=>({name:m.name.split(' — ')[0],move:m.move||guide.find(x=>x.item.toUpperCase()===m.name.split(' · ')[0])?.move,detail:m.detail}));
+ return mapMoveEntries('TM / HM',rows)+(extras.length?'<details><summary>Items, NPCs & services</summary>'+extras.map(x=>`<div><strong>${escape(x.name)}</strong><small>${escape(x.detail)}</small></div>`).join('')+'</details>':'');
+}
 function tutorList(name){
  const tutors=window.takDexTutorV73?.at(game.value,name)||[];
  return ['Omega Ruby','Alpha Sapphire'].includes(game.value)?tutors:tutors.slice(0,50);
 }
-function viewTutorRows(tutors){return tutors.length?'<details class="td74-tutor-disclosure"><summary>Move Tutor moves ('+tutors.length+')</summary><div class="td73-tutor-list">'+tutors.map(t=>`<div><button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(t.move)}">${escape(pretty(t.move))}</button> · ${escape(t.cost)}${t.condition?' · '+escape(t.condition):''}</div>`).join('')+'</div></details>':'';}
+function viewTutorRows(tutors){
+ return mapMoveEntries('Move Tutor moves',tutors.map(t=>({
+  name:pretty(t.move),move:t.move,detail:[t.cost,t.condition].filter(Boolean).join(' · ')
+ })));
+}
 async function openLocation(name,origin='user'){
  if(!supported())return;
  let row=getRow(name);
@@ -821,10 +835,10 @@ $('mapsZoomOut').onclick=()=>zoomTo(zoom/1.35);
 $('mapsClearSelection').onclick=()=>{
  // Deliberately keep zoom and pan — this is not the Reset action.
  stopAnimation();++detailRequest;selected='';encounterSet=[];search.value='';activeSearch=null;hideSuggestions();
- details.innerHTML='<h3>Select a location</h3><p class="note">Search above or tap a route, city, or landmark.</p>';
+ details.innerHTML='<p class="td-map-empty">Select a location</p>';
  display();showSelection();
 };
-$('mapsZoomReset').onclick=()=>{++detailRequest;selected='';encounterSet=[];search.value='';hideSuggestions();filter.value='all';td78FilterState(mapFilterButton,mapFilterPanel,0);details.innerHTML='<h3>Select a location</h3><p class="note">Search above or tap a route, city, or landmark.</p>';display();showSelection();moveViewport(1,0,0);};
+$('mapsZoomReset').onclick=()=>{++detailRequest;selected='';encounterSet=[];search.value='';hideSuggestions();filter.value='all';td78FilterState(mapFilterButton,mapFilterPanel,0);details.innerHTML='<p class="td-map-empty">Select a location</p>';display();showSelection();moveViewport(1,0,0);};
 canvas.addEventListener('wheel',e=>{if(!supported())return;e.preventDefault();const p=clientToMap(e);zoomTo(zoom*(e.deltaY<0?1.14:1/1.14),p.x,p.y);},{passive:false});
 canvas.addEventListener('pointerdown',e=>{
  if(!supported()||(e.pointerType==='mouse'&&e.button!==0))return;
