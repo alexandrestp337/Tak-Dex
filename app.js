@@ -553,7 +553,7 @@ $('teams').onclick=async e=>{
  if(toggle){const id=toggle.dataset.td71Toggle;if(!await td74ConfirmCloseInline())return;if(td71ExpandedTeams.has(id)){td71ExpandedTeams.delete(id);}else openTeam(id);showTeams();return}
  if(edit){if(!await td74ConfirmCloseInline())return;openTeam(edit.dataset.editCard);$('editTeam').click();return}
  if(exp){const team=teams.find(t=>t.id===exp.dataset.exportCard);if(team)td70ExportTeam(team);return}
- if(del&&await td78Confirmation('Delete this team?','This cannot be undone.','Delete')){
+ if(del&&await td78Confirmation('Delete this team?','This cannot be undone.','Delete',true)){
   const id=del.dataset.delete,wasActive=current?.id===id,expectedPlans=td78Store.read().state.plans;if(wasActive)td74CloseInline();teams=teams.filter(t=>t.id!==id);td71ExpandedTeams.delete(id);save({deletedId:id,expectedPlans});
   if(wasActive)td70CloseTeam();showTeams();return;
  }
@@ -6852,7 +6852,7 @@ document.addEventListener('keydown',event=>{
   if(!plan||plan.locked||state.approved)return;
   const name=view==='during'?duringSpecies(plan,i):plan.name;
   if(!await td78Confirmation('Remove '+td41PokemonLabel(name)+' from '+(view==='during'?'During game':'Final')+'?',
-   'This removes the Pokémon and its moves from this planned stage.','Remove'))return;
+   'This removes the Pokémon and its moves from this planned stage.','Remove',true))return;
   if(stamp!==token||chosenSlot!==i||view!==movesetView||state.slots[i]!==plan||plan.locked)return;
   putStage(i,view,null);
   if(!state.independentSlots[i].during&&!state.independentSlots[i].final)delete state.independentSlots[i];
@@ -7230,7 +7230,7 @@ document.addEventListener('keydown',event=>{
    const p=state.slots[chosenSlot];
    const name=goal(displayedMoves(p,mode==='during'?'during':'final')[+index]);
    if(!name)return;
-   if(!await td78Confirmation('Clear '+pretty(name)+'?','This clears the move from the '+(mode==='during'?'During game':'Final')+' slot.','Clear')){clear.focus({preventScroll:true});return;}
+   if(!await td78Confirmation('Clear '+pretty(name)+'?','This clears the move from the '+(mode==='during'?'During game':'Final')+' slot.','Clear',true)){clear.focus({preventScroll:true});return;}
    if(!field.isConnected||state.slots[chosenSlot]!==p)return;
    if(mode==='during'){applyDuring(field,'');return;}
    const i=Number(index);
@@ -7589,7 +7589,7 @@ document.addEventListener('keydown',event=>{
   const i=chosenSlot,p=state.slots[i],view=movesetView,stamp=token;
   if(!p||p.locked||state.approved||!displayedMoves(p).some(move=>move?.move||goal(move)))return;
   const label=view==='during'?'During game':'Final';
-  if(!await td78Confirmation('Reset '+label+' moveset?', 'This clears the planned moves for this stage.','Reset')||
+  if(!await td78Confirmation('Reset '+label+' moveset?', 'This clears the planned moves for this stage.','Reset',true)||
    stamp!==token||i!==chosenSlot||view!==movesetView||p!==state.slots[i]||p.locked)return;
   p[view==='during'?'duringMoves':'plannedMoves']=moveSlots({});
   p[view==='during'?'duringManualSlots':'finalManualSlots']=[true,true,true,true];

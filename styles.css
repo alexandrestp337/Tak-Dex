@@ -2344,9 +2344,6 @@ select:not([multiple]):not([size]){
 :is(.suggestions,.td74-map-suggestions,.td65-move-options,.td66-pokemon-options)>button{
  border-bottom:1px solid var(--edge)!important
 }
-:is(.td65-move-options,.td66-pokemon-options).td68-open-up:not([hidden]){
- display:flex;flex-direction:column-reverse
-}
 #mapsPage .td74-map-search-wrap{margin:0;min-width:0}
 .td772-filter-button[aria-expanded=true]:not(.selected){color:var(--text)}
 .td772-filter-button.selected{border-color:var(--accent);color:var(--td-selected-ink)}
