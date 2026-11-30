@@ -74,7 +74,23 @@ const team={id:'overnight-test',game:'Black 2',name:'Visual test',pokemon:[null,
     assert.equal(await page.locator('#td76FullMapDetails').getAttribute('open'),'');
     await page.locator('#mapsFullscreen').click();
     assert.equal(await page.locator('#mapsFullscreen').getAttribute('aria-pressed'),'false');
-    console.log(width,theme,'Gym, editor spacing and Maps lifecycle passed');
+    await page.evaluate(()=>takDexMoveV68.open('camouflage','dex','X','','froakie'));
+    const effect=page.locator('#td68MoveResult .td68-effect');
+    await effect.waitFor();
+    const typography=await effect.evaluate(el=>{
+     const css=getComputedStyle(el),p=getComputedStyle(el.querySelector('p'));
+     return {ratio:parseFloat(p.lineHeight)/parseFloat(p.fontSize),width:el.clientWidth,scroll:el.scrollWidth,
+      parent:el.parentElement.clientWidth-parseFloat(getComputedStyle(el.parentElement).paddingLeft)-parseFloat(getComputedStyle(el.parentElement).paddingRight)};
+    });
+    assert.ok(Math.abs(typography.ratio-1.32)<.02);
+    assert.ok(Math.abs(typography.parent-typography.width)<2&&typography.scroll<=typography.width+1);
+    const acquisition=page.locator('#td68MoveResult details.card');
+    await acquisition.locator('summary').click();
+    const egg=acquisition.locator('div:has(>p>b:text-is("X · Egg move"))');
+    await egg.getByText(/learns it at Lv/).waitFor();
+    assert.equal(await egg.locator('p').filter({hasText:'Use the Move Reminder if needed.'}).innerText(),'Use the Move Reminder if needed.');
+    assert.equal(await acquisition.locator('details').count(),0);
+    console.log(width,theme,'Gym, spacing, Maps and Move Checker passed');
    }finally{await context.close()}
   }
  }finally{await browser.close()}
