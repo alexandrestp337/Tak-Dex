@@ -11,7 +11,7 @@ const team={id,name:'Representative RC5 planner',game:'Black 2',pokemon:[
 const plan={game:team.game,mode:'final',deadline:'badge-4',editorSlot:2,slots:[
  {id:500,name:'emboar',types:['fire','fighting'],originPid:193,locked:true,confirmedCandidate:true,
   acquisitionRoute:{id:'499|owned|193',startId:499,startLevel:28},duringTargetId:499,duringSpecies:'pignite',
-  duringMoves:[move('flame-wheel')],plannedMoves:[move('heat-crash')]},
+  duringMoves:[move('flame-wheel')],plannedMoves:[move(process.env.TD_VISUAL_BATCH2?'superpower':'heat-crash')]},
  null,{id:59,name:'arcanine',types:['fire'],acquisitionRoute:{id:trade,startId:59},confirmedCandidate:true,
   plannedMoves:[move('flamethrower'),move(),move(),move()],finalManualSlots:[true,false,false,true]},
  null,null,null],independentSlots:{2:{during:{id:58,name:'growlithe',types:['fire'],confirmedCandidate:true,
@@ -174,7 +174,17 @@ async function run(page){
  assert.deepEqual(await actual(),party);
  assert.deepEqual(choices((await read(page)).slots[0]),neighbor);
  assert.deepEqual(await art(page,0),['Pignite','Emboar']);
- if(process.env.TD_VISUAL_BATCH1){
+ if(process.env.TD_VISUAL_BATCH1||process.env.TD_VISUAL_BATCH2){
+  if(process.env.TD_VISUAL_BATCH2){
+   const word=tile(page,0).getByText('Superpower',{exact:true});
+   assert.ok(await word.evaluate(el=>{
+    const range=document.createRange();range.selectNodeContents(el);
+    const ink=range.getBoundingClientRect(),box=el.closest('.movechip').getBoundingClientRect();
+    return range.getClientRects().length===1&&ink.left>=box.left-1&&ink.right<=box.right+1;
+   }));
+   const [left,right]=await Promise.all([0,2].map(i=>tile(page,i).locator('.td42-tile-moves>*').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().top))));
+   assert.deepEqual(left,right);
+  }
   const pair=tile(page,0);
   await pair.scrollIntoViewIfNeeded();
   const box=await pair.boundingBox();
@@ -205,7 +215,7 @@ async function run(page){
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
-  for(const [width,theme] of (process.env.TD_VISUAL_BATCH1?[[360,'dark'],[360,'light'],[1280,'dark'],[1280,'light']]:[[412,'dark'],[360,'light'],[412,'light'],[360,'dark']]).filter(([w,t])=>!process.env.TD_RC6_CASE||process.env.TD_RC6_CASE===w+':'+t)){
+  for(const [width,theme] of (process.env.TD_VISUAL_BATCH2?[[360,'dark'],[360,'light'],[412,'dark'],[412,'light'],[1280,'dark'],[1280,'light']]:process.env.TD_VISUAL_BATCH1?[[360,'dark'],[360,'light'],[1280,'dark'],[1280,'light']]:[[412,'dark'],[360,'light'],[412,'light'],[360,'dark']]).filter(([w,t])=>!process.env.TD_RC6_CASE||process.env.TD_RC6_CASE===w+':'+t)){
    const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
    try{
     await context.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
@@ -216,6 +226,26 @@ async function run(page){
      localStorage.setItem('poketact-light',String(theme==='light'));
     },{id,team,plan,store,key,theme});
     const page=await context.newPage();page.setDefaultTimeout(18000);await page.goto(origin);
+    if(process.env.TD_VISUAL_BATCH2){
+     await page.locator('[data-td71-toggle="'+id+'"]').click();
+     const teamAction=page.locator('[data-edit-card="'+id+'"]');
+     const actionHeight=(await teamAction.boundingBox()).height;
+     await teamAction.click();
+     const dialog=page.locator('#editTeamDialog');
+     const top=await dialog.evaluate(d=>d.querySelector('h2,h3').getBoundingClientRect().top-d.getBoundingClientRect().top);
+     assert.ok(top<=14);
+     await page.locator('#cancelEditTeam').click();
+     await page.locator('[data-td74-builder-team="'+id+'"][data-td74-builder-slot="0"]').click();
+     const row=page.locator('#moveFields .moveRow').first();
+     await row.locator('.td7-input-shell').waitFor();
+     const [input,checker,clear]=await Promise.all(['input','.td74-builder-move-link','.td7-circle-clear'].map(sel=>row.locator(sel).boundingBox()));
+     assert.equal(input.height,36);assert.equal(checker.height,36);assert.equal(checker.width,36);
+     assert.ok(Math.abs(checker.y-input.y)<=1&&checker.x>=input.x+input.width);
+     assert.equal(clear.width,26);assert.equal(clear.height,26);
+     assert.ok(clear.x>=input.x&&clear.x+clear.width<=input.x+input.width);
+     assert.equal((await page.locator('#savePoke').boundingBox()).height,actionHeight);
+     await page.reload();
+    }
     await run(page);
     console.log('Lifecycle sequence passed',width,theme);
    }finally{await context.close();}
