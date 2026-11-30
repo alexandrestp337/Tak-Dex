@@ -743,7 +743,7 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 .td74-move-detail{display:grid;gap:2px;padding-bottom:5px;border-bottom:1px solid var(--edge)}
 .td74-move-detail strong{font-size:.77rem}.td74-move-detail span{font-size:.72rem;color:var(--muted)}
 .td74-calc-error{color:#f58c99!important}.td74-calc-error button{width:auto!important;margin-left:8px;font-size:.7rem!important}
-.td74-dex-map-link{padding:2px 5px!important;width:auto!important;min-height:0!important;display:inline!important;background:transparent!important;border:0!important;color:var(--accent,#f15a6e)!important;text-decoration:underline;font:inherit!important;font-weight:750!important}
+.td74-dex-map-link{padding:2px 5px!important;width:auto!important;min-height:0!important;display:inline!important;background:transparent!important;border:0!important;text-decoration:underline;font:inherit!important;font-weight:750!important}
 .td74-tm-map-link{width:auto!important;padding:8px 10px!important;font-size:.8rem!important;margin-bottom:8px}
 @media(max-width:720px){.td74-rank-pane{margin:10px 0!important}.td74-rank-head{display:block}.td74-rank-head small{display:block;text-align:left;margin-top:3px}}
 
@@ -2033,7 +2033,7 @@ body{--td-selected-ink:#ff6978}
 body.light{--td-selected-ink:#a82435}
 .td772-filter-button.selected{color:var(--td-selected-ink)}
 button:is(.td774-secondary,#td77Lock,#mapsFullscreen):is([aria-pressed="true"],.selected),
-button.td74-dex-map-link{color:var(--td-selected-ink)!important}
+:is(.td74-dex-map-link,.td74-tm-map-link,[data-td74-dex-map-search]){color:var(--text)!important}
 #td4TeamPlannerPage #td41MoveSlots .td77-edit-move:has(.suggestions:not([hidden])) .td77-planner-move-info{
  border-color:var(--accent)
 }
@@ -2126,9 +2126,8 @@ body.light #td71UnsavedPokemon{
 #td71UnsavedPokemon p{margin:8px 0;color:var(--td71-muted)}
 #td71UnsavedPokemon .td71-unsaved-actions{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
 #td71UnsavedPokemon button{
- width:100%;height:28px;min-width:0;min-height:0;margin:0;padding:0 3px;
- border:1px solid var(--td71-border);border-radius:6px;background:var(--td71-button);color:inherit;
- font:600 12px/1.1 system-ui,sans-serif;white-space:nowrap;box-shadow:none
+ width:100%;border:1px solid var(--td71-border);background:var(--td71-button);
+ color:inherit;white-space:nowrap;box-shadow:none
 }
 #td71UnsavedPokemon .td71-unsaved-discard{background:transparent;color:var(--td71-red);border-color:currentColor}
 #td71UnsavedPokemon button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
@@ -2332,10 +2331,11 @@ select:not([multiple]):not([size]){
 #td78Confirmation h3,#td78Confirmation p{margin:0 0 var(--td77-stack-gap)}
 #td78Confirmation p{line-height:1.25;overflow-wrap:anywhere}
 #td78Confirmation .buttons{margin:0}
-#td78Confirmation .buttons button{
- flex:1;height:28px;min-height:0;min-width:0;margin:0;padding:0 3px;
+:is(#td71UnsavedPokemon,#td78Confirmation .buttons) button{
+ height:28px;min-height:0;min-width:0;margin:0;padding:0 3px;
  border-radius:6px;font:600 12px/1.1 system-ui,sans-serif
 }
+#td78Confirmation .buttons button{flex:1}
 #td78Confirmation:focus{outline:none}
 #td78Confirmation button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #editTeamDialog .buttons{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
@@ -2464,8 +2464,8 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td68MoveResult>.card{margin:0}
 #td68MoveResult>.card h2{margin-block-start:0}
 #td68MovePage .td72-compat-row>span:last-child{text-align:center}
-#dexResult #td77DexAbility{display:grid;gap:var(--td77-field-gap);margin:0}
-#dexResult #td77DexAbility :is(label,select){margin:0}
+#dexResult .td77-dex-ability{gap:var(--td77-field-gap);margin:0}
+#dexResult .td77-dex-ability :is(label,select){margin:0}
 #dexResult .td74-dex-actions{margin-block:var(--td77-stack-gap)}
 .td74-mon-chip .td51-learn-method{width:100%;text-align:center;overflow-wrap:normal}
 #td59OfflinePage>.bar{margin-block-end:8px}
@@ -2484,10 +2484,11 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td41MoveSlots .td79-move-choice{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:0 var(--td77-field-gap)}
 #td41MoveSlots .td79-move-choice .td77-move-option{display:grid;grid-template-columns:subgrid;grid-column:1/-1;grid-row:1;width:100%;padding:4px 0}
 #td41MoveSlots .td79-move-choice .td77-move-result-lines{display:grid;grid-template-columns:subgrid;grid-column:1/-1}
-#td41MoveSlots .td79-move-choice .td77-move-result-lines>strong{visibility:hidden}
+#td41MoveSlots .td79-move-choice .td77-move-result-lines>strong{visibility:hidden;font-size:.8rem}
+#td41MoveSlots .td79-move-choice .td62-move-timing{grid-column:1/-1}
 #td41MoveSlots .td79-move-choice .td78-suggestion-name{
  position:relative;inset:auto;grid-column:1;grid-row:1;justify-self:start;align-self:start;
- max-width:100%;min-width:0;font-size:inherit;padding-block:4px
+ max-width:100%;min-width:0;font-size:.8rem;padding-block:4px
 }
 #td41MoveSlots .td78-move-results{padding:2px 0;scroll-padding-block:3px}
 
@@ -2497,6 +2498,7 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 /* Shared location contents. Fullscreen moves the same panel into its disclosure. */
 #mapsPage:not(.td63-map-full) :is(.td73-map-layout,.td73-map-side){display:grid;gap:var(--td77-stack-gap)}
 #mapsPage:not(.td63-map-full) .td73-map-layout .card{margin:0}
+#mapsPage:not(.td63-map-full) #mapsDirectory{margin:0!important}
 #mapsPage:not(.td63-map-full) #mapsDetails:has(>.td-map-empty){padding-block:var(--td77-field-gap)}
 #mapsDetails>.td-map-empty{margin:0}
 #mapsDetails .td-map-move-entries{display:grid;gap:var(--td77-field-gap);padding:0 0 var(--td77-field-gap);border:0}

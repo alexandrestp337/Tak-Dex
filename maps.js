@@ -616,9 +616,9 @@ async function loadDirectory(){
  loadEncounters();if(artwork())loadMapMachines();
  display();
 }
-function mapMoveEntries(title,entries){
+function mapMoveEntries(title,entries,sectionClass=''){
  if(!entries.length)return '';
- return `<details><summary>${title} (${entries.length})</summary><div class="td-map-move-entries">${entries.map(({name,move,detail})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small></article>`).join('')}</div></details>`;
+ return `<details class="${sectionClass}"><summary>${title} (${entries.length})</summary><div class="td-map-move-entries">${entries.map(({name,move,detail})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small></article>`).join('')}</div></details>`;
 }
 function locationExtras(name){
  const atPlace=row=>locKey(row.place)===locKey(name);
@@ -635,7 +635,7 @@ function tutorList(name){
 function viewTutorRows(tutors){
  return mapMoveEntries('Move Tutor moves',tutors.map(t=>({
   name:pretty(t.move),move:t.move,detail:[t.cost,t.condition].filter(Boolean).join(' · ')
- })));
+ })),'td74-tutor-disclosure');
 }
 async function openLocation(name,origin='user'){
  if(!supported())return;

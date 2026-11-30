@@ -42,7 +42,7 @@ await page.route('**/*',r=>{
 await page.addInitScript(({game,id,team,plan,theme,legalFixtures})=>{
  localStorage.setItem('poketact-light',String(theme==='light'));
  localStorage.setItem('takdex-v71-active-team',id);
- const teams={[id]:{revision:1,value:team}},plans={[game+':'+id]:{revision:1,value:plan}};
+ const teams={[id]:{revision:1,value:team},'tm-team':{revision:1,value:{...team,id:'tm-team',name:'Trapinch and Eevee',pokemon:team.pokemon.slice(1)}}},plans={[game+':'+id]:{revision:1,value:plan}};
  for(const [edition,species,speciesId] of legalFixtures){
   const fixture=speciesId===59?{id:59,name:species,types:['fire'],level:65,saveStats:{pid:590},moves:[{name:'Flame Wheel'},{name:'Agility'}]}:null;
   const slot={id:speciesId,name:species,types:[speciesId===59?'fire':'ground'],confirmedCandidate:true,
@@ -66,7 +66,8 @@ const shot=async(key,s,measure='button,input,summary,small')=>{
   return [x.id||x.className||x.tagName,(x.textContent||'').trim().replace(/\s+/g,' ').slice(0,100),r.x,r.y,r.width,r.height,c.borderTopColor,c.borderBottomWidth,c.borderRadius,c.padding,c.fontSize,c.textAlign];
  }),measure);
  const path=root+'/'+stage+'-'+width+'-'+theme+'-'+key+'.jpg';
- if(['191944','192051','192535'].includes(key))await page.screenshot({path,quality:78,timeout:8000});
+ if(process.env.TD_GEOMETRY_ONLY){}
+ else if(['191944','192051','192535'].includes(key))await page.screenshot({path,quality:78,timeout:8000});
  else await el.screenshot({path,quality:78,timeout:8000});
  console.log(key,JSON.stringify(geometry));
 };
@@ -95,6 +96,10 @@ const checkPopup=async (key,selector)=>{
   });
  });
  console.log('popup',key,JSON.stringify(data));
+ if(process.env.TD_POPUP_SHOTS&&width===412){
+  const keyFile=key.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  await box.screenshot({path:root+'/'+stage+'-'+width+'-'+theme+'-popup-'+keyFile+'.jpg',quality:72});
+ }
 };
 const typedPopup=async (name,input,box,query)=>{
  await $(input).fill(query);await checkPopup(name,box);await $(input).press('Escape');
@@ -128,35 +133,103 @@ const cases={
  assert.deepEqual(await state(),original);
  await input.fill('xx-invalid');await input.blur();assert.deepEqual(await state(),original);
  }
- await input.fill('Gy');await $('#planOpp').getByRole('button',{name:'Gyarados',exact:true}).click();console.log('selected',await input.inputValue());const pos=await page.evaluate(()=>scrollY);await click('#moreTab');await click('#openPlanner');console.log('return scroll',pos,await page.evaluate(()=>scrollY));
+ await input.fill('Gy');const pick=$('#planOpp .td66-pokemon-options [data-td66-pokemon="gyarados"]');
+ if(width<500)await pick.tap();else await pick.click();console.log('selected',await input.inputValue());const pos=await page.evaluate(()=>scrollY);await click('#moreTab');await click('#openPlanner');console.log('return scroll',pos,await page.evaluate(()=>scrollY));
  if(stage==='after')assert.ok(Math.abs(pos-await page.evaluate(()=>scrollY))<=2);
  await typedPopup('6v6 opponent held item','#planOpp input[data-field=item]','#planOpp .td74-item-options','Choice');
  await typedPopup('6v6 opponent move','#planOpp input[data-field=move]','#planOpp .td65-move-options','hydro');
+ await $('#planMode').selectOption('custom');await $('#td4OpponentName').fill('Owner preset');
+ const slot=$('#planOpp details:first-child');
+ if(!await slot.evaluate(el=>el.open))await slot.locator('summary').first().click();
+ await input.fill('Gy');await pick.click();await click('#td4OpponentSave');
+ const custom=await state(),customScroll=await page.evaluate(()=>scrollY);
+ await click('#moreTab');await click('#openPlanner');
+ assert.equal(await $('#planMode').inputValue(),'custom');
+ assert.equal(await $('#td4OpponentName').inputValue(),'Owner preset');
+ if(stage==='after'){assert.deepEqual(await state(),custom);assert.ok(Math.abs(customScroll-await page.evaluate(()=>scrollY))<=2);}
  },
- maps:async()=>{await page.evaluate(()=>takDexMapsV73.open('Black 2'));await $('#mapsCanvas svg[data-map-game="Black 2"]').waitFor();await shot('192249','#mapsDetails');await page.locator('#mapsSearch').fill('Opel');await $('#mapsSuggestions button').waitFor();await checkPopup('Maps regular','#mapsSuggestions');await shot('192353','#mapsSuggestions');await page.getByRole('option',{name:/^Opelucid City/}).click();await page.getByText('Move Tutor moves (1)',{exact:true}).click();await page.getByText('TM / HM (1)',{exact:true}).click();await shot('192438','#mapsDetails');await click('#mapsFullscreen');
- const full=$('#td76FullMapDetails');if(!await full.evaluate(el=>el.open))await full.locator(':scope > summary').click();
- await shot('192438-full','#td76FullMapDetails');
- const entries=await full.locator('.td-map-move-entry').evaluateAll(rows=>rows.map(row=>[getComputedStyle(row).borderRadius,getComputedStyle(row).padding,getComputedStyle(row).backgroundColor]));
- pass(()=>{assert.equal(entries.length,2);assert.deepEqual(entries[0],entries[1]);});
- await $('#mapsSearch').fill('Opel');await checkPopup('Maps fullscreen','#mapsSuggestions');await shot('192353-full','#mapsSuggestions');await $('#mapsSearch').press('Escape');await click('#mapsFullscreen');await $('#mapsCanvas').scrollIntoViewIfNeeded();const box=await $('#mapsCanvas').boundingBox();await page.mouse.move(box.x+box.width*.7,box.y+box.height*.7);await page.mouse.down();await page.mouse.move(box.x+box.width*.12,box.y+box.height*.12,{steps:12});await page.mouse.up();const label=$('#td78MapFocusLabel');
- const anchor=await label.evaluate(el=>{
-  const marker=document.querySelector('[data-map-place="Opelucid City"]');
-  const matrix=marker?.getScreenCTM(),text=el.getScreenCTM(),bounds=el.ownerSVGElement.getBoundingClientRect();
-  return {visibility:el.getAttribute('visibility'),marker:matrix?.e,label:text.e,left:bounds.left,right:bounds.right};
- });
- pass(()=>{assert.ok(Math.abs(anchor.marker-anchor.label)<1,JSON.stringify(anchor));if(anchor.marker<anchor.left||anchor.marker>anchor.right)assert.equal(anchor.visibility,'hidden');});
- console.log('map pan',JSON.stringify(anchor));await shot('192535','#mapsCanvas');},
+ maps:async()=>{
+  await page.evaluate(()=>takDexMapsV73.open('Black 2'));
+  await $('#mapsCanvas svg[data-map-game="Black 2"]').waitFor();
+  await shot('192249','#mapsDetails');
+  const geometry=await page.locator('.td73-map-card,#mapsDetails,#mapsDirectory').evaluateAll(cards=>cards.map(el=>{
+   const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];
+  }));
+  pass(()=>{assert.ok(geometry.every(a=>a[0]===geometry[0][0]&&a[2]===geometry[0][2]));assert.equal(geometry[1][1]-geometry[0][1]-geometry[0][3],8);assert.equal(geometry[2][1]-geometry[1][1]-geometry[1][3],8);});
+  await $('#mapsSearch').fill('Opel');
+  await checkPopup('Maps regular','#mapsSuggestions');await shot('192353','#mapsSuggestions');
+  await page.getByRole('option',{name:/^Opelucid City/}).click();
+  await page.getByText('Move Tutor moves (1)',{exact:true}).click();
+  await page.getByText('TM / HM (1)',{exact:true}).click();
+  await shot('192438','#mapsDetails');
+  const projected=()=>$('#td78MapFocusLabel').evaluate(el=>{
+   const marker=document.querySelector('[data-map-place="Opelucid City"]');
+   const matrix=marker?.getScreenCTM(),text=el.getScreenCTM(),bounds=el.ownerSVGElement.getBoundingClientRect();
+   return {visibility:el.getAttribute('visibility'),marker:matrix?.e,label:text.e,left:bounds.left,right:bounds.right};
+  });
+  const pan=async key=>{
+   const canvas=$('#mapsCanvas');await canvas.scrollIntoViewIfNeeded();
+   const drag=async (from,to)=>{
+    const box=await canvas.boundingBox();
+    await page.mouse.move(box.x+box.width*from,box.y+box.height*.48);
+    await page.mouse.down();
+    await page.mouse.move(box.x+box.width*to,box.y+box.height*.48,{steps:12});
+    await page.mouse.up();
+   };
+   const initial=await projected();
+   await drag(.75,.15);
+   const anchor=await projected();
+   pass(()=>{
+    assert.ok(Math.abs(anchor.marker-anchor.label)<1,JSON.stringify(anchor));
+    assert.ok(anchor.marker<anchor.left||anchor.marker>anchor.right,JSON.stringify(anchor));
+    assert.equal(anchor.visibility,'hidden');
+   });
+   console.log('map pan',key,JSON.stringify(anchor));await shot(key,'#mapsCanvas');
+   await drag(.15,.75);
+   const returned=await projected();
+   pass(()=>{assert.equal(returned.visibility,'visible',JSON.stringify({initial,returned}));assert.ok(Math.abs(initial.marker-returned.marker)<2,JSON.stringify({initial,returned}));});
+  };
+  await pan('192535');
+  await click('#mapsFullscreen');
+  const full=$('#td76FullMapDetails');
+  if(!await full.evaluate(el=>el.open))await full.locator(':scope > summary').click();
+  await shot('192438-full','#td76FullMapDetails');
+  const entries=await full.locator('.td-map-move-entry').evaluateAll(rows=>rows.map(row=>[getComputedStyle(row).borderRadius,getComputedStyle(row).padding,getComputedStyle(row).backgroundColor]));
+  pass(()=>{assert.equal(entries.length,2);assert.deepEqual(entries[0],entries[1]);});
+  await $('#mapsSearch').fill('Opel');
+  await checkPopup('Maps fullscreen','#mapsSuggestions');await shot('192353-full','#mapsSuggestions');
+  await $('#mapsSearch').press('Escape');
+  await click('#mapsZoomIn');
+  await pan('192535-full');
+  await full.getByRole('button',{name:'Draco Meteor',exact:true}).click();
+  await $('#td68MoveResult h2').getByText('Draco Meteor',{exact:false}).waitFor();
+  await click('#td68MoveResult .td64-move-back');
+  assert.equal(await $('#mapsFullscreen').getAttribute('aria-pressed'),'true');
+  assert.equal(await $('#mapsCanvas svg').getAttribute('data-selection'),'opelucid-city');
+ },
+
  move:async()=>{await more('#td68OpenMove');await shot('193621','#td68MovePage > .bar');
  const [byType,back]=await Promise.all([$('#td72MoveTypeToggle').boundingBox(),$('#td68MoveBack').boundingBox()]);
  pass(()=>{assert.equal(byType.height,32);assert.equal(byType.height,back.height);assert.ok(Math.abs(byType.y-back.y)<1);});
  await typedPopup('Move Checker all moves','#td68MoveInput','#td68MoveSuggest','rollout');
  await click('#td72MoveTypeToggle');await $('#td72MoveTypeGame').selectOption(game);await click('#td72MoveFilters');await $('#td5FilterMode').selectOption('mon');
  await typedPopup('Move Checker Pokémon filter','#td5MonInput','#td5MonResults','pig');
- await click('#td72MoveTypeToggle');await page.getByRole('tab',{name:'TM / HM'}).click();await $('#tmGame').selectOption(game);await $('#tmTeam').selectOption(id);await $('#tmMoveSearch').fill('tm01');await checkPopup('TM/HM machine','#tmMoveResults');await $('#tmMoveResults').getByRole('button',{name:/Hone Claws/}).click();await page.getByText(/Flygon.*TM01/).first().waitFor();await shot('194103','#td74TMTeamBar .td74-mon-row');
+ await click('#td72MoveTypeToggle');await page.getByRole('tab',{name:'TM / HM'}).click();await $('#tmGame').selectOption(game);await $('#tmTeam').selectOption('tm-team');await $('#tmMoveSearch').fill('tm01');await checkPopup('TM/HM machine','#tmMoveResults');await $('#tmMoveResults').getByRole('button',{name:/Hone Claws/}).click();await page.getByText(/Flygon.*TM01/).first().waitFor();await shot('194103','#td74TMTeamBar .td74-mon-row');
  const aligned=await $('#td74TMTeamBar .td51-learn-method').evaluate(el=>getComputedStyle(el).textAlign);
  pass(()=>assert.equal(aligned,'center'));
  await typedPopup('TM/HM Pokémon','#tmPokemon','#tmPokemonResults','trap');},
- dex:async()=>{await click('#dexTab');await $('#dexGame').selectOption(game);await typedPopup('Pokédex','#dexInput','#dexResults','growlithe');await $('#dexInput').fill('growlithe');await $('#dexInput').press('Enter');await shot('193736','#dexResult .td66-pokemon-card');},
+ dex:async()=>{
+  await click('#dexTab');await $('#dexGame').selectOption(game);
+  await typedPopup('Pokédex','#dexInput','#dexResults','growlithe');
+  await $('#dexInput').fill('growlithe');await $('#dexInput').press('Enter');
+  await shot('193736','#dexResult .td66-pokemon-card');
+  const ability=$('#td77DexAbility');
+  assert.equal(await ability.inputValue(),'');
+  await ability.selectOption('intimidate');await shot('dex-selected-ability','.td77-dex-ability');
+  await $('#dexInput').fill('rotom');await $('#dexInput').press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#td77DexAbility')?.value==='levitate');
+  await shot('dex-single-ability','.td77-dex-ability');
+ },
  battle:async()=>{await click('#battleTab');await typedPopup('Battle opponent 1','#foeInput','#foeResults','Gy');await click('#doubleMode');await typedPopup('Battle opponent 2','#foeInput2','#foeResults2','Gy');},
  compare:async()=>{await more('#td56OpenCompare');await $('#td56Game').selectOption(game);await typedPopup('Compare Pokémon 1','#td56A','#td56SuggestionsA','Gy');await typedPopup('Compare Pokémon 2','#td56B','#td56SuggestionsB','Gy');await shot('compare-header','#td56ComparePage > .bar');},
  legal:async()=>{
@@ -178,15 +251,49 @@ const cases={
    await click('#td41MoveSlots [data-td78-open-move]');
    const results=$('#td41MoveSlots .td78-move-results');
    for(const move of ['Body Slam','Bulldoze','Close Combat'])await results.getByText(move,{exact:true}).first().waitFor();
-   await results.getByText('Body Slam',{exact:true}).first().scrollIntoViewIfNeeded();
+   await results.evaluate(el=>{el.scrollTop=[...el.querySelectorAll('.td79-move-choice')].find(row=>row.querySelector('[data-td45-pick="body-slam"]')).offsetTop-el.firstElementChild.offsetTop;});
    await shot('191018-three','#td41MoveSlots .td78-move-results');
   }
  }
 },
+ own:async()=>{
+  await more('#openPlanner');await $('#planGame').selectOption(game);await $('#planTeam').selectOption('__custom__');
+  await click('#td74EditorOwn > summary');await click('#planOwn details:first-child > summary');
+  const name=$('#planOwn input[data-field=name]');
+  await name.fill('pig');await checkPopup('6v6 player species','#planOwn .td66-pokemon-options');
+  await page.locator('#planOwn [data-td66-pokemon="pignite"]').click();
+  await typedPopup('6v6 player held item','#planOwn input[data-field=item]','#planOwn .td74-item-options','Choice');
+  const move=$('#planOwn input[data-field=move]');
+  await move.fill('flame');
+  await checkPopup('6v6 player move','#planOwn .td65-move-options');
+  await page.evaluate(()=>document.querySelector('#planAnalyze').click());
+  if(stage==='after')assert.equal(await $('#planOwn .td65-move-options').isVisible(),true);
+  await move.press('Escape');
+ },
+ headers:async()=>{
+  await click('#teamsTab');
+  if(!await $('[data-td74-builder-slot="0"]').isVisible())await click('[data-td71-toggle="'+id+'"]');
+  await shot('header-team','#teamsPage > .bar');await shot('peer-team-actions','#teams .td72-team-actions');
+  await click('[data-td74-builder-slot="0"]');
+  await shot('header-builder','.td74-builder-heading-actions');
+  await click('#dexTab');
+  await shot('header-dex','#openTypeExplorer');
+  await click('#openTypeExplorer');await shot('header-dex-type','#typeExplorerPage > .bar');
+  await more('#openTypeChecker');await shot('header-type-checker','#typeCheckerPage > .bar');
+  await more('#openPlanner');await shot('header-6v6','#plannerPage > .bar');
+  await more('#openMaps');await shot('header-maps','#mapsPage > .bar');
+  await more('#td70OpenAbout');
+  const shape=el=>{const c=getComputedStyle(el);return [el.offsetHeight,c.padding,c.borderRadius,c.font];};
+  const coverage=await $('#td68OpenCoverage').evaluate(shape);
+  await click('#moreTab');
+  const peer=await $('#td68OpenMove').evaluate(shape);
+  pass(()=>assert.deepEqual(coverage,peer));
+  await click('#td70OpenAbout');await click('#td68OpenCoverage');await shot('header-coverage','#td68CoveragePage > .bar');
+ },
  about:async()=>{await more('#td70OpenAbout');await shot('194209','#td70AboutPage');await more('#td59OpenOffline');await shot('offline-header','#td59OfflinePage .bar');}
 };
 let failures=0;
-for(const [name,run] of Object.entries(cases))if(!process.env.CASES||process.env.CASES.includes(name)){try{await page.goto(origin);await run()}catch(e){failures++;console.log('BLOCKED',name,String(e).slice(0,650));}}
+for(const [name,run] of Object.entries(cases))if(!process.env.CASES||process.env.CASES.split(',').includes(name)){try{await page.goto(origin);await run()}catch(e){failures++;console.log('BLOCKED',name,String(e).slice(0,650));}}
 await browser.close();
 process.exitCode=failures?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1});

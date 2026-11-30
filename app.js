@@ -2658,7 +2658,8 @@ function plannerEdit(e){const x=e.target;if(!x.dataset.plan)return;const arr=x.d
  host.addEventListener('click',e=>{const browse=e.target.closest('[data-move-browse]');if(browse){const input=browse.closest('.td65-move-search').querySelector('input');offer(input,true);return}
   const pick=e.target.closest('[data-td65-pick]');if(pick){const box=pick.closest('.td65-move-options'),input=box.closest('.td65-move-search').querySelector('input');input.value=pretty(pick.dataset.td65Pick);plannerEdit({target:input});input.dispatchEvent(new Event('change',{bubbles:true}));box.hidden=true;return}
   const clear=e.target.closest('[data-plan-clear]');if(clear){const id=clear.dataset.own==='own'?'planOwn':'planOpp',input=$(id)?.querySelector(`input[data-i="${clear.dataset.i}"][data-move-index="${clear.dataset.moveIndex}"]`);if(input){input.value='';plannerEdit({target:input});input.focus()}closeExcept();return}
-  if(!e.target.closest('.td65-move-search'))closeExcept();
+  // Scheduled matchup recalculation uses a synthetic click on planAnalyze.
+  if(e.isTrusted&&!e.target.closest('.td65-move-search'))closeExcept();
  });
  host.addEventListener('keydown',e=>{if(e.key==='Escape'){closeExcept();return}if(e.key==='Enter'&&e.target.matches('input[data-move-index][data-plan]')){const b=e.target.closest('.td65-move-search').querySelector('.td65-move-options:not([hidden]) [data-td65-pick]');if(b){e.preventDefault();b.click()}}});
 })();
@@ -3631,7 +3632,7 @@ function td772BindFilter(button,panel,clear){
 }
 (function initTypeExplorer(){
  const dex=$('dexPage');if(!dex||$('typeExplorerPage'))return;
- const btn=document.createElement('button');btn.type='button';btn.id='openTypeExplorer';btn.textContent='◈ By Type';btn.style.cssText='width:auto;display:inline-block;margin:0;padding:7px 13px;border-radius:9px;font-size:.9rem;font-weight:700;cursor:pointer';
+ const btn=document.createElement('button');btn.type='button';btn.id='openTypeExplorer';btn.textContent='◈ By Type';btn.style.cssText='width:auto;display:inline-block;margin:0';
  const byTypeRow=document.createElement('div');byTypeRow.id='dexByTypeRow';byTypeRow.style.cssText='display:flex;justify-content:flex-end;align-items:center;flex:0 0 auto;margin:0';byTypeRow.appendChild(btn);const dexHeading=dex.querySelector('h2');if(dexHeading){const header=document.createElement('div');header.id='dexTitleRow';header.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px';dexHeading.parentNode.insertBefore(header,dexHeading);header.appendChild(dexHeading);dexHeading.style.cssText='margin:0;min-width:0';header.appendChild(byTypeRow)}else{dex.insertBefore(byTypeRow,dex.firstChild)}
  const page=document.createElement('section');page.id='typeExplorerPage';page.hidden=true;
  page.innerHTML='<div class="bar td772-context-heading"><h2>Pokémon by Type</h2><button id="typeExplorerBack" type="button">← Back to Pokédex</button></div><div class="td772-filter-line"><select id="typeExplorerGame" aria-label="Game"></select>'+td772FilterButton('td772ExplorerFilters','Acquisition filters','td65ProgressFilter')+'</div><div id="typeExplorerTypes" class="td72-move-types"></div><div id="typeExplorerResults"></div><div id="typeExplorerStatus" class="note" role="status"></div>';
@@ -6401,11 +6402,38 @@ document.addEventListener('keydown',event=>{
    widths.set(chip,{label,fontSize,padding,required:moveNameWidth.measureText(label.textContent).width});
   }
   for(const row of grid.querySelectorAll('.td43-tile-flow')){
-   const [from,to]=[row.firstElementChild,row.lastElementChild].map(chip=>widths.get(chip));
-   if(!from||!to)continue;
-   const share=Math.max(.32,Math.min(.68,(from.required+4)/(from.required+to.required+8)));
-   row.style.setProperty('--td774-from',share+'fr');
-   row.style.setProperty('--td774-to',1-share+'fr');
+   const chips=[row.firstElementChild,row.lastElementChild];
+   const pair=chips.map(chip=>widths.get(chip));
+   if(pair.some(item=>!item))continue;
+   const cap=Math.min(...chips.map(chip=>parseFloat(getComputedStyle(chip).fontSize)));
+   const gap=parseFloat(getComputedStyle(row).columnGap)||0;
+   const trackWidth=row.getBoundingClientRect().width-row.children[1].getBoundingClientRect().width-2*gap;
+   const measured=pair.map(({label,padding},i)=>{
+    const css=getComputedStyle(label),chip=getComputedStyle(chips[i]);
+    moveNameWidth.font=`${css.fontWeight} ${cap}px ${css.fontFamily}`;
+    const word=Math.max(...label.textContent.split(/\s+/).map(text=>moveNameWidth.measureText(text).width));
+    return {word,full:moveNameWidth.measureText(label.textContent).width,
+     inset:padding+parseFloat(chip.borderLeftWidth)+parseFloat(chip.borderRightWidth)+.5};
+   });
+   const room=trackWidth-measured.reduce((sum,item)=>sum+item.inset,0);
+   if(room<=0)continue;
+   // Prefer a readable single line, otherwise fit whole words at a common size.
+   const full=measured[0].full+measured[1].full;
+   const widthKey=cap*Math.min(1,room/full)>=10?'full':'word';
+   const required=measured[0][widthKey]+measured[1][widthKey];
+   const size=room>=required?cap:Math.floor(cap*room/required*10)/10,scale=size/cap;
+   const slack=Math.max(0,room-required*scale);
+   const wants=measured.map(item=>(item.full-item[widthKey])*scale);
+   const total=wants[0]+wants[1];
+   const wanted=Math.min(slack,total);
+   const leftExtra=(total?wanted*wants[0]/total:0)+(slack-wanted)/2;
+   const first=measured[0].inset+measured[0][widthKey]*scale+leftExtra;
+   row.style.setProperty('--td774-from',first+'fr');
+   row.style.setProperty('--td774-to',(trackWidth-first)+'fr');
+   pair.forEach(({label},i)=>{
+    label.style.fontSize=size+'px';
+    widths.delete(chips[i]);
+   });
   }
   for(const [chip,{label,fontSize,padding,required}] of widths){
    const width=chip.clientWidth-padding;
