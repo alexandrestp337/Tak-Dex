@@ -240,7 +240,10 @@ async function run(page){
      await teamToggle.waitFor();
      if(!await teamAction.isVisible()&&await teamToggle.getAttribute('aria-expanded')!=='true')await teamToggle.click();
      await teamAction.waitFor();
-     const actionHeight=(await teamAction.boundingBox()).height;
+     const actionHeight=await (await page.waitForFunction(id=>{
+      const button=document.querySelector('[data-edit-card="'+id+'"]');
+      return button?.getBoundingClientRect().height||false;
+     },id)).jsonValue();
      await teamAction.click();
      const dialog=page.locator('#editTeamDialog');
      const top=await dialog.evaluate(d=>d.querySelector('h2,h3').getBoundingClientRect().top-d.getBoundingClientRect().top);
