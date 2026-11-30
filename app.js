@@ -1,4 +1,4 @@
-const TD78_BUILD='V78 Visual Refinement Batch 2';
+const TD78_BUILD='V78 Visual Goal Cycle 1';
 if(document.querySelector('meta[name="takdex-preview"][content="owner"]'))
  document.getElementById('td78Build')?.replaceChildren(TD78_BUILD);
 const $=id=>document.getElementById(id), games=['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire','Sun','Moon','Ultra Sun','Ultra Moon','Sword','Shield','Brilliant Diamond','Shining Pearl','Scarlet','Violet'];
@@ -362,7 +362,53 @@ function td78SearchMatches(values,value,label=String){
   .sort((a,b)=>score(a.name)-score(b.name)||a.name.localeCompare(b.name))
   .map(row=>row.item);
 }
-function search(input,results,choose,accept=()=>true){let token=0;input.addEventListener('input',async()=>{const mine=++token,q=input.value.trim().toLowerCase().replace(/\s+/g,'-');results.hidden=true;if(q.length<2)return;results.innerHTML='<p class="note">Searching…</p>';results.hidden=false;try{const found=td78SearchMatches((await listNames(td7SearchGame(input))).filter(accept),q).slice(0,12);if(mine!==token||input.value.trim().toLowerCase().replace(/\s+/g,'-')!==q)return;results.innerHTML=found.map(n=>`<button type="button" data-value="${safe(n)}">${safe(td41PokemonLabel(n))}</button>`).join('')||'<p class="note">No matches</p>'}catch{results.innerHTML='<p class="error">Internet needed for first lookup.</p>'}});results.addEventListener('click',e=>{const b=e.target.closest('[data-value]');if(b){results.hidden=true;input.value=td41PokemonLabel(b.dataset.value);choose(b.dataset.value)}})}
+function search(input,results,choose,accept=()=>true){
+ let token=0,active=-1;
+ input.setAttribute('role','combobox');
+ input.setAttribute('aria-controls',results.id);
+ input.setAttribute('aria-autocomplete','list');
+ results.setAttribute('role','listbox');
+ const sync=()=>{
+  input.setAttribute('aria-expanded',String(!results.hidden));
+  if(results.hidden)input.removeAttribute('aria-activedescendant');
+ };
+ const hide=()=>{results.hidden=true;sync();};
+ new MutationObserver(sync).observe(results,{attributes:true,attributeFilter:['hidden']});
+ sync();
+ input.addEventListener('input',async()=>{
+  const mine=++token,q=input.value.trim().toLowerCase().replace(/\s+/g,'-');
+  active=-1;
+  hide();
+  if(q.length<2)return;
+  results.innerHTML='<p class="note" role="status">Searching…</p>';
+  results.hidden=false;
+  try{
+   const found=td78SearchMatches((await listNames(td7SearchGame(input))).filter(accept),q).slice(0,12);
+   if(mine!==token||input.value.trim().toLowerCase().replace(/\s+/g,'-')!==q)return;
+   results.innerHTML=found.map((n,index)=>`<button type="button" role="option" tabindex="-1" aria-selected="false" id="${results.id}Option${index}" data-value="${safe(n)}">${safe(td41PokemonLabel(n))}</button>`).join('')||'<p class="note" role="status">No matches</p>';
+  }catch{
+   if(mine===token)results.innerHTML='<p class="error" role="status">Internet needed for first lookup.</p>';
+  }
+ });
+ input.addEventListener('keydown',event=>{
+  if(results.hidden||event.isComposing)return;
+  const rows=[...results.querySelectorAll('[role="option"]')];
+  if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();++token;hide();return;}
+  if(!rows.length||!['ArrowDown','ArrowUp','Enter'].includes(event.key))return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(event.key==='Enter'){(rows[active]||rows[0]).click();return;}
+  active=active<0?(event.key==='ArrowUp'?rows.length-1:0):Math.max(0,Math.min(rows.length-1,active+(event.key==='ArrowDown'?1:-1)));
+  rows.forEach((row,index)=>row.setAttribute('aria-selected',String(index===active)));
+  input.setAttribute('aria-activedescendant',rows[active].id);
+  rows[active].scrollIntoView({block:'nearest'});
+ },true);
+ results.addEventListener('click',event=>{
+  const row=event.target.closest('[data-value]');
+  if(!row)return;
+  ++token;hide();input.value=td41PokemonLabel(row.dataset.value);choose(row.dataset.value);
+ });
+}
 // V71: independent collapsible cards; active editor remains a separate working panel.
 const td71ExpandedTeams=new Set();
 let td72DetailsTeam=null;
@@ -7431,7 +7477,7 @@ document.addEventListener('keydown',event=>{
   if(paths.some(path=>routeFits(path)))return true;
   const timing=acquisition(candidate,false);
   return paths.length===0&&candidateInWindow(timing);
- });$('td4Search').addEventListener('input',()=>{manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';});$('td4Search').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('td4SearchResults').querySelector('[data-value]');if(b&&!$('td4SearchResults').hidden){e.preventDefault();b.click()}}});
+ });$('td4Search').addEventListener('input',()=>{manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';});
  function scrollToAppliedSlot(i,stamp,applied){
   const grid=$('td4Slots'),edit=$('td4Edit');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -8103,7 +8149,8 @@ document.addEventListener('keydown',event=>{
   const dualDex=!compare&&targets.length===2;
   dialog.className='td71-quick-dialog td77-planner-actions'+(dualDex||compare?' td77-dual-dex':'');
   const title=dualDex?'Open in Pokédex':compare?td41PokemonLabel(targets[0].name)+' vs. '+td41PokemonLabel(compare.name):targets.map(p=>td41PokemonLabel(p.name)).join(' / ');
-  dialog.innerHTML='<h3>'+safe(title)+'</h3>'+
+  dialog.setAttribute('aria-labelledby','td77PokemonActionsTitle');
+  dialog.innerHTML='<h3 id="td77PokemonActionsTitle">'+safe(title)+'</h3>'+
    '<div class="td77-pokemon-actions">'+
    (compare?'<button type="button" data-compare-confirm>Compare</button>':'')+
    targets.map((p,i)=>`<button type="button" data-td77-action-dex="${i}">${targets.length===1?'Open Pokédex':safe(td41PokemonLabel(p.name))}</button>`).join('')+

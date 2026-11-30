@@ -2347,3 +2347,21 @@ select:not([multiple]):not([size]){
 :is(.td65-move-options,.td66-pokemon-options).td68-open-up:not([hidden]){
  display:flex;flex-direction:column-reverse
 }
+#mapsPage .td74-map-search-wrap{margin:0;min-width:0}
+.td772-filter-button[aria-expanded=true]:not(.selected){color:var(--text)}
+.td772-filter-button.selected{border-color:var(--accent);color:var(--td-selected-ink)}
+#mapsPage .td73-map-filters #td772MapFilter.selected{color:var(--td-selected-ink)}
+:where(button:disabled){opacity:.55;cursor:not-allowed}
+:is(.suggestions,.td74-map-suggestions,#plannerPage .td65-move-options,#plannerPage .td66-pokemon-options){
+ border-color:var(--accent)
+}
+.suggestions>[aria-selected=true]{
+ outline:1px solid var(--accent);outline-offset:-1px
+}
+:is(.td56-arrow,.tm-combo-arrow,.td65-browse,.td66-pokemon-browse){
+ font-size:0!important;display:grid;place-items:center;
+}
+:is(.td56-arrow,.tm-combo-arrow,.td65-browse,.td66-pokemon-browse)::after{
+ content:"";box-sizing:content-box;width:6px;height:6px;
+ border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)
+}
