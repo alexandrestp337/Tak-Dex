@@ -1,4 +1,4 @@
-const TD78_BUILD='V78 Planner Lifecycle RC5';
+const TD78_BUILD='V78 Planner Lifecycle RC6';
 if(document.querySelector('meta[name="takdex-preview"][content="owner"]'))
  document.getElementById('td78Build')?.replaceChildren(TD78_BUILD);
 const $=id=>document.getElementById(id), games=['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire','Sun','Moon','Ultra Sun','Ultra Moon','Sword','Shield','Brilliant Diamond','Shining Pearl','Scarlet','Violet'];
@@ -5613,20 +5613,15 @@ document.addEventListener('keydown',event=>{
     .map(line=>`<small>${line}</small>`).join('')}</details>`;
  }
  function availability(slot){if(!slot)return '';return window.td62Progress.describe(acquisition(slot),effectiveProgress(),$('td77Availability').value);}
+ let renderedAcquisition;
  function refreshAcquisition(){
-  const p=state?.slots[chosenSlot],a=ownedFor(p,chosenSlot);
-  const selectedRoute=$('td63ManualCandidate').querySelector('[data-td77-confirmed-route]');
-  // A loading or dismissed candidate cannot take over the active stage's route controls.
-  const stages=state?.independentSlots?.[chosenSlot];
-  const finalOnly=movesetView==='final'&&stages&&!stages.during;
-  const usePreview=Boolean(p&&!finalOnly&&settings.open&&selectedRoute&&manualCandidate?.confirmedPlan===p&&
-   manualCandidate?.confirmedMode===movesetView);
-  const markup=p?routeEditor(p,'slot'):'';
-  $('td77SlotRoute').innerHTML=usePreview?'':markup;
-  $('td77SlotRoute').hidden=usePreview;
-  if(selectedRoute)selectedRoute.innerHTML=usePreview?markup:'';
-  const indicator=$('td63SelectedReplacement');
-  if(indicator)indicator.textContent=p&&!usePreview&&!sameMon(a,p)?'Planned: '+td41PokemonLabel(p.name):'';
+  const plan=state?.slots[chosenSlot],member=ownedFor(plan,chosenSlot);
+  const markup=plan?routeEditor(plan,'slot'):'';
+  if(markup!==renderedAcquisition){
+   $('td77SlotRoute').innerHTML=markup;
+   renderedAcquisition=markup;
+  }
+  $('td63SelectedReplacement').textContent=plan&&!sameMon(member,plan)?'Planned: '+td41PokemonLabel(plan.name):'';
  }
  function rememberMoveEditor(){
   const box=$('td41MoveSlots').querySelector('.suggestions:not([hidden])');
@@ -7323,7 +7318,7 @@ document.addEventListener('keydown',event=>{
   refreshMoveInfo();if(initialPlan)optimizeOwnedPlans(my).catch(()=>{});
  }
  $('td4Slots').onclick=e=>{const b=e.target.closest('[data-td4-slot]');if(!b||!state.game)return;const next=Number(b.dataset.td4Slot);if(!$('td4Edit').hidden&&next===chosenSlot){delete state.editorSlot;persist();$('td4Edit').hidden=true;++rankRun;placeInlineEditor();return;}++rankRun;improvementType='';chosenSlot=next;state.editorSlot=next;persist();manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';closeMoveSuggestions();$('td5TeamProposals').innerHTML='';$('td4Edit').querySelector(':scope > .td42-settings').open=!state.slots[next];lookup=state.slots[chosenSlot];ranked=[];$('td4Edit').hidden=false;$('td4Search').value='';$('td4SearchResults').hidden=true;$('td4Candidates').innerHTML='';$('td4CandidateStatus').textContent=state.approved?'Unlock the plan to edit.':'';for(const id of ['td4Search','td4Clear'])$(id).disabled=state.approved;renderMoveSlots();if(!lookup)settings.open=true;placeInlineEditor();if(settings.open)findCandidates();};
- async function stageCandidate(n,routeId,{scroll=true}={}){const stamp=token,run=++manualRun,i=chosenSlot,g=state.game,mode=movesetView,host=$('td63ManualCandidate');manualCandidate=null;host.textContent='Loading candidate…';refreshAcquisition();try{const d=await details(n,g);if(stamp!==token||run!==manualRun||i!==chosenSlot||mode!==movesetView)return;if(!td7PokemonAllowed(d.name,d.id,g)){host.textContent='Not a species from this game’s generation.';return;}const priorPlan=state.slots[i],baseline=ownedFor(priorPlan,i);
+ async function stageCandidate(n,routeId,{scroll=true}={}){const stamp=token,run=++manualRun,i=chosenSlot,g=state.game,mode=movesetView,host=$('td63ManualCandidate');manualCandidate=null;host.textContent='Loading candidate…';try{const d=await details(n,g);if(stamp!==token||run!==manualRun||i!==chosenSlot||mode!==movesetView)return;if(!td7PokemonAllowed(d.name,d.id,g)){host.textContent='Not a species from this game’s generation.';return;}const priorPlan=state.slots[i],baseline=ownedFor(priorPlan,i);
  const activePlan=priorPlan&&movesetView==='during'?duringLearner(priorPlan,i):priorPlan;
  const selected=sameMon(activePlan,d);
  const rows=routeOptions(selected?priorPlan:d);
@@ -7338,7 +7333,7 @@ document.addEventListener('keydown',event=>{
   {...previous,baseStats:(await details(previous.canonicalName||previous.name,g).catch(()=>null))?.baseStats}:previous;
  if(stamp!==token||run!==manualRun||i!==chosenSlot||mode!==movesetView||state.slots[i]!==priorPlan)return;
  manualCandidate={...d,acquisitionRoute:routeStore(route)||(selected?priorPlan.acquisitionRoute:null),
-  confirmed:selected,confirmedPlan:selected?priorPlan:null,confirmedMode:mode};
+  confirmed:selected};
  const weaknesses=p=>p?typesFor(g).filter(t=>matchup(t,p.types,gameGeneration(g))>1):[];
  const oldWeak=weaknesses(prior),newWeak=weaknesses(d);
  const gains=oldWeak.filter(t=>!newWeak.includes(t)),losses=newWeak.filter(t=>!oldWeak.includes(t));
@@ -7353,10 +7348,9 @@ document.addEventListener('keydown',event=>{
  const conflictNotice=conflict&&!selected?`<div class="td77-candidate-actions"><small class="td41-warn">${safe(td41PokemonLabel(conflict.member.name))} is assigned to another team slot.</small><button type="button" data-td77-evolve-slot="${conflict.slot}">Plan evolution in ${safe(td41PokemonLabel(conflict.member.name))}’s slot</button></div>`:'';
  const remove=selected?`<button type="button" class="td774-secondary td78-remove-stage" data-td78-remove-stage ${priorPlan.locked||state.approved?'disabled':''}>Remove</button>`:'';
  const actionLabel=selected?'Selected':endpoints.length?'Keep '+td41PokemonLabel(d.name):conflict&&route?'Obtain another '+td41PokemonLabel(d.name):'Select '+td41PokemonLabel(d.name);
- const routePanel=selected?'<div data-td77-preview-route data-td77-confirmed-route></div>':
-  '<div data-td77-preview-route>'+routeEditor(manualCandidate,'preview')+'</div>';
+ const routePanel=selected?'':'<div data-td77-preview-route>'+routeEditor(manualCandidate,'preview')+'</div>';
  host.innerHTML=`<div class="td43-candidate" data-td77-preview-context><div class="td43-candidate-pick" tabindex="0">${recommendationHeader(d,activePlan,{action:remove})}</div>${comparison}${routePanel}${selected?'':coverageDisclosure(i,d)}${conflictNotice}${earlierStage(d,priorPlan)?'<small class="td41-warn">'+safe(td41PokemonLabel(d.name))+' is an earlier evolutionary stage of planned '+safe(td41PokemonLabel(priorPlan.name))+'.</small>':''}${familyWarning?'<small class="td63-danger td77-family-warning">This evolutionary family is already represented in the plan.</small>':''}${evolution} ${selected?'':`<div class="bar td774-preview-actions"><button type="button" data-td63-manual-select ${conflict&&!route?'disabled':''}>${safe(actionLabel)}</button><button type="button" class="td774-secondary" data-td77-cancel-preview>Cancel</button></div>`}</div>`;
- refreshAcquisition();requestAnimationFrame(()=>{if(scroll&&stamp===token&&run===manualRun&&host.isConnected&&!page.hidden)host.scrollIntoView({block:'start'});});}catch{if(stamp===token&&run===manualRun)host.textContent='Pokémon data unavailable.';}}
+ requestAnimationFrame(()=>{if(scroll&&stamp===token&&run===manualRun&&host.isConnected&&!page.hidden)host.scrollIntoView({block:'start'});});}catch{if(stamp===token&&run===manualRun)host.textContent='Pokémon data unavailable.';}}
  function manualEndpoints(start,source){
   return (pack?.mons||[]).filter(([id])=>id!==start.id&&lineage(id).has(start.id)).flatMap(([id,name,types])=>{
    const target={id,name,types},paths=routeOptions(target).filter(path=>path.startId===start.id);
@@ -7367,7 +7361,7 @@ document.addEventListener('keydown',event=>{
  function restoreConfirmedPreview(){
   const p=state?.slots[chosenSlot];
   if(p){stageCandidate(movesetView==='during'?duringSpecies(p,chosenSlot):p.name,p.acquisitionRoute?.id,{scroll:false});return;}
-  manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';refreshAcquisition();
+  manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';
  }
  const filterTypes=new Set();
  function matchesTypes(types){return !filterTypes.size||[...filterTypes].some(type=>types?.includes(type));}
@@ -7426,7 +7420,7 @@ document.addEventListener('keydown',event=>{
   if(paths.some(path=>routeFits(path)))return true;
   const timing=acquisition(candidate,false);
   return paths.length===0&&candidateInWindow(timing);
- });$('td4Search').addEventListener('input',()=>{manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';refreshAcquisition();});$('td4Search').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('td4SearchResults').querySelector('[data-value]');if(b&&!$('td4SearchResults').hidden){e.preventDefault();b.click()}}});
+ });$('td4Search').addEventListener('input',()=>{manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';});$('td4Search').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('td4SearchResults').querySelector('[data-value]');if(b&&!$('td4SearchResults').hidden){e.preventDefault();b.click()}}});
  function scrollToAppliedSlot(i,stamp,applied){
   const grid=$('td4Slots'),edit=$('td4Edit');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -8024,7 +8018,6 @@ document.addEventListener('keydown',event=>{
     candidates.insertAdjacentHTML('beforeend','<button type="button" data-td77-more-candidates>Show more Pokémon ('+(ranked.length-from)+')</button>');
     observer.observe(candidates.lastElementChild);
    }
-   refreshAcquisition();
   };
   const observer=new IntersectionObserver(entries=>{
    if(entries.some(entry=>entry.isIntersecting&&entry.target.isConnected))append();
@@ -8067,7 +8060,6 @@ document.addEventListener('keydown',event=>{
    findCandidates();
   }else if(!settings.open){
    ++rankRun;++manualRun;manualCandidate=null;$('td63ManualCandidate').innerHTML='';
-   refreshAcquisition();
   }
  });
 
