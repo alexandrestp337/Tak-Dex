@@ -123,7 +123,7 @@ const unovaServices=[
  {name:'Happiness Checker',place:'Nacrene City',detail:'Girl in house with version-specific in-game trader',kind:'service',aliases:'friendship happiness checker'},
  {name:'Heart Scale Lady',place:'Driftveil City',detail:'Requests a Pokémon with a specified TM move daily',kind:'service',aliases:'heart scale daily challenge'},
 ];
-let encounterAttempted=false, mapFull=false, fullScroll=0;
+let encounterAttempted=false, mapFull=false, fullScroll=0, focusLabelZoom=1;
 let pointers=new Map(),dragging=false,suppressClick=false,lastPointerX=0,lastPointerY=0,animationId=0;
 const artworkFor=g=>window.takDexMapArtwork?.forGame(g);
 const artwork=()=>artworkFor(game.value);
@@ -287,7 +287,13 @@ function updateViewport(){const svg=canvas.querySelector('svg');if(svg)svg.setAt
     y:(Math.min(...routePoints.map(p=>p[1]))+Math.max(...routePoints.map(p=>p[1])))/2
    }:row;
    const frame=camera(),x=frame.x+anchor.x*frame.z,y=frame.y+anchor.y*frame.z;
-   focus.setAttribute('transform',`translate(${Math.max(100,Math.min(MAP_W-100,x)).toFixed(2)},${Math.max(48,Math.min(MAP_H-20,y-38)).toFixed(2)})`);
+   // Preserve the label at the automatic framing scale and let it shrink with the map.
+   const scale=Math.min(1,frame.z/focusLabelZoom);
+   const halfWidth=(focus.firstElementChild.getBBox().width/2+10)*scale;
+   const {b,s}=mapGeometry(),viewportWidth=b.width/s;
+   const left=Math.max(0,(MAP_W-viewportWidth)/2),right=MAP_W-left;
+   const labelX=Math.max(left+halfWidth,Math.min(right-halfWidth,x));
+   focus.setAttribute('transform',`translate(${labelX.toFixed(2)},${Math.max(48*scale,Math.min(MAP_H-20*scale,y-38*scale)).toFixed(2)}) scale(${scale.toFixed(5)})`);
    focus.removeAttribute('hidden');focus.setAttribute('visibility','visible');
   }else focus.setAttribute('visibility','hidden');
  }
@@ -305,7 +311,7 @@ function moveViewport(newZoom,newPanX,newPanY,smooth=true){
   updateViewport();if(t<1)animationId=requestAnimationFrame(tick);else animationId=0;};
  animationId=requestAnimationFrame(tick);
 }
-function focusPoint(x,y,z=2.35,smooth=true){moveViewport(z,z*(CX-x),z*(CY-y),smooth);}
+function focusPoint(x,y,z=2.35,smooth=true){focusLabelZoom=Math.max(1,Math.min(hasBitmap()?14:4.4,z));moveViewport(z,z*(CX-x),z*(CY-y),smooth);}
 function focusRoute(name){
  const key=locKey(name),pts=roadsFor()[key];
  if(!pts?.length){const row=getRow(name);if(row)focusPoint(row.x,row.y,isUnova()?8:2.6);return;}
@@ -617,7 +623,7 @@ async function openLocation(name,origin='user'){
  if(!supported())return;
  let row=getRow(name);
  if(!row){details.innerHTML=`<h3>${escape(name)}</h3><p class="note">This location has not yet been positioned on the selected map.</p>`;return;}
- if(!matched(row)){filter.value='all';display();}
+ if(!matched(row)){filter.value='all';syncMapFilter();display();}
  selected=locKey(row.name);display();showSelection();
  if(origin==='list'&&window.innerWidth<=720)canvas.scrollIntoView({behavior:'smooth',block:'nearest'});
  if(origin==='move-checker')requestAnimationFrame(()=>canvas.scrollIntoView({behavior:'smooth',block:'center'}));
@@ -696,7 +702,7 @@ function open(g,place){
  // Every deep link carries its own version: resolve and select only after
  // the correct map has been loaded. No stale route numbers or Unova fallback.
  if(place&&supported()){
-  search.value='';filter.value='all';encounterSet=[];
+  search.value='';filter.value='all';syncMapFilter();encounterSet=[];
   const revision=activeMapRevision;
   const resolved=mapAcquisition(place,activeMapGame)||window.takDexMapsV73?.resolveLocation?.(place,activeMapGame);
   Promise.resolve().then(()=>{
@@ -753,7 +759,8 @@ mapFilterPanel.hidden=true;
 mapFilterLine.after(mapFilterPanel);
 const mapFilterButton=$('td772MapFilter');
 td772BindFilter(mapFilterButton,mapFilterPanel,()=>{filter.value='all';filter.dispatchEvent(new Event('change'));});
-filter.addEventListener('change',()=>td78FilterState(mapFilterButton,mapFilterPanel,Number(filter.value!=='all')));
+function syncMapFilter(){td78FilterState(mapFilterButton,mapFilterPanel,Number(filter.value!=='all'));}
+filter.addEventListener('change',syncMapFilter);
 $('backMaps').addEventListener('click',()=>{
  stopAnimation();const previous=returnFrom;returnFrom=null;page.hidden=true;
  if(previous?.id&&$(previous.id)){
@@ -804,7 +811,7 @@ function fitEncounters(){
  focusPoint((left+right)/2,(top+bottom)/2,zoom,false);
 }
 function setFull(on,restoreScroll=true){if(on===mapFull)return;mapFull=on;const bar=$('mapsFullscreen');if(on){fullScroll=window.scrollY;page.classList.add('td63-map-full');document.body.classList.add('td63-map-full-body');page.scrollTop=0;fullDetails.append(details);}else{regularDetails.prepend(details);fullDetails.open=false;page.classList.remove('td63-map-full');document.body.classList.remove('td63-map-full-body');if(restoreScroll)requestAnimationFrame(()=>window.scrollTo(0,fullScroll));}bar.textContent=on?'Exit fullscreen':'Fullscreen';bar.setAttribute('aria-label',bar.textContent);bar.title=bar.textContent;bar.setAttribute('aria-pressed',String(on));showSelection();requestAnimationFrame(()=>fitEncounterGroup?fitEncounters():updateViewport());}
-$('mapsFullscreen').onclick=()=>setFull(!mapFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapFull&&!page.hidden)setFull(false)});new MutationObserver(()=>{if(page.hidden&&mapFull)setFull(false,false);if(page.hidden&&privateBitmap){releasePrivateBitmap();noGame();}else if(!page.hidden&&artwork()&&!canvas.querySelector('svg'))display();}).observe(page,{attributes:true,attributeFilter:['hidden']});
+$('mapsFullscreen').onclick=()=>setFull(!mapFull);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapFull&&!page.hidden)setFull(false)});new MutationObserver(()=>{document.body.classList.toggle('td63-map-full-body',mapFull&&!page.hidden);if(page.hidden&&privateBitmap){releasePrivateBitmap();noGame();}else if(!page.hidden){if(artwork()&&!canvas.querySelector('svg'))display();else updateViewport();}}).observe(page,{attributes:true,attributeFilter:['hidden']});
 $('mapsZoomIn').onclick=()=>zoomTo(zoom*1.35);
 $('mapsZoomOut').onclick=()=>zoomTo(zoom/1.35);
 $('mapsClearSelection').onclick=()=>{

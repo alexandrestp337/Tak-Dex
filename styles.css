@@ -2370,3 +2370,16 @@ select:not([multiple]):not([size]){
 }
 .td-cycle-ability-picker .td72-deadline-options{gap:4px}
 .td-cycle-ability-picker .td72-deadline-options button{min-height:32px;margin:0;padding:5px 8px}
+
+/* Preserve the native stack gap on both sides of an expanded plan editor. */
+#td4TeamPlannerPage #td4Slots{--td-plan-row-spacing:6px}
+#td4TeamPlannerPage #td4Slots>.td42-plan-tile,
+#td4TeamPlannerPage #td4Slots>#td4Edit{margin-block-end:var(--td-plan-row-spacing)}
+#td77Gyms .td-gym-disclosure>.td775-gym-header{
+ position:relative;list-style:none;cursor:pointer;padding-inline-end:22px;margin-bottom:0;
+}
+#td77Gyms .td-gym-disclosure>.td775-gym-header::-webkit-details-marker{display:none}
+#td77Gyms .td-gym-disclosure[open]>.td775-gym-header{margin-bottom:5px}
+#td68MoveResult .td68-effect{max-width:none;width:100%;line-height:1.32;overflow-wrap:anywhere}
+#td68MoveResult .td68-effect p{margin:0 0 .5em;line-height:inherit}
+#td68MoveResult .td68-effect p:last-child{margin-bottom:0}

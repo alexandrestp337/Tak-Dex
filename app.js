@@ -951,7 +951,7 @@ function td63EggParents(route,species){
 function td63EggTraining(route){
  const parent=td41PokemonLabel(route.parent);
  const training=route.training;
- if(!training)return [parent+' learns it at Lv. '+route.level+'.\nUse the Move Reminder if needed.'];
+ if(!training)return [parent+' learns it at Lv. '+route.level+'.','Use the Move Reminder if needed.'];
  return [parent+' · '+training.label+' · '+training.place,training.cost,training.requirement].filter(Boolean);
 }
 function td63EggDonorDetails(route){
@@ -6116,6 +6116,7 @@ document.addEventListener('keydown',event=>{
  function readinessAttributes(status){
   return `data-readiness-status="${status}" title="${readinessLabels[status]}"`;
  }
+ const gymDisclosureState=new Map();
  function gymReadinessHeader(name,before,game){
   const sequel=['Black 2','White 2'].includes(game);
   const original=['Black','White'].includes(game);
@@ -6129,11 +6130,39 @@ document.addEventListener('keydown',event=>{
   const badge=record?.badge||record?.name.split(' · ')[1];
   const count=actual()?.saveLink?.progression?.badgeCount;
   const status=count==null?'':before<count?'Completed':before===count?'Next Gym':'Upcoming';
-  return `<div class="td775-gym-header"><span><b>${safe(name)}</b>${record&&city?`<small>${td77AcquisitionLinks(city,game)}</small>`:''}</span><span>${status?`<small>${status}</small>`:''}${badge?`<small>#${before+1} · ${safe(badge)}</small>`:''}</span></div>`;
+  return `<summary class="td775-gym-header"><span><b>${safe(name)}</b>${record&&city?`<small>${td77AcquisitionLinks(city,game)}</small>`:''}</span><span>${status?`<small>${status}</small>`:''}${badge?`<small>#${before+1} · ${safe(badge)}</small>`:''}</span></summary>`;
  }
- function renderReadiness(host,gym){const prefix=gym?'td77Gym':'td43League',selected=[...host.querySelectorAll('[data-td43-league][aria-expanded="true"]')].map(b=>b.dataset.td43League);const trainers=leagueTargets(state.game).filter(t=>t.gym===gym),legend='<div class="td64-league-legend">Coverage within the planning deadline · A Actual · P Planned · Green STAB · Orange non-STAB · Red no super-effective move · Gray unknown</div>',desc={good:'Super-effective STAB',nonstab:'Super-effective non-STAB',bad:'No super-effective move',unknown:'Unverified'};const indicators=(a,p)=>`<span class="td64-league-pair"><span class="td64-cover-${a.status}" title="Actual: ${desc[a.status]}">A</span><span class="td64-cover-${p.status}" title="Planned: ${desc[p.status]}">P</span></span>`;const section=(label,x)=>`<div class="td64-league-detail"><strong>${label}${x.hits.length?'':' · '+(x.status==='unknown'?'Unverified':'None')}</strong>${(x.hits.length?x.hits.map(h=>`<div>${safe(h.label)}${h.stab?' <span class="td45-league-stab">STAB</span>':''}</div>`).join(''):'')}</div>`;host.innerHTML=trainers.length?legend+trainers.map((t,ti)=>{const before=gymBefore(state.game,ti);
+ function renderReadiness(host,gym){const prefix=gym?'td77Gym':'td43League',selected=[...host.querySelectorAll('[data-td43-league][aria-expanded="true"]')].map(b=>b.dataset.td43League);const trainers=leagueTargets(state.game).filter(t=>t.gym===gym),legend='<div class="td64-league-legend">Coverage within the planning deadline · A Actual · P Planned · Green STAB · Orange non-STAB · Red no super-effective move · Gray unknown</div>',desc={good:'Super-effective STAB',nonstab:'Super-effective non-STAB',bad:'No super-effective move',unknown:'Unverified'};const indicators=(a,p)=>`<span class="td64-league-pair"><span class="td64-cover-${a.status}" title="Actual: ${desc[a.status]}">A</span><span class="td64-cover-${p.status}" title="Planned: ${desc[p.status]}">P</span></span>`;const section=(label,x)=>`<div class="td64-league-detail"><strong>${label}${x.hits.length?'':' · '+(x.status==='unknown'?'Unverified':'None')}</strong>${(x.hits.length?x.hits.map(h=>`<div>${safe(h.label)}${h.stab?' <span class="td45-league-stab">STAB</span>':''}</div>`).join(''):'')}</div>`;const gymKey=gym?JSON.stringify([state.game,actual()?.id||'']):null;
+  if(gym){
+   const previous=gymDisclosureState.get(host.dataset.gymKey);
+   for(const row of host.querySelectorAll('.td-gym-disclosure')){
+    const entry=previous?.get(row.dataset.gymName);
+    if(entry)entry.open=row.open;
+   }
+   host.dataset.gymKey=gymKey;
+  }
+  const badgeCount=actual()?.saveLink?.progression?.badgeCount;
+  let disclosures=gymDisclosureState.get(gymKey);
+  if(gym&&!disclosures){disclosures=new Map();gymDisclosureState.set(gymKey,disclosures);}
+  host.innerHTML=trainers.length?legend+trainers.map((t,ti)=>{const before=gymBefore(state.game,ti);
   const planned=readinessPlan(t,before,gym);
-  const tiles=t.rows.map((r,ri)=>{const a=leagueHits(actual()?.pokemon||[],r,false),p=leagueHits(planned,r,true),label=td41PokemonLabel(r.name),src=sprite(r)||`https://play.pokemonshowdown.com/sprites/gen5/${clean(r.name)}.png`;return {button:`<button type="button" class="td74-mon-chip td42-league-tile td42-${p.status}" data-td43-league="${ti}:${ri}" aria-expanded="false" aria-label="${safe(label)}: Actual ${desc[a.status]}, Planned ${desc[p.status]}"><span class="td74-mon-art"><img alt="" src="${safe(src)}" loading="lazy"></span><span class="td74-mon-name">${safe(label)}</span>${r.level?`<small>Lv ${safe(r.level)}</small>`:''}${indicators(a,p)}</button>`,detail:`<div class="td43-league-detail" id="${prefix}${ti}_${ri}" hidden><b>${safe(label)}</b><div class="pills">${(r.types||[]).map(pill).join('')}</div><h4>Super-effective moves</h4>${section('Actual',a)}${a.status===p.status&&JSON.stringify(a.hits.map(h=>h.label+'|'+!!h.stab).sort())===JSON.stringify(p.hits.map(h=>h.label+'|'+!!h.stab).sort())?'':section('Planned',p)}</div>`}});return `<div class="td42-league-group" ${readinessAttributes(readinessStatus(t.rows.map(row=>leagueHits(planned,row,true).status)))}>${gym?gymReadinessHeader(t.name,before,state.game):`<div class="bar"><b>${safe(t.name)}</b></div>`}<div class="td74-mon-row">${tiles.map(x=>x.button).join('')}</div>${tiles.map(x=>x.detail).join('')}</div>`}).join(''):'No indexed League roster available.';for(const key of selected){const b=host.querySelector(`[data-td43-league="${key}"]`),d=$(prefix+key.replace(':','_'));if(b&&d){b.setAttribute('aria-expanded','true');d.hidden=false}}}
+  const tiles=t.rows.map((r,ri)=>{const a=leagueHits(actual()?.pokemon||[],r,false),p=leagueHits(planned,r,true),label=td41PokemonLabel(r.name),src=sprite(r)||`https://play.pokemonshowdown.com/sprites/gen5/${clean(r.name)}.png`;return {button:`<button type="button" class="td74-mon-chip td42-league-tile td42-${p.status}" data-td43-league="${ti}:${ri}" aria-expanded="false" aria-label="${safe(label)}: Actual ${desc[a.status]}, Planned ${desc[p.status]}"><span class="td74-mon-art"><img alt="" src="${safe(src)}" loading="lazy"></span><span class="td74-mon-name">${safe(label)}</span>${r.level?`<small>Lv ${safe(r.level)}</small>`:''}${indicators(a,p)}</button>`,detail:`<div class="td43-league-detail" id="${prefix}${ti}_${ri}" hidden><b>${safe(label)}</b><div class="pills">${(r.types||[]).map(pill).join('')}</div><h4>Super-effective moves</h4>${section('Actual',a)}${a.status===p.status&&JSON.stringify(a.hits.map(h=>h.label+'|'+!!h.stab).sort())===JSON.stringify(p.hits.map(h=>h.label+'|'+!!h.stab).sort())?'':section('Planned',p)}</div>`}});const attributes=readinessAttributes(readinessStatus(t.rows.map(row=>leagueHits(planned,row,true).status)));
+  const body=`<div class="td74-mon-row">${tiles.map(x=>x.button).join('')}</div>${tiles.map(x=>x.detail).join('')}`;
+  if(!gym)return `<div class="td42-league-group" ${attributes}><div class="bar"><b>${safe(t.name)}</b></div>${body}</div>`;
+  const completed=Number.isInteger(badgeCount)?before<badgeCount:null;
+  const old=disclosures.get(t.name);
+  const open=!old||completed===true&&old.completed!==true?completed!==true:old.open;
+  disclosures.set(t.name,{completed:completed??old?.completed,open});
+  return `<details class="td42-league-group td-gym-disclosure" ${attributes} data-gym-name="${safe(t.name)}" ${open?'open':''}>
+   ${gymReadinessHeader(t.name,before,state.game)}${body}
+  </details>`;}).join(''):'No indexed League roster available.';for(const key of selected){const b=host.querySelector(`[data-td43-league="${key}"]`),d=$(prefix+key.replace(':','_'));if(b&&d){b.setAttribute('aria-expanded','true');d.hidden=false}}}
+ $('td77Gyms').addEventListener('toggle',event=>{
+  const gym=event.target;
+  if(!gym.matches('.td-gym-disclosure')||!gym.isConnected)return;
+  const key=JSON.stringify([state.game,actual()?.id||'']);
+  const entry=gymDisclosureState.get(key)?.get(gym.dataset.gymName);
+  if(entry)entry.open=gym.open;
+ },true);
  for(const [host,prefix] of [[$('td4League'),'td43League'],[$('td77Gyms'),'td77Gym']])host.addEventListener('click',e=>{const b=e.target.closest('[data-td43-league]');if(!b)return;const group=b.closest('.td42-league-group'),d=$(prefix+b.dataset.td43League.replace(':','_'));const open=d.hidden;group.querySelectorAll('.td43-league-detail').forEach(x=>x.hidden=true);group.querySelectorAll('[data-td43-league]').forEach(x=>x.setAttribute('aria-expanded','false'));d.hidden=!open;b.setAttribute('aria-expanded',String(open));});
  function placeInlineEditor(){
   const grid=$('td4Slots'),edit=$('td4Edit'),tiles=[...grid.querySelectorAll(':scope > [data-td4-slot]')];
