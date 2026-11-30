@@ -174,14 +174,39 @@ async function run(page){
  assert.deepEqual(await actual(),party);
  assert.deepEqual(choices((await read(page)).slots[0]),neighbor);
  assert.deepEqual(await art(page,0),['Pignite','Emboar']);
+ if(process.env.TD_VISUAL_BATCH1){
+  const pair=tile(page,0);
+  await pair.scrollIntoViewIfNeeded();
+  const box=await pair.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+20);
+  await page.mouse.down();
+  const dialog=page.getByRole('dialog').filter({hasText:'Open in Pokédex'});
+  await dialog.waitFor();
+  await page.mouse.up();
+  const [a,b,c]=await Promise.all(['Pignite','Emboar','Cancel'].map(name=>
+   dialog.getByRole('button',{name,exact:true}).boundingBox()));
+  assert.ok(Math.abs(a.width-b.width)<1&&a.y===b.y);
+  assert.ok(c.y>=a.y+a.height&&c.width>=a.width+b.width&&a.height<=42);
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await dialog.count(),0);
+  const layout=await page.locator('#td41MoveSlots .td77-move-comparison').evaluateAll(rows=>rows.map(row=>{
+   const cards=[...row.querySelectorAll('.td77-planner-move-info')];
+   return cards.map(card=>({height:card.offsetHeight,overflow:card.scrollWidth-card.clientWidth}));
+  }));
+  assert.ok(layout.length);
+  for(const cards of layout.filter(cards=>cards.length===2)){
+   assert.ok(Math.abs(cards[0].height-cards[1].height)<=1);
+   assert.ok(cards.every(card=>card.overflow<=1));
+  }
+ }
  if(failures.length)console.log(JSON.stringify(failures,null,2));
  assert.equal(failures.length,0,'Acquisition controls must stay in the active editor above the moves');
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
-  for(const [width,theme] of [[412,'dark'],[360,'light'],[412,'light'],[360,'dark']].filter(([w,t])=>!process.env.TD_RC6_CASE||process.env.TD_RC6_CASE===w+':'+t)){
-   const context=await browser.newContext({viewport:{width,height:900},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  for(const [width,theme] of (process.env.TD_VISUAL_BATCH1?[[360,'dark'],[360,'light'],[1280,'dark'],[1280,'light']]:[[412,'dark'],[360,'light'],[412,'light'],[360,'dark']]).filter(([w,t])=>!process.env.TD_RC6_CASE||process.env.TD_RC6_CASE===w+':'+t)){
+   const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'});
    try{
     await context.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
     await context.addInitScript(({id,team,plan,store,key,theme})=>{
