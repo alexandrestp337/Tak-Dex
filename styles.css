@@ -2365,3 +2365,11 @@ select:not([multiple]):not([size]){
  content:"";box-sizing:content-box;width:6px;height:6px;
  border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)
 }
+#td772MapFilterPanel #mapsCategory{box-sizing:border-box;padding-block:4px;line-height:1.2}
+#td79SearchReturn:not([hidden]){display:grid;place-items:center}
+#td79SearchReturn::before{
+ content:'';width:.42em;height:.42em;border:solid currentColor;border-width:1px 0 0 1px;
+ transform:translateY(2px) rotate(45deg)
+}
+.td-cycle-ability-picker .td72-deadline-options{gap:4px}
+.td-cycle-ability-picker .td72-deadline-options button{min-height:32px;margin:0;padding:5px 8px}
