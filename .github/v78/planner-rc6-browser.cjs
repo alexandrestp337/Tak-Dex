@@ -84,7 +84,8 @@ async function geometry(page,name){
 }
 async function run(page){
  const failures=[];
- const actual=()=>page.evaluate(([store,id])=>JSON.parse(localStorage.getItem(store)).teams[id].value.pokemon,[store,id]);
+ const actual=()=>page.evaluate(([store,id])=>JSON.parse(localStorage.getItem(store)).teams[id].value.pokemon.map(mon=>
+  mon&&{...mon,moves:mon.moves.map(move=>move.name)}),[store,id]);
  const settings=page.locator('#td4Edit > .td42-settings').first();
  async function check(step,mode,expected,artwork,method='Obtain Growlithe'){
   // Let the mounted editor finish its normal render without waiting for a route selector.

@@ -26,6 +26,18 @@ node .github/v78/reassignment-browser.cjs "$TEPIG_EXPORT" "$PIGNITE_EXPORT"
 TAKDEX_REFERENCE_SAVES=/workspace/work/retail-saves node --test .github/v76/{save,reference}.test.cjs .github/v78/{dev63-data,dev5-offline,dev3-battle,map-artwork,import}.test.cjs
 ```
 
+## Verification results
+
+| Check | Result |
+| --- | --- |
+| Unchanged RC5 v59 at 412 CSS px, dark | Fail as expected. Eight checkpoints lost the main acquisition controls while retaining the stored route. |
+| RC6 at 360 and 412 CSS px, light and dark | Pass in all four cases. Both directions kept the main controls visible and usable before refresh. |
+| RC1–RC5 browser regressions | Pass. Includes both original reassignment exports, stale-tab recovery, independent stages, locks, shortcut geometry, save synchronization and persistence. |
+| Upgrade an existing v59 browser session, then go offline | Pass. Saved plans, artwork and the Black 2 encounter pack remained available. |
+| Focused Node suite | 79 passed. |
+
+The baseline harness was corrected to allow an absent During moves array on Final-only records. The first RC6 run at 412 CSS px light passed the acquisition assertions, then the final party comparison caught asynchronous move metadata enrichment. The party comparison now checks all other fields and the actual move choices by name. The light retry passed with the same acquisition assertions. The owner's exact current Growlithe save and planner snapshot was unavailable, so the acquisition regression used the representative fixture described above.
+
 ## Owner acceptance pending
 
 1. On the existing team, select Final Arcanine via Growlithe, then use Arcanine in During and change During to Growlithe. Check both tabs without reloading. The method and details should stay above the moves.
