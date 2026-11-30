@@ -289,11 +289,11 @@ function updateViewport(){const svg=canvas.querySelector('svg');if(svg)svg.setAt
    }:row;
    const frame=camera(),x=frame.x+anchor.x*frame.z,y=frame.y+anchor.y*frame.z;
    // Preserve the label at the automatic framing scale and let it shrink with the map.
-   const scale=Math.min(1,frame.z/focusLabelZoom);
    let width=focusLabelWidths.get(focus);
    if(!width){width=focus.firstElementChild.getBBox().width;if(width)focusLabelWidths.set(focus,width);}
-   const halfWidth=(width/2+10)*scale;
    const {b,s}=mapGeometry(),viewportWidth=b.width/s;
+   const scale=Math.min(1,frame.z/focusLabelZoom,viewportWidth>0?viewportWidth/(width+20):1);
+   const halfWidth=(width/2+10)*scale;
    const left=Math.max(0,(MAP_W-viewportWidth)/2),right=MAP_W-left;
    const labelX=Math.max(left+halfWidth,Math.min(right-halfWidth,x));
    focus.setAttribute('transform',`translate(${labelX.toFixed(2)},${Math.max(48*scale,Math.min(MAP_H-20*scale,y-38*scale)).toFixed(2)}) scale(${scale.toFixed(5)})`);
@@ -609,6 +609,7 @@ async function loadDirectory(){
  if(layout)layout.hidden=!supported();
  placeMapBack();
  if(!supported()){
+  if(mapFull)setFull(false,false);
   list.replaceChildren();$('mapsCount').textContent='';$('mapsHeading').textContent='Region map';details.replaceChildren();noGame();return;
  }
  $('mapsHeading').textContent=hoenn()?'Hoenn · Emerald':isUnova()?'Unova · '+game.value:(artwork()?.region||'Sinnoh')+' · '+game.value;details.innerHTML='<h3>Select a location</h3>';
@@ -686,7 +687,7 @@ function setGame(g){
 }
 function open(g,place){
  let target=g;
- if(!target){try{const id=localStorage.getItem('takdex-v71-active-team');const t=td78Store.entry(td78Store.read().state,'teams',id).value;if(t?.game)target=t.game;}catch{}}
+ if(!target&&!game.value){try{const id=localStorage.getItem('takdex-v71-active-team');const t=td78Store.entry(td78Store.read().state,'teams',id).value;if(t?.game)target=t.game;}catch{}}
  const active=[...document.querySelectorAll('main > section')].find(el=>!el.hidden&&el.id!=='mapsPage');
  returnFrom={id:active?.id||'morePage',scroll:window.scrollY,tab:document.querySelector('.main-tabs .selected')?.id};
  $('backMaps').textContent=returnFrom.id==='morePage'?'← More':'← Back';

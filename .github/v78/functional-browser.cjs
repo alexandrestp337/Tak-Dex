@@ -169,7 +169,7 @@ async function run(browser,theme){
   await page.locator('#td77MoveViews [data-view="final"]').tap();
   await status(page,'stone-edge','within');
   await hold(page,slot(page));
-  assert.deepEqual(await page.locator('dialog[open] [data-td77-action-dex]').allTextContents(),['Pokédex · Pignite','Pokédex · Emboar']);
+  assert.deepEqual(await page.locator('dialog[open] [data-td77-action-dex]').allTextContents(),['Pignite','Emboar']);
   await page.locator('dialog[open] [data-td77-action-dex]').first().tap();
   const dex=page.locator('#dexResult .td75-dex-back-row');
   await dex.getByText('Pignite',{exact:true}).waitFor();
