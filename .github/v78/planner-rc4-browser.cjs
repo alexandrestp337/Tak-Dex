@@ -57,7 +57,7 @@ const at=2;
 const stages=p=>[p.independentSlots?.[at]?.during?.id||null,p.slots[at]?.id||null];
 const choices=p=>({id:p.id,locked:p.locked,originPid:p.originPid,fulfilledPid:p.fulfilledPid,route:p.acquisitionRoute,
  final:p.plannedMoves.map(m=>m.move),during:p.duringMoves.map(m=>m.move)});
-const action=(page,name)=>page.locator('#td41MoveSlots').getByRole('button',{name,exact:true});
+const action=(page,name)=>page.locator('#td78AddOwned').getByRole('button',{name,exact:true});
 async function stable(page){
  await page.waitForFunction(()=>document.querySelector('#td4Status')?.textContent===''&&document.querySelector('#td4Edit').hidden===false);
 }

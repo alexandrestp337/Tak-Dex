@@ -1,4 +1,4 @@
-const TD78_BUILD='V78 Planner Lifecycle RC4';
+const TD78_BUILD='V78 Planner Lifecycle RC5';
 if(document.querySelector('meta[name="takdex-preview"][content="owner"]'))
  document.getElementById('td78Build')?.replaceChildren(TD78_BUILD);
 const $=id=>document.getElementById(id), games=['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire','Sun','Moon','Ultra Sun','Ultra Moon','Sword','Shield','Brilliant Diamond','Shining Pearl','Scarlet','Violet'];
@@ -5201,7 +5201,7 @@ document.addEventListener('keydown',event=>{
  const records=new Map();let state=null,pack=null,token=0,rankRun=0,ranked=[],chosenSlot=0,lookup=null,manualCandidate=null,manualRun=0; const moveInfo=new Map(),leagueInfo=new Map(),temporaryHmCache=new Map(),acquisitionMethods=new Map(),eggSources=new Map(); let moveRun=0;
  const more=$('morePage'),page=document.createElement('section');page.id='td4TeamPlannerPage';page.hidden=true;
  more.after(page);
- page.innerHTML=`<div class="bar"><h2>Team Planner</h2><button type="button" id="td4Back">← My Team</button></div><div class="tool-card"><h3 id="td41TeamTitle"></h3><div hidden><select id="td4Game"><option value="">Choose game…</option>${gameOptions}</select><select id="td4Team"></select></div><small id="td77ActualProgress" hidden></small><div class="td72-deadline"><span id="td72DeadlineLabel">Planning deadline</span><button type="button" id="td72Deadline" aria-haspopup="dialog" aria-labelledby="td72DeadlineLabel td72Deadline"></button><select id="td77Availability" hidden></select></div><div class="td44-reset"><button id="td4Seed" class="delete-team-link" type="button">Reset plan</button></div><small id="td4Status" role="status"></small></div><div id="td77MoveViews" class="bar" role="tablist" aria-label="Planning mode"><button type="button" role="tab" data-view="during">During game</button><button type="button" role="tab" data-view="final">Final</button></div><div class="card"><h3>Planned team</h3><div id="td4Slots" class="td4-plan-grid"></div><div id="td4PlanProgress"></div></div><div id="td4Edit" class="card" hidden><div id="td72MoveHeading" hidden><h4 id="td72MoveTitle"></h4><div class="td7-reset-top"><button type="button" id="td77Lock" aria-pressed="false" hidden>Lock Pokémon</button><button type="button" class="td774-secondary" id="td4Clear">Reset</button><button type="button" class="td774-secondary td78-remove-stage" id="td78RemovePlan" data-td78-remove-stage hidden>Remove</button></div></div><div id="td77FinalForm" hidden></div><div id="td77SlotRoute"></div><div id="td41MoveSlots"></div><details class="td42-settings"><summary><span>Change Pokémon</span><span id="td63SelectedReplacement"></span></summary><small id="td775ReplacementLocked" hidden></small><div class="td77-candidate-search td772-filter-line"><div class="search"><input id="td4Search" autocomplete="off" placeholder="Search Pokémon…"></div>${td772FilterButton("td77TypeFilter","Filter Pokémon by type","td77TypeOptions")}<span id="td77ActiveTypes"></span><div id="td4SearchResults" class="suggestions" hidden></div><div id="td78AddOwned"></div><div id="td77TypeOptions" class="td772-filter-panel" role="group" aria-label="Pokémon type filter" hidden></div></div><div id="td63ManualCandidate"></div><label class="td77-inline-check"><input id="td77Legendary" type="checkbox"> <span>Include Legendary and Mythical Pokémon</span></label><div id="td4CandidateStatus" role="status"></div><div id="td4Candidates"></div><button type="button" class="td774-secondary" id="td79SearchReturn" aria-label="Return to Pokémon search" hidden>⌃</button></details><details id="td5TeamOptimize" class="td42-settings" hidden><summary id="td77SuggestMoves">Suggested moves</summary><div id="td5TeamProposals" hidden></div></details></div><details class="card"><summary class="td77-analysis-summary"><strong>Recommended improvements</strong><small id="td77ImprovementSummary">Review team changes</small></summary><div id="td77Improvements"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Team coverage</strong><small id="td77CoverageSummary"></small></summary><div id="td4Coverage"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>HM overview</strong><small id="td77HmSummary"></small></summary><div id="td4HM"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Gym readiness</strong><small id="td77GymSummary"></small></summary><div id="td77Gyms"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Elite Four readiness</strong><small id="td77LeagueSummary"></small></summary><div id="td4League"></div></details>`;
+ page.innerHTML=`<div class="bar"><h2>Team Planner</h2><button type="button" id="td4Back">← My Team</button></div><div class="tool-card"><h3 id="td41TeamTitle"></h3><div hidden><select id="td4Game"><option value="">Choose game…</option>${gameOptions}</select><select id="td4Team"></select></div><small id="td77ActualProgress" hidden></small><div class="td72-deadline"><span id="td72DeadlineLabel">Planning deadline</span><button type="button" id="td72Deadline" aria-haspopup="dialog" aria-labelledby="td72DeadlineLabel td72Deadline"></button><select id="td77Availability" hidden></select></div><div class="td44-reset"><button id="td4Seed" class="delete-team-link" type="button">Reset plan</button></div><small id="td4Status" role="status"></small></div><div id="td77MoveViews" class="bar" role="tablist" aria-label="Planning mode"><button type="button" role="tab" data-view="during">During game</button><button type="button" role="tab" data-view="final">Final</button></div><div class="card"><h3>Planned team</h3><div id="td4Slots" class="td4-plan-grid"></div><div id="td4PlanProgress"></div></div><div id="td4Edit" class="card" hidden><div id="td72MoveHeading" hidden><h4 id="td72MoveTitle"></h4><div class="td7-reset-top"><button type="button" id="td77Lock" aria-pressed="false" hidden>Lock Pokémon</button><button type="button" class="td774-secondary" id="td4Clear">Reset</button><button type="button" class="td774-secondary td78-remove-stage" id="td78RemovePlan" data-td78-remove-stage hidden>Remove</button></div></div><div id="td77FinalForm" hidden></div><div id="td77SlotRoute"></div><div id="td41MoveSlots"></div><details class="td42-settings"><summary><span>Change Pokémon</span><span id="td63SelectedReplacement"></span></summary><small id="td775ReplacementLocked" hidden></small><div class="td77-candidate-search td772-filter-line"><div class="search"><input id="td4Search" autocomplete="off" placeholder="Search Pokémon…"></div>${td772FilterButton("td77TypeFilter","Filter Pokémon by type","td77TypeOptions")}<span id="td77ActiveTypes"></span><div id="td4SearchResults" class="suggestions" hidden></div><div id="td77TypeOptions" class="td772-filter-panel" role="group" aria-label="Pokémon type filter" hidden></div><div id="td78AddOwned"></div></div><div id="td63ManualCandidate"></div><label class="td77-inline-check"><input id="td77Legendary" type="checkbox"> <span>Include Legendary and Mythical Pokémon</span></label><div id="td4CandidateStatus" role="status"></div><div id="td4Candidates"></div><button type="button" class="td774-secondary" id="td79SearchReturn" aria-label="Return to Pokémon search" hidden>⌃</button></details><details id="td5TeamOptimize" class="td42-settings" hidden><summary id="td77SuggestMoves">Suggested moves</summary><div id="td5TeamProposals" hidden></div></details></div><details class="card"><summary class="td77-analysis-summary"><strong>Recommended improvements</strong><small id="td77ImprovementSummary">Review team changes</small></summary><div id="td77Improvements"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Team coverage</strong><small id="td77CoverageSummary"></small></summary><div id="td4Coverage"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>HM overview</strong><small id="td77HmSummary"></small></summary><div id="td4HM"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Gym readiness</strong><small id="td77GymSummary"></small></summary><div id="td77Gyms"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Elite Four readiness</strong><small id="td77LeagueSummary"></small></summary><div id="td4League"></div></details>`;
  const actual=()=>teams.find(t=>t.id===$('td4Team').value&&t.game===$('td4Game').value);
  const effectiveProgress=()=>window.td62Progress.detected(actual()?.saveLink?.progression);
  function renderActualProgress(){
@@ -5233,7 +5233,7 @@ document.addEventListener('keydown',event=>{
   const {active,pair,other,member}=stageDisplay(i);
   const isDuring=movesetView==='during';
   const duringPlan=pair?pair.during:active;
-  const during=duringPlan&&duringLearner(duringPlan,i);
+  const during=duringPlan&&(pair||duringPlan.duringTargetId||duringPlan.duringSpecies?duringLearner(duringPlan,i):duringPlan);
   const final=pair?pair.final:active;
   const display=active?(isDuring?during:final):(isDuring?final:during);
   const route=final&&chosenRoute(final,true,i);
@@ -5245,12 +5245,10 @@ document.addEventListener('keydown',event=>{
    return {active,other,member,display,route,pair:forward(member,final)?[member,final]:[final]};
   }
   if(pair&&sameMon(during,final)&&!member)return {active,other,member,display,route,pair:[final]};
-  const start=route&&pack?.mons.find(([id])=>id===route.startId);
-  const acquiredFrom=start&&{id:start[0],name:start[1],types:start[2]};
-  if(!member||route&&route.initial.kind!=='owned'&&!lineage(final.id).has(Number(member.id))){
-   const from=forward(during,final)&&(!route||routeIncludesStage(route,during.id))?during:acquiredFrom;
-   if(forward(from,final))return {active,other,member,display,route,pair:[from,final]};
-  }
+  // A route's prerequisite species is acquisition evidence, not a selected stage.
+  if((!member||route&&route.initial.kind!=='owned'&&!lineage(final.id).has(Number(member.id)))&&
+   forward(during,final)&&(!route||routeIncludesStage(route,during.id)))
+   return {active,other,member,display,route,pair:[during,final]};
   return {active,other,member,display,route,pair:member&&display&&!sameMon(member,display)?[member,display]:[display].filter(Boolean)};
  }
  function stagePlans(i){
@@ -5619,7 +5617,9 @@ document.addEventListener('keydown',event=>{
   const p=state?.slots[chosenSlot],a=ownedFor(p,chosenSlot);
   const selectedRoute=$('td63ManualCandidate').querySelector('[data-td77-confirmed-route]');
   // A loading or dismissed candidate cannot take over the active stage's route controls.
-  const usePreview=Boolean(p&&settings.open&&selectedRoute&&manualCandidate?.confirmedPlan===p&&
+  const stages=state?.independentSlots?.[chosenSlot];
+  const finalOnly=movesetView==='final'&&stages&&!stages.during;
+  const usePreview=Boolean(p&&!finalOnly&&settings.open&&selectedRoute&&manualCandidate?.confirmedPlan===p&&
    manualCandidate?.confirmedMode===movesetView);
   const markup=p?routeEditor(p,'slot'):'';
   $('td77SlotRoute').innerHTML=usePreview?'':markup;
@@ -6579,7 +6579,11 @@ document.addEventListener('keydown',event=>{
   if(movesetView===e.target.dataset.view)return;
   captureStage();movesetView=e.target.dataset.view;state.mode=movesetView;projectStage();
   setDeadlineOptions(state.game);reconcileOwnership();persist();render();
-  if(!$('td4Edit').hidden){renderMoveSlots();if(settings.open){restoreConfirmedPreview();findCandidates();}}
+  if(!$('td4Edit').hidden){
+   if(!state.slots[chosenSlot])settings.open=true;
+   renderMoveSlots();
+   if(settings.open){restoreConfirmedPreview();findCandidates();}
+  }
  };
  function finalFormOptions(p){
   if(!pack||!p)return [];
@@ -6763,9 +6767,13 @@ document.addEventListener('keydown',event=>{
   const select=e.target.closest('select[data-td77-route]');
   if(select)applyAcquisitionRoute(select,select.value);
  });
- function renderOwnedChoices(p){
+ function renderStageChoices(p,other){
+  const host=$('td78AddOwned');
+  if(p){host.replaceChildren();return;}
+  const during=movesetView==='during',name=other&&(during?other.name:duringSpecies(other,chosenSlot));
+  const shortcut=name?`<button type="button" class="td774-secondary" ${during?'data-td79-use-final':'data-td79-keep-during'}>${during?'Use':'Keep'} ${safe(td41PokemonLabel(name))}</button>`:'';
   const assigned=ownedAssignments(),party=actual()?.pokemon||[];
-  $('td78AddOwned').innerHTML=p?'':party.flatMap((member,index)=>member&&!assigned.includes(index)&&!claimedElsewhere(member,chosenSlot)?
+  host.innerHTML=shortcut+party.flatMap((member,index)=>member&&!assigned.includes(index)&&!claimedElsewhere(member,chosenSlot)?
    [`<button type="button" class="td774-secondary" data-td78-add-owned="${index}">Use ${safe(td41PokemonLabel(member.name))}${member.level?' · Lv. '+member.level:''} · Party ${index+1}</button>`]:[]).join('');
  }
  $('td78AddOwned').addEventListener('click',async event=>{
@@ -6812,7 +6820,7 @@ document.addEventListener('keydown',event=>{
  $('td77Lock').disabled=!p||state.approved;
  $('td78RemovePlan').hidden=false;
  $('td78RemovePlan').disabled=!p||locked||state.approved;
- renderOwnedChoices(p);
+ renderStageChoices(p,other);
  $('td77Legendary').closest('label').hidden=locked;
  $('td4Search').closest('.td77-candidate-search').hidden=locked;
  const lockMessage=$('td775ReplacementLocked');
@@ -6829,8 +6837,7 @@ document.addEventListener('keydown',event=>{
  refreshAcquisition();
  $('td5TeamOptimize').hidden=!p;
  if(!p){
-  const during=movesetView==='during',name=other&&(during?other.name:duringSpecies(other,chosenSlot));
-  host.innerHTML=name?`<button type="button" class="td774-secondary" ${during?'data-td79-use-final':'data-td79-keep-during'}>${during?'Use':'Keep'} ${safe(td41PokemonLabel(name))}</button>`:'';
+  host.replaceChildren();
   return;
  }
  $('td72MoveTitle').textContent=pair.map(mon=>td41PokemonLabel(mon.name)).join(' → ')+' · Moveset progression';p.plannedMoves=moveSlots(p);
