@@ -73,13 +73,13 @@ async function run(page,width,theme,count){
    else assert.ok(Math.abs(r.x-(await cards.nth(index-index%3).evaluate(geo)).x-(index%3)*(expected+parseFloat(await clay.locator(':scope > .td74-mon-row').evaluate(el=>getComputedStyle(el).columnGap))))<1);
    assert.equal(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
    if(index%3&&index>0){
-    const first=cards.nth(index-index%3).locator('.td74-saved-move').first();
-    const next=card.locator('.td74-saved-move').first();
+    const first=cards.nth(index-index%3).locator('.movechip').first();
+    const next=card.locator('.movechip').first();
     assert.ok(Math.abs((await first.evaluate(geo)).y-(await next.evaluate(geo)).y)<1);
    }
-   assert.ok(await card.locator('.td74-saved-move').count()>0);
+   assert.ok(await card.locator('.movechip').count()>0);
   }
-  if(count>=3)assert.equal(await cards.nth(0).locator('.td74-saved-move').count(),4);
+  if(count>=3)assert.equal(await cards.nth(0).locator('.movechip').count(),4);
  }else assert.match(await clay.locator('.td43-league-detail:visible').innerText(),/Actual · (None|Unverified)/);
  await clay.getByRole('button',{name:/Sandslash/}).click();
  assert.equal(await excadrill.getAttribute('aria-expanded'),'false');
