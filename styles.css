@@ -2420,7 +2420,7 @@ select:not([multiple]):not([size]){
 #mapsPage:not(.td63-map-full) #mapsDetails{margin-inline:0;width:100%;box-sizing:border-box}
 #moveFields .td74-builder-move-link svg{display:block;width:1.1em;height:1.1em;margin:auto}
 #td77BuilderBattle .td74-stat-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
-#td77BuilderBattle .td76-stat-name{flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:.4em}
+#pokeForm #td77BuilderBattle .td74-stat-field .td76-stat-name{flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:.4em}
 #td77BuilderBattle section+section{border-top:1px solid var(--edge)}
 #moveNote:empty{display:none}
 :is(#addTeam,#td74BuilderDex,#openTypeExplorer,#td72MoveTypeToggle,#td59Back,#td70AboutBack){

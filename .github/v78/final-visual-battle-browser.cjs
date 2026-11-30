@@ -24,6 +24,16 @@ const team={id,game:'Black 2',name:'Regression Team',pokemon:[{id:499,name:'pign
     await settings.locator('.td74-stat-field').first().waitFor();
     const positions=await settings.locator('.td74-stat-field').evaluateAll(xs=>xs.map(el=>[el.getBoundingClientRect().x,el.getBoundingClientRect().y]));
     assert.equal(new Set(positions.map(x=>x[0])).size,2);
+    const statLabels=await settings.locator('.td76-stat-name').evaluateAll(labels=>labels.map(label=>{
+     const range=document.createRange();
+     range.selectNode(label.firstChild);
+     const name=range.getBoundingClientRect(),base=label.querySelector('.td76-base-stat').getBoundingClientRect();
+     return {nameRight:name.right,nameBottom:name.bottom,baseLeft:base.left,baseTop:base.top};
+    }));
+    for(const label of statLabels){
+     assert.ok(label.baseLeft>=label.nameRight&&label.baseTop<label.nameBottom,JSON.stringify(label));
+    }
+    if(process.env.TD_VISUAL_EVIDENCE&&width===360)await settings.screenshot({path:process.env.TD_VISUAL_EVIDENCE+'/settings.png'});
     assert.equal(await settings.locator('#td2TeamAbility').isVisible(),true);
     const move=page.locator('#moveFields .td-vf-builder-search').first(),icon=move.getByRole('button',{name:'Move Checker'});
     assert.equal((await icon.boundingBox()).width,36);
@@ -46,6 +56,7 @@ const team={id,game:'Black 2',name:'Regression Team',pokemon:[{id:499,name:'pign
      assert.ok(Math.abs(a-b)<1,JSON.stringify(rows));
      assert.equal(paint.includes('rgb(38, 50, 58)'),theme==='dark');
     }
+    if(process.env.TD_VISUAL_EVIDENCE&&width===360)await pair.screenshot({path:process.env.TD_VISUAL_EVIDENCE+'/paired-damage.png'});
     const focus=page.locator('#td74Focus .td75-duel-title .td73-poke-link').first();
     await focus.press('Shift+Enter');
     const dialog=page.locator('#td71CompareQuick');
