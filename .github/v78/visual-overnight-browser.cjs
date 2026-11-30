@@ -17,6 +17,17 @@ const team={id:'overnight-test',game:'Black 2',name:'Visual test',pokemon:[null,
     const page=await context.newPage();page.setDefaultTimeout(14000);await page.goto(origin);
     const launch=page.locator('[data-td41-team-plan]');
     if(!await launch.isVisible())await page.locator('[data-td71-toggle]').click();
+    const tile=page.locator('[data-td74-builder-slot="0"]');
+    await tile.click();
+    const builderSpacing=await page.evaluate(()=>{
+     const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+     const tile=rect('[data-td74-builder-slot="0"]');
+     const next=rect('[data-td74-builder-slot="3"]');
+     const editor=rect('.td74-builder-inline');
+     return [editor.top-tile.bottom,next.top-editor.bottom];
+    });
+    assert.ok(builderSpacing[0]>0&&Math.abs(builderSpacing[0]-builderSpacing[1])<=1,JSON.stringify(builderSpacing));
+    await tile.click();
     await launch.click();
     const gymSection=page.locator('details:has(>#td77Gyms)');
     await gymSection.locator(':scope > summary').click();
@@ -55,6 +66,10 @@ const team={id:'overnight-test',game:'Black 2',name:'Visual test',pokemon:[null,
     await page.locator('#mapsZoomIn').click();
     assert.ok(Math.abs(await scale()-1)<.01);
     await page.locator('#mapsFullscreen').click();
+    await page.locator('#mapsZoomOut').click();
+    assert.ok(Math.abs(await scale()-1/1.35)<.01);
+    await page.locator('#mapsZoomIn').click();
+    assert.ok(Math.abs(await scale()-1)<.01);
     const filter=page.locator('#td772MapFilter'),query=page.locator('#mapsSearch');
     await filter.click();
     await page.locator('#mapsCategory').selectOption('landmark');
@@ -90,6 +105,9 @@ const team={id:'overnight-test',game:'Black 2',name:'Visual test',pokemon:[null,
     await egg.getByText(/learns it at Lv/).waitFor();
     assert.equal(await egg.locator('p').filter({hasText:'Use the Move Reminder if needed.'}).innerText(),'Use the Move Reminder if needed.');
     assert.equal(await acquisition.locator('details').count(),0);
+    if(process.env.TD_OVERNIGHT_EVIDENCE)await page.screenshot({
+     path:process.env.TD_OVERNIGHT_EVIDENCE+'/'+width+'-'+theme+'-egg.png'
+    });
     console.log(width,theme,'Gym, spacing, Maps and Move Checker passed');
    }finally{await context.close()}
   }
