@@ -802,8 +802,8 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 :is(#plannerPage,#battlePage) .td74-expanded-pair .td74-move-detail{gap:3px}
 :is(#plannerPage,#battlePage) :is(.td74-expanded-pair,.td76-duel-grid,.td76-quick-grid,.matchup-details) .td74-move-detail.td74-effect-safe{border-left:3px solid #3bbd83;padding-left:6px}
 :is(#plannerPage,#battlePage) :is(.td74-expanded-pair,.td76-duel-grid,.td76-quick-grid,.matchup-details) .td74-move-detail.td74-effect-danger{border-left:3px solid #e24a61;padding-left:6px}
-#plannerPage .td74-readonly-moves .td74-saved-move{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--c)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent);background:color-mix(in srgb,var(--c) 23%,transparent);color:var(--text);font-weight:750}
-#plannerPage .td74-readonly-moves .td74-saved-move small{font-weight:700;font-size:.66rem;color:var(--text);opacity:.82}
+:is(#plannerPage,#td77Gyms) .td74-readonly-moves .td74-saved-move{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--c)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent);background:color-mix(in srgb,var(--c) 23%,transparent);color:var(--text);font-weight:750}
+:is(#plannerPage,#td77Gyms) .td74-readonly-moves .td74-saved-move small{font-weight:700;font-size:.66rem;color:var(--text);opacity:.82}
 #plannerPage .td74-battle-stats{border:1px solid var(--edge);border-radius:10px;padding:9px;margin-top:7px}
 #plannerPage .td74-battle-stats>summary{cursor:pointer;font-weight:800}
 :is(#plannerPage,#pokeForm) .td74-stat-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
@@ -1415,7 +1415,15 @@ main .buttons,dialog .buttons{margin-top:8px;}
  border-radius:10px;background:var(--card);color:var(--text)
 }
 #td76FullMapDetails>summary {padding:8px;min-height:40px;cursor:pointer}
-#td76FullMapDetails>#mapsDetails {max-height:24dvh;overflow:auto;overscroll-behavior:contain;margin:0}
+#td76FullMapDetails{overflow:hidden}
+#td76FullMapDetails>#mapsDetails {
+ max-height:24dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:var(--td78-map-inset);
+ border:0;border-top:1px solid var(--edge);border-radius:0;box-shadow:none;
+ scroll-padding-block:var(--td78-map-inset)
+}
+#mapsDetails details{border-top:1px solid var(--edge)}
+#mapsDetails details>summary{padding-block:var(--td78-map-inset)}
+#mapsDetails details>div:first-of-type{border-top:0}
 .td76-hoenn-water {fill:#244a68}
 .td76-hoenn-place {cursor:pointer}
 .td76-hoenn-place rect {fill:#51875a;stroke:#96c788;stroke-width:2}
@@ -1640,7 +1648,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 #td41MoveSlots .td77-move-comparison .td77-planner-move-info{margin:0;height:100%;border-radius:10px}
 #td41MoveSlots .td77-move-comparison>.td42-arrow{align-self:center}
 #td41MoveSlots .td77-move-comparison{position:relative;overflow:visible}
-#td4TeamPlannerPage #td41MoveSlots .td77-edit-move{position:static;min-width:0}
+#td4TeamPlannerPage #td41MoveSlots .td77-edit-move{display:contents}
 #td41MoveSlots .td77-move-option{min-width:0;white-space:normal;overflow-wrap:anywhere}
 #td41MoveSlots .td77-editor-empty{align-self:center;justify-self:end;color:var(--muted)}
 #td41MoveSlots .td77-move-comparison:has(.td77-editor-empty){grid-template-columns:auto auto minmax(0,1fr)}
@@ -1949,8 +1957,8 @@ button:is(.td774-secondary,#td4Clear,#td59Clear):disabled{opacity:.45}
 #td4TeamPlannerPage .td78-actual-stage{color:var(--muted)}
 [data-td74-stat-reset]::after{content:'';position:absolute;inset:-6px}
 #td41MoveSlots .td78-editor-shell{
- display:none;position:absolute;inset:100% 0 auto;z-index:42;
- padding:7px;background:var(--card);border:1px solid var(--accent);border-radius:8px
+ display:none;grid-column:1/-1;min-width:0;
+ padding:7px;background:var(--card);border:1px solid var(--accent);border-radius:var(--td76-selection-radius)
 }
 #td41MoveSlots .td78-editor-shell:has(>.suggestions:not([hidden])){display:block}
 #td41MoveSlots .td78-editor-search{margin:0 0 6px}
@@ -2243,7 +2251,7 @@ button:is(#removePoke,#td59Clear,[data-td59-remove],#td78Confirmation .td7-dange
 #td41MoveSlots .td77-move-comparison .td77-planner-move-info>small:last-child{
  overflow-wrap:anywhere
 }
-#td41MoveSlots .td78-editor-shell{border-radius:0 0 9px 9px}
+
 
 dialog.td77-planner-actions{padding:10px;border-radius:10px}
 dialog.td77-planner-actions h3{margin:0 0 8px}
@@ -2316,7 +2324,7 @@ select:not([multiple]):not([size]){
  display:grid;place-items:center;width:28px;height:28px;padding:0;margin:0;font-size:1rem
 }
 #td72DeadlineInfo[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
-#td72DeadlineHelp{max-width:min(390px,calc(100vw - 24px));border-radius:6px;padding:10px 12px}
+#td72DeadlineHelp{max-width:min(390px,calc(100vw - 24px));padding:10px 12px}
 #td72DeadlineHelp h3,#td72DeadlineHelp p,#td72DeadlineHelp ul{margin:0 0 8px}
 #td72DeadlineHelp button{width:100%;margin:0}
 #td72DeadlineHelp .note{color:var(--muted)}
@@ -2388,3 +2396,21 @@ select:not([multiple]):not([size]){
  #td68MoveResult .td68-history:not(.td72-hidden-power){font-size:clamp(.7rem,3.35vw,.86rem)}
  #td68MoveResult .td68-history:not(.td72-hidden-power) :is(th,td){padding-inline:2px}
 }
+
+
+/* VF-015: share the opponent tracks and align each batch of three cards. */
+#td77Gyms .td43-league-detail{padding-inline:0}
+#td77Gyms .td-gym-coverage-card{
+ grid-column:span 2;grid-row:span var(--td-hit-rows);
+ display:grid;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);
+ align-items:stretch;align-content:start;
+}
+#td77Gyms .td-gym-coverage-card .td74-mon-name{
+ white-space:normal;overflow:visible;overflow-wrap:normal;word-break:normal;
+}
+#td77Gyms .td-gym-coverage-card .td74-saved-move{
+ width:100%;min-width:0;justify-content:center;text-align:center;gap:2px 4px;
+ border-radius:6px;padding:3px 2px;font-size:.73rem;line-height:1.15;
+ overflow-wrap:normal;word-break:normal;
+}
+#td77Gyms .td-gym-coverage-card .td74-saved-move small{white-space:nowrap}

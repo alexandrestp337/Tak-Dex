@@ -6058,10 +6058,10 @@ document.addEventListener('keydown',event=>{
  function damaging(m){return m?.damageClass&&m.damageClass!=='status'&&m.type&&((Number(m.power)>0)||m.power===null)}
  function coverageFor(names){const gen=gameGeneration(state.game),data=names.map(info),known=data.filter(damaging);return {types:typesFor(state.game).filter(t=>known.some(m=>matchup(m.type,[t],gen)>1)),incomplete:data.some(m=>!m?.damageClass||!m?.type)};}
  function coveragePair(title,a,b){const ts=typesFor(state.game),col=(label,c)=>{const missing=ts.filter(x=>!c.types.includes(x));return `<div class="td44-cover-col${missing.length===0?' td45-complete':''}"><small>${label}</small><strong>${c.types.length}/${ts.length}</strong><div class="td44-cover-track"><span style="width:${100*c.types.length/ts.length}%"></span></div><small>${c.incomplete?'Not verified / missing':missing.length?'Missing':'Complete coverage'}</small><div class="pills">${missing.map(pill).join('')}</div></div>`};return `<div class="td42-coverage"><b>${title}</b><div class="td44-cover-pair">${col('Actual team',a)}<span class="td42-arrow">→</span>${col('Planned team',b)}</div></div>`;}
- function leagueHits(rows,r,planned){const gen=gameGeneration(state.game),hits=[];let unknown=!r.types?.length;for(const p of rows.filter(Boolean)){if(p.partialReadiness||p.unverifiedReadiness?.some(name=>{
+ function leagueHits(rows,r,planned){const gen=gameGeneration(state.game),hits=[];let unknown=!r.types?.length;for(const [index,p] of rows.entries()){if(!p)continue;if(p.partialReadiness||p.unverifiedReadiness?.some(name=>{
   const move=info(name);
   return !move?.type||!move?.damageClass||r.types?.length&&damaging(move)&&defensiveEffect(move,{types:r.types},gen,p)>1;
- }))unknown=true;const names=planned?(p.plannedMoves||[]).map(goal):(p.moves||[]).map(moveKey);for(const n of names.filter(Boolean)){const m=info(n);if(!m?.type||!m?.damageClass){unknown=true;continue;}if(r.types?.length&&damaging(m)&&defensiveEffect(m,{types:r.types},gen,p)>1){if(!p.types?.length)unknown=true;hits.push({label:td41PokemonLabel(p.name)+' · '+pretty(n),stab:p.types?.includes(m.type)});}}}return {hits,status:hits.some(h=>h.stab)?'good':planned&&hits.length?'nonstab':unknown?'unknown':hits.length?'nonstab':'bad'};}
+ }))unknown=true;const names=planned?(p.plannedMoves||[]).map(goal):(p.moves||[]).map(moveKey);for(const n of names.filter(Boolean)){const m=info(n);if(!m?.type||!m?.damageClass){unknown=true;continue;}if(r.types?.length&&damaging(m)&&defensiveEffect(m,{types:r.types},gen,p)>1){if(!p.types?.length)unknown=true;hits.push({label:td41PokemonLabel(p.name)+' · '+pretty(n),stab:p.types?.includes(m.type),member:p,slot:p.readinessSlot??index,name:n,type:m.type});}}}return {hits,status:hits.some(h=>h.stab)?'good':planned&&hits.length?'nonstab':unknown?'unknown':hits.length?'nonstab':'bad'};}
  function gymBefore(game,index){
   return ['Black','White'].includes(game)?Math.max(0,index-2):index;
  }
@@ -6102,7 +6102,7 @@ document.addEventListener('keydown',event=>{
      .filter(route=>Number.isFinite(route.level)||route.timing?.rank!=null));
     if(data.scheduleEvolutionMoves(pool.stageMinimums,pool.startingLevel,pool.practicalLevel,options))moves.push(entry);
    }
-   return [{...stage,plannedMoves:moves,
+   return [{...stage,readinessSlot:slot,plannedMoves:moves,
     unverifiedReadiness:[...pool.unverified].filter(name=>!moves.some(move=>goal(move)===name))}];
   });
  }
@@ -6132,7 +6132,25 @@ document.addEventListener('keydown',event=>{
   const status=count==null?'':before<count?'Completed':before===count?'Next Gym':'Upcoming';
   return `<summary class="td775-gym-header"><span><b>${safe(name)}</b>${record&&city?`<small>${td77AcquisitionLinks(city,game)}</small>`:''}</span><span>${status?`<small>${status}</small>`:''}${badge?`<small>#${before+1} · ${safe(badge)}</small>`:''}</span></summary>`;
  }
- function renderReadiness(host,gym){const prefix=gym?'td77Gym':'td43League',selected=[...host.querySelectorAll('[data-td43-league][aria-expanded="true"]')].map(b=>b.dataset.td43League);const trainers=leagueTargets(state.game).filter(t=>t.gym===gym),legend='<div class="td64-league-legend">Coverage within the planning deadline · A Actual · P Planned · Green STAB · Orange non-STAB · Red no super-effective move · Gray unknown</div>',desc={good:'Super-effective STAB',nonstab:'Super-effective non-STAB',bad:'No super-effective move',unknown:'Unverified'};const indicators=(a,p)=>`<span class="td64-league-pair"><span class="td64-cover-${a.status}" title="Actual: ${desc[a.status]}">A</span><span class="td64-cover-${p.status}" title="Planned: ${desc[p.status]}">P</span></span>`;const section=(label,x)=>`<div class="td64-league-detail"><strong>${label}${x.hits.length?'':' · '+(x.status==='unknown'?'Unverified':'None')}</strong>${(x.hits.length?x.hits.map(h=>`<div>${safe(h.label)}${h.stab?' <span class="td45-league-stab">STAB</span>':''}</div>`).join(''):'')}</div>`;const gymKey=gym?JSON.stringify([state.game,actual()?.id||'']):null;
+ function gymCoverageCards(hits){
+  const members=new Map();
+  for(const hit of hits){
+   if(!members.has(hit.slot))members.set(hit.slot,{member:hit.member,moves:new Map()});
+   members.get(hit.slot).moves.set(hit.name,hit);
+  }
+  const cards=[...members.values()];
+  return `<div class="td74-mon-row td-gym-coverage-grid">${cards.map(({member,moves},index)=>{
+   const start=index-index%3;
+   const rows=2+Math.max(...cards.slice(start,start+3).map(card=>card.moves.size));
+   return `<div class="td74-mon-chip td-gym-coverage-card td74-readonly-moves" style="--td-hit-rows:${rows}">
+    <span class="td74-mon-art"><img alt="" loading="lazy" src="${safe(sprite(member))}"></span>
+    <span class="td74-mon-name">${safe(td41PokemonLabel(member.name))}</span>
+    ${[...moves.values()].map(hit=>`<span class="td74-saved-move" style="--c:${colors[hit.type]}">
+     <span>${safe(pretty(hit.name))}</span>${hit.stab?'<small>STAB</small>':''}</span>`).join('')}
+   </div>`;
+  }).join('')}</div>`;
+ }
+ function renderReadiness(host,gym){const prefix=gym?'td77Gym':'td43League',selected=[...host.querySelectorAll('[data-td43-league][aria-expanded="true"]')].map(b=>b.dataset.td43League);const trainers=leagueTargets(state.game).filter(t=>t.gym===gym),legend='<div class="td64-league-legend">Coverage within the planning deadline · A Actual · P Planned · Green STAB · Orange non-STAB · Red no super-effective move · Gray unknown</div>',desc={good:'Super-effective STAB',nonstab:'Super-effective non-STAB',bad:'No super-effective move',unknown:'Unverified'};const indicators=(a,p)=>`<span class="td64-league-pair"><span class="td64-cover-${a.status}" title="Actual: ${desc[a.status]}">A</span><span class="td64-cover-${p.status}" title="Planned: ${desc[p.status]}">P</span></span>`;const section=(label,x)=>`<div class="td64-league-detail"><strong>${label}${x.hits.length?'':' · '+(x.status==='unknown'?'Unverified':'None')}</strong>${(x.hits.length?gym?gymCoverageCards(x.hits):x.hits.map(h=>`<div>${safe(h.label)}${h.stab?' <span class="td45-league-stab">STAB</span>':''}</div>`).join(''):'')}</div>`;const gymKey=gym?JSON.stringify([state.game,actual()?.id||'']):null;
   if(gym){
    const previous=gymDisclosureState.get(host.dataset.gymKey);
    for(const row of host.querySelectorAll('.td-gym-disclosure')){
@@ -6557,12 +6575,12 @@ document.addEventListener('keydown',event=>{
   if(reasons.length&&gained.length)reasons.push('Gains reliable team coverage against '+gained.map(pretty).join(', '));
   return reasons;
  }
- function editableMoveCard(learner,old,target,index,during,retained=false,duringBaseline=false){
+ function editableMoveCard(learner,old,target,index,during,retained=false,duringBaseline=false,timing=''){
   const data=info(target),available=Array.isArray(learner.legalMoves);
   const text=target?pretty(target):'Choose move';
   const state=target?moveDeadlineStatus(learner,target,chosenSlot,during?'during':'final'):'';
   const tone=state==='within'?'td41-good':state==='late'?'td63-danger':'note';
-  const marker=target?`<small class="${tone}${state==='within'?' td773-sr-only':''}" data-td78-deadline-status="${state}">${{within:'Within deadline',late:'After planning deadline',unknown:'Timing unverified'}[state]}</small>`:'';
+  const marker=target?`<small class="${tone}${state==='within'||state==='late'&&timing?' td773-sr-only':''}" data-td78-deadline-status="${state}">${{within:'Within deadline',late:'After planning deadline',unknown:'Timing unverified'}[state]}</small>`:'';
   const stats=retained?'<strong class="td41-good">Keep</strong>':target&&data?td77MoveResultLines({...data,name:target},text,info(old)):'<strong>'+safe(text)+'</strong>';
   const mode=during?'during':'goal';
   return `<div class="td42-move-flow td77-move-comparison ${during?'td77-during-flow':''}">${!old&&target?`<span class="td77-editor-empty" aria-label="No ${duringBaseline?'During game':'actual'} move">×</span>`:moveChip(old,true)}<span class="td42-arrow">→</span>
@@ -6629,7 +6647,8 @@ document.addEventListener('keydown',event=>{
  });
  function movePreview(p,{move:m,from:old,index:i,retained,continued,duringBaseline}){
   const target=goal(m);
-  return editableMoveCard(p,old,target,i,false,retained||continued,duringBaseline)+moveTimingMarkup(p,target);
+  const timing=moveTimingMarkup(p,target);
+  return editableMoveCard(p,old,target,i,false,retained||continued,duringBaseline,timing)+timing;
  }
  function updateMovePreviews(){
   const p=state?.slots[chosenSlot],learner=finalLearner(p);
@@ -6931,8 +6950,8 @@ document.addEventListener('keydown',event=>{
   }
   host.innerHTML='<div class="td42-move-labels"><small>Actual</small><small>During game</small></div>'+(species!==p.name?'<small>'+safe(pretty(species))+' learnset</small>':'')+(p.duringAutoMoves&&p.duringMoves.every((m,i)=>!m.move||finalMoveStamp(m)===p.duringAutoMoves[i])&&p.duringMoves.some((m,i)=>!m.move&&!p.duringManualSlots?.[i])?
    '<small class="note">Some slots are open because no additional verified move fits this stage.</small>':'')+ownershipReview()+alignedMoves(p,chosenSlot).map(row=>{
-   const stage=duringLearner(p,chosenSlot),name=goal(row.move);
-   return `<div class="td41-move-row" ${moveRowAttributes(row)}>${editableMoveCard(stage,row.from,name,row.index,true,row.retained)}${moveTimingMarkup(stage,name)}</div>`;
+   const stage=duringLearner(p,chosenSlot),name=goal(row.move),timing=moveTimingMarkup(stage,name);
+   return `<div class="td41-move-row" ${moveRowAttributes(row)}>${editableMoveCard(stage,row.from,name,row.index,true,row.retained,false,timing)}${timing}</div>`;
   }).join('');
   if(!$('td5TeamProposals').hidden)optimizeTeam();
   return;
