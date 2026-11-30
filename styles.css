@@ -2416,7 +2416,8 @@ select:not([multiple]):not([size]){
 
 
 #td76FullMapDetails .td-map-location-heading{display:none}
-#mapsPage:not(.td63-map-full) #mapsDetails{margin-inline:0}
+#mapsPage:not(.td63-map-full) .td73-map-layout{grid-template-columns:minmax(0,1fr)}
+#mapsPage:not(.td63-map-full) #mapsDetails{margin-inline:0;width:100%;box-sizing:border-box}
 #moveFields .td74-builder-move-link svg{display:block;width:1.1em;height:1.1em;margin:auto}
 #td77BuilderBattle .td74-stat-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 #td77BuilderBattle .td76-stat-name{flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:.4em}
@@ -2437,7 +2438,7 @@ select:not([multiple]):not([size]){
 .td76-duel-grid .td76-damage-track{grid-row:2}
 .td76-duel-grid .td76-move-note{grid-row:3}
 .td76-damage-track{--td-damage-track:#26323a}
-body.light .td76-damage-track{--td-damage-track:#e3dce0}
+body.light .td76-damage-track{--td-damage-track:var(--edge)}
 .td76-damage-track{background:linear-gradient(to right,#219167 0 var(--low),#75d7ac var(--low),var(--td-damage-track) var(--high) 100%)}
 .td76-damage-track.incoming{background:linear-gradient(to right,#bd314d 0 var(--low),#f18597 var(--low),var(--td-damage-track) var(--high) 100%)}
 #planOpp .td63-slot:not([open]){padding-block:0}

@@ -3475,7 +3475,7 @@ update();
    const provider=window.takDexAcquisitionV77;
    const r=provider?.encounterDisplay?provider.encounterDisplay(game,raw,species):raw;
    if(!r)return '';
-   const key=JSON.stringify([r[0],r[1],r[2],r[3],[...(r[4]||[])].sort(),...r.slice(5)]);
+   const key=JSON.stringify([raw[0],r[0],r[1],r[2],r[3],[...(r[4]||[])].sort(),...r.slice(5)]);
    if(displayedRows.has(key))return '';
    displayedRows.add(key);
    const progress=window.td62Progress;
