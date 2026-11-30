@@ -382,11 +382,24 @@ function selectedGame(){const id=localStorage.getItem('takdex-v71-active-team');
 const RECENT='takdex-v74-recent';
 function recent(){try{return JSON.parse(localStorage.getItem(RECENT)||'[]').map(x=>typeof x==='string'?{name:clean(x),game:''}:x).filter(x=>x?.name).slice(0,8)}catch{return []}}
 function rememberPokemon(name,game){if(!name)return;const key=clean(name),next=[{name:key,game},...recent().filter(x=>clean(x.name)!==key)].slice(0,8);try{localStorage.setItem(RECENT,JSON.stringify(next))}catch{}renderRecent();}
-const recentPanel=document.createElement('details');recentPanel.className='card td74-recent';recentPanel.innerHTML='<summary>Recently viewed Pokémon</summary><div id="td74RecentContents"></div>';$('dexPage').insertBefore(recentPanel,$('dexResult'));
+const historySearch=$('dexInput').closest('.search');
+const historyFilter=document.createElement('div');historyFilter.className='td772-filter-line td74-history-search';
+historySearch.before(historyFilter);historyFilter.append(historySearch);
+const recentPanel=document.createElement('div');
+recentPanel.id='td74RecentContents';recentPanel.hidden=true;
+historyFilter.parentElement.after(recentPanel);
+const historyButton=document.createElement('button');historyButton.type='button';historyButton.className='td772-filter-button';
+historyButton.setAttribute('aria-label','Recently viewed Pokémon');
+historyButton.setAttribute('aria-controls',recentPanel.id);
+historyButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 9 9 9 9 0 0 1-6.4-2.6M3 12V4m0 8h8m1-5v5l4 2"/></svg>';
+historyFilter.append(historyButton);
+function toggleRecent(open){recentPanel.hidden=!open;historyButton.setAttribute('aria-expanded',String(open));}
+historyButton.onclick=()=>toggleRecent(recentPanel.hidden);
+toggleRecent(false);
 function renderRecent(){const row=$('td74RecentContents');row.innerHTML=recent().length?recent().map((n,i)=>`<button type="button" data-td74-recent="${i}">${escape(td41PokemonLabel(n.name))}${n.game?' · '+escape(n.game):''}</button>`).join(''):'<p class="note">No recently viewed Pokémon.</p>';}
 renderRecent();let lastRecentHero=null;
 new MutationObserver(()=>{const hero=$('dexResult').querySelector('[data-td71-quick-compare]');if(hero&&hero!==lastRecentHero){lastRecentHero=hero;rememberPokemon(hero.dataset.td71QuickCompare,$('dexGame').value);}}).observe($('dexResult'),{childList:true,subtree:true});
-recentPanel.addEventListener('click',e=>{const b=e.target.closest('[data-td74-recent]');if(!b)return;const record=recent()[Number(b.dataset.td74Recent)];if(!record)return;recentPanel.open=false;const g=record.game||$('dexGame').value||selectedGame();if(g&&[...$('dexGame').options].some(o=>o.value===g))$('dexGame').value=g;$('dexInput').value=pretty(record.name);td77SearchDex();});
+recentPanel.addEventListener('click',e=>{const b=e.target.closest('[data-td74-recent]');if(!b)return;const record=recent()[Number(b.dataset.td74Recent)];if(!record)return;toggleRecent(false);const g=record.game||$('dexGame').value||selectedGame();if(g&&[...$('dexGame').options].some(o=>o.value===g))$('dexGame').value=g;$('dexInput').value=pretty(record.name);td77SearchDex();});
 // Save and restore search strings without forcefully triggering a new data fetch.
 for(const id of ['tmMoveSearch','tmPokemon','dexInput']){
  const field=$(id);if(!field)continue;const key='takdex-v74-input-'+id;

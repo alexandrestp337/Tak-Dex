@@ -2448,3 +2448,18 @@ body.light .td76-damage-track{--td-damage-track:#e3dce0}
 :is(.suggestions,.td74-item-options,.td65-move-options,.td66-pokemon-options):not([hidden]){
  border-color:var(--accent)
 }
+
+#td73DexSelector .td74-history-search{margin:0}
+#td73DexSelector #dexInput{min-height:44px;height:44px;box-sizing:border-box}
+.td74-history-search svg{width:19px;height:19px}
+#td74RecentContents:not([hidden]){display:flex;flex-wrap:wrap;gap:5px}
+#td74RecentContents button{min-height:32px;margin:0;padding:4px 8px}
+#td68MoveResult:not(:empty){display:grid;gap:var(--td77-stack-gap,8px)}
+#td68MoveResult>.card{margin:0}
+#td68MoveResult>.card h2{margin-block-start:0}
+#td68MovePage .td72-compat-row>span:last-child{text-align:center}
+#dexResult .td74-dex-actions{margin-block:4px}
+#dexResult #td77DexAbility{margin-block:4px}
+#td59OfflinePage>.bar{margin-block-end:8px}
+#td68OpenCoverage{width:100%}
+.td77-encounter-access{margin-block-start:2px}

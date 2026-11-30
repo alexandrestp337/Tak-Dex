@@ -1709,15 +1709,14 @@ async function tak62RenderSmart(host,pokemon,game,isCurrent,evolved){
   const pp=Number.isFinite(x.hist.pp)?x.hist.pp:'—';
   return `<div class="td62-row td681-move-row"><div class="td681-move-head td681-move-head--advisor"><span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(x.name)}">${safe(pretty(x.name))}</button>${isStab?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${x.hist.type?pill(x.hist.type):''}</span></div><div class="td681-move-meta"><span>${safe(category)}</span><span>PWR ${safe(pwr)} · ACC ${safe(acc)} · PP ${safe(pp)}</span></div>${method.length?`<div class="td62-method">${method.join('')}</div>`:''}</div>`;
  };
- let html='<p class="note">Verified for <b>'+safe(game)+'</b> using this Pokémon’s game-specific learn methods. Attacks are ranked by an approximate base-stat, power, accuracy and STAB score—not simulated damage.</p>';
+ let html='';
  html+='<h4>Suggested attacking moves</h4>'+(chosen.length?chosen.map(row).join(''):'<p class="note">No reliable fixed-power attack suggestions found for this game.</p>');
- if(support.length)html+='<h4>Useful support &amp; status moves</h4><p class="note">Support moves have no base power because their effect is not a direct damaging attack. The descriptions below explain their role.</p>'+support.map(x=>{
+ if(support.length)html+='<h4>Useful support &amp; status moves</h4>'+support.map(x=>{
   const guide=TAK63_SUPPORT_GUIDE[x.name]||['Read its full effect before teaching.','Situational'];
   const priority=tak63SupportPriority(x,stats);
   const label=priority>=88?'Worth considering':'Situational';
   return row(x).replace('</div></div>',`</div><div class="td63-support-desc"><b>${safe(label)}</b> · ${safe(guide[1])}: ${safe(guide[0])}</div></div>`);
  }).join('');
- html+='<p class="note">Egg moves, events and unverified acquisition methods are outside these recommendations.</p>';
  if(failures)html+='<p class="note">'+failures+' move records could not be loaded; suggestions may be incomplete. Resume your game’s offline pack or reconnect.</p>';
  host.innerHTML=html;
 }
@@ -3162,7 +3161,7 @@ for(const id of ['foeInput','foeInput2']){
    ${group('Immune · 0×',select(defense,m=>m===0))}
    <details><summary>Neutral incoming attacks</summary>${group('Normal damage · 1×',select(defense,m=>m===1))}</details>
   </article>
-  <article class="card"><h3>Offensive matchups</h3><p class="note tc-explain">Each move has one attacking type. These results show which single-type opponents each of your selected STAB types hits super effectively; dual-type opponents can have different multipliers.</p>
+  <article class="card"><h3>Offensive matchups</h3>
   ${offense.map(o=>`<h3>${pill(o.type)} attacks</h3>
   ${group('Strong against · 2×',select(o.rows,m=>m>1))}
   ${group('Not very effective · ½×',select(o.rows,m=>m>0&&m<1))}
@@ -3471,16 +3470,14 @@ update();
  async function clearAll(){MEM.clear();if('caches' in window)await caches.delete(CACHE);window.dispatchEvent(new Event('td58-pack-update'))}
  async function count(){let total=0;for(const g of games)if(await cached(g))total++;return total}
  function format(records,game,routes=[],species){
-  const correctedRows=new Set();
+  const displayedRows=new Set();
   return (records||[]).map(raw=>{
    const provider=window.takDexAcquisitionV77;
    const r=provider?.encounterDisplay?provider.encounterDisplay(game,raw,species):raw;
    if(!r)return '';
-   if(r!==raw){
-    const key=JSON.stringify(r);
-    if(correctedRows.has(key))return '';
-    correctedRows.add(key);
-   }
+   const key=JSON.stringify([r[0],r[1],r[2],r[3],[...(r[4]||[])].sort(),...r.slice(5)]);
+   if(displayedRows.has(key))return '';
+   displayedRows.add(key);
    const progress=window.td62Progress;
    const audited=routes.find(route=>td77SameAcquisition(r,route,game));
    const detail=audited?[progress.milestone(audited.rank),audited.note].filter(Boolean).join(' · '):
@@ -3689,7 +3686,7 @@ function td772BindFilter(button,panel,clear){
  function itemHtml(m,hasSource){
   const found=m.rec||[],has=found.length>0;
   const evidence=m.acquisition?.label||(has?'Recorded encounter'+(found.length>1?'s':''):m.regional?'Regional Pokédex · availability unverified':'Availability unverified');
-  return `<article class="card td61-entry"><button class="td61-entry-open" type="button" data-explore-pokemon="${safe(m.name)}"><span class="td61-thumb"><img loading="lazy" width="64" height="64" alt="" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${m.id}.png"></span><span class="td61-entry-info"><strong>#${m.id} ${safe(td41PokemonLabel(m.name))}</strong><span class="pills">${m.types.map(pill).join('')}</span><small>${safe(evidence)}</small></span><span class="td61-entry-chevron" aria-hidden="true">›</span></button><details class="td61-entry-details"><summary>${has?'Encounter records ('+found.length+')':hasSource?'No encounter records':'Coverage unknown'}</summary>${has?window.takDexEncounterV55.format(found):'<p class="note">'+(hasSource?'No matching records in the encounter source; this does not mean unobtainable.':'The source has no recorded encounters for this version.')+'</p>'}${m.acquisition?window.takDexAcquisitionV64.html(m.pack,m.id):''}</details></article>`
+  return `<article class="card td61-entry"><button class="td61-entry-open" type="button" data-explore-pokemon="${safe(m.name)}"><span class="td61-thumb"><img loading="lazy" width="64" height="64" alt="" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${m.id}.png"></span><span class="td61-entry-info"><strong>#${m.id} ${safe(td41PokemonLabel(m.name))}</strong><span class="pills">${m.types.map(pill).join('')}</span><small>${safe(evidence)}</small></span><span class="td61-entry-chevron" aria-hidden="true">›</span></button><details class="td61-entry-details"><summary>${has?'Encounter records ('+found.length+')':hasSource?'No encounter records':'Coverage unknown'}</summary>${has?window.takDexEncounterV55.format(found,gameEl.value,[],m.name):'<p class="note">'+(hasSource?'No matching records in the encounter source; this does not mean unobtainable.':'The source has no recorded encounters for this version.')+'</p>'}${m.acquisition?window.takDexAcquisitionV64.html(m.pack,m.id):''}</details></article>`
  }
  async function show(scrollToFirst=false){const token=++request;results.innerHTML='';if(!selected){status.textContent='Choose a type to explore.';return}
   const game=gameEl.value;
@@ -3725,7 +3722,7 @@ function td772BindFilter(button,panel,clear){
  }
  typeEl.onclick=e=>{const b=e.target.closest('[data-explore-type]');if(!b||b.disabled)return;selected=selected===b.dataset.exploreType?null:b.dataset.exploreType;drawTypes();show(!!selected)};
  gameEl.onchange=()=>{request++;if(!gameEl.value){selected=null;results.innerHTML='';status.textContent='Choose a game to explore types.';drawTypes();return}const gen=gameEl.value==='All Games'?9:gameGeneration(gameEl.value);if((gen<6&&selected==='fairy')||(gen<2&&['dark','steel'].includes(selected)))selected=null;filterBox.open=false;drawTypes();results.innerHTML='';if(selected)show();else status.textContent='Choose a type to explore.'};
- results.onclick=e=>{const b=e.target.closest('[data-explore-pokemon]');if(!b)return;if(gameEl.value!=='All Games')$('dexGame').value=gameEl.value;$('dexInput').value=pretty(b.dataset.explorePokemon);explorerScroll=window.scrollY;fromExplorer=true;window.takDexBattleNavigationV73?.setBack('type-explorer',()=>{fromExplorer=false;go(false,true)});go(true);td77SearchDex()};
+ results.onclick=e=>{const location=e.target.closest('[data-td74-dex-map]');if(location){window.takDexMapsV73?.open(gameEl.value,location.dataset.td74DexMap);return;}const b=e.target.closest('[data-explore-pokemon]');if(!b)return;if(gameEl.value!=='All Games')$('dexGame').value=gameEl.value;$('dexInput').value=pretty(b.dataset.explorePokemon);explorerScroll=window.scrollY;fromExplorer=true;window.takDexBattleNavigationV73?.setBack('type-explorer',()=>{fromExplorer=false;go(false,true)});go(true);td77SearchDex()};
  drawTypes();
 })();
 
@@ -4604,8 +4601,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  <div class="card td70-about-card"><h3>Tak-Dex</h3>
  <p><strong>Web version:</strong> V78 DEV3 RC1</p><p><strong>Android:</strong> ${window.Capacitor?.isNativePlatform?.() ? "Native build version may differ" : "Released separately"}</p>
 </div>
- <div class="card td70-about-card"><h3>Storage &amp; offline reference</h3><p class="note" id="td70AboutStorage">Checking local storage…</p></div>
- <div class="tool-card"><button type="button" id="td68OpenCoverage" class="tool-link">▦ Database Coverage ›</button></div>
+ <div class="card td70-about-card"><h3>Storage &amp; offline reference</h3><p class="note" id="td70AboutStorage">Checking local storage…</p><button type="button" id="td68OpenCoverage" class="tool-link">▦ Database Coverage ›</button></div>
 `;
  main.appendChild(aboutPage);
  const covButton=$('td68OpenCoverage');
@@ -4872,7 +4868,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  function statsAt(data,g,game){const hist=moveGenerationData(data,g,game),intro=generationFromName(data.generation?.name?.replace('generation-','')||'');return {...hist,pp:hist.pp??data.pp}}
  function statDesc(n){return Number.isFinite(n)?String(n):'—'}
  function english(rows){return (rows||[]).find(r=>r.language?.name==='en')||null}
- function paragraphs(s){return String(s||'').split(/\n+/).map(t=>t.trim()).filter(Boolean).map(t=>`<p>${safe(t)}</p>`).join('')}
+ function paragraphs(s){return String(s||'').split(/\r?\n[ \t]*\r?\n+/).map(t=>t.replace(/\s+/g,' ').trim()).filter(Boolean).map(t=>`<p>${safe(t)}</p>`).join('')}
  const gen6MoveEffects={
   'ally-switch':'Switches places with the ally across from the user. It has +1 priority and requires a compatible multi-Pokémon battle.',
   'dark-void':'Attempts to put all adjacent opponents to sleep. Its Gen VI accuracy is 80%, and Pokémon other than Darkrai can use it.',
@@ -4927,7 +4923,6 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     // Move acquisition guide — reuse verified TM/HM locations.
     const locationBox = document.createElement('details');
     locationBox.className = 'card';
-    locationBox.style.margin = '12px 0';
     locationBox.innerHTML = `
       <summary><b>Where to get ${safe(pretty(data.name))}</b></summary>
       <div class="td66-section-body">
