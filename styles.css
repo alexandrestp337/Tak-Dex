@@ -2463,3 +2463,9 @@ body.light .td76-damage-track{--td-damage-track:#e3dce0}
 #td59OfflinePage>.bar{margin-block-end:8px}
 #td68OpenCoverage{width:100%}
 .td77-encounter-access{margin-block-start:2px}
+#td41MoveSlots .td77-move-comparison .td77-planner-move-info>small:not(.td77-inline-metrics){grid-column:2;text-align:right}
+:is(.td77-move-result-lines,.td77-planner-move-info)>.td77-inline-metrics{
+ grid-column:1/-1;text-align:left;white-space:normal
+}
+.td77-inline-metrics .pill{margin:0 .25em 0 0;white-space:nowrap}
+:is(.td772-context-heading,.td74-builder-heading-actions)>button{min-height:32px;padding-block:4px}

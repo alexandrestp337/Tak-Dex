@@ -885,7 +885,7 @@ function td77MoveStatsText(move,comparison){
 }
 function td77MoveResultLines(move,label=pretty(move.name),comparison){
  const stats=td77MoveStatsText(move,comparison);
- return '<strong>'+safe(label)+'</strong>'+pill(move.type)+'<small>'+safe(pretty(move.damageClass))+'</small><small>'+(comparison?stats:safe(stats))+'</small>';
+ return '<strong>'+safe(label)+'</strong><small>'+safe(pretty(move.damageClass))+'</small><small class="td77-inline-metrics">'+pill(move.type)+' '+(comparison?stats:safe(stats))+'</small>';
 }
 function compactMoveLines(move,label=pretty(move.name),comparison){
  const stats=td77MoveStatsText(move,comparison);
@@ -3753,8 +3753,8 @@ function td772BindFilter(button,panel,clear){
  #td56ComparePage .td56-select-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
  #td56ComparePage .td57-picker{min-width:0}
  #td56ComparePage .td57-picker>label{display:block;margin:0 0 7px}
- #td56ComparePage .td56-combo{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;position:relative;min-width:0;overflow:visible;border:1px solid var(--edge);border-radius:9px;background:var(--bg);height:44px;box-sizing:border-box}
- #td56ComparePage .td56-combo input{min-width:0;width:100%;max-width:100%;height:42px;margin:0;padding:8px 6px 8px 11px;border:0!important;border-radius:9px;background:transparent!important;color:var(--text);box-shadow:none!important;font-size:.86rem;text-overflow:ellipsis;outline-offset:-2px}
+ #td56ComparePage .td56-combo{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;position:relative;min-width:0;overflow:visible;border:0;border-radius:9px;height:44px;box-sizing:border-box}
+ #td56ComparePage .td56-combo input{min-width:0;width:100%;max-width:100%;height:44px;margin:0;padding:8px 6px 8px 11px;border:1px solid var(--edge)!important;border-radius:9px;background:var(--bg)!important;color:var(--text);box-shadow:none!important;font-size:.86rem;text-overflow:ellipsis;outline-offset:-2px}
  #td56ComparePage .td56-combo input::placeholder{font-size:.78rem}
  #td56ComparePage .td56-combo .td56-arrow{position:static!important;display:flex;align-items:center;justify-content:center;width:40px;min-width:40px;height:50px;margin:0;padding:0!important;border:0!important;border-left:1px solid var(--edge)!important;border-radius:0 10px 10px 0!important;background:transparent!important;color:var(--text)!important;box-shadow:none!important;font-size:1.2rem;line-height:1}
  #td56ComparePage .td56-combo:focus-within{outline:1px solid var(--accent);outline-offset:0}
