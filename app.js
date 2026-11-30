@@ -3756,8 +3756,8 @@ function td772BindFilter(button,panel,clear){
  #td56ComparePage .td56-select-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
  #td56ComparePage .td57-picker{min-width:0}
  #td56ComparePage .td57-picker>label{display:block;margin:0 0 7px}
- #td56ComparePage .td56-combo{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:stretch;position:relative;min-width:0;overflow:visible;border:1px solid var(--edge);border-radius:11px;background:var(--bg);min-height:51px}
- #td56ComparePage .td56-combo input{min-width:0;width:100%;max-width:100%;height:50px;margin:0;padding:10px 6px 10px 11px;border:0!important;border-radius:11px 0 0 11px;background:transparent!important;color:var(--text);box-shadow:none!important;font-size:.86rem;text-overflow:ellipsis;outline-offset:-2px}
+ #td56ComparePage .td56-combo{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;position:relative;min-width:0;overflow:visible;border:1px solid var(--edge);border-radius:9px;background:var(--bg);height:44px;box-sizing:border-box}
+ #td56ComparePage .td56-combo input{min-width:0;width:100%;max-width:100%;height:42px;margin:0;padding:8px 6px 8px 11px;border:0!important;border-radius:9px;background:transparent!important;color:var(--text);box-shadow:none!important;font-size:.86rem;text-overflow:ellipsis;outline-offset:-2px}
  #td56ComparePage .td56-combo input::placeholder{font-size:.78rem}
  #td56ComparePage .td56-combo .td56-arrow{position:static!important;display:flex;align-items:center;justify-content:center;width:40px;min-width:40px;height:50px;margin:0;padding:0!important;border:0!important;border-left:1px solid var(--edge)!important;border-radius:0 10px 10px 0!important;background:transparent!important;color:var(--text)!important;box-shadow:none!important;font-size:1.2rem;line-height:1}
  #td56ComparePage .td56-combo:focus-within{outline:1px solid var(--accent);outline-offset:0}
@@ -3817,7 +3817,7 @@ function td772BindFilter(button,panel,clear){
    const paths=td52EvolutionPaths(tree,species.name||name,maxPokemon());
    if(token!==stageRun[k])return;
    if(!paths.some(a=>a.length>1)){box.hidden=true;return}
-   box.innerHTML='<p class="note">Evolution forms · tap to compare</p>'+paths.map((available,i)=>`<div class="td57-stage-options td52-evo-path">${paths.length>1?`<small>Branch ${i+1}</small>`:''}${available.map(e=>`<button type="button" data-evo-name="${safe(e.name)}" data-evo-side="${k}" aria-pressed="${String(e.name===species.name||e.name===values[k])}">${safe(pretty(e.name))}</button>`).join('')}</div>`).join('');
+   box.innerHTML=paths.map((available,i)=>`<div class="td57-stage-options td52-evo-path">${paths.length>1?`<small>Branch ${i+1}</small>`:''}${available.map(e=>`<button type="button" data-evo-name="${safe(e.name)}" data-evo-side="${k}" aria-pressed="${String(e.name===species.name||e.name===values[k])}">${safe(pretty(e.name))}</button>`).join('')}</div>`).join('');
   }catch{if(token===stageRun[k])box.hidden=true}
  }
  async function pick(k,name){
@@ -3860,9 +3860,7 @@ function td772BindFilter(button,panel,clear){
    const total1=stats.reduce((a,[,k])=>a+(s1[k]||0),0),total2=stats.reduce((a,[,k])=>a+(s2[k]||0),0);
    html+=`<div class="td56-stat-row"><span class="td56-left ${total1>total2?'td56-win':''}">${total1}</span><strong>Total</strong><span class="td56-right ${total2>total1?'td56-win':''}">${total2}</span></div></article>`;
    const g1=group(t1,gen),g2=group(t2,gen);
-   html+='<div class="td56-cards">'+[[p1,g1],[p2,g2]].map(([p,g])=>`<article class="card td56-match"><h3>${safe(td41PokemonLabel(p.name))}</h3><p class="note">Type-chart matchups only. Abilities can alter immunities.</p><h4>Weak to</h4>${chips(g.weak)}<h4>Resists</h4>${chips(g.resist)}<h4>Immune to</h4>${chips(g.immune)}<h4>Abilities · ${safe(selectedGame)}</h4><p class="note">${abilityLabel(p,selectedGame)}</p></article>`).join('')+'</div>';
-   const win=(key)=>s1[key]===s2[key]?'Tied':s1[key]>s2[key]?pretty(p1.name):pretty(p2.name);
-   html+=`<article class="card"><h3>Quick takeaways</h3><p><b>Faster:</b> ${safe(win('speed'))} · <b>Higher Attack:</b> ${safe(win('attack'))} · <b>Higher Sp. Atk:</b> ${safe(win('special-attack'))}</p><p class="note">Base stats are current PokéAPI values and may have changed in older games; this is not a full battle simulation. Abilities are generation-adjusted when the API provides historical data. Compare actual moves and evolution requirements before committing to training.</p></article>`;
+   html+='<div class="td56-cards">'+[[p1,g1],[p2,g2]].map(([p,g])=>`<article class="card td56-match"><h3>${safe(td41PokemonLabel(p.name))}</h3><h4>Weak to</h4>${chips(g.weak)}<h4>Resists</h4>${chips(g.resist)}<h4>Immune to</h4>${chips(g.immune)}<h4>Abilities · ${safe(selectedGame)}</h4><p class="note">${abilityLabel(p,selectedGame)}</p></article>`).join('')+'</div>';
    output.innerHTML=html;
   }catch(e){if(mine===run)output.innerHTML='<p class="note">Unable to load a Pokémon. Check spelling and your internet/offline database.</p>'}
  }
@@ -5170,7 +5168,7 @@ document.addEventListener('keydown',event=>{
  $('td4OpponentSave').onclick=commit;
  $('td4OpponentDelete').onclick=async()=>{const old=read().find(x=>x.id===selected);if(!old||!await td78Confirmation('Delete '+old.name+'?','','Delete',true))return;if(write(read().filter(x=>x.id!==old.id))){selected='';$('td4OpponentName').value='';render();message('Preset deleted.');}};
  for(const id of ['planGame','planMode'])$(id).addEventListener('change',()=>{selected='';$('td4OpponentName').value='';message('');render()});
- $('openPlanner').addEventListener('click',()=>{selected='';$('td4OpponentName').value='';render()});
+ $('openPlanner').addEventListener('click',render);
  window.addEventListener('td75:active-game',render);new MutationObserver(()=>{host.hidden=$('planMode').value!=='custom';if(previousGame!==$('planGame').value)render()}).observe($('planOpp'),{childList:true});
  render();
 })();

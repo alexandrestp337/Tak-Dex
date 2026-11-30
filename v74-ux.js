@@ -112,7 +112,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  if(report.possibleImmune.length)notes.push('Possible immunity: '+report.possibleImmune.map(pretty).join(' / '));
  else if(report.possibleReduced.length)notes.push('Possible damage reduction');
  if(battle&&power?.min!==power?.max&&power?.note)notes.push(power.note);
- return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:report.effective,incoming)}" data-type-effect="${report.base??''}" data-move-type="${escape(m.type||'')}"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(m.name)}</button>${m.type?pill(m.type):''}</div><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}${td3Stab(stab>1)}</span><small>PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>${label?`<small class="td76-move-score">${label}</small>`:''}${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small><div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}${notes.length?`<small>${escape(notes.join(' · '))}</small>`:''}</article>`;
+ return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:report.effective,incoming)}" data-type-effect="${report.base??''}" data-move-type="${escape(m.type||'')}"><div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(m.name)}</button></div><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}${td3Stab(stab>1)}</span><small class="td76-move-metrics">${m.type?pill(m.type):''} PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>${label?`<small class="td76-move-score">${label}</small>`:''}${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small>`}</div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}${notes.length?`<small class="td76-move-note">${escape(notes.join(' · '))}</small>`:''}</article>`;
 }
 function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],first=null,standardOrder=null,comparison=null}={}){
  if(!a?.moves||!d)return [];
@@ -153,7 +153,7 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
  const opportunity=best?.beforeReplyKo>0?best.m.name+
   (best.beforeReplyKo>=1-1e-10?' will OHKO before the opponent attacks':' can OHKO before the opponent attacks'):'';
  const moves=battle?`<div class="td74-clash-columns td76-quick-grid"><section><h4>Your attacks</h4>${outgoing.join('')||'<small>No moves entered.</small>'}</section>${a&&d?potentialThreat(a,d,gen):''}</div>`:
- `<div class="td76-duel-grid"><h4>Your attacks</h4><h4>Incoming threats</h4>${Array.from({length:Math.max(1,outgoing.length,incoming.length)},(_,i)=>(outgoing[i]||`<div>${i===0?'<small>No moves entered.</small>':''}</div>`)+(incoming[i]||`<div>${i===0?'<small>No moves entered.</small>':''}</div>`)).join('')}</div>`;
+ `<div class="td76-duel-grid"><h4>Your attacks</h4><h4>Incoming threats</h4>${Array.from({length:Math.max(1,outgoing.length,incoming.length)},(_,i)=>(outgoing[i]||`<div class="td76-empty-move">${i===0?'<small>No moves entered.</small>':''}</div>`)+(incoming[i]||`<div class="td76-empty-move">${i===0?'<small>No moves entered.</small>':''}</div>`)).join('')}</div>`;
  return `<article class="card td74-clash"><div class="td75-duel-title${battle?'':' td77-duel-six'}">${mon(own,a,'own')}<span class="td75-vs">vs</span>${mon(foe,d,'opp')}</div>${order}${warning?`<aside class="td76-battle-warning"><span aria-hidden="true">⚠</span> ${escape(warning)}</aside>`:''}${opportunity?`<aside class="td76-battle-warning td76-battle-opportunity"><span aria-hidden="true">✓</span> ${escape(opportunity)}</aside>`:''}${status||''}${moves}</article>`;
 }
 
@@ -482,7 +482,7 @@ function decorate(input){
   shell.append(button);
  }
  button.classList.add('td7-circle-clear');
- shell.classList.toggle('td7-has-browse',!!shell.querySelector(':scope > .td56-arrow,:scope > .tm-combo-arrow,:scope > .td65-browse,:scope > .td66-pokemon-browse'));
+ shell.classList.toggle('td7-has-browse',!!shell.querySelector(':scope > [data-td7-visible-browse]'));
  if(button.classList.contains('td7-generated-clear')||button.matches('[data-clear],[data-plan-clear]'))button.hidden=!input.value;
  if(input.offsetHeight)shell.style.setProperty('--td7-clear-top',`${input.offsetTop+input.offsetHeight/2}px`);
 }

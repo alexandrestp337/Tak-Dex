@@ -2428,3 +2428,23 @@ select:not([multiple]):not([size]){
 .td774-move-lines{display:block}
 .td774-move-lines>.td774-move-title{display:flex;justify-content:space-between}
 .td774-move-lines>.td774-move-metrics{white-space:normal;margin-inline-start:.35em}
+
+/* Paired attacks share metrics, bar and notes tracks. */
+.td76-move-meta{display:grid;align-content:start;gap:3px;min-width:0}
+.td76-move-metrics .pill{margin:0;white-space:nowrap}
+.td76-duel-grid > :is(.td76-move-card,.td76-empty-move){grid-row:span 3}
+.td76-duel-grid > .td76-move-card{grid-template-rows:subgrid}
+.td76-duel-grid .td76-damage-track{grid-row:2}
+.td76-duel-grid .td76-move-note{grid-row:3}
+.td76-damage-track{--td-damage-track:#26323a}
+body.light .td76-damage-track{--td-damage-track:#e3dce0}
+.td76-damage-track{background:linear-gradient(to right,#219167 0 var(--low),#75d7ac var(--low),var(--td-damage-track) var(--high) 100%)}
+.td76-damage-track.incoming{background:linear-gradient(to right,#bd314d 0 var(--low),#f18597 var(--low),var(--td-damage-track) var(--high) 100%)}
+#planOpp .td63-slot:not([open]){padding-block:0}
+#planOpp .td63-slot:not([open])>.td63-slot-summary{padding-block:4px}
+:is(.td56-arrow,.tm-combo-arrow,.td65-browse,.td66-pokemon-browse){display:none!important}
+#plannerPage .td65-move-search{grid-template-columns:minmax(0,1fr)}
+#plannerPage .td74-pokemon-search.td7-input-shell input{padding-right:42px!important}
+:is(.suggestions,.td74-item-options,.td65-move-options,.td66-pokemon-options):not([hidden]){
+ border-color:var(--accent)
+}
