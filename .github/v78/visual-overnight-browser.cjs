@@ -54,7 +54,9 @@ const team={id:'overnight-test',game:'Black 2',name:'Visual test',pokemon:[null,
      return [edit.top-before.bottom,after.top-edit.bottom];
     });
     assert.ok(spacing[0]>0&&Math.abs(spacing[0]-spacing[1])<=1,JSON.stringify(spacing));
-    await page.evaluate(()=>takDexMapsV73.open('Black 2','Floccesy Ranch'));
+    await page.evaluate(()=>takDexMapsV73.open('Black 2'));
+    await page.locator('#mapsSearch').fill('Floccesy Ranch');
+    await page.locator('#mapsSuggestions [data-map-result]').filter({hasText:'Floccesy Ranch'}).first().click();
     const label=page.locator('#td78MapFocusLabel');
     await label.waitFor();
     const scale=()=>label.evaluate(el=>el.transform.baseVal.getItem(1).matrix.a);
@@ -89,6 +91,10 @@ const team={id:'overnight-test',game:'Black 2',name:'Visual test',pokemon:[null,
     assert.equal(await page.locator('#td76FullMapDetails').getAttribute('open'),'');
     await page.locator('#mapsFullscreen').click();
     assert.equal(await page.locator('#mapsFullscreen').getAttribute('aria-pressed'),'false');
+    await page.locator('#mapsFullscreen').click();
+    await page.evaluate(()=>takDexMapsV73.open('Scarlet'));
+    await page.waitForFunction(()=>!document.body.classList.contains('td63-map-full-body'));
+    assert.equal(await page.locator('#mapsGame').isVisible(),true);
     await page.evaluate(()=>takDexMoveV68.open('camouflage','dex','X','','froakie'));
     const effect=page.locator('#td68MoveResult .td68-effect');
     await effect.waitFor();
