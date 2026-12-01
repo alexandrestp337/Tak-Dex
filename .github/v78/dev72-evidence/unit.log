@@ -1,0 +1,12 @@
+✔ Invalid local and shared bodies cannot count as a saved dependency (26.213725ms)
+✔ Missing dependencies stay incomplete after bounded retries or cancellation (0.934289ms)
+✔ Bundled files retain their published shapes and empty encounter source is explicit (179.729016ms)
+✔ Release metadata and versioned assets agree with the explicit shell manifest (0.865896ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 270.592708

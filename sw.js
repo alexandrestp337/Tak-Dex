@@ -1,9 +1,9 @@
 // Install the exact static shell before replacing the current worker. Regional assets load on demand.
-importScripts('./offline-data.js?v=78.0.0-stable');
-const NAME='takdex-v78.0.0-stable';
+importScripts('./offline-data.js?v=78.0.0-gen6.27');
+const NAME='takdex-v78.0.0-stable-web-final';
 const ART='takdex-artwork-runtime-v74-dev71';
 const OPTIONAL='takdex-bundled-runtime-v78';
-const SHELL=["./","./index.html","./styles.css?v=78.0.0-stable","./manifest.webmanifest","./bw-core-dev5.js?v=74.0.0","./sprite-ids-v77.js?v=74.5.2.20261124","./unova-b2w2-v74.js?v=74.0.0","./offline-data.js?v=78.0.0-stable","./db74.js?v=78.0.0-stable","./gen5-save.js?v=77.0.0","./acquisition-v77.js?v=78.0.0-stable","./dev1-storage.js?v=78.0.0-stable","./dev1-import.js?v=78.0.0-stable","./app.js?v=78.0.0-stable","./save-sync.js?v=78.0.0-stable","./unova-v74.js?v=74.5.2.20261124","./bw-trainer-moves-v76.js?v=74.5.2.20261124","./unova-trainer-reference.js?v=76.0.0","./trainer-abilities-v76.js?v=76.0.3","./platinum-league-v77.js?v=74.5.2.20261124","./tutor-locations.js?v=78.0.0-stable","./v73-ui.js?v=78.0.0-stable","./hoenn-map.js?v=76.0.0","./maps.js?v=78.0.0-stable","./feedback-config.js?v=74.0.0","./battle-outcomes.js?v=78.0.0-stable","./v74-ux.js?v=78.0.0-stable","./db74/gen5-save-names.json","./icon-192.png","./takdex-header-logo.png","./takdex-radar-logo.png","./takdex-team-nav.png","./takdex-battle-nav.png","./takdex-pokedex-nav.png"];
+const SHELL=["./","./index.html","./styles.css?v=78.0.0-stable-web-final","./manifest.webmanifest","./bw-core-dev5.js?v=74.0.0","./sprite-ids-v77.js?v=78.0.0-dev6.3.16","./unova-b2w2-v74.js?v=74.0.0","./offline-data.js?v=78.0.0-gen6.27","./db74.js?v=78.0.0-gen6.35","./gen5-save.js?v=78.0.0-functional.3","./machine-locations-v71.js?v=78.0.0-dev7.1.3","./gen6-route-trainers.js?v=78.0.0-gen6.37","./acquisition-v77.js?v=78.0.0-gen6.39","./dev1-storage.js?v=78.0.0-stable","./dev1-import.js?v=78.0.0-functional.2","./map-artwork.js?v=78.0.0-gen6.1","./app.js?v=78.0.0-stable-web-final","./save-sync.js?v=78.0.0-functional.3","./unova-v74.js?v=74.5.2.20261124","./bw-trainer-moves-v76.js?v=74.5.2.20261124","./unova-trainer-reference.js?v=76.0.0","./trainer-abilities-v76.js?v=76.0.3","./platinum-league-v77.js?v=74.5.2.20261124","./tutor-locations.js?v=78.0.0-gen6.16","./v73-ui.js?v=78.0.0-visual.13","./hoenn-map.js?v=76.0.0","./maps.js?v=78.0.0-functional.3","./feedback-config.js?v=74.0.0","./battle-outcomes.js?v=78.0.0-functional.3","./v74-ux.js?v=78.0.0-visual.13","./db74/index.json","./db74/p1.json?v=78.0.0-gen6.8","./db74/p9.json?v=78.0.0-gen6.8","./db74/gen5-save-names.json","./db74/egg-parents-gen6.json?v=78.0.0-gen6.29","./db74/gen6-evolutions.json","./db74/oras-encounter-additions.json","./icon-192.png","./takdex-header-logo.png","./takdex-radar-logo.png","./takdex-team-nav.png","./takdex-battle-nav.png","./takdex-pokedex-nav.png"];
 const scoped=file=>new URL(file,self.registration.scope);
 const shellUrls=new Set(SHELL.map(file=>scoped(file).href));
 const optional=path=>/^db74\/.*\.json$/.test(path)||/^[a-z0-9.-]+\.(jpg|png|webp)$/i.test(path);
@@ -32,6 +32,9 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    if((file==='./'||file==='./index.html')&&!new TextDecoder().decode(body).includes('name="takdex-version" content="V78-STABLE"')){
     throw Error('Mismatched shell version: '+file);
    }
+   if(file.startsWith('./app.js?')&&!new TextDecoder().decode(body).includes("const TD78_BUILD='V78-STABLE'")){
+    throw Error('Mismatched application build: '+file);
+   }
    const headers=new Headers(response.headers);
    for(const field of ['Content-Encoding','Content-Length','Transfer-Encoding'])headers.delete(field);
    return new Response(body,{headers});
@@ -49,14 +52,16 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const old=(await caches.keys()).filter(name=>shellCache(name)&&name!==NAME);
- // Keep the most recent rollback shell and one pre-split cache if it supplies earlier optional data.
- let legacy;
+ // Legacy shells can hold different downloaded encounter packs. Preserve
+ // each of those stores alongside the latest rollback shell.
+ const legacy=new Set();
  for(const name of [...old].reverse()){
   const cache=await caches.open(name);
   const keys=await cache.keys();
-  if(keys.some(request=>/^db74\/e-/.test(relative(new URL(request.url))||''))){legacy=name;break;}
+  if(keys.some(request=>/^db74\/e-/.test(relative(new URL(request.url))||'')))legacy.add(name);
  }
- await Promise.all(old.filter(name=>name!==old.at(-1)&&name!==legacy).map(name=>caches.delete(name)));
+ const formerShells=old.filter(name=>!legacy.has(name));
+ await Promise.all(formerShells.slice(0,-1).map(name=>caches.delete(name)));
  await self.clients.claim();
 })()));
 async function runtimeAsset(request,path){
@@ -93,6 +98,14 @@ self.addEventListener('fetch',e=>{
     const cache=await caches.open(NAME);
     const local=await cache.match(e.request)||(e.request.mode==='navigate'?await cache.match(scoped('./index.html')):null);
     return local||fetch(e.request);
+   })());
+  }else if(/^map-artwork\/[a-z0-9_]+\.(png|jpg)$/i.test(path)||/^unova-(?:black|white)(?:-2-v74|-v78)\.jpg$/.test(path)){
+   e.respondWith((async()=>{
+    if(!e.request.headers.has('x-takdex-map-download')){
+     const saved=await caches.match(e.request,{cacheName:'takdex-map-artwork-v1'});
+     if(saved)return saved;
+    }
+    return path.startsWith('map-artwork/')?fetch(e.request):runtimeAsset(e.request,path);
    })());
   }else if(optional(path))e.respondWith(runtimeAsset(e.request,path));
   return;

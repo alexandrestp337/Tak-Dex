@@ -81,9 +81,10 @@ async function storage(browser){
   assert.equal(resetBox.width,32);
   assert.ok(sourceBox.x+sourceBox.width<=resetBox.x);
   await reset.tap();
-  assert.equal(await attack.inputValue(),initialAttack);
+  await a.locator('#td78Confirmation').getByRole('button',{name:'Reset',exact:true}).tap();
+  await a.waitForFunction(value=>document.querySelector('#td77BuilderBattle [data-td74-stat="attack"]').value===value,initialAttack);
   await a.locator('[data-td74-builder-team="trade"][data-td74-builder-slot="0"]').click();
-  await a.locator('#td78Confirmation').getByRole('button',{name:'Discard'}).click();
+  await a.locator('#td71UnsavedPokemon').getByRole('button',{name:'Discard'}).click();
   await a.locator('#teamsTab').click();
   await openPlanner(a);
   const importedParty=async (sequence,species,other=false)=>{
@@ -106,8 +107,8 @@ async function storage(browser){
   await a.reload();
   await openPlanner(a);
   const linkedTile=a.locator('#td4Slots [data-td4-slot="0"]');
-  await linkedTile.locator('.td772-stage strong').getByText('Blitzle',{exact:true}).waitFor();
-  assert.match(await linkedTile.innerText(),/Blitzle.*Zebstrika/s);
+  await linkedTile.locator('.td772-stage strong').getByText('Zebstrika',{exact:true}).waitFor();
+  assert.deepEqual(await linkedTile.locator('.td772-stage strong').allTextContents(),['Zebstrika']);
   console.log('Cross-tab case-insensitive names, modal focus and dimensions, compact stat reset, portable trade-route export/import, persisted trade fulfillment and same-PID evolution after reorder passed.');
  }finally{await context.close();}
 }
@@ -183,7 +184,8 @@ async function navigation(browser){
  await page.locator('#tmMoveSearch').fill('surf');
  await page.locator('#tmMoveResults button').filter({hasText:'Surf'}).click();
  await page.locator('#td68MoveResult summary').getByText('Where to get Surf').click();
- await fromMap(movePage,page.locator('#td68MoveResult [data-td74-machine-location^="Route 6"]').first());
+ const surf=page.locator('#td68MoveResult [data-td74-machine-location^="Route 6"]').first();
+ await fromMap(movePage,surf);
  assert.match(await page.locator('#td68MoveResult h2').first().innerText(),/Surf/);
 
  await page.locator('#moreTab').tap();

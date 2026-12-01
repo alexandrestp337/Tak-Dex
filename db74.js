@@ -2,9 +2,12 @@
 (function(){
  const base='https://pokeapi.co/api/v2/', pending=new Map(), records=new Map();
  const ref=(name,kind,id)=>({name,...(kind&&id?{url:base+kind+'/'+id+'/'}:{})});
+ const revisedPokemonChunks=new Set(['p1.json','p9.json']);
  const read=file=>{
   if(!pending.has(file))pending.set(file,(async()=>{
    const url=new URL('db74/'+file,document.baseURI);
+   if(revisedPokemonChunks.has(file))url.search='v=78.0.0-gen6.8';
+   if(file==='egg-parents-gen6.json')url.search='v=78.0.0-gen6.29';
    for(const cache of ['default','reload']){
     try{
      return await window.takDexOfflineData.request(url,{cache},async response=>{
@@ -45,5 +48,71 @@
  }
  async function encounter(game){const name=game.toLowerCase().replace(/ /g,'-');const ix=await read('index.json');if(!Object.hasOwn(ix.coverage,name))return null;const pack=await read('e-'+name+'.json');if(pack.schema!==65||pack.version!==name)throw Error('Invalid bundled encounter index');return {...pack,game};}
  async function machines(group){const rows=(await read('machines.json'))[group];return rows?rows.slice().sort((a,b)=>a.item.localeCompare(b.item,undefined,{numeric:true})):null;}
- window.takDexDB74={api,encounter,machines,inventory};
+ const encounterAdditions=new WeakMap();
+ const kalosYHordeLevels={54:['kalos-route-7',8],315:['kalos-route-7',7],631:['kalos-route-18',24]};
+ function correctCachedKalosYHordes(pack){
+  let entries=pack.entries;
+  for(const [id,[place,level]] of Object.entries(kalosYHordeLevels)){
+   const rows=entries[id];
+   const incorrect=rows?.find(row=>row[0]===place&&row[1]==='horde'&&(row[2]!==level||row[3]!==level));
+   if(!incorrect)continue;
+   if(entries===pack.entries)entries={...entries};
+   entries[id]=rows.map(row=>row===incorrect?[place,'horde',level,level,...row.slice(4)]:row);
+  }
+  return entries===pack.entries?pack:{...pack,entries};
+ }
+ async function withEncounterAdditions(pack){
+  if(!pack||!['X','Y','Omega Ruby','Alpha Sapphire'].includes(pack.game))return pack;
+  if(!encounterAdditions.has(pack)){
+   encounterAdditions.set(pack,(async()=>{
+    const gen6Evolutions=await read('gen6-evolutions.json').catch(()=>null);
+    const patched=pack.game==='Y'?correctCachedKalosYHordes(pack):pack;
+    if(pack.game==='X'||pack.game==='Y')return {...patched,gen6Evolutions};
+    const data=await read('oras-encounter-additions.json').catch(()=>null);
+    if(!data)return {...patched,gen6Evolutions};
+    const members=new Set(pack.mons.map(row=>String(row[0]))),entries={...pack.entries};
+    let supplementalGroups=0;
+    for(const [id,additions] of Object.entries(data[pack.game])){
+     if(!members.has(id))continue;
+     const {rows,added}=window.takDexOfflineData.mergeWildRows(entries[id]||[],additions);
+     if(added){entries[id]=rows;supplementalGroups+=added;}
+    }
+    return {...pack,entries,supplementalGroups,gen6Evolutions};
+   })());
+  }
+  return encounterAdditions.get(pack);
+ }
+ async function evolutionFamily(game,id){
+  const kalos=game==='X'||game==='Y';
+  if(!kalos&&game!=='Omega Ruby'&&game!=='Alpha Sapphire')return [];
+  if(!Number.isInteger(id)||id<1||id>721)return [];
+  const [routes,{species}]=await Promise.all([read('gen6-evolutions.json'),read('index.json')]);
+  const children=new Map();
+  for(const [target,[parent]] of Object.entries(routes)){
+   if(!children.has(parent))children.set(parent,[]);
+   children.get(parent).push(Number(target));
+  }
+  let root=id;
+  const lineage=new Set();
+  while(routes[root]&&!lineage.has(root)){
+   lineage.add(root);
+   root=routes[root][0];
+  }
+  if(routes[root])return [];
+  const stages=[];
+  function visit(current,ancestors){
+   const name=species[current];
+   const requirements=routes[current]?.[1]||[];
+   stages.push({name,id:current,depth:ancestors.length,ancestorNames:ancestors,
+    conditions:requirements.map(requirement=>window.takDexAcquisitionV77?.gen6EvolutionRequirement(game,requirement)||requirement)});
+   for(const next of children.get(current)||[])visit(next,[...ancestors,name]);
+  }
+  visit(root,[]);
+  return stages;
+ }
+ async function eggParentRoutes(game,species){
+  if(!['X','Y','Omega Ruby','Alpha Sapphire'].includes(game))return [];
+  return (await read('egg-parents-gen6.json'))[game]?.[species]||[];
+ }
+ window.takDexDB74={api,encounter,machines,inventory,evolutionFamily,eggParentRoutes,withEncounterAdditions};
 })();

@@ -70,6 +70,24 @@ async function ui(browser,width,light){
   await page.locator('#td77SlotRoute .td774-route-choice').evaluate(el=>getComputedStyle(el).backgroundColor));
  const paddings=await page.evaluate(()=>['#td77SlotRoute summary','#td77FinalForm .td78-evolution-control'].map(sel=>getComputedStyle(document.querySelector(sel)).paddingInlineStart));
  assert.equal(paddings[0],paddings[1]);
+ if(process.env.TAKDEX_DEV71){
+  const evolution=page.locator('.td78-evolution-dialog');
+  await activate(page.locator('#td77FinalForm [data-td78-evolution]'));
+  await evolution.waitFor();
+  const separators=await evolution.evaluate(el=>{
+   const rows=[...el.querySelectorAll('.td78-evolution-options > div')];
+   const bounds=row=>Array.from(row.children,child=>child.getBoundingClientRect());
+   return rows.slice(1).map((row,i)=>{
+    const edge=row.getBoundingClientRect().top;
+    const border=parseFloat(getComputedStyle(row).borderTopWidth);
+    return [edge-Math.max(...bounds(rows[i]).map(rect=>rect.bottom)),Math.min(...bounds(row).map(rect=>rect.top))-edge-border];
+   });
+  });
+  assert.ok(separators.length&&separators.every(pair=>pair.every(gap=>Math.abs(gap-7)<=1)),JSON.stringify(separators));
+  assert.equal(await evolution.evaluate(el=>el.scrollTop),0);
+  await snapshot(page,sample+'-evolution',evolution);
+  await activate(evolution.getByRole('button',{name:'Cancel',exact:true}));
+ }
  await snapshot(page,sample+'-acquisition',picker);
  await widthCheck();
 
@@ -117,6 +135,15 @@ async function ui(browser,width,light){
  assert.equal(await search.evaluate(el=>el===document.activeElement),false);
  await activate(funnel);
  const panel=shell.locator('.td78-move-filter-panel');
+ if(process.env.TAKDEX_DEV71){
+  const rows=await panel.evaluate(el=>['[data-td78-clear-filters]','[data-td78-move-type="water"]'].map(selector=>{
+   const node=el.querySelector(selector),r=node.getBoundingClientRect(),c=getComputedStyle(node);
+   return [r.width,r.height,r.right,c.fontFamily,c.fontSize,c.fontWeight,c.borderRadius];
+  }));
+  for(let i=0;i<3;i++)assert.ok(Math.abs(rows[0][i]-rows[1][i])<=1,JSON.stringify(rows));
+  assert.deepEqual(rows[0].slice(3),rows[1].slice(3));
+  await snapshot(page,sample+'-move-filter',panel);
+ }
  await activate(panel.getByRole('button',{name:'Dark',exact:true}));
  await activate(panel.getByRole('button',{name:'Physical',exact:true}));
  await search.fill('s');
@@ -177,7 +204,8 @@ async function ui(browser,width,light){
  assert.equal(await reset.evaluate(el=>el.querySelector('svg').getBoundingClientRect().width),15);
  await snapshot(page,sample+'-stat-reset',profile.locator('.td75-stat-footer'));
  await activate(reset);
- assert.equal(await stat.inputValue(),original);
+ await activate(page.locator('#td78Confirmation').getByRole('button',{name:'Reset',exact:true}));
+ await page.waitForFunction(value=>document.querySelector('#td77BuilderBattle [data-td74-stat="attack"]').value===value,original);
  await widthCheck();
  assert.deepEqual(errors,[]);
  console.log(sample+': grouped paths, independent map links, single-row Back, move name/selection targets, exact editor return, and compact stat reset passed');

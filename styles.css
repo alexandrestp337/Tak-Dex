@@ -2,7 +2,7 @@
 
 .rank-header{display:flex;align-items:center;gap:10px}.rank-number{background:var(--accent);color:#10241e;padding:9px 11px;border-radius:9px;font-weight:800}.rank-summary{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}.rank-summary strong{font-size:.92rem}.rank-summary span{font-size:.82rem;font-weight:750}.rank-card:first-of-type{border-color:var(--accent)}.rank-card .note{line-height:1.5}
 
-.mode-switch{display:flex;gap:8px;margin:12px 0}.mode-switch button.selected{background:var(--accent);color:#10241e}.opponent-report{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}.opponent-report h4{margin:3px 0 8px}
+.opponent-report{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}.opponent-report h4{margin:3px 0 8px}
 
 .pair-identities{display:flex;gap:12px;flex-wrap:wrap}.pair-identities .identity img{width:52px;height:52px}.pair-action{margin:10px 0;padding:8px;border-radius:8px;background:var(--surface,#ffffff0c)}.pair-action .bad{font-size:.8rem}
 
@@ -16,12 +16,12 @@ body.light::before{opacity:.10}
 .app-header{padding:12px 3px 22px;gap:12px}.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand h1{margin:0;font-size:clamp(1.9rem,7.5vw,3rem);line-height:1;letter-spacing:.01em;font-weight:950;font-style:italic;text-shadow:0 2px 4px #0005;white-space:nowrap}.brand h1 span{color:var(--accent)}.brand p{font-size:.62rem;letter-spacing:.12em;font-weight:700;margin:7px 0 0}.brand-ball{width:49px;height:49px;flex-shrink:0;border-radius:50%;border:4px solid #131418;background:linear-gradient(#e53a47 0 44%,#111 44% 56%,#f1f2f3 56%);position:relative;box-shadow:0 2px 10px #0008}.brand-ball span{position:absolute;width:18px;height:18px;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:#eceef0;border:4px solid #15171b}
 #theme{background:var(--surface);color:var(--text);border:1px solid var(--edge);font-size:.77rem;flex-shrink:0}
 .main-tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--edge);border-radius:15px;overflow:hidden;margin:0 0 22px;background:#12151a;box-shadow:0 5px 20px #0003}.main-tabs button{border:0!important;border-radius:0;background:transparent;color:#aeb0b9;padding:16px 8px;font-size:.95rem;font-weight:900}.main-tabs button.selected{background:linear-gradient(130deg,#b91e2c,#e43848);color:#fff;box-shadow:inset 0 0 0 1px #f55b66}
-button{background:linear-gradient(135deg,#e33c4b,#bf2232);color:white;border:1px solid #e44958;border-radius:10px;box-shadow:0 3px 10px #0002}button:hover{filter:brightness(1.08)}button:disabled{filter:none}
+button{background:var(--td-secondary-bg,var(--card));color:var(--text);border:1px solid var(--edge);border-radius:10px;box-shadow:none}button:hover{filter:brightness(1.08)}button:disabled{filter:none}
 .card,.slot{background:var(--card);border:1px solid var(--edge);border-radius:16px;box-shadow:0 8px 25px #0003}.card{padding:14px}.card strong,.slot strong{color:var(--text)}.card p{margin:8px 0}
 .section-label{display:flex;align-items:center;gap:10px;margin:4px 0 10px;font-size:1.05rem;letter-spacing:.05em;color:var(--muted);font-weight:850}.results-label{margin-top:26px}
 #foePreview,#foePreview2{background:var(--card);border:1px solid var(--edge);border-radius:15px;padding:10px;margin:10px 0}#foePreview:empty,#foePreview2:empty{display:none}#foePreview .identity img,#foePreview2 .identity img{width:105px;height:105px}.identity strong{font-size:1.05rem}
 .rank-card:first-of-type{border-color:var(--gold);box-shadow:0 0 0 1px #f0be4233,0 0 18px #f0be4229}.rank-card:first-of-type .rank-number{background:linear-gradient(145deg,#e9bd45,#926a1c);color:#fff}.rank-number{background:#303a46;color:#e4e8f0;border:1px solid #5a6270;border-radius:10px;min-width:40px;text-align:center}.rank-card{padding:12px}.rank-header{gap:9px}.rank-summary{border-top:1px solid var(--edge);padding-top:10px}.rank-summary strong{color:var(--text)}.good{color:#5be99b}.bad{color:#f07878}.zero{color:#ff7b7b}
-.mode-switch{background:#12151a;border:1px solid var(--edge);border-radius:12px;overflow:hidden;gap:0}.mode-switch button{flex:1;border:0;border-radius:0;background:transparent;color:#b5b5bb;box-shadow:none}.mode-switch button.selected{background:linear-gradient(135deg,#d72b3a,#ad1d2c);color:white}.movechip,.pill{border-radius:7px}.pair-action{border:1px solid var(--edge);border-radius:10px}dialog{box-shadow:0 25px 80px #000a}input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}.suggestions{box-shadow:0 12px 35px #0008}footer{opacity:.8}
+.movechip,.pill{border-radius:7px}.pair-action{border:1px solid var(--edge);border-radius:10px}dialog{box-shadow:0 25px 80px #000a}input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}.suggestions{box-shadow:0 12px 35px #0008}footer{opacity:.8}
 @media(max-width:450px){.brand-ball{width:40px;height:40px;border-width:3px}.brand-ball span{width:16px;height:16px}.brand{gap:8px}.brand p{font-size:.5rem;letter-spacing:.06em}#theme{padding:9px 7px}.main-tabs button{font-size:.85rem}.rank-header .identity img{width:68px;height:68px}}
 
 /* V7 closer to original TAK-DEX concept: stacked recommendation cards and gold #1 */
@@ -119,8 +119,6 @@ body.light .main-tabs button.selected{color:#c5263b!important}
 .rank-risk{min-width:0;overflow-wrap:anywhere}
 .move-detail-row{min-width:0}
 .move-detail-row>*{min-width:0}
-.mode-switch{width:100%}
-.mode-switch button{min-width:0}
 .dex-entry{display:flex;gap:14px;align-items:center}
 .dex-entry img{width:110px;max-width:40%;object-fit:contain}
 @media(max-width:390px){body{padding-left:9px;padding-right:9px}.rank-card{padding:10px 8px}.recommendation-head{gap:4px}.ranking-medal{min-width:28px}.rank-portrait{flex-basis:67px;width:67px}.rank-info strong{font-size:.91rem}.rank-risk{flex-basis:50px;font-size:.55rem}
@@ -296,6 +294,9 @@ body.light .app-header .brand h1 {text-shadow:0 0 5px #fff,0 0 12px #fff}
 /* V30: unified transparent Tactical Radar wordmark, centered and responsive. */
 .app-header{display:flex;justify-content:center;align-items:center;padding:12px 10px 20px!important;}
 .app-header .brand{width:100%;max-width:650px;display:flex;justify-content:center;align-items:center;flex:1;min-width:0;}
+.app-header .brand:has(#td78Build){flex-direction:column;gap:2px}
+#td78Build{font-size:.7rem;line-height:1.2}
+#td78Build:empty{display:none}
 .app-header .brand-wordmark{display:block;width:100%;max-width:610px;height:auto;object-fit:contain;filter:none;}
 @media(max-width:450px){.app-header{padding:10px 6px 18px!important}.app-header .brand-wordmark{width:100%;max-width:100%;}}
 
@@ -455,7 +456,7 @@ body.light .app-header .brand h1 {text-shadow:0 0 5px #fff,0 0 12px #fff}
 .td72-foe-ability{display:block;font-size:.77rem;margin:8px 0;max-width:340px}
 .td72-foe-ability select{font-size:.82rem;padding:8px;margin-top:4px}
 #td68MovePage .td72-move-header-actions{display:flex;align-items:center;gap:6px}
-#td68MovePage .td72-move-header-actions button{font-size:.8rem;padding:8px 10px;white-space:nowrap}
+#td68MovePage .td72-move-header-actions button{white-space:nowrap}
 #td72MoveTypePanel{padding:0 0 12px}
 :is(#td72MoveTypePanel,#typeExplorerPage,#td77TypeOptions,.td78-move-filter-panel) .td72-move-types,#td4TeamPlannerPage #td77TypeOptions .td78-filter-header{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
 :is(#td72MoveTypePanel,#typeExplorerPage,#td77TypeOptions,.td78-move-filter-panel) .td72-move-types button{background:var(--type-fill);border:1px solid var(--td72-color);color:var(--text);font-size:.83rem;padding:9px 4px;min-width:0}
@@ -553,8 +554,6 @@ body.light .app-header .brand h1 {text-shadow:0 0 5px #fff,0 0 12px #fff}
 #mapsDetails h3{margin-top:0}
 #mapsDetails .td73-detail-actions{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
 #mapsDetails .td73-detail-actions button{font-size:.8rem}
-#mapsDetails .td73-tutor-list{display:grid;gap:5px;margin-top:8px}
-#mapsDetails .td73-tutor-list div{padding:6px 8px;background:color-mix(in srgb,var(--accent) 5%,transparent);border-radius:7px;font-size:.8rem}
 .td73-map-footnote{margin:9px 1px 0;font-size:.76rem}
 @media(max-width:720px){.td73-map-layout{grid-template-columns:1fr}.td73-map-filters{grid-template-columns:1fr 1fr}}
 @media(max-width:390px){.td73-map-filters{grid-template-columns:1fr}}
@@ -742,7 +741,7 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 .td74-move-detail{display:grid;gap:2px;padding-bottom:5px;border-bottom:1px solid var(--edge)}
 .td74-move-detail strong{font-size:.77rem}.td74-move-detail span{font-size:.72rem;color:var(--muted)}
 .td74-calc-error{color:#f58c99!important}.td74-calc-error button{width:auto!important;margin-left:8px;font-size:.7rem!important}
-.td74-dex-map-link{padding:2px 5px!important;width:auto!important;min-height:0!important;display:inline!important;background:transparent!important;border:0!important;color:var(--accent,#f15a6e)!important;text-decoration:underline;font:inherit!important;font-weight:750!important}
+.td74-dex-map-link{padding:2px 5px!important;width:auto!important;min-height:0!important;display:inline!important;background:transparent!important;border:0!important;text-decoration:underline;font:inherit!important;font-weight:750!important}
 .td74-tm-map-link{width:auto!important;padding:8px 10px!important;font-size:.8rem!important;margin-bottom:8px}
 @media(max-width:720px){.td74-rank-pane{margin:10px 0!important}.td74-rank-head{display:block}.td74-rank-head small{display:block;text-align:left;margin-top:3px}}
 
@@ -799,8 +798,8 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 :is(#plannerPage,#battlePage) .td74-expanded-pair .td74-move-detail{gap:3px}
 :is(#plannerPage,#battlePage) :is(.td74-expanded-pair,.td76-duel-grid,.td76-quick-grid,.matchup-details) .td74-move-detail.td74-effect-safe{border-left:3px solid #3bbd83;padding-left:6px}
 :is(#plannerPage,#battlePage) :is(.td74-expanded-pair,.td76-duel-grid,.td76-quick-grid,.matchup-details) .td74-move-detail.td74-effect-danger{border-left:3px solid #e24a61;padding-left:6px}
-#plannerPage .td74-readonly-moves .td74-saved-move{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--c)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent);background:color-mix(in srgb,var(--c) 23%,transparent);color:var(--text);font-weight:750}
-#plannerPage .td74-readonly-moves .td74-saved-move small{font-weight:700;font-size:.66rem;color:var(--text);opacity:.82}
+:is(#plannerPage,#td77Gyms) .td74-readonly-moves .td74-saved-move{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid var(--c)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent);background:color-mix(in srgb,var(--c) 23%,transparent);color:var(--text);font-weight:750}
+:is(#plannerPage,#td77Gyms) .td74-readonly-moves .td74-saved-move small{font-weight:700;font-size:.66rem;color:var(--text);opacity:.82}
 #plannerPage .td74-battle-stats{border:1px solid var(--edge);border-radius:10px;padding:9px;margin-top:7px}
 #plannerPage .td74-battle-stats>summary{cursor:pointer;font-weight:800}
 :is(#plannerPage,#pokeForm) .td74-stat-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
@@ -885,36 +884,37 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 
 /* V74 DEV8 — Black/White maps use the original supplied labeled region artwork. */
 #mapsCanvas.td74-unova-canvas{aspect-ratio:2048/1577!important;background:#020607}
-#mapsCanvas.td74-unova-canvas .td75-unova-town-labels,#mapsCanvas.td74-unova-canvas .td74-road-labels{display:none!important}
-#mapsCanvas.td74-unova-canvas .td73-map-place:not(.selected) .td73-pin-halo,
-#mapsCanvas.td74-unova-canvas .td73-map-place:not(.selected) .td73-pin-core,
-#mapsCanvas.td74-unova-canvas .td73-map-place:not(.selected) .td73-badge-diamond,
-#mapsCanvas.td74-unova-canvas .td73-map-place:not(.selected) .td73-badge-center{opacity:0!important}
-#mapsCanvas.td74-unova-canvas .td73-map-place .td73-pin-hit{fill:transparent;pointer-events:all}
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit.selected .td74-route-glow{stroke:#0c0923;stroke-width:10;opacity:.6}
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit.selected .td74-route-visible{stroke:#f34bb9;stroke-width:3;opacity:.9}
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit .td73-route-hit{stroke-width:22}
-#mapsCanvas.td74-unova-canvas .td73-map-place.selected .td73-pin-halo{opacity:1;fill:rgba(242,42,88,.45);stroke:#fff;stroke-width:2}
-#mapsCanvas.td74-unova-canvas .td73-map-place.selected .td73-pin-core{opacity:1}
-#mapsCanvas.td74-unova-canvas .td73-map-place.selected .td73-badge-diamond{opacity:.95}
-#mapsCanvas.td74-unova-canvas .td78-map-focus-label{pointer-events:none}
-#mapsCanvas.td74-unova-canvas .td78-map-focus-label text{font:900 69px system-ui,Arial,sans-serif;fill:#fff;stroke:#101820;stroke-width:15px;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 3px 3px #000);dominant-baseline:middle}
+#mapsCanvas .td-map-artwork-error{position:absolute;top:50%;inset-inline:1em;transform:translateY(-50%);margin:0;text-align:center;z-index:2;pointer-events:none}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td75-unova-town-labels,#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td74-road-labels{display:none!important}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-pin-halo,
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-pin-core,
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-badge-diamond,
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place:not(.selected) .td73-badge-center{opacity:0!important}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place .td73-pin-hit{fill:transparent;pointer-events:all}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit.selected .td74-route-glow{stroke:#0c0923;stroke-width:10;opacity:.6}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit.selected .td74-route-visible{stroke:#f34bb9;stroke-width:3;opacity:.9}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit .td73-route-hit{stroke-width:22}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place.selected .td73-pin-halo{opacity:1;fill:rgba(242,42,88,.45);stroke:#fff;stroke-width:2}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place.selected .td73-pin-core{opacity:1}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-place.selected .td73-badge-diamond{opacity:.95}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td78-map-focus-label{pointer-events:none}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td78-map-focus-label text{font:900 69px system-ui,Arial,sans-serif;fill:#fff;stroke:#101820;stroke-width:15px;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(0 3px 3px #000);dominant-baseline:middle}
 
 /* DEV8.1: Unova route outlines are approximate; preserve transparent hit areas,
    never paint inaccurate road highlights over the user-supplied printed map.
    The focused white route name and zoom still identify a selected route. */
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit .td74-route-visible,
-#mapsCanvas.td74-unova-canvas .td73-map-road-hit .td74-route-glow{display:none!important;opacity:0!important}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit .td74-route-visible,
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td73-map-road-hit .td74-route-glow{display:none!important;opacity:0!important}
 #mapsClearSelection:disabled{opacity:.5;cursor:default}
 
 /* DEV8.2: Unova JPEG painted at final physical screen pixel resolution.
    Preserve the original SVG image until the high-DPI canvas is ready. */
-#mapsCanvas.td74-unova-canvas .td82-map-bitmap{
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas) .td82-map-bitmap{
  position:absolute;inset:0;display:block;width:100%;height:100%;z-index:0;
  pointer-events:none;user-select:none;
 }
-#mapsCanvas.td74-unova-canvas>.td82-map-bitmap[data-ready="true"]+svg .td82-map-fallback{visibility:hidden}
-#mapsCanvas.td74-unova-canvas>svg{position:relative;z-index:1;background:transparent}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas)>.td82-map-bitmap[data-ready="true"]+svg .td82-map-fallback{visibility:hidden}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas)>svg{position:relative;z-index:1;background:transparent}
 
 /* V74 DEV1: preserve normal taps, support touch hold on visible 6v6 Pokémon. */
 [data-td-dev1-hold]{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
@@ -1117,7 +1117,7 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 #td56ComparePage .td52-evo-path{margin-bottom:5px;align-items:center}#td56ComparePage .td52-evo-path>small{flex-basis:100%}
 
 /* DEV6.1: original B2/W2 source aspect, compact Move Checker form. */
-#mapsCanvas.td61-sequel-canvas{aspect-ratio:4469/3579!important}
+#mapsCanvas:is(.td74-unova-canvas,.td-map-artwork-canvas){aspect-ratio:1/1!important;min-height:0;background:var(--card,#15181f)}
 #td68MovePage .td5-filter,#td68MovePage #td5FilterFields{display:flex;flex-direction:column;gap:9px}
 #td68MovePage .td5-filter[hidden],#td68MovePage #td5FilterFields[hidden],#td68MovePage .td5-filter label[hidden]{display:none!important}
 #td68MovePage .td5-filter label{margin:0!important;padding:0;gap:6px}
@@ -1145,7 +1145,8 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 :is(#plannerPage,#battlePage) .td74-mon-art{height:clamp(46px,10vw,80px)!important}
 :is(#plannerPage,#battlePage) .td74-mon-art img{transform:scale(1.18);object-fit:contain}
 #mapsDetails .td63-map-encounters>div,#mapsDetails details>div{padding:5px 0;border-top:1px solid var(--edge)}
-#mapsDetails details small{display:block;margin:2px 0;color:var(--muted)}
+#mapsDetails details small{display:block;margin:2px 0}
+#mapsDetails details small:not([data-td78-machine]){color:var(--muted)}
 #mapsPage.td63-map-full{position:fixed!important;inset:0;z-index:10000;overflow:auto;background:var(--bg,#111318);padding:8px 12px 20px;overscroll-behavior:contain}
 body.td63-map-full-body{overflow:hidden!important}
 #mapsPage.td63-map-full .td73-map-layout{display:flex;flex-direction:column;gap:8px}
@@ -1237,8 +1238,8 @@ body.td63-map-full-body{overflow:hidden!important}
 /* DEV7.1 — shared controls and responsive consistency. Keep accepted card layouts. */
 footer::after{content:none!important;display:none!important}
 footer{text-align:center;line-height:1.4}
-#morePage .tool-card>.tool-link{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-height:48px;padding:14px 16px;margin:0 0 8px;border-radius:10px;gap:10px;line-height:1.25}
-#morePage .tool-card>.tool-link:last-child{margin-bottom:0}
+:is(#morePage .tool-card,#td70AboutPage .td70-about-card)>.tool-link{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-height:48px;padding:14px 16px;margin:0 0 8px;border-radius:10px;gap:10px;line-height:1.25}
+:is(#morePage .tool-card,#td70AboutPage .td70-about-card)>.tool-link:last-child{margin-bottom:0}
 #morePage .td71-theme-control{display:flex;justify-content:center;margin:12px 0 0;padding:0;background:none;border:0}
 #morePage .td71-theme-control>button{width:auto;max-width:100%;margin:0}
 #td4Edit .td7-reset-top{position:static;display:flex;justify-content:flex-end;min-height:30px;margin:0 0 4px}
@@ -1346,7 +1347,6 @@ main .card>h3:first-child,main .tool-card>h3:first-child{margin-top:0;}
 main .card>p,main .tool-card>p{margin-block:5px;}
 main .bar{gap:8px;}
 main .bar>h2{margin-block:4px;}
-main .mode-switch{margin-block:8px;}
 main .section-label{margin-block:4px 8px;}
 #td73DexSelector{margin-block:8px;}
 #td73DexSelector>summary{padding:10px 14px;min-height:44px;}
@@ -1357,7 +1357,7 @@ main .section-label{margin-block:4px 8px;}
 #plannerPage>.tool-card.td73-compact-stack,#tmPage>.tool-card{gap:8px;padding:12px 14px;}
 #mapsPage:not(.td63-map-full) .td73-map-filters{gap:8px;}
 #mapsPage:not(.td63-map-full) .td73-map-layout .card{margin-block:0 8px;}
-#morePage .tool-card>.tool-link{margin:0;min-height:44px;padding-block:10px;}
+:is(#morePage .tool-card,#td70AboutPage .td70-about-card)>.tool-link{margin:0;min-height:44px;padding-block:10px;}
 #td4TeamPlannerPage>.tool-card{gap:8px;padding:12px 14px;}
 #td68MovePage .td5-filter label,#td68MovePage #td5FilterFields label{margin-block:0!important;gap:5px;}
 #td7FeedbackForm label{margin-block:0 6px;}
@@ -1411,7 +1411,15 @@ main .buttons,dialog .buttons{margin-top:8px;}
  border-radius:10px;background:var(--card);color:var(--text)
 }
 #td76FullMapDetails>summary {padding:8px;min-height:40px;cursor:pointer}
-#td76FullMapDetails>#mapsDetails {max-height:24dvh;overflow:auto;overscroll-behavior:contain;margin:0}
+#td76FullMapDetails{overflow:hidden}
+#td76FullMapDetails>#mapsDetails {
+ max-height:24dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:var(--td78-map-inset);
+ border:0;border-top:1px solid var(--edge);border-radius:0;box-shadow:none;
+ scroll-padding-block:var(--td78-map-inset)
+}
+#mapsDetails details{border-top:1px solid var(--edge)}
+#mapsDetails details>summary{padding-block:var(--td78-map-inset)}
+#mapsDetails details>div:first-of-type{border-top:0}
 .td76-hoenn-water {fill:#244a68}
 .td76-hoenn-place {cursor:pointer}
 .td76-hoenn-place rect {fill:#51875a;stroke:#96c788;stroke-width:2}
@@ -1527,8 +1535,6 @@ body.light .td76-battle-warning.td76-battle-opportunity{background:#ecfaf2;color
 
 #td77Improvements{display:grid;gap:6px}
 #td77Improvements>div{display:grid;gap:3px;justify-items:start}
-#td77MoveViews{gap:5px;flex-wrap:wrap}
-#td77MoveViews button[aria-pressed="true"]{border-color:var(--accent)}
 .td77-inline-check{display:flex;align-items:center;gap:6px}
 .td77-inline-check input{width:auto}
 
@@ -1545,9 +1551,9 @@ label>input[type="checkbox"]{margin:0;flex:0 0 auto;width:auto;min-width:0}
  display:flex;flex-direction:row;align-items:center;gap:8px;min-height:32px;
 }
 #td4TeamPlannerPage .td42-settings>label>input[type=checkbox], label>input[type=checkbox]{width:16px;height:16px;min-height:0;flex:0 0 16px;padding:0;margin:0}
-#td77MoveViews{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:8px 0}
-#td77MoveViews button{border:0;border-bottom:2px solid var(--edge);border-radius:0;background:transparent;color:var(--muted);min-height:42px}
-#td77MoveViews button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--text);font-weight:800}
+main .td77-planning-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:8px 0}
+main .td77-planning-tabs button{border:0;border-bottom:2px solid var(--edge);border-radius:0;background:transparent;color:var(--muted);min-height:42px}
+main .td77-planning-tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--text);font-weight:800}
 #td4TeamPlannerPage .td42-move-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr);justify-content:stretch;gap:4px}
 #td4TeamPlannerPage .td42-move-flow .movechip{max-width:100%;white-space:normal;overflow-wrap:normal;word-break:normal;font-size:clamp(.75rem,2.8vw,.85rem);justify-self:start}
 #td4TeamPlannerPage .td42-move-flow .td42-arrow{padding:0;margin:0}
@@ -1608,9 +1614,6 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 #td41MoveSlots .search .suggestions{max-height:min(52vh,270px);overflow:auto;z-index:20;min-width:min(208px,68vw);left:auto;right:0}
 #td41MoveSlots .search:has(.suggestions:not([hidden])){z-index:12}
 #td41MoveSlots .td77-move-option{padding:5px 7px}
-#td68MovePage .td77-planning-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:8px 0}
-#td68MovePage .td77-planning-tabs button{border:0;border-bottom:2px solid var(--edge);border-radius:0;background:transparent;color:var(--muted);min-height:42px}
-#td68MovePage .td77-planning-tabs button[aria-selected="true"]{border-bottom-color:var(--accent);color:var(--text);font-weight:800}
 #td68MovePage .td72-type-move{display:block;text-align:left;min-height:46px}
 #td68MovePage #tmMoveResults button,#td68MovePage #td68MoveSuggest button{min-height:44px}
 #td68MovePage .td64-move-heading{align-items:center}
@@ -1636,7 +1639,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 #td41MoveSlots .td77-move-comparison .td77-planner-move-info{margin:0;height:100%;border-radius:10px}
 #td41MoveSlots .td77-move-comparison>.td42-arrow{align-self:center}
 #td41MoveSlots .td77-move-comparison{position:relative;overflow:visible}
-#td4TeamPlannerPage #td41MoveSlots .td77-edit-move{position:static;min-width:0}
+#td4TeamPlannerPage #td41MoveSlots .td77-edit-move{display:contents}
 #td41MoveSlots .td77-move-option{min-width:0;white-space:normal;overflow-wrap:anywhere}
 #td41MoveSlots .td77-editor-empty{align-self:center;justify-self:end;color:var(--muted)}
 #td41MoveSlots .td77-move-comparison:has(.td77-editor-empty){grid-template-columns:auto auto minmax(0,1fr)}
@@ -1770,7 +1773,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 }
 #td4TeamPlannerPage #td4Slots .td42-tile-moves{grid-template-rows:subgrid;grid-row:span 4;row-gap:2px;margin:0}
 #td4TeamPlannerPage #td4Slots .td42-tile-moves>*{min-height:0;align-content:center}
-#td4TeamPlannerPage #td4Slots .td42-tile-moves .movechip{margin:0;padding-block:3px}
+#td4TeamPlannerPage :is(#td4Slots .td42-tile-moves,.td-gym-coverage-grid) .movechip{margin:0;padding:3px 1px;font-size:clamp(.66rem,2.9vw,.78rem);line-height:1.12}
 #td4TeamPlannerPage #td4Slots .td42-empty-move{display:grid;place-items:center;font-size:.74rem;line-height:1.1;padding:2px}
 #td4TeamPlannerPage .td43-candidate-pick .pills{margin:1px 0 0}
 #td4TeamPlannerPage .td43-candidate-pick .td773-candidate-meta small{font-size:.72rem;font-weight:550}
@@ -1813,13 +1816,13 @@ button:is(.td774-secondary,.td64-move-back,#td73DexReturn,#typeExplorerBack,#td4
  #cancelPoke,#td74BuilderDex,#td77Lock,[data-compare-cancel],[data-compare-confirm],[data-td77-action-dex]){
  background:var(--td-secondary-bg)!important;color:var(--text)!important;border:1px solid var(--edge)!important;box-shadow:none
 }
-button:is(.td78-remove-stage,#td4Seed,#td59Delete,#td59Clear,.td7-danger-button,[data-delete]){
+button:is(.td78-remove-stage,#td4Seed,#td59Clear,.td7-danger-button,[data-delete]){
  background:transparent!important;color:var(--danger,#ff6975)!important;border:1px solid var(--danger,#df465c)!important;box-shadow:none
 }
 button:is(.td774-secondary,#td77Lock,#mapsFullscreen):is([aria-pressed="true"],.selected){
  border-color:var(--accent)!important;color:var(--accent)!important
 }
-button:is(.td774-secondary,#td4Clear,#td59Delete,#td59Clear):disabled{opacity:.45}
+button:is(.td774-secondary,#td4Clear,#td59Clear):disabled{opacity:.45}
 #td4TeamPlannerPage #td4Slots .td42-tile-moves .movechip{padding-inline:1px}
 #td4TeamPlannerPage #td4Slots .td774-single-line{white-space:nowrap;overflow-wrap:normal}
 #td4TeamPlannerPage .td43-tile-flow{gap:2px}
@@ -1945,8 +1948,8 @@ button:is(.td774-secondary,#td4Clear,#td59Delete,#td59Clear):disabled{opacity:.4
 #td4TeamPlannerPage .td78-actual-stage{color:var(--muted)}
 [data-td74-stat-reset]::after{content:'';position:absolute;inset:-6px}
 #td41MoveSlots .td78-editor-shell{
- display:none;position:absolute;inset:100% 0 auto;z-index:42;
- padding:7px;background:var(--card);border:1px solid var(--accent);border-radius:8px
+ display:none;grid-column:1/-1;min-width:0;
+ padding:7px;background:var(--card);border:1px solid var(--accent);border-radius:var(--td76-selection-radius)
 }
 #td41MoveSlots .td78-editor-shell:has(>.suggestions:not([hidden])){display:block}
 #td41MoveSlots .td78-editor-search{margin:0 0 6px}
@@ -2023,7 +2026,7 @@ body{--td-selected-ink:#ff6978}
 body.light{--td-selected-ink:#a82435}
 .td772-filter-button.selected{color:var(--td-selected-ink)}
 button:is(.td774-secondary,#td77Lock,#mapsFullscreen):is([aria-pressed="true"],.selected),
-button.td74-dex-map-link{color:var(--td-selected-ink)!important}
+:is(.td74-dex-map-link,.td74-tm-map-link,[data-td74-dex-map-search]){color:var(--text)!important}
 #td4TeamPlannerPage #td41MoveSlots .td77-edit-move:has(.suggestions:not([hidden])) .td77-planner-move-info{
  border-color:var(--accent)
 }
@@ -2101,4 +2104,419 @@ button.td74-dex-map-link{color:var(--td-selected-ink)!important}
 
 #td4TeamPlannerPage #td77TypeOptions .td78-filter-header button{
  grid-column:3;width:100%;height:30px;min-height:30px;padding:3px 2px;font-size:.73rem;border-radius:7px
+}
+
+/* DEV7.1 · Owner-approved R2 unsaved Pokémon action row. */
+#td71UnsavedPokemon{
+ width:min(calc(100vw - 20px),392px);max-width:none;margin:auto;padding:10px;
+ border:1px solid #393d46;border-radius:10px;background:#181b22;color:#f5f5f7;
+ font:13px system-ui,sans-serif;--td71-button:#252830;--td71-border:#50545e;--td71-red:#f05c66;--td71-muted:#a4a6ae
+}
+body.light #td71UnsavedPokemon{
+ border-color:#d1d5db;background:#fff;color:#20232a;
+ --td71-button:#f4f5f7;--td71-border:#9298a2;--td71-red:#b42335;--td71-muted:#555d69
+}
+#td71UnsavedPokemon p{margin:8px 0;color:var(--td71-muted)}
+#td71UnsavedPokemon .td71-unsaved-actions{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#td71UnsavedPokemon button{
+ width:100%;border:1px solid var(--td71-border);background:var(--td71-button);
+ color:inherit;white-space:nowrap;box-shadow:none
+}
+#td71UnsavedPokemon .td71-unsaved-discard{background:transparent;color:var(--td71-red);border-color:currentColor}
+#td71UnsavedPokemon button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* DEV7.1 · Share color roles while retaining the geometry of each control. */
+button:is([data-edit-card],[data-export-card],.td74-builder-move-link,#evolvePoke,
+ #td71QuickClose,#td77QuickOpen,[data-td71-quick-side],[data-td76-species-map],
+ [data-td74-dex-battle],[data-td74-stat-reset]){
+ background:var(--td-secondary-bg)!important;color:var(--text)!important;
+ border-color:var(--edge)!important;box-shadow:none
+}
+button#removePoke{
+ background:transparent!important;color:var(--danger,#ff6975)!important;
+ border-color:var(--danger,#ff6975)!important;box-shadow:none
+}
+#td4TeamPlannerPage #td41MoveSlots .td78-move-filter-panel .td78-filter-header{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0;padding:0
+}
+#td4TeamPlannerPage #td41MoveSlots .td78-move-filter-panel .td78-filter-header button{
+ grid-column:3;width:100%;height:30px;min-height:30px;padding:3px 2px;
+ font-family:revert;font-size:.73rem;font-weight:500;border-radius:7px
+}
+:is(.td68-move-link,[data-td76-move],.td78-suggestion-name,.td77-move-option,.td74-builder-move-link,[data-td5-team-move],[data-td3-battle-slot]){
+ -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;touch-action:pan-y
+}
+#td59Game option{background:var(--card);color:var(--text)}
+#td59Saved{padding-inline-start:20px}
+
+/* DEV7.2 · Scoped corrections for owner acceptance. */
+button:is(#addTeam,#importTeam,#newForm button[type="submit"],#evolvePoke,#savePoke){
+ background:var(--td-secondary-bg)!important;color:var(--text)!important;border-color:var(--edge)!important;box-shadow:none
+}
+button:is(#removePoke,#td59Clear,[data-td59-remove],#td78Confirmation .td7-danger-button){
+ color:var(--danger,#ff6975)!important;border-color:var(--danger,#ff6975)!important
+}
+.td72-deadline{display:grid;gap:5px;color:var(--muted)}
+#td72Deadline{text-align:left;width:100%;min-height:44px}
+#td72Deadline::after{content:'⌄';float:right}
+.td72-deadline-options{display:grid;gap:6px;max-height:min(56vh,390px);overflow:auto;margin-bottom:10px;padding:3px}
+.td72-deadline-options button{text-align:left}
+#td68MovePage .td68-history.td72-hidden-power{font-size:clamp(.65rem,2.8vw,.86rem)}
+#td68MovePage .td68-history.td72-hidden-power :is(td,th){padding-inline:2px;white-space:nowrap}
+#td41MoveSlots .td79-move-choice .td78-suggestion-name{
+ z-index:1;background:transparent!important;color:var(--text)!important;
+ border-color:transparent!important;box-shadow:none!important;
+}
+#td41MoveSlots .td79-move-choice :is(button,summary){touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#td59OfflinePage .td59-panel{padding:14px;border-radius:12px;margin:0 0 12px}
+#td59OfflinePage .td59-panel h3{font-size:17px;margin:0 0 12px}
+#td59OfflinePage :is(#td59Game,#td59Download,#td59Clear){width:100%;min-height:36px;border-radius:8px}
+#td59Game{margin-bottom:8px}
+#td59Legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin:12px 0 0}
+#td59Legend li{font-size:11px}
+.td59-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:#c5c7cf}
+.td59-dot.ready{background:#00c77a}.td59-dot.partial{background:#ff8a22}
+#td59Saved{padding:0;margin:0;list-style:none}
+#td59Saved li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--edge)}
+#td59Saved li span{display:flex;align-items:center;gap:6px}
+#td59Saved button{width:76px;min-height:32px;padding:4px;margin:0}
+#td59Clear{margin-top:14px}
+#td59Progress:empty{display:none}
+#td59OfflinePage #td59Game{height:36px;padding:6px 10px;font-size:13px}
+
+/* Owner-approved planning deadline selector. */
+#td4TeamPlannerPage #td72Deadline{
+ background:var(--bg)!important;color:var(--text)!important;border:1px solid var(--edge)!important;box-shadow:none;
+ font:inherit;font-size:.9rem;font-weight:400;border-radius:9px;padding:9px 12px;
+}
+#td72Deadline::after{
+ content:'';width:.42em;height:.42em;border:solid currentColor;border-width:0 1px 1px 0;
+ transform:rotate(45deg);margin:.3em 2px 0 8px;
+}
+/* DEV7.4 · Pokédex-only acquisition details. */
+#dexResult .td74-dex-method{font-size:smaller}
+#dexResult .td74-dex-method:not([open])>.td74-method-body{display:none}
+#dexResult .td74-dex-method>summary{
+ display:flex;align-items:center;justify-content:flex-start;gap:.375em;list-style:none;cursor:pointer;
+}
+#dexResult .td74-dex-method>summary::-webkit-details-marker{display:none}
+#dexResult .td74-dex-method>summary::after{content:none}
+.td74-method-chevron{
+ display:block;flex:none;width:.5em;height:.5em;
+ border:solid var(--muted);border-width:0 .125em .125em 0;transform:translateY(-.03125em) rotate(-45deg);
+}
+.td74-dex-method[open]>summary>.td74-method-chevron{transform:translateY(-.075em) rotate(45deg)}
+.td74-method-body{display:grid;gap:3px;padding:3px 0 4px}
+#td41MoveSlots .td79-move-choice, #td41MoveSlots .td79-move-choice *{-webkit-tap-highlight-color:transparent}
+#td41MoveSlots .td79-move-choice .td77-move-option:active{background:transparent;box-shadow:none}
+@media (hover:none){
+ #td41MoveSlots .td79-move-choice .td77-move-option:hover{background:transparent;box-shadow:none}
+}
+
+/* Keep the first-ranked option next to the input when the existing menu opens above it. */
+:is(#battlePage,#plannerPage) .battle-search .suggestions:not([hidden]),
+#plannerPage .td68-open-up:not([hidden]){
+ display:flex;
+ flex-direction:column-reverse;
+}
+:is(#battlePage,#plannerPage) .battle-search .suggestions:not([hidden])>button,
+#plannerPage .td68-open-up:not([hidden])>button{flex-shrink:0}
+
+/* Visual Refinement Batch 1. Use the Planning deadline chevron geometry. */
+.td71-disclosure>.td71-chevron,.td74-method-chevron{
+ width:.42em!important;height:.42em!important;border-width:0 1px 1px 0!important
+}
+.pills{max-width:100%;flex-wrap:wrap}
+.td774-weak-compare{grid-template-columns:minmax(0,1fr)}
+.td774-weak-compare .pills{display:flex;gap:4px}
+
+#td41MoveSlots .td77-move-comparison .td77-planner-move-info{
+ grid-template-columns:minmax(0,1fr) auto;
+ align-content:start;gap:3px 4px;padding:5px 6px;
+ font:inherit;font-size:.8rem;box-sizing:border-box
+}
+#td41MoveSlots .td77-move-comparison .td77-planner-move-info>small{
+ grid-column:1/-1;text-align:left;
+}
+#td41MoveSlots .td77-move-comparison .td77-planner-move-info>small:last-child{
+ overflow-wrap:anywhere
+}
+
+
+dialog.td77-planner-actions{padding:10px;border-radius:10px}
+dialog.td77-planner-actions h3{margin:0 0 8px}
+.td77-planner-actions .td77-pokemon-actions>button{
+ width:100%;min-width:0;min-height:34px;margin:0;padding:4px 7px;
+ background:var(--td-secondary-bg);color:var(--text);border:1px solid var(--edge);
+ border-radius:7px;box-shadow:none;overflow-wrap:anywhere
+}
+.td77-dual-dex .td77-pokemon-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.td77-dual-dex [data-compare-cancel]{grid-column:1/-1}
+
+#removePoke{margin-inline-start:auto}
+:is(#pokeForm,#td74InlineForm) .buttons:has(>#savePoke){display:flex;gap:6px;align-items:center}
+#moveFields [data-move-input]{min-height:34px;padding-block:4px}
+#moveFields .td74-builder-move-link{width:32px;height:32px;min-height:32px;padding:0}
+:is(#newDialog,#editTeamDialog) .buttons button{
+ min-height:36px;margin:0;padding:4px 6px;
+ background:var(--td-secondary-bg);color:var(--text);border:1px solid var(--edge);box-shadow:none
+}
+
+/* Batch 2: shared action geometry and existing theme roles. */
+:is(#teams .td72-team-actions,#pokeForm .buttons:has(>#savePoke))>button,
+button:is(#addTeam,#closeTeam,#td74BuilderDex,#openTypeExplorer,#typeExplorerBack,#td4Back,#td4BackTop,#td56Back,#td59Back,#td70AboutBack,#td68CoverageBack,#td72MoveTypeToggle,#td68MoveBack,#backPlanner,#backTypeChecker,#td73DexReturn,.td64-move-back,#mapsBackFallback #backMaps){
+ box-sizing:border-box;height:32px;min-height:32px;padding:4px 8px;margin-block:0;
+ font:600 .75rem/1.15 system-ui,sans-serif;border-radius:8px
+}
+button:is(.delete-team-link,[data-td59-remove],#td78Confirmation .td7-danger-button){
+ background:transparent!important;color:var(--danger,#ff6975)!important;
+ border:1px solid var(--danger,#ff6975)!important;box-shadow:none
+}
+dialog:is(#newDialog,#editTeamDialog,#td78Confirmation,.td71-quick-dialog){padding-block-start:10px}
+dialog:is(#newDialog,#editTeamDialog,#td78Confirmation,.td71-quick-dialog) :is(h2,h3):first-child{margin-block-start:0}
+.td7-input-shell>.td7-circle-clear{
+ width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;font-size:17px!important
+}
+#moveFields .moveRow{grid-template-columns:auto minmax(0,1fr)!important}
+.td-vf-builder-search{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:6px}
+#moveFields .td-vf-builder-search :is(input,.td74-builder-move-link){
+ box-sizing:border-box;height:36px;min-height:36px;margin:0
+}
+#moveFields .td-vf-builder-search .td74-builder-move-link{width:36px}
+#td4Edit .td77-candidate-search :is(#td4Search,#td77TypeFilter){box-sizing:border-box;height:44px;min-height:44px}
+#td4TeamPlannerPage :is(.td78-route-picker>summary,.td78-evolution-control)::after{
+ width:.42em;height:.42em;border-width:0 1px 1px 0;margin-inline:2px
+}
+select:not([multiple]):not([size]){
+ appearance:none;padding-inline-end:27px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%239297a2'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 10px center
+}
+@media(forced-colors:active){select:not([multiple]):not([size]){appearance:auto;background-image:none}}
+#td4TeamPlannerPage #td4Slots .td42-tile-moves .movechip{container-type:inline-size;align-self:stretch}
+#td4TeamPlannerPage #td4Slots .td42-tile-moves .movechip>span{
+ overflow-wrap:normal;word-break:normal;text-align:center;
+ font-size:min(1em,calc(100cqi / var(--td-vf-word,1) * 1.4))
+}
+#td4TeamPlannerPage #td4Slots .td43-tile-flow>.td42-arrow{font-size:.72rem}
+#td4TeamPlannerPage #td4Slots .td42-plan-tile:not([data-td77-hold]) .td772-plan-status{align-self:center;text-align:center}
+#teams .td72-team-actions .delete-team-link{
+ padding:4px 8px!important;font:600 .75rem/1.15 system-ui,sans-serif!important
+}
+
+/* Goal Cycle 1: preserve local control sizes while sharing action roles. */
+#td4TeamPlannerPage .td-cycle-plan-title{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start
+}
+.td-cycle-plan-title h3{margin:0;overflow-wrap:anywhere}
+#td4TeamPlannerPage .td-cycle-plan-title #td4Seed{padding:4px 7px!important;min-height:28px!important}
+.td-cycle-deadline-label{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#td72DeadlineInfo{
+ display:grid;place-items:center;width:28px;height:28px;padding:0;margin:0;font-size:1rem
+}
+#td72DeadlineInfo[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+#td72DeadlineHelp{max-width:min(390px,calc(100vw - 24px));padding:10px 12px}
+#td72DeadlineHelp h3,#td72DeadlineHelp p,#td72DeadlineHelp ul{margin:0 0 8px}
+#td72DeadlineHelp button{width:100%;margin:0}
+#td72DeadlineHelp .note{color:var(--muted)}
+#td78Confirmation .buttons{display:flex;gap:6px}
+#td78Confirmation{padding:10px var(--td77-panel-pad)}
+#td78Confirmation h3,#td78Confirmation p{margin:0 0 var(--td77-stack-gap)}
+#td78Confirmation p{line-height:1.25;overflow-wrap:anywhere}
+#td78Confirmation .buttons{margin:0}
+:is(#td71UnsavedPokemon,#td78Confirmation .buttons) button{
+ height:28px;min-height:0;min-width:0;margin:0;padding:0 3px;
+ border-radius:6px;font:600 12px/1.1 system-ui,sans-serif
+}
+#td78Confirmation .buttons button{flex:1}
+#td78Confirmation:focus{outline:none}
+#td78Confirmation button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#editTeamDialog .buttons{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:6px}
+.td77-planner-actions h3{overflow-wrap:anywhere}
+#mapsPage .td73-map-filters>#mapsGame{margin:0;width:100%;grid-column:1/-1}
+#mapsPage.td63-map-full #mapsGame{display:none}
+#mapsPage.td63-map-full .td73-map-filters>.td772-filter-line{display:grid}
+#mapsPage .td73-map-filters :is(#mapsSearch,#td772MapFilter){box-sizing:border-box;height:44px;min-height:44px}
+#mapsPage .td73-map-filters #td772MapFilter:not(.selected){
+ color:var(--text);border-color:var(--edge);background:var(--td-secondary-bg,var(--card))
+}
+#mapsPage .td73-map-filters #td772MapFilter.selected{color:var(--accent);border-color:var(--accent)}
+#td772MapFilterPanel:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;padding:4px;margin:0
+}
+#td772MapFilterPanel #mapsCategory{grid-row:1;grid-column:1;height:34px;margin:0}
+#td772MapFilterPanel .td78-filter-header{grid-row:1;grid-column:2;margin:0;padding:0}
+#td772MapFilterPanel .td78-filter-header button{min-height:34px;margin:0}
+:is(.suggestions,.td74-map-suggestions,.td65-move-options,.td66-pokemon-options){
+ border:1px solid var(--accent)
+}
+:is(.suggestions,.td74-map-suggestions,.td65-move-options,.td66-pokemon-options)>button{
+ border-bottom:1px solid var(--edge)!important
+}
+#mapsPage .td74-map-search-wrap{margin:0;min-width:0}
+.td772-filter-button[aria-expanded=true]:not(.selected){color:var(--text)}
+.td772-filter-button.selected{border-color:var(--accent);color:var(--td-selected-ink)}
+#mapsPage .td73-map-filters #td772MapFilter.selected{color:var(--td-selected-ink)}
+:where(button:disabled){opacity:.55;cursor:not-allowed}
+:is(.suggestions,.td74-map-suggestions,#plannerPage .td65-move-options,#plannerPage .td66-pokemon-options){
+ border-color:var(--accent)
+}
+.suggestions>[aria-selected=true]{
+ outline:1px solid var(--accent);outline-offset:-1px
+}
+:is(.td56-arrow,.tm-combo-arrow,.td65-browse,.td66-pokemon-browse){
+ font-size:0!important;display:grid;place-items:center;
+}
+:is(.td56-arrow,.tm-combo-arrow,.td65-browse,.td66-pokemon-browse)::after{
+ content:"";box-sizing:content-box;width:6px;height:6px;
+ border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)
+}
+#td772MapFilterPanel #mapsCategory{box-sizing:border-box;padding-block:4px;line-height:1.2}
+#td79SearchReturn:not([hidden]){display:grid;place-items:center}
+#td79SearchReturn::before{
+ content:'';width:.42em;height:.42em;border:solid currentColor;border-width:1px 0 0 1px;
+ transform:translateY(2px) rotate(45deg)
+}
+.td-cycle-ability-picker .td72-deadline-options{gap:4px}
+.td-cycle-ability-picker .td72-deadline-options button{min-height:32px;margin:0;padding:5px 8px}
+
+/* Preserve the native stack gap on both sides of an expanded plan editor. */
+#td4TeamPlannerPage #td4Slots{--td-plan-row-spacing:6px}
+#td4TeamPlannerPage #td4Slots>.td42-plan-tile,
+#td4TeamPlannerPage #td4Slots>#td4Edit{margin-block-end:var(--td-plan-row-spacing)}
+#td77Gyms .td-gym-disclosure>.td775-gym-header{
+ position:relative;list-style:none;cursor:pointer;padding-inline-end:22px;margin-bottom:0;
+}
+#td77Gyms .td-gym-disclosure>.td775-gym-header::-webkit-details-marker{display:none}
+#td77Gyms .td-gym-disclosure[open]>.td775-gym-header{margin-bottom:5px}
+#td68MoveResult .td68-effect{max-width:none;width:100%;line-height:1.32;overflow-wrap:anywhere}
+#td68MoveResult .td68-effect p{margin:0 0 .5em;line-height:inherit}
+#td68MoveResult .td68-effect p:last-child{margin-bottom:0}
+
+@media(max-width:480px){
+ #td68MoveResult .td68-history:not(.td72-hidden-power){font-size:clamp(.7rem,3.35vw,.86rem)}
+ #td68MoveResult .td68-history:not(.td72-hidden-power) :is(th,td){padding-inline:2px}
+}
+
+
+/* VF-015: share the opponent tracks and align each batch of three cards. */
+#td4TeamPlannerPage .td43-league-detail{padding-inline:0}
+#td4TeamPlannerPage .td-gym-coverage-card{
+ grid-column:span 2;grid-row:span var(--td-hit-rows);
+ display:grid;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);
+ align-items:stretch;align-content:start;
+}
+#td4TeamPlannerPage .td-gym-coverage-card .td74-mon-name{
+ white-space:normal;overflow:visible;overflow-wrap:normal;word-break:normal;
+}
+#td4TeamPlannerPage .td-gym-coverage-card .movechip{
+ display:flex;flex-wrap:wrap;align-items:center;gap:0 .25em;width:100%;min-width:0;max-width:100%;justify-content:center;text-align:center;margin:0;
+ overflow-wrap:normal;word-break:normal;
+}
+#td4TeamPlannerPage .td-gym-coverage-card .movechip small{white-space:nowrap}
+
+
+#td76FullMapDetails .td-map-location-heading{display:none}
+#mapsPage:not(.td63-map-full) .td73-map-layout{grid-template-columns:minmax(0,1fr)}
+#mapsPage:not(.td63-map-full) #mapsDetails{margin-inline:0;width:100%;box-sizing:border-box}
+#moveFields .td74-builder-move-link svg{display:block;width:1.1em;height:1.1em;margin:auto}
+#td77BuilderBattle .td74-stat-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pokeForm #td77BuilderBattle .td74-stat-field .td76-stat-name{flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:.4em}
+#td77BuilderBattle section+section{border-top:1px solid var(--edge)}
+#moveNote:empty{display:none}
+.td774-move-lines{display:block}
+.td774-move-lines>.td774-move-title{display:flex;justify-content:space-between}
+.td774-move-lines>.td774-move-metrics{white-space:normal;margin-inline-start:.35em}
+
+/* Paired attacks share metrics, bar and notes tracks. */
+.td76-move-meta{display:grid;align-content:start;gap:3px;min-width:0}
+.td76-move-metrics .pill{margin:0;white-space:nowrap}
+.td76-duel-grid > :is(.td76-move-card,.td76-empty-move){grid-row:span 3}
+.td76-duel-grid > .td76-move-card{grid-template-rows:subgrid}
+.td76-duel-grid .td76-damage-track{grid-row:2}
+.td76-duel-grid .td76-move-note{grid-row:3}
+.td76-damage-track{--td-damage-track:#26323a}
+body.light .td76-damage-track{--td-damage-track:var(--edge)}
+.td76-damage-track{background:linear-gradient(to right,#219167 0 var(--low),#75d7ac var(--low),var(--td-damage-track) var(--high) 100%)}
+.td76-damage-track.incoming{background:linear-gradient(to right,#bd314d 0 var(--low),#f18597 var(--low),var(--td-damage-track) var(--high) 100%)}
+#planOpp .td63-slot:not([open]){padding-block:0}
+#plannerPage #planOpp .td63-slot:not([open])>.td63-slot-summary{min-height:32px;padding:2px 6px}
+:is(.td56-arrow,.tm-combo-arrow,.td65-browse,.td66-pokemon-browse){display:none!important}
+#plannerPage .td65-move-search{grid-template-columns:minmax(0,1fr)}
+#plannerPage .td74-pokemon-search.td7-input-shell input{padding-right:42px!important}
+:is(.suggestions,.td74-item-options,.td65-move-options,.td66-pokemon-options):not([hidden]){
+ border-color:var(--accent)
+}
+
+#td73DexSelector .td74-history-search{margin:0}
+#td73DexSelector #dexInput{min-height:44px;height:44px;box-sizing:border-box}
+.td74-history-search svg{width:19px;height:19px}
+#td74RecentContents:not([hidden]){display:flex;flex-wrap:wrap;gap:5px}
+#td74RecentContents button{min-height:32px;margin:0;padding:4px 8px}
+#td68MoveResult:not(:empty){display:grid;gap:var(--td77-stack-gap,8px)}
+#td68MoveResult>.card{margin:0}
+#td68MoveResult>.card h2{margin-block-start:0}
+#td68MovePage .td72-compat-row>span:last-child{text-align:center}
+#dexResult .td77-dex-ability{gap:var(--td77-field-gap);margin:0}
+#dexResult .td77-dex-ability :is(label,select){margin:0}
+#dexResult .td74-dex-actions{margin-block:var(--td77-stack-gap)}
+.td74-mon-chip .td51-learn-method{width:100%;text-align:center;overflow-wrap:normal}
+#td59OfflinePage>.bar{margin-block-end:8px}
+#td68OpenCoverage{width:100%}
+.td77-encounter-access{margin-block-start:2px}
+#td41MoveSlots :is(.td77-planner-move-info,.td77-move-result-lines)>.td-move-category,
+#td41MoveSlots :is(.td77-planner-move-info,.td77-move-result-lines)>.td77-inline-metrics{
+ grid-column:1/-1;text-align:left;white-space:normal
+}
+#td41MoveSlots .td42-move-flow .td77-planner-move-info>strong{grid-column:1}
+#td41MoveSlots .td42-move-flow .td77-planner-move-info>.pill{grid-area:1/2}
+.td-metric-token{white-space:nowrap}
+#moveFields .moveType{display:block}
+#moveFields .moveType .pill{margin-inline-end:.35em}
+#moveFields .moveType .move-stats{display:inline;white-space:normal}
+#td41MoveSlots .td79-move-choice{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:0 var(--td77-field-gap)}
+#td41MoveSlots .td79-move-choice .td77-move-option{display:grid;grid-template-columns:subgrid;grid-column:1/-1;grid-row:1;width:100%;padding:4px 0}
+#td41MoveSlots .td79-move-choice .td77-move-result-lines{display:grid;grid-template-columns:subgrid;grid-column:1/-1}
+#td41MoveSlots .td79-move-choice .td77-move-result-lines>strong{visibility:hidden;font-size:.8rem}
+#td41MoveSlots .td79-move-choice .td62-move-timing{grid-column:1/-1}
+#td41MoveSlots .td79-move-choice .td78-suggestion-name{
+ position:relative;inset:auto;grid-column:1;grid-row:1;justify-self:start;align-self:start;
+ max-width:100%;min-width:0;font-size:.8rem;padding-block:4px
+}
+#td41MoveSlots .td78-move-results{padding:2px 0;scroll-padding-block:3px}
+
+:is(.td772-context-heading,.td74-builder-heading-actions)>button{min-height:32px;padding-block:4px}
+
+
+/* Shared location contents. Fullscreen moves the same panel into its disclosure. */
+#mapsPage:not(.td63-map-full) :is(.td73-map-layout,.td73-map-side){display:grid;gap:var(--td77-stack-gap)}
+#mapsPage:not(.td63-map-full) .td73-map-layout .card{margin:0}
+#mapsPage:not(.td63-map-full) #mapsDirectory{margin:0!important}
+#mapsPage:not(.td63-map-full) #mapsDetails:has(>.td-map-empty){padding-block:var(--td77-field-gap)}
+#mapsDetails>.td-map-empty{margin:0}
+#mapsDetails .td-map-move-entries{display:grid;gap:var(--td77-field-gap);padding:0 0 var(--td77-field-gap);border:0}
+#mapsDetails .td-map-move-entry{
+ display:grid;gap:2px;padding:var(--td77-field-gap) var(--td78-map-inset);
+ border:1px solid var(--edge);border-radius:var(--td76-selection-radius);font-size:.8rem
+}
+#mapsDetails .td-map-move-entry .td73-tutor-move{justify-self:start;text-align:left}
+#mapsDetails .td-map-move-entry small{margin:0}
+
+
+@layer td-autocomplete {
+ :is(.suggestions,.td74-map-suggestions):not(.td78-editor-shell>.suggestions):not([hidden]){
+  border:1px solid var(--accent)!important;border-radius:var(--td76-selection-radius)!important;
+  padding:0!important;background:var(--card)!important
+ }
+ :is(.suggestions,.td74-map-suggestions):not(.td78-editor-shell>.suggestions)>button{
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  margin:0!important;padding:8px 10px!important;font-weight:600
+ }
+ :is(.suggestions,.td74-map-suggestions):not(.td68-open-up,:is(#battlePage,#plannerPage) .battle-search>.suggestions)>button:has(~button){
+  border-bottom:1px solid var(--edge)!important
+ }
+ :is(.td68-open-up,:is(#battlePage,#plannerPage) .battle-search>.suggestions)>button~button{border-bottom:1px solid var(--edge)!important}
+ :is(.suggestions,.td74-map-suggestions)>button[aria-selected=true]{
+  outline:none!important;background:color-mix(in srgb,var(--accent) 12%,var(--card))!important
+ }
 }

@@ -1,0 +1,2 @@
+Populated Red and Blue retained across upgrade. Changing selection, removing Blue and clearing all passed.
+Prior offline rollback after essential failure, candidate upgrade with missing map, corrupt optional JSON repair and offline reload passed.

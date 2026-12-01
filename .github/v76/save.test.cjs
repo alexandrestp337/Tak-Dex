@@ -35,3 +35,24 @@ test('Malformed lengths and blank saves rejected',()=>{
  assert.throws(()=>parse(new Uint8Array(4)),/512 KiB/);
  assert.throws(()=>parse(new Uint8Array(0x80000)),/No valid/);
 });
+
+test('Gen V machine pouch distinguishes empty, full, invalid, and active-bank evidence',()=>{
+ const ids=[...Array.from({length:92},(_,i)=>328+i),618,619,620,...Array.from({length:6},(_,i)=>420+i)];
+ for(const version of [20,21,22,23]){
+  const size=version>=22?0x26000:0x24000;
+  const empty=makeSave(version,12,38,{machines:[]});
+  assert.deepEqual(parse(empty).machineInventory,[]);
+  const owned=makeSave(version,12,38,{machines:ids.map(id=>[id,1])});
+  const snapshot=Buffer.from(owned);
+  assert.equal(parse(owned).machineInventory.length,101);
+  for(const item of ['tm01','tm92','tm93','tm95','hm01','hm06'])
+   assert.ok(parse(owned).machineInventory.includes(item),item);
+  assert.deepEqual(owned,snapshot);
+  owned[size+0x18a24]^=1;
+  const damaged=parse(owned);
+  assert.equal(damaged.sequence,12);
+  assert.equal(damaged.machineInventory,undefined);
+  const zeroCount=makeSave(version,12,38,{machines:[[328,0],[426,1],[620,1],[425,1]]});
+  assert.deepEqual(parse(zeroCount).machineInventory,['hm06','tm95']);
+ }
+});

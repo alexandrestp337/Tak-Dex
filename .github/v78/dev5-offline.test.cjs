@@ -51,12 +51,16 @@ test('Release metadata and versioned assets agree with the explicit shell manife
  const worker=fs.readFileSync(new URL('../../sw.js',`file://${__filename}`),'utf8');
  const version=html.match(/name="takdex-version" content="([^"]+)"/)[1];
  assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]).softwareVersion,version);
- assert.match(worker,/const NAME='takdex-v78\.0\.0-stable'/);
+ assert.match(worker,/const NAME='takdex-v78\.0\.0-stable-web-final'/);
  assert.ok(worker.includes(`name="takdex-version" content="${version}"`));
+ assert.doesNotMatch(html,/name="takdex-preview"|id="td78Build"/);
+ const app=fs.readFileSync(new URL('../../app.js',`file://${__filename}`),'utf8');
+ assert.ok(app.includes(`const TD78_BUILD='${version}'`));
+ assert.ok(worker.includes(`const TD78_BUILD='${version}'`));
  const shell=JSON.parse(worker.match(/const SHELL=(.*);/)[1]);
  const dependencies=[...html.matchAll(/<(?:script\s+src|link[^>]+href)="([^"]+\.(?:js|css|webmanifest)(?:\?[^"]+)?)"/g)]
   .map(([_,file])=>'./'+file);
  assert.deepEqual(shell.filter(file=>/\.(js|css|webmanifest)(\?|$)/.test(file)),dependencies);
- assert.ok(!shell.some(file=>/unova-.*\.jpg|sinnoh-.*\.png|\/db74\/e-/.test(file)));
+ assert.ok(!shell.some(file=>/unova-.*\.jpg|sinnoh-.*\.png|\/db74\/e-|\/map-artwork\//.test(file)));
  assert.match(html,/Developed by WHOASP/);
 });

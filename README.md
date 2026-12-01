@@ -6,7 +6,7 @@
 
 Tak-Dex is a free, unofficial Pokémon team builder, battle calculator and playthrough companion. It combines team planning, generation-specific matchup analysis, move and evolution reference information, and interactive region maps in one mobile-friendly web app. Saved teams and plans stay on the device.
 
-> **Production · V78-STABLE.** DEV1–DEV5 are accepted. [Release notes](.github/v78/DEV5.md#v78-stable-release)
+> **Production · V78-STABLE.** Final Web release. [Release notes](.github/v78/FINAL-FUNCTIONAL.md#v78-stable-web-release)
 
 ## Tools
 

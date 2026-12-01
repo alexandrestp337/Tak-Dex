@@ -9,13 +9,22 @@ let previousDexScreen=null;
 // openPlanner called syncPlanner() on every return, which rebuilt both sides.
 // Initialize ONCE; only user actions inside 6v6 should rebuild the opponent team.
 const plannerButton=$('openPlanner'),previousOpenPlanner=plannerButton.onclick;
-let plannerOpened=false;
+let plannerOpened=false,plannerScroll=0;
+const plannerPage=$('plannerPage');
+window.td73Remember6v6Scroll=()=>{
+ if(!plannerPage.hidden)plannerScroll=window.scrollY;
+};
+window.addEventListener('scroll',window.td73Remember6v6Scroll,{passive:true});
 plannerButton.onclick=function(e){
  if(!plannerOpened){
   previousOpenPlanner?.call(this,e);
   plannerOpened=true;
   window.td73PlannerPreserveGame=true;
- }else openTool('plannerPage',3);
+ }else{
+  const restore=plannerScroll;
+  openTool('plannerPage',3);
+  window.scrollTo({top:restore,behavior:'instant'});
+ }
 };
 // DEV7.5: one result-local contextual Back for every external Pokédex origin.
 function parkBack(){
@@ -61,6 +70,11 @@ td77RegisterHold(selector,element=>{
  const name=element.dataset.td71QuickCompare||element.dataset.dexEvolution||element.dataset.explorePokemon;
  const game=(inExplorer?$('typeExplorerGame').value:$('dexGame').value)||td66SavedGame();
  if(name)window.tdDev2QuickCompare?.(name,game,inExplorer?'type-explorer':'dex');
+});
+td77RegisterHold('#battlePage .td75-duel-title [data-td73-context="battle"],#plannerPage .td75-duel-title [data-td73-context="planner"]',element=>{
+ const {td73Mon:name,td73Context:context}=element.dataset;
+ const game=context==='planner'?$('planGame').value:current?.game||td66SavedGame();
+ if(name)window.tdDev2QuickCompare?.(name,game,context);
 });
 document.addEventListener('click',event=>{
  const link=event.target?.closest?.('.td73-poke-link[data-td73-mon]');

@@ -120,6 +120,100 @@ add(bw,'Opelucid City','Tutor in Drayden’s house',[['draco-meteor','Free','Eli
 add(gen5,'Café Sonata','Musician in Castelia City',[['relic-song','Free','Bring an event Meloetta']],gen5TutorSource);
 add(bw,'Moor of Icirrus','Swords of Justice event',[['secret-sword','Free','Bring Keldeo, Cobalion, Terrakion and Virizion in the party']],gen5TutorSource);
 add(b2w2,'Pledge Grove','Stone behind Floccesy Town',[['secret-sword','Free','Bring an event Keldeo']],gen5TutorSource);
+// X/Y special tutors. The reminder is tracked separately from tutor learnsets.
+const xy=['X','Y'],xyTutorSource='https://bulbapedia.bulbagarden.net/wiki/Move_Tutor#Generation_VI';
+add(xy,'Laverre City','House east of the Gym',pledge.map(move=>[move,'Free','Eligible starter with maximum friendship']),xyTutorSource);
+add(xy,'Snowbelle City','Southwest house',ultimate.map(move=>[move,'Free','Eligible fully evolved starter with maximum friendship']),xyTutorSource);
+add(xy,'Snowbelle City','House north of the Pokémon Center',[
+ ['secret-sword','Free','Bring Keldeo'],['relic-song','Free','Bring Meloetta']
+],xyTutorSource);
+add(xy,'Route 21','Tutor house reached using Strength',[
+ ['draco-meteor','Free','Eligible Dragon-type Pokémon with maximum friendship']
+],xyTutorSource);
+// ORAS tutors shared by both editions. The Battle Resort opens after the Delta Episode.
+const oras=['Omega Ruby','Alpha Sapphire'],orasTutorSource='https://www.serebii.net/omegarubyalphasapphire/movetutor.shtml';
+add(oras,'Mauville City','Pledge shop in southeastern Mauville',pledge.map(move=>[move,'Free','Eligible starter']),orasTutorSource);
+add(oras,'Mauville City','Southern tutor shop in southeastern Mauville',ultimate.map(move=>[move,'Free','Eligible fully evolved starter with maximum friendship']),orasTutorSource);
+add(oras,'Mauville City','Crooner’s Café in southwestern Mauville',[
+ ['secret-sword','Free','Bring Keldeo'],['relic-song','Free','Bring Meloetta']
+],orasTutorSource);
+add(oras,'Sootopolis City','Northeast house',[
+ ['draco-meteor','Free','Eligible Dragon-type Pokémon with maximum friendship']
+],orasTutorSource);
+add(oras,'Meteor Falls','Zinnia’s grandmother on 1F',[
+ ['dragon-ascent','Free','Complete the Delta Episode and bring Rayquaza']
+],orasTutorSource);
+add(oras,'Battle Resort','Tutors west of the Pokémon Center',[
+ ["bind","4 BP"],["snore","4 BP"],["water-pulse","4 BP"],["shock-wave","4 BP"],["bug-bite","4 BP"],
+ ["covet","4 BP"],["low-kick","8 BP"],["signal-beam","8 BP"],["giga-drain","8 BP"],["thunder-punch","8 BP"],
+ ["fire-punch","8 BP"],["ice-punch","8 BP"],["drain-punch","8 BP"],["knock-off","12 BP"],["super-fang","12 BP"],
+ ["dual-chop","12 BP"],["endeavor","16 BP"],["uproar","8 BP"],["iron-tail","8 BP"],["bounce","8 BP"],
+ ["drill-run","8 BP"],["iron-head","8 BP"],["zen-headbutt","8 BP"],["aqua-tail","12 BP"],["dragon-pulse","12 BP"],
+ ["seed-bomb","12 BP"],["heat-wave","12 BP"],["last-resort","12 BP"],["hyper-voice","12 BP"],["foul-play","12 BP"],
+ ["earth-power","12 BP"],["outrage","16 BP"],["superpower","16 BP"],["gunk-shot","16 BP"],["sky-attack","16 BP"],
+ ["focus-punch","16 BP"],["block","8 BP"],["skill-swap","8 BP"],["synthesis","8 BP"],["role-play","8 BP"],
+ ["pain-split","8 BP"],["gastro-acid","8 BP"],["worry-seed","8 BP"],["spite","8 BP"],["after-you","8 BP"],
+ ["helping-hand","8 BP"],["trick","8 BP"],["recycle","8 BP"],["snatch","8 BP"],["magic-coat","8 BP"],
+ ["magnet-rise","8 BP"],["iron-defense","8 BP"],["heal-bell","8 BP"],["tailwind","8 BP"],["magic-room","8 BP"],
+ ["wonder-room","8 BP"],["stealth-rock","8 BP"],["gravity","8 BP"],["electroweb","8 BP"],["icy-wind","12 BP"]
+].map(([move,cost])=>[move,cost,'Complete the Delta Episode']),orasTutorSource);
+// DEV7.1 · Locations checked against the version-specific tutor tables.
+const alola=['Sun','Moon','Ultra Sun','Ultra Moon'],ultra=['Ultra Sun','Ultra Moon'];
+const pledges=['fire-pledge','grass-pledge','water-pledge'];
+const dev71Ultimate=['blast-burn','frenzy-plant','hydro-cannon'];
+const trainerMoves=(moves,condition)=>moves.map(move=>[move,'Free',condition]);
+add(alola,'Hau’oli City','Shopping Mall tutor booth',[
+ ...trainerMoves(pledges,'Eligible starter Pokémon with maximum friendship'),
+ ...trainerMoves(dev71Ultimate,'Eligible fully evolved starter with maximum friendship')
+]);
+add(alola,'Hano Grand Resort','Hotel lobby',[
+ ['relic-song','Free','Meloetta only'],['secret-sword','Free','Keldeo only']
+]);
+add(alola,'Seafolk Village','Pokémon Center',[
+ ['draco-meteor','Free','Eligible Dragon-type Pokémon with maximum friendship'],
+ ['dragon-ascent','Free','Rayquaza only']
+]);
+add(['Sun','Moon'],'Konikoni City','Pikachu tutor',['volt-tackle'].map(move=>[move,'Free','Bring Pikachu']),
+ 'https://www.serebii.net/sunmoon/movetutors.shtml');
+add(ultra,'Hano Grand Resort','Help the Pikachu at the resort',[
+ ['volt-tackle','Free','Bring Pikachu after helping with the reporter']
+],'https://www.serebii.net/ultrasunultramoon/movetutors.shtml');
+const alolaBP={
+ 'Big Wave Beach':{
+  4:'bind snore covet shock-wave bug-bite',8:'low-kick heal-bell uproar helping-hand recycle snatch block worry-seed defog electroweb',12:'last-resort'
+ },
+ 'Heahea Beach':{
+  4:'water-pulse',8:'fire-punch spite giga-drain iron-tail synthesis role-play signal-beam iron-defense bounce gravity magnet-rise stealth-rock telekinesis after-you ally-switch'
+ },
+ 'Ula’ula Beach':{
+  8:'ice-punch thunder-punch pain-split trick magic-coat tailwind zen-headbutt iron-head wonder-room magic-room drill-run',
+  12:'icy-wind aqua-tail seed-bomb laser-focus',16:'focus-punch endeavor'
+ },
+ 'Battle Tree':{
+  8:'skill-swap gastro-acid drain-punch',12:'super-fang heat-wave knock-off hyper-voice dragon-pulse earth-power foul-play dual-chop stomping-tantrum',
+  16:'sky-attack outrage superpower gunk-shot throat-chop liquidation'
+ }
+};
+for(const [place,prices] of Object.entries(alolaBP)){
+ add(ultra,place,place==='Battle Tree'?'Tutor at the Battle Tree':'Beach tutor',Object.entries(prices).flatMap(([bp,names])=>
+  names.split(' ').map(move=>[move,bp+' BP',place==='Battle Tree'?'Reach the Battle Tree after the League':'Reach this island’s beach'])));
+}
+const galar=['Sword','Shield'],galarTutor='https://www.serebii.net/swordshield/movetutors.shtml';
+add(galar,'Hammerlocke','Park reached via the stairs in the southwest',trainerMoves(pledges,'Eligible starter Pokémon'),galarTutor);
+add(galar,'Wyndon','City park',trainerMoves(dev71Ultimate,'Eligible fully evolved starter'),galarTutor);
+add(galar,'Circhester','Hero’s Bath',[['draco-meteor','Free','Eligible Dragon-type Pokémon']],galarTutor);
+add(galar,'Motostoke','Docks below the city',[['steel-beam','Free','Eligible Steel-type Pokémon']],galarTutor);
+add(galar,'Master Dojo','Isle of Armor',(
+ 'burning-jealousy coaching corrosive-gas dual-wingbeat expanding-force flip-turn grassy-glide lash-out meteor-beam misty-explosion poltergeist rising-voltage scale-shot scorching-sands skitter-smack steel-roller terrain-pulse triple-axel'
+).split(' ').map(move=>[move,'5 Armorite Ore','Expansion Pass required. Clear Mustard’s first trial and receive the Kanto starter.']),
+ 'https://bulbapedia.bulbagarden.net/wiki/Master_Dojo#Move_Tutor');
+const sinnohRemakes=['Brilliant Diamond','Shining Pearl'];
+add(sinnohRemakes,'Route 210','Grandma Wilma’s house in the northern section',[
+ ['draco-meteor','Free','Reach the foggy section and use Rock Climb. Eligible Dragon-type Pokémon with maximum friendship']
+]);
+add(sinnohRemakes,'Route 228','House south of the pond',trainerMoves(dev71Ultimate,
+ 'Reach the Battle Zone after the League. Eligible fully evolved starter with maximum friendship'));
+
 function find(game,move){const key=String(move||'').toLowerCase().trim().replace(/\s+/g,'-');return (data[game]?.[key]||[]).map(e=>({...e}));}
 function at(game,place){const normalized=String(place||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-');
   return Object.entries(data[game]||{}).flatMap(([move,records])=>records.filter(e=>e.place.toLowerCase().replace(/[^a-z0-9]+/g,'-')===normalized).map(e=>({...e,move}))).sort((a,b)=>a.move.localeCompare(b.move));

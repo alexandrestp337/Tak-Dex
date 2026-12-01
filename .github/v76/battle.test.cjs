@@ -6,8 +6,9 @@ const read=name=>fs.readFileSync(new URL('../../'+name,'file://'+__filename),'ut
 const app=read('app.js');
 const between=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)));
 const context=vm.createContext({window:{}});
-vm.runInContext(between('function movePowerRange','function accuracyLabel')+between('function td74StatEstimate','window.takDexBattleStatsV74')+between('function estimateDamage','function plannerDamageLabel')+read('battle-outcomes.js'),context);
+vm.runInContext(between('function td71ContextualMove','function accuracyLabel')+between('function td74StatEstimate','window.takDexBattleStatsV74')+between('function estimateDamage','let td70PlannerRequest=0;')+read('battle-outcomes.js'),context);
 vm.runInContext(`const ALWAYS_HIT_MOVES=new Set(),td74TypeItems={};
+const pretty=name=>String(name).split('-').map(s=>s.charAt(0).toUpperCase()+s.slice(1)).join(' ');
 const TD74_STAT_KEYS=['hp','attack','defense','speed','special-attack','special-defense'];
 const td2ActualAbility=mon=>mon.ability||null,td2AllAbilities=mon=>mon.abilities||[],td73MoveKey=value=>String(value||'').toLowerCase().replaceAll(' ','-');
 const td72AbilityReport=()=>({possibleImmune:[]}), defensiveEffect=m=>m.effect??1;
@@ -23,11 +24,11 @@ test('Faster lethal hit prevents a stronger counterattack, imported Speed can re
  player.battleStats.speed=130;
  assert.equal(outcomes.attacks(player,foe,5)[0].win,1);
 });
-test('Current HP and tied Speed affect the first-hit outcome',()=>{
+test('Tied speed affects first hit independently of saved remaining HP',()=>{
  const shot=move('Earthquake',100,{effect:3});
  const a=mon(100,[shot]),d=mon(100,[shot]);
  assert.equal(outcomes.attacks(a,d,5)[0].win,.5);
- assert.equal(outcomes.attacks({...a,currentHP:0},d,5).length,0);
+ assert.deepEqual(outcomes.attacks({...a,currentHP:0},d,5),outcomes.attacks(a,d,5));
 });
 test('Revenge and Avalanche account for negative priority, misses and successful damage',()=>{
  const foe=mon(90,[move('Waterfall',60,{accuracy:80})],200);
@@ -67,7 +68,7 @@ test('Sturdy and Focus Sash can survive a full-HP hit to return a KO',()=>{
  const d=mon(115,[move('Close Combat',120,{effect:2.4})]);
  assert.equal(outcomes.attacks({...a,ability:'sturdy'},d,5)[0].win,1);
  assert.equal(outcomes.attacks({...a,heldItem:'Focus Sash'},d,5)[0].win,1);
- assert.equal(outcomes.attacks({...a,currentHP:99,heldItem:'Focus Sash'},d,5)[0].win,0);
+ assert.equal(outcomes.attacks({...a,currentHP:99,heldItem:'Focus Sash'},d,5)[0].win,1);
 });
 test('Knockout labels distinguish first-turn certainty, rolls and move accuracy',()=>{
  const target=mon(80,[move('Scratch',20)]);
@@ -118,7 +119,7 @@ test('Preemptive recommendation distinguishes order, uncertainty and survival pr
  assert.equal(chance(fast,{...slow,heldItem:'Focus Sash'}),0);
  assert.equal(chance(fast,{...slow,heldItem:'Focus Band'}),.9);
  assert.equal(chance(fast,{...slow,abilities:['sturdy','rock-head']}),0);
- assert.equal(chance(fast,{...slow,ability:'sturdy',currentHP:80}),1);
+ assert.equal(chance(fast,{...slow,ability:'sturdy',currentHP:80}),0);
  assert.equal(chance(fast,{...slow,moves:[reply,{name:'Endure',priority:4,damageClass:'status'}]}),0);
  assert.equal(chance(fast,{...slow,moves:[reply,{...reply,priority:1}]}),0);
  assert.equal(chance(fast,{...slow,moves:[]}),0);
@@ -155,4 +156,20 @@ test('Hyper Beam and Giga Impact gate first-turn execution and allow a counter d
   assert.ok(durable.win>fragile.win&&durable.twoHitKo>0);
   assert.equal(durable.beforeReplyKo,0);
  }
+});
+test('Full-health forecast is invariant to imported HP on both sides',()=>{
+ const eruption=move('Eruption',150,{type:'fire',damageClass:'special'}),attack=move('Hyper Beam',150,{effect:2.1});
+ const a={...mon(97,[eruption,move('Quick Attack',40,{priority:1})],120),ability:'blaze',types:['fire'],heldItem:'Focus Sash'};
+ const d={...mon(102,[attack],156),ability:'multiscale'};
+ const compare=(player,foe)=>({
+  outgoing:outcomes.attacks(player,foe,5),
+  incoming:outcomes.threat(foe,player,5,eruption),
+  order:outcomes.orderChance(player,foe,eruption,attack,5),
+  hp:[outcomes.hp(player),outcomes.hp(foe)]
+ });
+ const expected=compare(a,d);
+ assert.ok(expected.incoming.damage>0&&expected.outgoing.length===2);
+ for(const playerHP of [120,60,1,0])for(const foeHP of [156,78,1,0])
+  assert.deepEqual(compare({...a,currentHP:playerHP},{...d,currentHP:foeHP}),expected);
+ assert.equal(a.currentHP,undefined);
 });

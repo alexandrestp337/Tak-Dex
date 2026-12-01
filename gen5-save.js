@@ -77,16 +77,19 @@
    result.championCompleted=true;
    result.postgame=true;
   }else if(sequel&&result.events)result.championCompleted=result.events.hallOfFame;
-  if(validBlock(offset+0x18400,layout.inventory,25)){
-   const owned=new Set();
-   for(let pos=offset+0x18a24;pos<offset+0x18bd8;pos+=4){
-    const id=data.getUint16(pos,true),count=data.getUint16(pos+2,true);
-    if(count&&id>=420&&id<=425)owned.add(id);
-   }
-   const hms=['cut','fly','surf','strength','waterfall','dive'];
-   result.hms=hms.filter((_,i)=>owned.has(i+420));
-  }
   return result;
+ }
+ // The two editions use the same 109 little-endian item/count records here.
+ function machineInventory(data,offset){
+  const owned=new Set();
+  for(let pos=offset+0x18a24;pos<offset+0x18bd8;pos+=4){
+   if(!data.getUint16(pos+2,true))continue;
+   const id=data.getUint16(pos,true);
+   if(id>=328&&id<=419)owned.add('tm'+String(id-327).padStart(2,'0'));
+   else if(id>=618&&id<=620)owned.add('tm'+(id-525));
+   else if(id>=420&&id<=425)owned.add('hm0'+(id-419));
+  }
+  return [...owned].sort();
  }
  function parse(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
@@ -104,7 +107,14 @@
    if (!validBlock(party,0x534,26) || !validBlock(trainer,layout.trainer,27)) continue;
    try {
     const pokemon=Array.from({length:count},(_,i)=>record(bytes.subarray(party+8+i*220,party+8+(i+1)*220)));
-    candidates.push({game:games[version],trainerKey:data.getUint32(trainer+0x14,true),sequence:u16(footer+layout.footer),pokemon,progression:progression(bytes,offset,layout,validBlock)});
+    const progress=progression(bytes,offset,layout,validBlock);
+    const candidate={game:games[version],trainerKey:data.getUint32(trainer+0x14,true),sequence:u16(footer+layout.footer),pokemon,progression:progress};
+    if(validBlock(offset+0x18400,layout.inventory,25)){
+     candidate.machineInventory=machineInventory(data,offset);
+     const hms=['cut','fly','surf','strength','waterfall','dive'];
+     progress.hms=hms.filter((_,i)=>candidate.machineInventory.includes('hm0'+(i+1)));
+    }
+    candidates.push(candidate);
    } catch { /* An intact backup can survive corruption in the newest bank. */ }
   }
   if (!candidates.length) throw Error('No valid Generation V party and trainer blocks found.');

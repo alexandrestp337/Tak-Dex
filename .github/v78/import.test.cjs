@@ -14,7 +14,9 @@ test('Legacy, v1 and v2 retain choices and permit absent historical identities w
  assert.equal(validate({format:'takdex-team',team:team()},games).plan,null);
  const source=file(),result=validate(source,games);
  assert.deepEqual(result.plan,source.plan);
- assert.equal(result.warnings.length,1);
+ assert.deepEqual(result.warnings,['A saved acquisition refers to a Pokémon outside the exported party.']);
+ source.plan.deadline='unrestricted';
+ assert.deepEqual(validate(source,games).plan,source.plan);
 });
 test('Malformed nested move, stats, names, resource URLs, role values and unsupported schema are rejected',()=>{
  const invalid=[
@@ -49,4 +51,13 @@ test('Independent During and Final selections survive version 2 import separatel
  source.plan.slots[0]=final;
  source.plan.independentSlots[0].during.duringMoves[0].purpose='invalid';
  assert.throws(()=>validate(source,games),/Invalid team file field/);
+});
+
+test('A reassigned plan exports its optional ownership evidence without requiring it on legacy plans',()=>{
+ const source=file();
+ source.plan.slots[0].ownershipProfile={pid:42,id:552,level:32,nature:3,ability:'moxie',
+  ivs:{hp:15,attack:17,defense:20,speed:5,'special-attack':0,'special-defense':20}};
+ assert.deepEqual(validate(source,games).plan,source.plan);
+ source.plan.slots[0].ownershipProfile.ivs.hp=32;
+ assert.throws(()=>validate(source,games),/ownershipProfile\.ivs\.hp/);
 });

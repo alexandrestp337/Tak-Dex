@@ -1,4 +1,6 @@
 const keys=['hp','attack','defense','speed','special-attack','special-defense'];
+const orders=['0123','0132','0213','0312','0231','0321','1023','1032','2013','3012','2031','3021',
+ '1203','1302','2103','3102','2301','3201','1230','1320','2130','3120','2310','3210'];
 const variants=[[0x24000,0x8c,0x68],[0x26000,0x94,0xb0]];
 function crc(buffer) {
  let high=255,low=255;
@@ -31,18 +33,17 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
   mon[0x30]=9;
   mon[0x34]=1;
   mon.writeUInt32LE(0x3fffffff,0x38);
-  mon[0x40]=8;
+  mon[0x40]=(record.form??1)<<3;
   mon[0x41]=3;
   mon[0x8c]=record.level??level;
-  mon.writeUInt16LE(29,0x8e);
+  mon.writeUInt16LE(record.currentHP??29,0x8e);
   [120,100,73,88,65,71].forEach((n,i)=>mon.writeUInt16LE(n,0x90+2*i));
   let checksum=0;
   for(let o=8;o<136;o+=2)checksum=(checksum+mon.readUInt16LE(o))%65536;
   mon.writeUInt16LE(checksum,6);
   const clear=Buffer.from(mon);
-  const order=record.pid==null?[0,2,1,3]:[0,1,2,3];
-  if(record.pid!=null&&(record.pid>>>13&31)!==0)throw Error("Custom fixture PID must use identity shuffle");
-  order.forEach((position,index)=>clear.copy(mon,8+position*32,8+index*32,40+index*32));
+  const order=orders[((personality>>>13)&31)%24];
+  [...order].forEach((position,index)=>clear.copy(mon,8+position*32,8+index*32,40+index*32));
   function encrypt(start,end,seed){
    for(let o=start;o<end;o+=2){
     seed=(BigInt(seed)*0x41c64e6dn+0x6073n)%0x100000000n;
@@ -58,7 +59,11 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
   const sequel=version>=22,misc=offset+(sequel?0x21100:0x21200),event=offset+(sequel?0x1ff00:0x20100),bag=offset+0x18400;
   bytes[misc+4]=progress.mask||0;
   if(progress.clear)bytes[event+(sequel?0x35e:0x27c)+(2400>>3)]|=1<<(2400&7);
-  if(progress.surf){bytes.writeUInt16LE(422,bag+0x624);bytes.writeUInt16LE(1,bag+0x626);}
+  const machines=[...(progress.machines||[]),...(progress.surf?[[422,1]]:[])];
+  machines.forEach(([id,count],i)=>{
+   bytes.writeUInt16LE(id,bag+0x624+4*i);
+   bytes.writeUInt16LE(count,bag+0x626+4*i);
+  });
   blocks.push([misc,sequel?0xf0:0xec,52],[event,sequel?0x4e0:0x3ec,45],[bag,sequel?0x9ec:0x9c0,25]);
  }
  for(const [start,length,index] of blocks){

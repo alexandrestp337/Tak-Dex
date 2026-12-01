@@ -46,6 +46,32 @@
   if(file==='moves.json')return Object.keys(value).length>0&&Object.values(value).every(row=>apiShape('move/'+row?.id,row));
   if(file==='gen5-save-names.json')return ['items','abilities'].every(k=>Array.isArray(value[k])&&value[k].length>1);
   if(/^p\d+\.json$/.test(file))return Object.keys(value).length>0&&Object.values(value).every(row=>Array.isArray(row)&&text(row[0])&&[4,6,8,10].every(i=>Array.isArray(row[i])));
+  if(file==='oras-encounter-additions.json')return ['Omega Ruby','Alpha Sapphire'].every(game=>object(value[game])&&
+   Object.entries(value[game]).every(([id,rows])=>/^\d+$/.test(id)&&list(rows,row=>Array.isArray(row)&&row.length===5&&
+    text(row[0])&&['walk','tall-grass','long-grass','rock-smash','dexnav','horde','surf','seaweed','old-rod','good-rod','super-rod','soaring'].includes(row[1])&&Number.isInteger(row[2])&&
+    Number.isInteger(row[3])&&row[2]>0&&row[3]>=row[2]&&row[3]<=100&&list(row[4],text))));
+  if(file==='gen6-evolutions.json')return Object.keys(value).length===355&&
+   Object.entries(value).every(([id,row])=>/^\d+$/.test(id)&&Number(id)>0&&Number(id)<=721&&Array.isArray(row)&&row.length===2&&
+    Number.isInteger(row[0])&&row[0]>0&&row[0]<=721&&row[1]?.length>0&&list(row[1],text));
+  if(file==='egg-parents-gen6.json'){
+   const donor=(row,hatched)=>object(row)&&
+    ['parent','place','method'].every(key=>text(row[key]))&&
+    ['level','min','max','rank'].every(key=>Number.isInteger(row[key]))&&
+    row.min>0&&row.max>=row.min&&row.rank>=0&&row.rank<=10&&typeof row.access==='string'&&
+    (hatched?row.method==='egg'&&row.level===0&&row.training===undefined:
+     row.method!=='egg'&&(row.training===undefined?row.level>=1&&row.level<=100:
+      row.level===0&&object(row.training)&&['label','place','requirement'].every(key=>text(row.training[key]))&&typeof row.training.cost==='string'))&&
+    (row.mother===undefined||['mother','motherPlace','motherMethod'].every(key=>text(row[key]))&&
+     Number.isInteger(row.motherMin)&&Number.isInteger(row.motherMax)&&row.motherMin>0&&row.motherMax>=row.motherMin&&
+     row.motherMax<=100&&typeof row.motherAccess==='string')&&
+    (row.incense===undefined||text(row.mother)&&text(row.incense)&&text(row.incensePlace));
+   const route=row=>object(row)&&text(row.move)&&text(row.dayCare)&&(row.chain===undefined?donor(row,false):
+    donor(row,true)&&Array.isArray(row.chain)&&row.chain.length>0&&row.chain.at(-1)?.offspring===row.parent&&
+    row.chain.every((step,index)=>donor(step,index>0)&&text(step.offspring)&&
+     (index===0||step.parent===row.chain[index-1]?.offspring)));
+   return ['X','Y','Omega Ruby','Alpha Sapphire'].every(game=>object(value[game])&&
+    Object.values(value[game]).every(rows=>list(rows,route)));
+  }
   if(file==='planner-v77.json')return Object.keys(value).length>0&&Object.values(value).every(row=>Array.isArray(row)&&Array.isArray(row[1])&&row[1].length===6);
   return true;
  }
@@ -82,7 +108,14 @@
    }catch(error){if(attempt===1||signal?.aborted)throw error;}
   }
  }
- const helpers={apiShape,bundleShape,encounterShape,machineRows,read,request,ensure};
+ function mergeWildRows(prior,additions){
+  const mirageKey=row=>row[0].split(' · ')[0]+'|'+row[1];
+  const reviewed=new Set(additions.filter(row=>row[0].startsWith('mirage-spot-')).map(mirageKey));
+  const retained=reviewed.size?prior.filter(row=>!reviewed.has(mirageKey(row))):prior;
+  const fresh=additions.filter(row=>!retained.some(other=>other[0]===row[0]&&other[1]===row[1]&&!other[4]?.length));
+  return {rows:fresh.length?[...retained,...fresh]:retained,added:fresh.length};
+ }
+ const helpers={apiShape,bundleShape,encounterShape,machineRows,read,request,ensure,mergeWildRows};
  if(typeof module!=='undefined'&&module.exports)module.exports=helpers;
  else global.takDexOfflineData=helpers;
 })(globalThis);

@@ -2,6 +2,7 @@
    Original National Pokédex IDs, not per-game or opponent-slot indices. */
 (function(){'use strict';
 const ids={
+ 'pyroar-female':668,
  bulbasaur:1,charizard:6,blastoise:9,pikachu:25,geodude:74,graveler:75,golem:76,
  alakazam:65,machamp:68,'mr-mime':122,gyarados:130,lapras:131,snorlax:143,
  crobat:169,espeon:196,heracross:214,skarmory:227,houndoom:229,kingdra:230,

@@ -1,0 +1,26 @@
+1 Littleroot Town
+2 Oldale Town
+3 Petalburg City
+4 Rustboro City
+5 Dewford Town
+6 Slateport City
+7 Mauville City
+8 Verdanturf Town
+9 Fallarbor Town
+10 Lavaridge Town
+11 Fortree City
+12 Lilycove City
+13 Mossdeep City
+14 Sootopolis City
+15 Pacifidlog Town
+16 Ever Grande City
+17 Mt. Pyre
+18 Battle Tower
+19 Route 101
+20 Route 117
+21 Route 121
+22 Pokémon League
+23 Sky Pillar
+24 Granite Cave
+25 Route 102
+26 Route 116

@@ -1,7 +1,6 @@
 /* Two-turn estimates for known, entered 1v1 moves. */
 (function () {
  'use strict';
- const hp = mon => Math.max(0,Math.min(estimatedHP(mon),mon.currentHP??estimatedHP(mon)));
  function orderChance(a,d,m,n,gen) {
   const priority=(mon,move)=> Number(move.priority??0)+(gen>=5&&move.damageClass==='status'&&td2ActualAbility(mon)==='prankster'?1:0);
   const delta=priority(a,m)-priority(d,n)||(td2Speed(a,gen)??0)-(td2Speed(d,gen)??0);
@@ -21,9 +20,11 @@
   if(accuracy<1)options.push({damage:0,weight:1-accuracy});
   return options;
  }
+ const hp=estimatedHP;
+ const atFullHP=mon=>({...mon,currentHP:hp(mon)});
  function compare(a,d,m,n,gen) {
-  const mons=[a,d],moves=[m,n],initial=mons.map(hp),distributions=[new Map(),new Map()];
-  const maxHP=mons.map(estimatedHP),abilities=mons.map(td2ActualAbility),items=mons.map(mon=>td73MoveKey(mon.heldItem));
+  const mons=[a,d],moves=[m,n],maxHP=mons.map(hp),distributions=[new Map(),new Map()];
+  const abilities=mons.map(td2ActualAbility),items=mons.map(mon=>td73MoveKey(mon.heldItem));
   const fixedOrder=orderChance(a,d,m,n,gen);
   const result={win:0,firstKo:0,incomingFirstKo:0,preemptiveKo:0,twoHitKo:0,survive:0,acts:0,progress:0,boost:0,damage:0,minimum:Infinity,maximum:0};
   function simulate(turn,state,weight) {
@@ -34,7 +35,7 @@
     result.incomingFirstKo+=state.hp[0]===0&&turn===2?weight:0;
     result.twoHitKo+=state.hp[1]===0&&state.landed===2?weight:0;
     result.survive+=state.hp[0]>0?weight:0;
-    result.progress+=weight*(initial[1]-state.hp[1])/Math.max(1,initial[1]);
+    result.progress+=weight*(maxHP[1]-state.hp[1])/Math.max(1,maxHP[1]);
     return;
    }
    const first=fixedOrder;
@@ -83,8 +84,10 @@
      result.acts+=chance;
      if (context && base && context.min>base.min) result.boost+=chance;
     }
-    const fullHP=current.hp[j]===maxHP[j];
-    const key=JSON.stringify([context?.min,attacker.currentHP<=maxHP[i]/3,fullHP]);
+    const fullHP=current.hp[j]===maxHP[j]&&defender.currentHP===maxHP[j];
+    const hpDamage=td71CurrentHPDamage(move);
+    const key=JSON.stringify([context?.min,attacker.currentHP<=maxHP[i]/3,fullHP,
+     hpDamage?defender.currentHP:null,hpDamage==='difference'?attacker.currentHP:null]);
     const cache=distributions[i];
     if(canHit&&!cache.has(key))cache.set(key,damageOptions(attacker,defender,move,gen,context));
     const outcomes=canHit?cache.get(key):miss;
@@ -122,7 +125,7 @@
     }
    }
   }
-  simulate(1,{hp:initial,mode:[null,null],usedItems:[false,false],landed:0,usedPP:[0,0]},1);
+  simulate(1,{hp:maxHP,mode:[null,null],usedItems:[false,false],landed:0,usedPP:[0,0]},1);
   for(const key of ['win','firstKo','incomingFirstKo','preemptiveKo','twoHitKo','survive','acts','progress','boost'])
    result[key]=Math.round(result[key]*1e12)/1e12;
   return result;
@@ -133,6 +136,7 @@
  }
  function threat(a,d,g,reply) {
   if (!a || !d || !hp(d)) return null;
+  a=atFullHP(a);d=atFullHP(d);
   return candidates(a,d,g).map(m=>{
    const result=compare(a,d,m,reply||idle,g);
    return {m,damage:estimateDamage(a,d,m,g),...result};
@@ -148,6 +152,7 @@
  }
  function attacks(a,d,g) {
   if (!a || !d || !hp(a) || !hp(d)) return [];
+  a=atFullHP(a);d=atFullHP(d);
   const threats=candidates(d,a,g);
   return candidates(a,d,g).map(m=>{
    const results=(threats.length?threats:[idle]).map(n=>{
@@ -163,7 +168,7 @@
     const possible=ability?[ability]:td2AllAbilities(d);
     if(!bypass&&((g>=7&&possible.includes('disguise'))||
       (g>=8&&m.damageClass==='physical'&&possible.includes('ice-face'))||
-      (g>=5&&hp(d)===estimatedHP(d)&&possible.includes('sturdy'))))beforeReplyKo=0;
+      (g>=5&&(!Number.isFinite(d.currentHP)||d.currentHP===hp(d))&&possible.includes('sturdy'))))beforeReplyKo=0;
     const guards=['Protect','Detect','Endure','King’s Shield',"King's Shield",'Spiky Shield','Baneful Bunker','Obstruct','Silk Trap','Burning Bulwark'];
     if(conditionalUncertainty(a,d,m,g)||d.moves?.some(reply=>guards.includes(reply?.name)&&reply.remainingPP!==0&&orderChance(d,a,reply,m,g)>0))beforeReplyKo=0;
    }
@@ -177,6 +182,8 @@
   return firstKo>0?label(firstKo,'OHKO'):twoHitKo>0?label(twoHitKo,'2HKO'):'';
  }
  function against(a,d,move,reply,gen){
+  if(!a||!d)return null;
+  a=atFullHP(a);d=atFullHP(d);
   return reply&&hp(a)>0&&hp(d)>0&&td2Accuracy(move)>0&&estimateDamage(a,d,move,gen)>0
    ? {...compare(a,d,move,reply,gen),verifiedThreat:true,uncertain:conditionalUncertainty(a,d,move,gen)}:null;
  }
