@@ -1,6 +1,9 @@
-const TD78_BUILD='V78 Visual Acceptance Candidate';
-if(document.querySelector('meta[name="takdex-preview"][content="owner"]'))
- document.getElementById('td78Build')?.replaceChildren(TD78_BUILD);
+const TD78_BUILD='V78 Final Functional Candidate';
+if(document.querySelector('meta[name="takdex-preview"][content="owner"]')){
+ const build=document.createElement('small');
+ build.id='td78Build';build.className='note';build.textContent=TD78_BUILD;
+ document.querySelector('.app-header .brand')?.append(build);
+}
 const $=id=>document.getElementById(id), games=['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire','Sun','Moon','Ultra Sun','Ultra Moon','Sword','Shield','Brilliant Diamond','Shining Pearl','Scarlet','Violet'];
 const vg={'Red':'red-blue','Blue':'red-blue','Yellow':'yellow','Gold':'gold-silver','Silver':'gold-silver','Crystal':'crystal','Ruby':'ruby-sapphire','Sapphire':'ruby-sapphire','Emerald':'emerald','FireRed':'firered-leafgreen','LeafGreen':'firered-leafgreen','Diamond':'diamond-pearl','Pearl':'diamond-pearl','Platinum':'platinum','HeartGold':'heartgold-soulsilver','SoulSilver':'heartgold-soulsilver','Black':'black-white','White':'black-white','Black 2':'black-2-white-2','White 2':'black-2-white-2','X':'x-y','Y':'x-y','Omega Ruby':'omega-ruby-alpha-sapphire','Alpha Sapphire':'omega-ruby-alpha-sapphire','Sun':'sun-moon','Moon':'sun-moon','Ultra Sun':'ultra-sun-ultra-moon','Ultra Moon':'ultra-sun-ultra-moon','Sword':'sword-shield','Shield':'sword-shield','Brilliant Diamond':'brilliant-diamond-and-shining-pearl','Shining Pearl':'brilliant-diamond-and-shining-pearl','Scarlet':'scarlet-violet','Violet':'scarlet-violet'};
 const colors={normal:'#A8A77A',fire:'#EE8130',water:'#6390F0',electric:'#F7D02C',grass:'#7AC74C',ice:'#96D9D6',fighting:'#C22E28',poison:'#A33EA1',ground:'#E2BF65',flying:'#A98FF3',psychic:'#F95587',bug:'#A6B91A',rock:'#B6A136',ghost:'#735797',dragon:'#6F35FC',dark:'#705746',steel:'#B7B7CE',fairy:'#D685AD'};
@@ -124,6 +127,11 @@ function save({deletedId=null,expectedPlans={}}={}){
     if(previous&&write.proposed&&previous.game!==write.proposed.game){
      const link=td78Store.entry(state,'links',id).value;
      td78Store.replace(state,'links',id,{game:write.proposed.game,generation:(link?.generation||0)+1,intent:'game-changed',invalidatedGeneration:link?.invalidatedGeneration??link?.generation??0});
+     for(const snapshot of [write.proposed.saveLink,write.proposed.nativeSaveCheckpoint]){
+      if(!snapshot)continue;
+      delete snapshot.machineInventory;
+      delete snapshot.machineInventoryGame;
+     }
     }
     td78Store.replace(state,'teams',id,write.proposed);
    }
@@ -723,6 +731,32 @@ function td77ProgressSnapshot(value){
  if(value.events&&typeof value.events==='object')result.events=Object.fromEntries(Object.entries(value.events).filter(([k,v])=>/^[a-zA-Z]+$/.test(k)&&typeof v==='boolean'));
  return result;
 }
+function td78MachineState(game,item,team){
+ if(!['Black','White','Black 2','White 2'].includes(game))return null;
+ const match=/^(tm|hm)([0-9]{1,2})\b/i.exec(String(item||''));
+ if(!match)return null;
+ const kind=match[1].toLowerCase(),number=Number(match[2]);
+ if(number<1||number>(kind==='tm'?95:6))return null;
+ const link=team?.saveLink;
+ const list=team?.game===game&&link?.machineInventoryGame===game?link.machineInventory:null;
+ if(!Array.isArray(list))return 'unverified';
+ return list.includes(kind+String(number).padStart(2,'0'))?'owned':'unowned';
+}
+const td78MachineText={owned:'Owned',unowned:'Not owned',unverified:'Inventory unverified'};
+function td78MachineIndicator(game,item,team){
+ const state=td78MachineState(game,item,team);
+ return state?` <small class="${state==='owned'?'td41-good':'note'}" data-td78-machine="${safe(item)}" data-machine-game="${safe(game)}" data-machine-team="${safe(team?.id||'')}">${td78MachineText[state]}</small>`:'';
+}
+window.addEventListener('td78:machine-inventory',event=>{
+ const {teamId}=event.detail,team=teams.find(row=>row.id===teamId);
+ for(const label of document.querySelectorAll('[data-td78-machine]')){
+  if(label.dataset.machineTeam!==String(teamId))continue;
+  const state=td78MachineState(label.dataset.machineGame,label.dataset.td78Machine,team);
+  label.textContent=td78MachineText[state]||'';
+  label.classList.toggle('td41-good',state==='owned');
+  label.classList.toggle('note',state!=='owned');
+ }
+});
 async function td70ExportTeam(team){
  if(!team)return;
  const payload={format:'takdex-team',version:2,team:{name:team.name,game:team.game,pokemon:team.pokemon},
@@ -1808,8 +1842,9 @@ function td77AcquisitionLinks(text,game){
 }
 function td77MoveAcquisitionRow(label,place,requirements,game){
  const lines=[place,...requirements].filter(Boolean);
- if(!lines.length)return `<small>${safe(label)}</small>`;
- return `<details class="td77-dex-acquisition td74-dex-method"><summary data-inline-disclosure>${safe(label)}<span class="td74-method-chevron" aria-hidden="true"></span></summary>
+ const ownership=td78MachineIndicator(game,label,current);
+ if(!lines.length)return `<small>${safe(label)}</small>${ownership}`;
+ return `<details class="td77-dex-acquisition td74-dex-method"><summary data-inline-disclosure>${safe(label)}${ownership}<span class="td74-method-chevron" aria-hidden="true"></span></summary>
  <div class="td74-method-body">${lines.map(detail=>`<div>${td77AcquisitionLinks(detail,game)}</div>`).join('')}</div></details>`;
 }
 function td773ReminderRoute(reminder){
@@ -3317,7 +3352,7 @@ for(const id of ['foeInput','foeInput2']){
   const gates=window.td62Progress?.moveAccess(game,item.move,'machine')||[];
   const legacyMap=['Emerald','Platinum','Black','White','Black 2','White 2'].includes(game);
   const mapped=where&&(window.takDexMapsV73?.resolveLocation?.(where,game)||(legacyMap?where:null));
-  box.innerHTML=`<summary>Where to get ${safe(String(item.item).toUpperCase())} · ${safe(pretty(item.move))} <span>⌄</span></summary><div class="td66-section-body"><p><b>${where?safe(where):'Location not yet verified for '+safe(game)}</b></p>${mapped?`<button type="button" class="td74-tm-map-link" data-td74-tm-map="${safe(mapped)}" data-td74-tm-game="${safe(game)}">⌖ Show on map</button>`:''}<p class="note">${safe(how)}</p>${gates.map(gate=>`<small>${safe(gate)}</small>`).join('')}`+(source?`<p class="note"><a href="${safe(source)}" target="_blank" rel="noopener noreferrer">Location reference ↗</a></p>`:'')+'</div>';
+  box.innerHTML=`<summary>Where to get ${safe(String(item.item).toUpperCase())} · ${safe(pretty(item.move))}${td78MachineIndicator(game,item.item,selectedTeam('tmTeam'))} <span>⌄</span></summary><div class="td66-section-body"><p><b>${where?safe(where):'Location not yet verified for '+safe(game)}</b></p>${mapped?`<button type="button" class="td74-tm-map-link" data-td74-tm-map="${safe(mapped)}" data-td74-tm-game="${safe(game)}">⌖ Show on map</button>`:''}<p class="note">${safe(how)}</p>${gates.map(gate=>`<small>${safe(gate)}</small>`).join('')}`+(source?`<p class="note"><a href="${safe(source)}" target="_blank" rel="noopener noreferrer">Location reference ↗</a></p>`:'')+'</div>';
  }
  box.addEventListener('click',e=>{const b=e.target.closest('[data-td74-tm-map]');if(!b)return;e.preventDefault();e.stopPropagation();window.takDexMapsV73?.open(b.dataset.td74TmGame||$('tmGame').value,b.dataset.td74TmMap);},true);
  $('tmMoveResults').addEventListener('click',()=>setTimeout(update,0));$('tmMoveSearch').addEventListener('keydown',()=>setTimeout(update,0));
@@ -4703,7 +4738,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  #plannerPage .td65-move-options:not([hidden]),#plannerPage .td66-pokemon-options:not([hidden]){z-index:10070!important;max-height:min(260px,48vh)!important;overflow-y:auto!important;box-shadow:0 12px 24px rgba(0,0,0,.45)!important;background:var(--card,#191c24)!important}
  #plannerPage .td68-open-up.td65-move-options,#plannerPage .td68-open-up.td66-pokemon-options{top:auto!important;bottom:calc(100% + 4px)!important}
  `;document.head.appendChild(css);
- const query=$('td68MoveInput'),suggest=$('td68MoveSuggest'),res=$('td68MoveResult');let source='more',savedScroll=0,req=0,searchReq=0,list=null,moveAcquisitionContext=null;
+ const query=$('td68MoveInput'),suggest=$('td68MoveSuggest'),res=$('td68MoveResult');let source='more',savedScroll=0,req=0,searchReq=0,list=null,moveAcquisitionContext=null,mapOwnershipTeamId=null;
  const catalog=page.querySelector('.td76-move-filters');
  async function showCatalog(kind,byNumber=false){
   const showMachines=Boolean(kind)||byNumber;
@@ -4856,7 +4891,8 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
    requestAnimationFrame(()=>window.scrollTo(0,savedScroll));
   }else window.takActivate(3);
  }
- function launch(m,origin,gameOverride,acquisitionContext='',species=''){
+ function launch(m,origin,gameOverride,acquisitionContext='',species='',mapTeamId=null){
+  mapOwnershipTeamId=mapTeamId;
   savedScroll=window.scrollY;
   moveAcquisitionContext={name:normal(m),game:gameOverride,text:acquisitionContext,species};
   showCatalog('');
@@ -4881,7 +4917,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     res.innerHTML='<p class="note">Choose or search for a move above.</p>';
   }
 }
- window.takDexOpenMoveFromMapsV73=(move,game)=>launch(move,'maps',game);
+ window.takDexOpenMoveFromMapsV73=(move,game,teamId)=>launch(move,'maps',game,'','',teamId);
  button.addEventListener('click',()=>launch('', 'more'));
  $('td68MoveBack').addEventListener('click',()=>{++req;++searchReq;page.hidden=true;window.takActivate(3);});
  ['teamsTab','battleTab','dexTab','moreTab'].forEach(id=>$(id).addEventListener('click',()=>{page.hidden=true;report.hidden=true},true));
@@ -4996,11 +5032,14 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     const known = locations.filter(Boolean);
     const body = locationBox.querySelector('.td66-section-body');
     const td73Tutors = window.takDexTutorV73?.find(game, data.name)||[];
+    const ownershipTeam=source==='maps'?teams.find(team=>team.id===mapOwnershipTeamId):
+     source==='team-planner'?selectedTeam('td4Team'):source==='planner'?selectedTeam('planTeam'):
+     $('td5FilterMode').value==='team'?selectedTeam('td5FilterTeam'):current;
     body.innerHTML = known.length
       ? known.map(acquisition => `
           <div style="margin-bottom:14px">
             <p><b>${safe(acquisition.game)}</b></p>
-            <p>${safe(String(acquisition.item).toUpperCase())} ·
+            <p>${safe(String(acquisition.item).toUpperCase())}${td78MachineIndicator(acquisition.game,acquisition.item,ownershipTeam)} ·
               ${['Emerald','Platinum','Black','White','Black 2','White 2'].includes(acquisition.game)?
                 `<button type="button" class="td74-dex-map-link" data-td74-machine-location="${safe(acquisition.location)}" data-td74-machine-game="${safe(acquisition.game)}">${safe(acquisition.location)} <span aria-hidden="true">⌖</span></button>`:safe(acquisition.location)}</p>
             <p class="note">${safe(acquisition.reuse)}</p>
@@ -5858,7 +5897,7 @@ document.addEventListener('keydown',event=>{
    const gate=route.rank!=null?window.td62Progress.milestone(route.rank):route.uncertain?'Timing unverified':'';
    const requirements=route.details||[];
    return `<div class="td773-move-route">${i?line(route.level?heading(route):route.label):''}${place?line(place):''}
-    ${gate?line(gate):''}${requirements.map(line).join('')}
+    ${td78MachineIndicator(game,route.label,actual())}${gate?line(gate):''}${requirements.map(line).join('')}
     ${route.level?line(level!=null&&level>=route.level?'Level reached':'Learn by leveling up.'):''}
     ${unavailable(route)?'<small class="td63-danger">'+'After planning deadline'+'</small>':''}</div>`;
   }).join('')+(lead&&extra?line(extra):'')+(later?line('Evolve to '+pretty(p.name)+'.\n'+(chosenRoute(plan)?.steps?.map(step=>step.requirement).join(' · ')||'Check the evolution requirements.')):'');

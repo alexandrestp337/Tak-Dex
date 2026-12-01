@@ -80,7 +80,7 @@
  async function observation(parsed,bytes){
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   const fingerprint=Array.from(digest,value=>value.toString(16).padStart(2,'0')).join('');
-  return {fingerprint,trainerKey:parsed.trainerKey,sequence:parsed.sequence,signature:JSON.stringify(parsed.pokemon),progression:parsed.progression};
+  return {fingerprint,trainerKey:parsed.trainerKey,sequence:parsed.sequence,signature:JSON.stringify(parsed.pokemon),progression:parsed.progression,...(parsed.machineInventory&&{machineInventory:parsed.machineInventory})};
  }
  function hydratedLink(mark,modifiedAt){
   return {...mark,modifiedAt:Number.isFinite(modifiedAt)?modifiedAt:null,syncedAt:Date.now()};
@@ -93,14 +93,27 @@
    trainerKey:legacy.trainerKey,sequence:legacy.sequence,signature:legacy.signature,progression:legacy.progression||{}
   }:null};
  }
+ // Replacement requests identify exact bytes, even for pending requests created
+ // by an older parser that did not include machine evidence in its observation.
+ function sameObservation(old,next){
+  return Boolean(old?.fingerprint&&old.fingerprint===next.fingerprint);
+ }
  function classify(mark,next){
   if(!mark)return 'new';
   if(mark.trainerKey!==next.trainerKey)throw invalid('This source belongs to a different trainer. Replace the link to confirm.','TRAINER');
   const distance=(next.sequence-mark.sequence)&0xffff;
   if(distance>=0x8000)return 'stale';
   const equivalent=mark.signature===next.signature&&td78Store.same(mark.progression,next.progression);
-  if(distance===0&&(!equivalent||mark.fingerprint&&mark.fingerprint!==next.fingerprint))throw invalid('Two snapshots have the same save sequence and different content. Retry or explicitly import or replace the source.','SEQUENCE_CONFLICT');
-  return distance===0?'retry':equivalent?'equivalent':'new';
+  const sameInventory=td78Store.same(mark.machineInventory??null,next.machineInventory??null);
+  if(distance===0){
+   const sameBytes=sameObservation(mark,next);
+   const legacyInventory=equivalent&&mark.machineInventory==null&&next.machineInventory!=null;
+   if(legacyInventory&&(sameBytes||!mark.fingerprint))return 'new';
+   if(!sameBytes&&(!equivalent||!sameInventory||mark.fingerprint))
+    throw invalid('Two snapshots have the same save sequence and different content. Retry or explicitly import or replace the source.','SEQUENCE_CONFLICT');
+   return 'retry';
+  }
+  return equivalent&&sameInventory?'equivalent':'new';
  }
  function selectedTeam(state,id){
   const team=td78Store.entry(state,'teams',id).value;
@@ -119,10 +132,10 @@
   if(linkedRead&&['unlinked','game-changed'].includes(initialLink.intent))return 'stale';
   const generation=sourceGeneration??initialLink.generation;
   if(relink&&requestId&&(initialLink.confirmed?.id===requestId||initialLink.acknowledged===requestId)&&
-   generation===initialLink.generation-1&&td78Store.same(initialLink.relinkObservation,next))return 'unchanged';
+   generation===initialLink.generation-1&&sameObservation(initialLink.relinkObservation,next))return 'unchanged';
   if(generation!==initialLink.generation)return 'stale';
   const pending=initialLink.pending;
-  if(relink&&requestId&&(pending?.id!==requestId||!td78Store.same(pending.observation,next)))return 'superseded';
+  if(relink&&requestId&&(pending?.id!==requestId||!sameObservation(pending.observation,next)))return 'superseded';
   if(relink&&!requestId&&(pending||initialLink.confirmed))throw invalid('A replacement is already pending. Resume or cancel it first.','RELINK_PENDING');
   const classification=linkedRead?classify(initialLink.mark,next):'new';
   if(classification==='stale')return 'stale';
@@ -144,13 +157,18 @@
     const pokemon=await Promise.all(parsed.pokemon.map(p=>hydrate(p,parsed.game,lookup,encounters)));
     hydrated=Array.from({length:6},(_,i)=>pokemon[i]||null);
    }
-   if(classification==='new')await hydrateParty();
+   function retainsParty(team){
+    const previous=team.saveLink;
+    return linkedRead&&previous?.trainerKey===next.trainerKey&&previous.signature===next.signature&&
+     !equivalentNeedsRepair(team,next);
+   }
+   if(classification==='new'&&!retainsParty(baseRow.value))await hydrateParty();
    const commit=()=>td78Store.commit(state=>{
     const row=td78Store.entry(state,'teams',teamId),team=row.value;
     if(!team||team.game!==parsed.game||intents.get(teamId)!==intent)return {code:'superseded'};
     const link=linkFor(state,teamId,team);
     if(link.generation!==generation||(linkedRead&&['unlinked','game-changed'].includes(link.intent)))return {code:'stale'};
-    if(relink&&requestId&&(link.pending?.id!==requestId||!td78Store.same(link.pending.observation,next)))return {code:'superseded'};
+    if(relink&&requestId&&(link.pending?.id!==requestId||!sameObservation(link.pending.observation,next)))return {code:'superseded'};
     if(relink&&!requestId&&(link.pending||link.confirmed))return {code:'superseded'};
     if((link.manualRevision||0)!==(initialLink.manualRevision||0))return {code:'superseded'};
     if(row.revision!==baseRow.revision&&(!linkedRead||link.publishedRevision!==row.revision))
@@ -162,31 +180,35 @@
      td78Store.replace(state,'links',teamId,{...link,mark:next});
      return {code:'unchanged'};
     }
-    if(!hydrated)return {retryHydration:true};
+    if(!hydrated&&!retainsParty(team))return {retryHydration:true};
     const previous=team.saveLink;
     const previousProgress=previous?.trainerKey===next.trainerKey?previous.progression:{};
     const progress={...previousProgress,...next.progression};
-    const actualChanged=!partyMatches(team.pokemon,hydrated);
+    const inventory=next.machineInventory??(previous?.trainerKey===next.trainerKey&&previous.machineInventoryGame===parsed.game?previous.machineInventory:undefined);
+    const inventoryChanged=!td78Store.same(inventory??null,previous?.machineInventory??null)||
+     (inventory!==undefined&&previous?.machineInventoryGame!==parsed.game);
+    const actualChanged=hydrated!==null&&!partyMatches(team.pokemon,hydrated);
     const progressChanged=!td78Store.same(progress,previous?.progression||{});
     const pokemon=actualChanged?(previous?.trainerKey===next.trainerKey?carryNicknames(team.pokemon,hydrated):hydrated):team.pokemon;
-    const updated={...team,pokemon,saveLink:hydratedLink({...next,progression:progress},modifiedAt)};
+    const updated={...team,pokemon,saveLink:hydratedLink({...next,progression:progress,...(inventory&&{machineInventory:inventory,machineInventoryGame:parsed.game})},modifiedAt)};
     if(linked||relink)updated.nativeSaveCheckpoint=updated.saveLink;
     const saved=td78Store.replace(state,'teams',teamId,updated);
     const lifecycle=relink?{generation:generation+1,intent:'linked',pending:null,
      confirmed:requestId?{id:requestId,generation:generation+1}:null,relinkObservation:requestId?next:null,cancelled:[]}:{};
     td78Store.replace(state,'links',teamId,{...link,...lifecycle,mark:linkedRead||relink?next:link.mark,
      manualRevision:(link.manualRevision||0)+Number(manual||relink),publishedRevision:saved.revision});
-    return {code:actualChanged||progressChanged||!previous?'updated':'unchanged',actualChanged,progressChanged,published:true};
+    return {code:actualChanged||progressChanged||inventoryChanged||!previous?'updated':'unchanged',actualChanged,progressChanged,inventoryChanged,published:true};
    });
    let outcome=await commit();
    if(outcome.result.retryHydration){await hydrateParty();outcome=await commit();}
    td78ProjectionWarning(outcome);
-   const {code,published,actualChanged,progressChanged}=outcome.result;
+   const {code,published,actualChanged,progressChanged,inventoryChanged}=outcome.result;
    if(!published)return code;
    td78AcceptTeam(outcome.state,teamId);
    const team=teams.find(t=>t.id===teamId);
    if(!team)return code;
    if(progressChanged||actualChanged)td78NotifyTeamSaved([teamId]);
+   if(inventoryChanged)window.dispatchEvent(new CustomEvent('td78:machine-inventory',{detail:{teamId}}));
    if(progressChanged)window.dispatchEvent(new CustomEvent('td77:progression',{detail:{teamId}}));
    if(actualChanged){
     window.dispatchEvent(new CustomEvent('td76:save-synced',{detail:{teamId}}));
@@ -235,13 +257,13 @@
    const team=selectedTeam(state,teamId),link=linkFor(state,teamId,team);
    if(parsed.game!==team.game)throw invalid('This save is for '+parsed.game+'.','GAME');
    if(link.confirmed?.id===requestId||link.acknowledged===requestId){
-    if(!td78Store.same(link.relinkObservation,next))throw invalid('Replacement request ID belongs to different bytes.','RELINK_ID');
+    if(!sameObservation(link.relinkObservation,next))throw invalid('Replacement request ID belongs to different bytes.','RELINK_ID');
     return {status:'committed',generation:link.generation};
    }
    if(sourceGeneration!==link.generation)throw invalid('The save source changed. Recheck the active link.','SOURCE');
    if(link.cancelled?.includes(requestId))return {status:'cancelled',generation:link.generation};
    if(link.confirmed)throw invalid('A committed replacement needs acknowledgement.','RELINK_PENDING');
-   if(link.pending&&!td78Store.same(link.pending,{id:requestId,observation:next}))
+   if(link.pending&&(link.pending.id!==requestId||!sameObservation(link.pending.observation,next)))
     throw invalid('A replacement is already pending. Resume or cancel it first.','RELINK_PENDING');
    td78Store.replace(state,'links',teamId,{...link,pending:{id:requestId,observation:next}});
    return {status:'pending',generation:link.generation,nextGeneration:link.generation+1};

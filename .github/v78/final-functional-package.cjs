@@ -1,0 +1,82 @@
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {createServer}=require('node:http');
+const {execFileSync}=require('node:child_process');
+const {resolve,extname}=require('node:path');
+const {chromium}=require('playwright-core');
+const root=resolve(__dirname,'../..');
+const baseline='d0bc7bcec3f2a77adc709ca48961238ffeb34481';
+const changed=['index.html','sw.js','app.js','styles.css','maps.js','gen5-save.js','save-sync.js','battle-outcomes.js'];
+const older=new Map(changed.map(file=>[file,execFileSync('git',['show',baseline+':'+file],{cwd:root,maxBuffer:3e6})]));
+const media={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg'};
+let upgrade=false;
+const server=createServer((req,res)=>{
+ const route=new URL(req.url,'http://localhost').pathname;
+ const preview=route.startsWith('/preview/');
+ const file=route.slice(preview?9:1)||'index.html';
+ const path=resolve(root,file);
+ if(!path.startsWith(root+'/')){res.writeHead(403).end();return;}
+ try{
+  const old=!upgrade&&!preview&&older.get(file);
+  const body=old||readFileSync(path);
+  res.writeHead(200,{'Content-Type':media[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});
+  res.end(preview&&file==='index.html'?body.toString().replace('<head>','<head><meta name="takdex-preview" content="owner">'):body);
+ }catch{res.writeHead(404).end();}
+});
+(async()=>{
+ await new Promise(done=>server.listen(0,'127.0.0.1',done));
+ const address='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const context=await browser.newContext({viewport:{width:412,height:850},isMobile:true,hasTouch:true});
+  await context.route('**/*',r=>r.request().url().startsWith(address)?r.continue():r.abort());
+  const page=await context.newPage();
+  await page.goto(address);
+  await page.waitForFunction(()=>navigator.serviceWorker.controller);
+  const saved=await page.evaluate(async()=>{
+   const team={id:'upgrade',name:'Preserved',game:'Black 2',pokemon:[{id:499,name:'pignite',level:30,moves:[]}]};
+   const plan={game:'Black 2',mode:'final',slots:[{id:500,name:'emboar',plannedMoves:[{move:'flare-blitz',purpose:'keep'}]}]};
+   await td78Store.commit(state=>{
+    td78Store.replace(state,'teams',team.id,team);
+    td78Store.replace(state,'plans','Black 2:'+team.id,plan);
+   });
+   localStorage.setItem('poketact-light','true');
+   // Cache actual shipped artwork in the independent download store.
+   const pack=await caches.open('takdex-map-artwork-v1');
+   await pack.add('unova-black-2-v74.jpg');
+   return {teams:td78Store.read().state.teams,plans:td78Store.read().state.plans,
+    artwork:(await (await pack.match('unova-black-2-v74.jpg')).arrayBuffer()).byteLength};
+  });
+  assert.ok(saved.artwork>10000);
+  upgrade=true;
+  await page.evaluate(async()=>{
+   window.upgradeClaimed=false;
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{window.upgradeClaimed=true;},{once:true});
+   const registration=await navigator.serviceWorker.getRegistration();
+   await registration.update();
+  });
+  await page.waitForFunction(()=>window.upgradeClaimed);
+  await page.waitForFunction(async()=> (await caches.keys()).includes('takdex-v78.0.0-functional.3')&&
+   (await (await caches.open('takdex-v78.0.0-functional.3')).match('/index.html'))?.ok);
+  await page.waitForFunction(async()=> {
+   const request=await fetch('/index.html');
+   return (await request.text()).includes('V78 Final Functional Candidate');
+  });
+  await context.setOffline(true);await page.reload();
+  assert.equal(await page.locator('#td78Build').count(),0);
+  assert.equal(await page.locator('meta[name=takdex-preview]').count(),0);
+  await page.locator('#moreTab').click();await page.locator('#td70OpenAbout').click();
+  assert.match(await page.locator('#td70AboutPage').innerText(),/Web version: V78 Final Functional Candidate/);
+  const restored=await page.evaluate(async()=>{
+   const state=td78Store.read().state,asset=await (await caches.open('takdex-map-artwork-v1')).match('unova-black-2-v74.jpg');
+   return {teams:state.teams,plans:state.plans,artwork:(await asset.arrayBuffer()).byteLength,theme:localStorage.getItem('poketact-light')};
+  });
+  assert.deepEqual(restored,{...saved,theme:'true'});
+  await context.setOffline(false);
+  const review=await browser.newContext({serviceWorkers:'block'});
+  const owner=await review.newPage();await owner.goto(address+'/preview/');
+  await owner.locator('#td78Build').waitFor();
+  assert.equal(await owner.locator('#td78Build').innerText(),'V78 Final Functional Candidate');
+  console.log('v73 → functional.3 service-worker upgrade and offline reload retained team, plan, theme and downloaded artwork; isolated release shell omits preview header; owner shell retains it.');
+ }finally{await browser.close();await new Promise(done=>server.close(done));}
+})().catch(error=>{console.error(error);server.close();process.exitCode=1;});

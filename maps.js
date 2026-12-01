@@ -616,17 +616,18 @@ async function loadDirectory(){
  loadEncounters();if(artwork())loadMapMachines();
  display();
 }
-function mapMoveEntries(title,entries,sectionClass=''){
+function mapMoveEntries(title,entries,sectionClass='',showCount=true){
+ const team=teams.find(row=>row.id===returnFrom?.teamId);
  if(!entries.length)return '';
- return `<details class="${sectionClass}"><summary>${title} (${entries.length})</summary><div class="td-map-move-entries">${entries.map(({name,move,detail})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small></article>`).join('')}</div></details>`;
+ return `<details class="${sectionClass}"><summary>${title}${showCount?' ('+entries.length+')':''}</summary><div class="td-map-move-entries">${entries.map(({name,move,detail,machine})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small>${machine?td78MachineIndicator(game.value,machine,team):''}</article>`).join('')}</div></details>`;
 }
 function locationExtras(name){
  const atPlace=row=>locKey(row.place)===locKey(name);
  const machines=mapMachineEntries().filter(atPlace);
  const extras=[...(isSequel(game.value)?[]:isUnova()?unovaServices:game.value==='Platinum'?mapServices:[]),...extraLocations(game.value)].filter(atPlace);
  const guide=game.value==='Platinum'?window.takDexMachineGuideV65?.platinumMachines?.()||[]:unovaMachines(game.value);
- const rows=machines.map(m=>({name:m.name.split(' — ')[0],move:m.move||guide.find(x=>x.item.toUpperCase()===m.name.split(' · ')[0])?.move,detail:m.detail}));
- return mapMoveEntries('TM / HM',rows)+(extras.length?'<details><summary>Items, NPCs & services</summary>'+extras.map(x=>`<div><strong>${escape(x.name)}</strong><small>${escape(x.detail)}</small></div>`).join('')+'</details>':'');
+ const rows=machines.map(m=>({name:m.name.split(' — ')[0],machine:m.name.split(' · ')[0],move:m.move||guide.find(x=>x.item.toUpperCase()===m.name.split(' · ')[0])?.move,detail:m.detail}));
+ return mapMoveEntries('TM / HM',rows)+mapMoveEntries('Items, NPCs & services',extras,'',false);
 }
 function tutorList(name){
  const tutors=window.takDexTutorV73?.at(game.value,name)||[];
@@ -703,7 +704,12 @@ function open(g,place){
  let target=g;
  if(!target&&!game.value){try{const id=localStorage.getItem('takdex-v71-active-team');const t=td78Store.entry(td78Store.read().state,'teams',id).value;if(t?.game)target=t.game;}catch{}}
  const active=[...document.querySelectorAll('main > section')].find(el=>!el.hidden&&el.id!=='mapsPage');
- returnFrom={id:active?.id||'morePage',scroll:window.scrollY,tab:document.querySelector('.main-tabs .selected')?.id};
+ const context=active?.id;
+ const team=context==='td4TeamPlannerPage'?selectedTeam('td4Team'):
+  context==='plannerPage'?selectedTeam('planTeam'):
+  context==='td68MovePage'&&!$('tmPage').hidden?selectedTeam('tmTeam'):
+  context==='td68MovePage'&&$('td5FilterMode')?.value==='team'?selectedTeam('td5FilterTeam'):current;
+ returnFrom={id:context||'morePage',teamId:team?.id,scroll:window.scrollY,tab:document.querySelector('.main-tabs .selected')?.id};
  $('backMaps').textContent=returnFrom.id==='morePage'?'← More':'← Back';
  $('backMaps').setAttribute('aria-label',returnFrom.id==='morePage'?'More':'Back');
  placeMapBack();
@@ -732,7 +738,7 @@ function open(g,place){
 details.addEventListener('click',e=>{
  const mon=e.target.closest('[data-td63-map-mon]');if(mon){window.takDexBattleNavigationV73?.showDex(mon.dataset.td63MapMon,'maps');return;}
  const move=e.target.closest('[data-td73-move-checker]');
- if(move){window.takDexOpenMoveFromMapsV73?.(move.dataset.td73MoveChecker,game.value);return;}
+ if(move){window.takDexOpenMoveFromMapsV73?.(move.dataset.td73MoveChecker,game.value,returnFrom?.teamId);return;}
  const gym=e.target.closest('[data-td73-gym-trainer]');
  if(gym){if(window.takDexOpenGymFromMapV73?.(gym.dataset.td73GymTrainer,game.value)){
   gymReturnPending=true;gymReturnScroll=window.scrollY;$('backPlanner').textContent='← Maps';page.hidden=true;

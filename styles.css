@@ -1147,7 +1147,8 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 :is(#plannerPage,#battlePage) .td74-mon-art{height:clamp(46px,10vw,80px)!important}
 :is(#plannerPage,#battlePage) .td74-mon-art img{transform:scale(1.18);object-fit:contain}
 #mapsDetails .td63-map-encounters>div,#mapsDetails details>div{padding:5px 0;border-top:1px solid var(--edge)}
-#mapsDetails details small{display:block;margin:2px 0;color:var(--muted)}
+#mapsDetails details small{display:block;margin:2px 0}
+#mapsDetails details small:not([data-td78-machine]){color:var(--muted)}
 #mapsPage.td63-map-full{position:fixed!important;inset:0;z-index:10000;overflow:auto;background:var(--bg,#111318);padding:8px 12px 20px;overscroll-behavior:contain}
 body.td63-map-full-body{overflow:hidden!important}
 #mapsPage.td63-map-full .td73-map-layout{display:flex;flex-direction:column;gap:8px}

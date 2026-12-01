@@ -21,6 +21,7 @@
   return options;
  }
  const hp=estimatedHP;
+ const atFullHP=mon=>({...mon,currentHP:hp(mon)});
  function compare(a,d,m,n,gen) {
   const mons=[a,d],moves=[m,n],maxHP=mons.map(hp),distributions=[new Map(),new Map()];
   const abilities=mons.map(td2ActualAbility),items=mons.map(mon=>td73MoveKey(mon.heldItem));
@@ -71,12 +72,8 @@
      return next({...current,mode:nextMode,usedPP},nextActed,hits,chance);
     }
     nextMode[i]=null;
-    // Start the forecast at maximum HP. The simulated loss is also applied to
-    // the observed HP for mechanics that explicitly use a current-HP value.
-    const contextualHP=index=>Math.max(1,Math.min(current.hp[index],
-     Number.isFinite(mons[index].currentHP)?mons[index].currentHP-(maxHP[index]-current.hp[index]):current.hp[index]));
-    const attacker={...mons[i],currentHP:contextualHP(i),hitByTargetThisTurn:hits[i],damagedThisTurn:hits[i]};
-    const defender={...mons[j],currentHP:contextualHP(j),actedThisTurn:acted[j],damagedThisTurn:hits[j]};
+    const attacker={...mons[i],currentHP:current.hp[i],hitByTargetThisTurn:hits[i],damagedThisTurn:hits[i]};
+    const defender={...mons[j],currentHP:current.hp[j],actedThisTurn:acted[j],damagedThisTurn:hits[j]};
     const context=td2Power(move,attacker,defender,gen);
     const base=td2Power(move,mons[i],mons[j],gen);
     const available=!(Number.isFinite(move.remainingPP)&&move.remainingPP<=current.usedPP[i])||mode==='charged';
@@ -139,6 +136,7 @@
  }
  function threat(a,d,g,reply) {
   if (!a || !d || !hp(d)) return null;
+  a=atFullHP(a);d=atFullHP(d);
   return candidates(a,d,g).map(m=>{
    const result=compare(a,d,m,reply||idle,g);
    return {m,damage:estimateDamage(a,d,m,g),...result};
@@ -154,6 +152,7 @@
  }
  function attacks(a,d,g) {
   if (!a || !d || !hp(a) || !hp(d)) return [];
+  a=atFullHP(a);d=atFullHP(d);
   const threats=candidates(d,a,g);
   return candidates(a,d,g).map(m=>{
    const results=(threats.length?threats:[idle]).map(n=>{
@@ -183,6 +182,8 @@
   return firstKo>0?label(firstKo,'OHKO'):twoHitKo>0?label(twoHitKo,'2HKO'):'';
  }
  function against(a,d,move,reply,gen){
+  if(!a||!d)return null;
+  a=atFullHP(a);d=atFullHP(d);
   return reply&&hp(a)>0&&hp(d)>0&&td2Accuracy(move)>0&&estimateDamage(a,d,move,gen)>0
    ? {...compare(a,d,move,reply,gen),verifiedThreat:true,uncertain:conditionalUncertainty(a,d,move,gen)}:null;
  }
