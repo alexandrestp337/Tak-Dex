@@ -42,3 +42,7 @@ Rollback: owner-reviewed private v74, `1bbc8e669272165bbd98a58d4f482574dc19dc86`
 | Release shell | Owner metadata enables the review header on the private deployment. | The isolated v74-to-candidate service worker upgrade retained the saved team, plan, theme and downloaded map artwork on offline reload. The release shell excluded the review metadata and header and retained the About version and WHOASP credit. |
 
 The focused battle and offline Node suites passed all 19 checks. The existing save/ownership browser suite passed at 360 dark, 412 light and 1280 dark, including TM/HM, Maps and contextual Move Checker ownership. Browser evidence uses synthetic fixtures. Physical-device and hosted offline-upgrade testing remain outside this run. Owner Web release approval remains open.
+
+## V78-STABLE Web release
+
+The owner approved private v75 at `5c57cca91f6849f1ed711139ffacb61ce2139162` for production through PR #7. The release updates the About version and shell cache to `takdex-v78.0.0-stable-web-final`. Production serves the repository shell without owner preview metadata. The existing `V78-STABLE` tag and commit `0db535bd8b3c3945052489f75997e1d4987669d9` identify the prior production rollback checkpoint. The accepted successor uses `V78-STABLE-WEB-FINAL`.

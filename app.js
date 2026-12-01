@@ -1,4 +1,4 @@
-const TD78_BUILD='V78 Final Functional Candidate';
+const TD78_BUILD='V78-STABLE';
 if(document.querySelector('meta[name="takdex-preview"][content="owner"]')){
  const build=document.createElement('small');
  build.id='td78Build';build.className='note';build.textContent=TD78_BUILD;
