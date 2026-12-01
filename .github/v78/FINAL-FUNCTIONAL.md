@@ -30,3 +30,15 @@ The block and item mappings use [PKHeX item storage](https://github.com/kwsch/PK
 2. Import a later save in which only machine inventory changed. Reopen the same acquisition and confirm the update. Check that the plan and party remain intact.
 3. Compare the same 6v6 matchup after importing saves with identical team and opponent setup but different remaining HP. Confirm the forecast stays unchanged and the actual team still shows the different HP.
 4. Open Opelucid City and compare Items, NPCs & services with TM / HM. Verify the entry layout and location interactions.
+
+## Final Web corrections
+
+Rollback: owner-reviewed private v74, `1bbc8e669272165bbd98a58d4f482574dc19dc86`. The corrected shell uses `takdex-v78.0.0-functional.4`.
+
+| Scope | v74 reproduced | Corrected candidate verified in Chromium |
+| --- | --- | --- |
+| VF-048 Battle mode | At 360 CSS px, the segmented control used 170 × 35 px buttons with a red gradient on the active button. Planner used 171 × 42 px tabs with a 2 px active underline. | Battle reuses the Planner tab class and shared rules. Both modes matched Planner's geometry, typography, padding, text and underline colors, and transparent background at 360 dark, 412 light and 1280 dark. Double mode remained selected when leaving and reopening Battle, and switching to Single hid the second opponent. |
+| Black 2 Planner Strength, HM04 | The generic machine fallback added Castelia Sewers · Hugh with timing unverified. The HM story-gate path added Castelia Sewers with After badge 2. Both displayed Owned. | One route retains Castelia Sewers, Hugh, After badge 2 and one ownership annotation. Each of Owned, Not owned and Inventory unverified was verified. The sewer link opens its existing Castelia City map marker. Pignite's Flamethrower still shows separate level-up and TM35 routes. |
+| Release shell | Owner metadata enables the review header on the private deployment. | The isolated v74-to-candidate service worker upgrade retained the saved team, plan, theme and downloaded map artwork on offline reload. The release shell excluded the review metadata and header and retained the About version and WHOASP credit. |
+
+The focused battle and offline Node suites passed all 19 checks. The existing save/ownership browser suite passed at 360 dark, 412 light and 1280 dark, including TM/HM, Maps and contextual Move Checker ownership. Browser evidence uses synthetic fixtures. Physical-device and hosted offline-upgrade testing remain outside this run. Owner Web release approval remains open.

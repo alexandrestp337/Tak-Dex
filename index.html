@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://alexandrestp337.github.io/Tak-Dex/icon-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Tak-Dex","url":"https://alexandrestp337.github.io/Tak-Dex/","softwareVersion":"V78 Final Functional Candidate","applicationCategory":"GameApplication","operatingSystem":"Web browser","description":"Pokémon team builder, battle planner, move checker, Pokédex and interactive region maps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-<link rel="stylesheet" href="styles.css?v=78.0.0-functional.3">
+<link rel="stylesheet" href="styles.css?v=78.0.0-functional.4">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -107,9 +107,9 @@
 </section>
 
 <section id="battlePage" hidden>
-  <div class="mode-switch">
-    <button type="button" id="singleMode" class="selected">Single battle</button>
-    <button type="button" id="doubleMode">Double battle</button>
+  <div class="bar td77-planning-tabs" role="tablist" aria-label="Battle mode">
+    <button type="button" role="tab" id="singleMode" aria-selected="true">Single battle</button>
+    <button type="button" role="tab" id="doubleMode" aria-selected="false">Double battle</button>
   </div>
   <section id="td76BattleStrip" class="td74-team-strip" hidden></section>
   <label>Opponent Pokémon
@@ -359,7 +359,7 @@
 <script src="dev1-storage.js?v=78.0.0-stable"></script>
 <script src="dev1-import.js?v=78.0.0-functional.2"></script>
 <script src="map-artwork.js?v=78.0.0-gen6.1"></script>
-<script src="app.js?v=78.0.0-functional.3"></script>
+<script src="app.js?v=78.0.0-functional.4"></script>
 <script src="save-sync.js?v=78.0.0-functional.3"></script>
 <script src="unova-v74.js?v=74.5.2.20261124"></script>
 <script src="bw-trainer-moves-v76.js?v=74.5.2.20261124"></script>

@@ -852,8 +852,15 @@ window.td74OpenBattleOpponent=function(name,game){
  $('foeInput').value=pretty(name);$('foeResults').hidden=true;
  return td76ChooseQuickOpponent(name,1,game);
 };
-$('singleMode').onclick=()=>{doubleMode=false;$('secondFoe').hidden=true;$('singleMode').classList.add('selected');$('doubleMode').classList.remove('selected');showBattle()};
-$('doubleMode').onclick=()=>{doubleMode=true;$('secondFoe').hidden=false;$('doubleMode').classList.add('selected');$('singleMode').classList.remove('selected');showBattle()};
+function selectBattleMode(isDouble){
+ doubleMode=isDouble;
+ $('secondFoe').hidden=!isDouble;
+ $('singleMode').setAttribute('aria-selected',String(!isDouble));
+ $('doubleMode').setAttribute('aria-selected',String(isDouble));
+ showBattle();
+}
+$('singleMode').onclick=()=>selectBattleMode(false);
+$('doubleMode').onclick=()=>selectBattleMode(true);
 function gameGeneration(game){
  const i=games.indexOf(game);
  if(i<0)return null;
@@ -5329,7 +5336,7 @@ document.addEventListener('keydown',event=>{
  const records=new Map();let state=null,pack=null,token=0,rankRun=0,ranked=[],chosenSlot=0,lookup=null,manualCandidate=null,manualRun=0; const moveInfo=new Map(),leagueInfo=new Map(),temporaryHmCache=new Map(),acquisitionMethods=new Map(),eggSources=new Map(); let moveRun=0;
  const more=$('morePage'),page=document.createElement('section');page.id='td4TeamPlannerPage';page.hidden=true;
  more.after(page);
- page.innerHTML=`<div class="bar"><h2>Team Planner</h2><button type="button" id="td4Back">← My Team</button></div><div class="tool-card"><div class="td-cycle-plan-title"><h3 id="td41TeamTitle"></h3><div class="td44-reset"><button id="td4Seed" class="delete-team-link" type="button">Reset plan</button></div></div><div hidden><select id="td4Game"><option value="">Choose game…</option>${gameOptions}</select><select id="td4Team"></select></div><small id="td77ActualProgress" hidden></small><div class="td72-deadline"><div class="td-cycle-deadline-label"><span id="td72DeadlineLabel">Planning deadline</span><button type="button" id="td72DeadlineInfo" aria-label="How deadlines work" aria-haspopup="dialog" aria-expanded="false" aria-controls="td72DeadlineHelp">ⓘ</button></div><button type="button" id="td72Deadline" aria-haspopup="dialog" aria-labelledby="td72DeadlineLabel td72Deadline"></button><select id="td77Availability" hidden></select></div><small id="td4Status" role="status"></small></div><div id="td77MoveViews" class="bar" role="tablist" aria-label="Planning mode"><button type="button" role="tab" data-view="during">During game</button><button type="button" role="tab" data-view="final">Final</button></div><div class="card"><h3>Planned team</h3><div id="td4Slots" class="td4-plan-grid"></div><div id="td4PlanProgress"></div></div><div id="td4Edit" class="card" hidden><div id="td72MoveHeading" hidden><h4 id="td72MoveTitle"></h4><div class="td7-reset-top"><button type="button" id="td77Lock" aria-pressed="false" hidden>Lock Pokémon</button><button type="button" class="td774-secondary" id="td4Clear">Reset</button><button type="button" class="td774-secondary td78-remove-stage" id="td78RemovePlan" data-td78-remove-stage hidden>Remove</button></div></div><div id="td77FinalForm" hidden></div><div id="td77SlotRoute"></div><div id="td41MoveSlots"></div><details class="td42-settings"><summary><span>Change Pokémon</span><span id="td63SelectedReplacement"></span></summary><small id="td775ReplacementLocked" hidden></small><div class="td77-candidate-search td772-filter-line"><div class="search"><input id="td4Search" autocomplete="off" placeholder="Search Pokémon…"></div>${td772FilterButton("td77TypeFilter","Filter Pokémon by type","td77TypeOptions")}<span id="td77ActiveTypes"></span><div id="td4SearchResults" class="suggestions" hidden></div><div id="td77TypeOptions" class="td772-filter-panel" role="group" aria-label="Pokémon type filter" hidden></div><div id="td78AddOwned"></div></div><div id="td63ManualCandidate"></div><label class="td77-inline-check"><input id="td77Legendary" type="checkbox"> <span>Include Legendary and Mythical Pokémon</span></label><div id="td4CandidateStatus" role="status"></div><div id="td4Candidates"></div><button type="button" class="td774-secondary" id="td79SearchReturn" aria-label="Return to Pokémon search" hidden></button></details><details id="td5TeamOptimize" class="td42-settings" hidden><summary id="td77SuggestMoves">Suggested moves</summary><div id="td5TeamProposals" hidden></div></details></div><details class="card"><summary class="td77-analysis-summary"><strong>Recommended improvements</strong><small id="td77ImprovementSummary">Review team changes</small></summary><div id="td77Improvements"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Team coverage</strong><small id="td77CoverageSummary"></small></summary><div id="td4Coverage"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>HM overview</strong><small id="td77HmSummary"></small></summary><div id="td4HM"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Gym readiness</strong><small id="td77GymSummary"></small></summary><div id="td77Gyms"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Elite Four readiness</strong><small id="td77LeagueSummary"></small></summary><div id="td4League"></div></details>`;
+ page.innerHTML=`<div class="bar"><h2>Team Planner</h2><button type="button" id="td4Back">← My Team</button></div><div class="tool-card"><div class="td-cycle-plan-title"><h3 id="td41TeamTitle"></h3><div class="td44-reset"><button id="td4Seed" class="delete-team-link" type="button">Reset plan</button></div></div><div hidden><select id="td4Game"><option value="">Choose game…</option>${gameOptions}</select><select id="td4Team"></select></div><small id="td77ActualProgress" hidden></small><div class="td72-deadline"><div class="td-cycle-deadline-label"><span id="td72DeadlineLabel">Planning deadline</span><button type="button" id="td72DeadlineInfo" aria-label="How deadlines work" aria-haspopup="dialog" aria-expanded="false" aria-controls="td72DeadlineHelp">ⓘ</button></div><button type="button" id="td72Deadline" aria-haspopup="dialog" aria-labelledby="td72DeadlineLabel td72Deadline"></button><select id="td77Availability" hidden></select></div><small id="td4Status" role="status"></small></div><div id="td77MoveViews" class="bar td77-planning-tabs" role="tablist" aria-label="Planning mode"><button type="button" role="tab" data-view="during">During game</button><button type="button" role="tab" data-view="final">Final</button></div><div class="card"><h3>Planned team</h3><div id="td4Slots" class="td4-plan-grid"></div><div id="td4PlanProgress"></div></div><div id="td4Edit" class="card" hidden><div id="td72MoveHeading" hidden><h4 id="td72MoveTitle"></h4><div class="td7-reset-top"><button type="button" id="td77Lock" aria-pressed="false" hidden>Lock Pokémon</button><button type="button" class="td774-secondary" id="td4Clear">Reset</button><button type="button" class="td774-secondary td78-remove-stage" id="td78RemovePlan" data-td78-remove-stage hidden>Remove</button></div></div><div id="td77FinalForm" hidden></div><div id="td77SlotRoute"></div><div id="td41MoveSlots"></div><details class="td42-settings"><summary><span>Change Pokémon</span><span id="td63SelectedReplacement"></span></summary><small id="td775ReplacementLocked" hidden></small><div class="td77-candidate-search td772-filter-line"><div class="search"><input id="td4Search" autocomplete="off" placeholder="Search Pokémon…"></div>${td772FilterButton("td77TypeFilter","Filter Pokémon by type","td77TypeOptions")}<span id="td77ActiveTypes"></span><div id="td4SearchResults" class="suggestions" hidden></div><div id="td77TypeOptions" class="td772-filter-panel" role="group" aria-label="Pokémon type filter" hidden></div><div id="td78AddOwned"></div></div><div id="td63ManualCandidate"></div><label class="td77-inline-check"><input id="td77Legendary" type="checkbox"> <span>Include Legendary and Mythical Pokémon</span></label><div id="td4CandidateStatus" role="status"></div><div id="td4Candidates"></div><button type="button" class="td774-secondary" id="td79SearchReturn" aria-label="Return to Pokémon search" hidden></button></details><details id="td5TeamOptimize" class="td42-settings" hidden><summary id="td77SuggestMoves">Suggested moves</summary><div id="td5TeamProposals" hidden></div></details></div><details class="card"><summary class="td77-analysis-summary"><strong>Recommended improvements</strong><small id="td77ImprovementSummary">Review team changes</small></summary><div id="td77Improvements"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Team coverage</strong><small id="td77CoverageSummary"></small></summary><div id="td4Coverage"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>HM overview</strong><small id="td77HmSummary"></small></summary><div id="td4HM"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Gym readiness</strong><small id="td77GymSummary"></small></summary><div id="td77Gyms"></div></details><details class="card"><summary class="td77-analysis-summary"><strong>Elite Four readiness</strong><small id="td77LeagueSummary"></small></summary><div id="td4League"></div></details>`;
  const actual=()=>teams.find(t=>t.id===$('td4Team').value&&t.game===$('td4Game').value);
  const effectiveProgress=()=>window.td62Progress.detected(actual()?.saveLink?.progression);
  function renderActualProgress(){
@@ -5793,7 +5800,8 @@ document.addEventListener('keydown',event=>{
   const level=member&&sameMon(member,p)&&!before?Number(member.level)||null:null;
   const methods=p.learnMethods?.[target]||[];
   const routes=[...(timing?.displayRoutes||[])];
-  if(methods.some(([method])=>method==='machine')&&!routes.some(r=>/^[TH]M\d/.test(r.label))){
+  const availableHM=hms(game).includes(target)&&window.td62Progress.hm(game,target,effectiveProgress());
+  if(!availableHM&&methods.some(([method])=>method==='machine')&&!routes.some(r=>/^[TH]M\d/.test(r.label))){
    const item=acquisitionMethods.get(game)?.get(target);
    const place=item&&window.takDexMachineGuideV65?.label(game,item);
    const gate=item&&window.takDexAcquisitionV77?.machineGate(game,item);
@@ -5831,13 +5839,17 @@ document.addEventListener('keydown',event=>{
     routes.push({label:route.label,place:route.place,uncertain:true,details:[route.detail]});
    }
   }
-  const availableHM=hms(game).includes(target)&&window.td62Progress.hm(game,target,effectiveProgress());
   if(availableHM){
-   const item=(['Black','White'].includes(game)?window.takDexUnovaV74:window.takDexB2W2)?.machines
-    ?.find(row=>moveKey(row.move)===target&&/^hm/i.test(row.item));
+   // Use the machine guide for the NPC and the story gate for the exact HM location and timing.
+   const machine=window.td62Progress.moveTiming(game,target,[['machine',0]])?.displayRoutes
+    .find(route=>/^HM\d/.test(route.label));
    const [place,...requirements]=availableHM.place.split(' · ');
-   routes.push({label:item?.item.toUpperCase()||'HM',place,rank:availableHM.rank,
-    details:availableHM.used?[...requirements,'Mandatory use completed']:requirements});
+   const details=machine?.details.filter(note=>note!==place)||[];
+   for(const requirement of requirements){
+    if(!details.some(note=>note.startsWith(requirement)))details.push(requirement);
+   }
+   if(availableHM.used)details.push('Mandatory use completed');
+   routes.push({label:machine?.label||'HM',place,rank:availableHM.rank,details});
   }
   const levels=methods.filter(([method,n])=>method==='level-up'&&n>0).map(([,n])=>n);
   if(level!=null&&levels.some(n=>n<=level)){

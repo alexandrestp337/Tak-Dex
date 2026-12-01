@@ -5,8 +5,8 @@ const {execFileSync}=require('node:child_process');
 const {resolve,extname}=require('node:path');
 const {chromium}=require('playwright-core');
 const root=resolve(__dirname,'../..');
-const baseline='d0bc7bcec3f2a77adc709ca48961238ffeb34481';
-const changed=['index.html','sw.js','app.js','styles.css','maps.js','gen5-save.js','save-sync.js','battle-outcomes.js'];
+const baseline='1bbc8e669272165bbd98a58d4f482574dc19dc86';
+const changed=['index.html','sw.js','app.js','styles.css'];
 const older=new Map(changed.map(file=>[file,execFileSync('git',['show',baseline+':'+file],{cwd:root,maxBuffer:3e6})]));
 const media={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg'};
 let upgrade=false;
@@ -56,15 +56,16 @@ const server=createServer((req,res)=>{
    await registration.update();
   });
   await page.waitForFunction(()=>window.upgradeClaimed);
-  await page.waitForFunction(async()=> (await caches.keys()).includes('takdex-v78.0.0-functional.3')&&
-   (await (await caches.open('takdex-v78.0.0-functional.3')).match('/index.html'))?.ok);
+  await page.waitForFunction(async()=> (await caches.keys()).includes('takdex-v78.0.0-functional.4')&&
+   (await (await caches.open('takdex-v78.0.0-functional.4')).match('/index.html'))?.ok);
   await page.waitForFunction(async()=> {
    const request=await fetch('/index.html');
-   return (await request.text()).includes('V78 Final Functional Candidate');
+   return (await request.text()).includes('app.js?v=78.0.0-functional.4');
   });
   await context.setOffline(true);await page.reload();
   assert.equal(await page.locator('#td78Build').count(),0);
   assert.equal(await page.locator('meta[name=takdex-preview]').count(),0);
+  assert.equal(await page.locator('footer').innerText(),'Tak-Dex\nDeveloped by WHOASP');
   await page.locator('#moreTab').click();await page.locator('#td70OpenAbout').click();
   assert.match(await page.locator('#td70AboutPage').innerText(),/Web version: V78 Final Functional Candidate/);
   const restored=await page.evaluate(async()=>{
@@ -77,6 +78,6 @@ const server=createServer((req,res)=>{
   const owner=await review.newPage();await owner.goto(address+'/preview/');
   await owner.locator('#td78Build').waitFor();
   assert.equal(await owner.locator('#td78Build').innerText(),'V78 Final Functional Candidate');
-  console.log('v73 → functional.3 service-worker upgrade and offline reload retained team, plan, theme and downloaded artwork; isolated release shell omits preview header; owner shell retains it.');
+  console.log('v74 → functional.4 service-worker upgrade and offline reload retained team, plan, theme and downloaded artwork; isolated release shell omits preview header; owner shell retains it.');
  }finally{await browser.close();await new Promise(done=>server.close(done));}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});
