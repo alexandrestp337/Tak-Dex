@@ -472,7 +472,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  vm.runInNewContext(fs.readFileSync(path.join(root,'gen6-route-trainers.js'),'utf8'),context);
  vm.runInNewContext(fs.readFileSync(path.join(root,'acquisition-v77.js'),'utf8'),context);
  const {Kalos,Hoenn}=context.window.takDexGen6RouteTrainers;
- assert.equal(Object.keys(Kalos).length,264);
+ assert.equal(Object.keys(Kalos).length,285);
  assert.equal(Object.keys(Hoenn).length,529);
  const kalos=Kalos['Fisherman Finn · Route 16'];
  assert.equal(kalos.party.map(row=>row[0]).join(','),'basculin-red-striped,basculin-blue-striped');
@@ -485,7 +485,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  const members=[...Object.values(Kalos),...Object.values(Hoenn)].flatMap(row=>row.party);
  const knownMoves=new Set(Object.values(require(path.join(root,'db74','index.json')).moves));
  assert.ok(members.every(row=>row[4].length>=1&&row[4].length<=4&&row[4].every(move=>knownMoves.has(move))));
- assert.equal(members.filter(row=>row[2]).length,551);
+ assert.equal(members.filter(row=>row[2]).length,569);
  assert.equal(Kalos['Hex Maniac Josette · Route 19'].party.map(row=>row[0]).join(','),'pumpkaboo-small,pumpkaboo-large');
  assert.equal(Kalos['Hex Maniac Osanna · Route 16'].party[0][0],'pumpkaboo-small');
  const pyroar=Kalos['Pokémon Ranger Melina · Route 14'].party[1];
@@ -863,4 +863,23 @@ test('Kalos Victory Road preserves uniquely identified cave rooms and edition-sp
   assert.equal(first[0],'kalos-victory-road · inside-1');
   assert.match(acquisition.conditionalEncounterNote(game,first,'floatzel'),/Inside 1.*35%/);
  }
+});
+
+test('Fixed Battle Chateau leader rematches retain base levels and rank gates',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ for(const edition of ['X','Y']){
+  const story=c.takDexAcquisitionV77.routeTrainers(edition);
+  const rows=Object.values(story).filter(row=>row.condition.startsWith('Battle Chateau'));
+  assert.equal(rows.length,21);
+  assert.equal(rows.flatMap(row=>row.party).length,48);
+  for(const level of [40,50])assert.ok(story['Marquis Grant · Battle Chateau · Lv. '+level]);
+  const diantha=story['Grand Duchess Diantha · Battle Chateau · Lv. 60'];
+  assert.equal(diantha.place,'Route 7');
+  assert.match(diantha.condition,/Grand Duke or Grand Duchess.*no challenge writ/);
+  assert.equal(diantha.party.at(-1)[3],'gardevoirite');
+  assert.ok(c.takDexAcquisitionV77.mapServices(edition).some(row=>row.name==='Grand Duchess Diantha'&&row.place==='Route 7'));
+ }
+ assert.ok(!Object.keys(c.takDexAcquisitionV77.routeTrainers('Omega Ruby')).some(name=>name.includes('Battle Chateau')));
 });

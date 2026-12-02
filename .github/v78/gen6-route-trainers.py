@@ -393,6 +393,54 @@ def scripted_partner_records(references):
     return result
 
 
+def chateau_records(references):
+    """The published fixed leader rematches without a challenge writ."""
+    result = {}
+    by_id = {game: {row['trainerId']: row for members in references.references[game].values() for row in members}
+             for game in ('X', 'Y')}
+    cases = [range(254, 262), (*range(262, 269), 279), (272, 273, 274, 275), (277,)]
+    for trainer_ids, level, requirement in zip(cases, (40, 50, 55, 60), (
+        'Before the Hall of Fame; reach Marquis or Marchioness and defeat this Gym Leader in the story.',
+        'After the Hall of Fame; reach Marquis or Marchioness and defeat this Gym Leader in the story.',
+        'After defeating this Elite Four member; reach Duke or Duchess.',
+        'After defeating Diantha in the League; reach Grand Duke or Grand Duchess.',
+    )):
+        for id in trainer_ids:
+            parties = []
+            name = by_id['X'][id]['fullDisplayName']
+            for game in ('X', 'Y'):
+                row = by_id[game][id]
+                assert row['fullDisplayName'] == name and row['battleType'] == 0
+                party = []
+                for member in row['party']:
+                    assert member['level'] == level
+                    species = name_key(member['species'])
+                    if species == "aegislash":
+                        species = "aegislash-shield"
+                    if species == 'meowstic-f':
+                        species = 'meowstic-female'
+                    if species == 'gourgeist':
+                        species = ('gourgeist-average', 'gourgeist-small', 'gourgeist-large', 'gourgeist-super')[member['formId']]
+                    if species == 'pyroar':
+                        assert member['sex'] == 'Female'
+                        species = 'pyroar-female'
+                    assert references.species[species] == member['speciesId']
+                    ability, moves = references.battle_fields(game, member)
+                    assert moves, (game, name, species)
+                    display = [species, level, ability, name_key(member['heldItem']), moves]
+                    if species == 'pyroar-female':
+                        display.append(668)
+                    party.append(display)
+                parties.append(party)
+            assert parties[0] == parties[1], name
+            condition = ('Battle Chateau · '+requirement +
+                         ' Base roster with no challenge writ; writs can change encounter levels.')
+            result[f'{name} · Battle Chateau · Lv. {level}'] = {
+                'place': 'Route 7', 'condition': condition, 'party': parties[0]}
+    assert len(result) == 21
+    return result
+
+
 repo = Path(__file__).resolve().parents[2]
 source = Path(sys.argv[1])
 species = json.loads((repo / 'db74/index.json').read_text())['pokemon']
@@ -414,6 +462,7 @@ for game, route_prefix, numbers in [
         region_records.update(rows)
     if game == 'Kalos' and references:
         region_records.update(essentia_records(source, references))
+        region_records.update(chateau_records(references))
     if game == 'Hoenn':
         region_records.pop('Interviewers Gabby & Ty · Route 111')
         region_records.update(gabby_ty_records(source, references))
