@@ -5,7 +5,9 @@ const {makeSave}=require('../v76/fixtures.cjs');
 const origin=process.argv[2]||'http://127.0.0.1:18707/';
 const game='Black 2',id='v13-fixture',key='takdex-v78-state-v1',planKey=game+':'+id;
 const move=name=>({move:name,purpose:'keep'});
-const eevee={id:133,name:'eevee',types:['normal'],level:30,moves:['tackle'],legalMoves:['tackle','quick-attack'],learnMethods:{tackle:[['level-up',1]],'quick-attack':[['level-up',13]]}};
+const eevee={id:133,name:'eevee',types:['normal'],level:30,moves:['tackle'],
+ legalMoves:['tackle','quick-attack','last-resort','wish'],
+ learnMethods:{tackle:[['level-up',1]],'quick-attack':[['level-up',13]],'last-resort':[['level-up',41],['tutor',0]],wish:[['egg',0]]}};
 const espeon={id:196,name:'espeon',types:['psychic'],level:35,moves:['confusion']};
 const team={id,name:'Unova',game,pokemon:[espeon,null,null,null,null,null]};
 const plan={game,mode:'final',stageDeadlines:{during:'badge-4',final:'postgame'},editorSlot:0,
@@ -87,6 +89,36 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   assert.deepEqual(synchronized.plans[planKey].value.legacyPlanBackup,plan);
   assert.equal(synchronized.plans[planKey].value.slots[0].id,133);
   assert.equal(synchronized.plans[planKey].value.slots[0].plannedMoves[0].move,'');
+  await page.locator('#td72Deadline').click();
+  await page.locator('#td72DeadlineDialog').getByRole('button',{name:'Start of game',exact:true}).click();
+  const startEditor=page.locator('#td41MoveSlots [data-td78-open-move]').first();
+  await startEditor.click();
+  const lastResort=page.locator('#td41MoveSlots [data-td78-deadline-status="late"]').getByRole('button',{name:'Select Last Resort',exact:true});
+  await lastResort.waitFor();
+  const optionRows=await page.locator('#td41MoveSlots .td79-move-choice').evaluateAll(nodes=>nodes.map(node=>[
+   node.dataset.td78DeadlineStatus,node.querySelector('[data-td45-pick]').dataset.td45Pick]));
+  const order={within:0,late:1,unknown:2};
+  assert.deepEqual(optionRows,optionRows.slice().sort((a,b)=>order[a[0]]-order[b[0]]||a[1].localeCompare(b[1])));
+  await page.locator('#td41MoveSlots [data-td78-deadline-status="unknown"]').getByText('Wish',{exact:true}).first().waitFor();
+  await lastResort.click();
+  await page.waitForFunction(({key,planKey})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0]
+   .plannedMoves.some(move=>move.move==='last-resort'),{key,planKey});
+  await page.locator('#td72Deadline').click();
+  await page.locator('#td72DeadlineDialog').getByRole('button',{name:'Unrestricted',exact:true}).click();
+  const kept=page.locator('#td41MoveSlots [data-td77-planned-move="last-resort"]');
+  await kept.locator('[data-td78-deadline-status="within"]').first().waitFor({state:'attached'});
+  await page.locator('#td72Deadline').click();
+  await page.locator('#td72DeadlineDialog').getByRole('button',{name:'Start of game',exact:true}).click();
+  await page.locator('#td4Slots [data-td4-slot="1"]').click();
+  await page.locator('#td4Search').fill('magby');
+  const magby=page.locator('#td4SearchResults [data-value="magby"]');
+  await magby.waitFor();
+  assert.equal(await magby.getAttribute('data-td78-deadline-status'),'late');
+  await magby.click();
+  const add=page.locator('#td63ManualCandidate [data-td63-manual-select]');
+  await add.click();
+  await page.waitForFunction(({key,planKey})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[1]?.id===240,{key,planKey});
+  assert.equal((await current(page)).plans[planKey].value.slots[0].plannedMoves[0].move,'last-resort');
   await seed(page);
   await page.evaluate(key=>{
    const set=Storage.prototype.setItem;
