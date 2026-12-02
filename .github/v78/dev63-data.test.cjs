@@ -472,7 +472,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  vm.runInNewContext(fs.readFileSync(path.join(root,'gen6-route-trainers.js'),'utf8'),context);
  vm.runInNewContext(fs.readFileSync(path.join(root,'acquisition-v77.js'),'utf8'),context);
  const {Kalos,Hoenn}=context.window.takDexGen6RouteTrainers;
- assert.equal(Object.keys(Kalos).length,285);
+ assert.equal(Object.keys(Kalos).length,347);
  assert.equal(Object.keys(Hoenn).length,529);
  const kalos=Kalos['Fisherman Finn · Route 16'];
  assert.equal(kalos.party.map(row=>row[0]).join(','),'basculin-red-striped,basculin-blue-striped');
@@ -485,7 +485,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  const members=[...Object.values(Kalos),...Object.values(Hoenn)].flatMap(row=>row.party);
  const knownMoves=new Set(Object.values(require(path.join(root,'db74','index.json')).moves));
  assert.ok(members.every(row=>row[4].length>=1&&row[4].length<=4&&row[4].every(move=>knownMoves.has(move))));
- assert.equal(members.filter(row=>row[2]).length,569);
+ assert.equal(members.filter(row=>row[2]).length,578);
  assert.equal(Kalos['Hex Maniac Josette · Route 19'].party.map(row=>row[0]).join(','),'pumpkaboo-small,pumpkaboo-large');
  assert.equal(Kalos['Hex Maniac Osanna · Route 16'].party[0][0],'pumpkaboo-small');
  const pyroar=Kalos['Pokémon Ranger Melina · Route 14'].party[1];
@@ -871,7 +871,7 @@ test('Fixed Battle Chateau leader rematches retain base levels and rank gates',(
   vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
  for(const edition of ['X','Y']){
   const story=c.takDexAcquisitionV77.routeTrainers(edition);
-  const rows=Object.values(story).filter(row=>row.condition.startsWith('Battle Chateau'));
+  const rows=Object.values(story).filter(row=>row.condition.startsWith('Battle Chateau')&&!row.condition.includes('Visiting trainer'));
   assert.equal(rows.length,21);
   assert.equal(rows.flatMap(row=>row.party).length,48);
   for(const level of [40,50])assert.ok(story['Marquis Grant · Battle Chateau · Lv. '+level]);
@@ -882,4 +882,56 @@ test('Fixed Battle Chateau leader rematches retain base levels and rank gates',(
   assert.ok(c.takDexAcquisitionV77.mapServices(edition).some(row=>row.name==='Grand Duchess Diantha'&&row.place==='Route 7'));
  }
  assert.ok(!Object.keys(c.takDexAcquisitionV77.routeTrainers('Omega Ruby')).some(name=>name.includes('Battle Chateau')));
+});
+
+test('Gen VI Ditto and incense Hidden Ability paths keep the required breeding partner or item',()=>{
+ for(const game of ['X','Y']){
+  assert.match(acquisition.hidden(game,'beldum','light-metal'),/Friend Safari.*Metang.*Ditto from Pokémon Village.*Route 7 Day Care/);
+  assert.match(acquisition.hidden(game,'azurill','sap-sipper'),/female Azumarill.*Sea Incense from Coumarine City/);
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire'])
+  assert.match(acquisition.hidden(game,'wynaut','telepathy'),/female Wobbuffet.*Lax Incense from Slateport Market/);
+});
+test('Battle Chateau normal visitor rosters cover the five published ranks',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ for(const game of ['X','Y']){
+  const rows=Object.values(c.takDexAcquisitionV77.routeTrainers(game)).filter(r=>r.condition.includes('Visiting trainer'));
+  assert.equal(rows.length,62);
+  assert.equal(rows.flatMap(row=>row.party).length,106);
+  assert.deepEqual(['Baron or Baroness','Viscount or Viscountess','Earl or Countess','Marquis or Marchioness','Duke or Duchess']
+   .map(rank=>rows.filter(row=>row.condition.includes(rank)).length),[14,14,14,10,10]);
+ }
+});
+
+test('Expired Bank gifts are historical sources and cannot seed a native Hidden Ability path',()=>{
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  assert.match(acquisition.hidden(game,'meganium','leaf-guard'),/Expired distribution.*February 27–November 30, 2015/);
+  assert.match(acquisition.hidden(game,'cyndaquil','flash-fire'),/Expired distribution.*existing gift Typhlosion/);
+  assert.match(acquisition.hidden(game,'regice','ice-body'),/Expired distribution.*March 4–October 31, 2016/);
+  assert.equal(acquisition.hidden(game,'regice','ice-body',true),'');
+ }
+ assert.equal(acquisition.gen6HistoricalHidden('Black 2','regice','ice-body'),'');
+});
+
+test('Gen VI expired event origins distinguish ORAS redemption from Kalos trade',()=>{
+ const {gen6HistoricalHidden,hidden}=acquisition;
+ assert.match(gen6HistoricalHidden('X','snivy','contrary'),/Expired distribution.*redeemed in Omega Ruby or Alpha Sapphire.*trade.*existing gift Serperior/);
+ assert.match(gen6HistoricalHidden('X','tepig','thick-fat'),/Emboar with Reckless.*existing gift Emboar/);
+ assert.equal(gen6HistoricalHidden('X','tepig','reckless'),'');
+ assert.match(gen6HistoricalHidden('Alpha Sapphire','samurott','shell-armor'),/redeemable in Omega Ruby and Alpha Sapphire only/);
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  assert.match(hidden(game,'zapdos','static'),/Expired distribution.*Aldora.*2016/);
+  assert.equal(hidden(game,'zapdos','static',true),'');
+ }
+});
+
+test('Hoenn underwater DexNav and mixed hordes preserve encounter requirements',()=>{
+ for(const game of ['Omega Ruby','Alpha Sapphire']){
+  assert.match(acquisition.hidden(game,'chinchou','water-absorb'),/Route 107.*Dive.*Mind Badge.*DexNav.*Search Level 10/);
+  assert.match(acquisition.hidden(game,'plusle','lightning-rod'),/Route 110.*Horde Encounters/);
+  assert.match(acquisition.hidden(game,'spoink','gluttony'),/Jagged Pass.*Horde Encounters/);
+ }
+ assert.doesNotMatch(acquisition.hidden('X','chinchou','water-absorb'),/Route 107/);
 });

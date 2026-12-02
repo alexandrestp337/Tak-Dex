@@ -13,8 +13,11 @@ parents = json.loads((database / 'gen6-evolutions.json').read_text())
 assets = Path(sys.argv[1]) / 'PKHeX.Core/Resources'
 abilities = (assets / 'text/other/en/text_Abilities_en.txt').read_text(encoding='utf-8-sig').splitlines()
 
-# Incense, split families and regional/form transitions need separate origin evidence.
-special_offspring = {29, 32, 298, 313, 314, 360, 406, 422, 433, 438, 439, 440, 446, 458}
+# Split families and regional/form transitions still need separate origin evidence.
+special_offspring = {29, 32, 313, 314, 422}
+incenses = {298: 'Sea Incense', 360: 'Lax Incense', 406: 'Rose Incense',
+            433: 'Pure Incense', 438: 'Rock Incense', 439: 'Odd Incense',
+            440: 'Luck Incense', 446: 'Full Incense', 458: 'Wave Incense'}
 def table(name):
     body = re.search(r'const '+name+r'=\{(.*?)\n \};', code, re.S)[1]
     return json.loads('{' + body.rstrip().rstrip(',') + '}')
@@ -40,14 +43,21 @@ def records(game, tag, size, native):
         if child in special_offspring or child == donor_id or names[str(child)] in native:
             continue
         gender, group_a, group_b, slot1, slot2, slot3 = (trait(donor_id)[offset] for offset in (0x12, 0x16, 0x17, 0x18, 0x19, 0x1a))
-        if gender in (0, 255) or {group_a, group_b} & {13, 15}:
+        if {group_a, group_b} & {13, 15}:
             continue
         child_slots = trait(child)[0x18:0x1b]
         if slot3 in (0, slot1, slot2) or key(abilities[slot3]) != ability:
             continue
         if child_slots[2] == 0 or child_slots[2] in child_slots[:2]:
             continue
-        result.setdefault(names[str(child)], [key(abilities[child_slots[2]]), donor, ability])
+        route = [key(abilities[child_slots[2]]), donor, ability]
+        incense = incenses.get(child)
+        ditto = gender in (0, 255)
+        if incense or ditto:
+            route.append({'ditto': ditto, **({'incense': incense} if incense else {})})
+        prior = result.get(names[str(child)])
+        if not prior or (len(prior) == 4 and prior[3]['ditto'] and not ditto):
+            result[names[str(child)]] = route
     print(game, len(result), file=sys.stderr)
     return dict(sorted(result.items()))
 

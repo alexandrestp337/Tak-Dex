@@ -441,6 +441,38 @@ def chateau_records(references):
     return result
 
 
+def chateau_visitors(source, known_species, references):
+    """Match ordinary Chateau visitors by rank, name and retail party."""
+    result = {}
+    document = html.parse(source / 'Battle_Chateau.html')
+    ranks = {
+        'Barons and Baronesses': ('Baron or Baroness', 14),
+        'Viscounts and Viscountesses': ('Viscount or Viscountess', 14),
+        'Earls and Countesses': ('Earl or Countess', 14),
+        'Marquises and Marchionesses': ('Marquis or Marchioness', 10),
+        'Dukes and Duchesses': ('Duke or Duchess', 10),
+    }
+    for table in document.xpath('//table'):
+        rows = table.xpath('./tr | ./tbody/tr')
+        if not rows or plain(rows[0]) != 'Trainer Pokémon':
+            continue
+        headings = table.xpath('preceding::*[self::h3 or self::h4 or self::h5][1]')
+        rank_info = ranks.get(plain(headings[0])) if headings else None
+        if not rank_info:
+            continue
+        rank, count = rank_info
+        label = ('Battle Chateau · Reach '+rank+' or higher. Visiting trainer; '
+                 'base roster with no challenge writ.')
+        visitors, skipped = table_records(table, 'Kalos', 'Route 7', 'Battle Chateau',
+                                          known_species, references, area=label)
+        assert not skipped and len(visitors) == count
+        assert all(all(member[4] for member in row['party']) for row in visitors.values())
+        assert not result.keys() & visitors.keys()
+        result.update(visitors)
+    assert len(result) == 62
+    return result
+
+
 repo = Path(__file__).resolve().parents[2]
 source = Path(sys.argv[1])
 species = json.loads((repo / 'db74/index.json').read_text())['pokemon']
@@ -463,6 +495,7 @@ for game, route_prefix, numbers in [
     if game == 'Kalos' and references:
         region_records.update(essentia_records(source, references))
         region_records.update(chateau_records(references))
+        region_records.update(chateau_visitors(source, species, references))
     if game == 'Hoenn':
         region_records.pop('Interviewers Gabby & Ty · Route 111')
         region_records.update(gabby_ty_records(source, references))

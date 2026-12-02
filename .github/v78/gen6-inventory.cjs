@@ -76,7 +76,7 @@ for(const [game,group,lastMove,lastLegacyForm] of type){
  const versionRows=candidates.filter(([id])=>+id<=721||+id>=10001&&+id<=lastLegacyForm);
  const base=versionRows.filter(([id])=>+id<=721);
  const reviewedNames=versionRows.filter(([,row])=>row[10].some(learn=>learn[1]===group));
- const learnsets={},numbered=new Set(),ha={present:0,documented:0};
+ const learnsets={},numbered=new Set(),ha={present:0,documented:0,historicalOnly:0};
  const eggPairs=new Set();
  for(const [id,row] of versionRows){
   const [name,,,,,,abilities,pastAbilities]=row;
@@ -91,7 +91,10 @@ for(const [game,group,lastMove,lastLegacyForm] of type){
   const abilityName=[...slots.values()].find(({name,isHidden})=>name&&isHidden)?.name;
   if(+id<=721&&abilityName){
    ha.present++;
-   if(acquisition.hidden(game,name,abilityName))ha.documented++;
+   const origin=acquisition.hidden(game,name,abilityName);
+   const historical=acquisition.gen6HistoricalHidden?.(game,name,abilityName);
+   if(origin&&historical===origin)ha.historicalOnly++;
+   else if(origin)ha.documented++;
   }
   for(const [move,edition,method] of row[10]){
    if(edition!==group)continue;

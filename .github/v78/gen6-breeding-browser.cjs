@@ -26,6 +26,11 @@ const {chromium}=require('playwright-core');
     const result=await page.evaluate(async ([game,species,move, ,child,ability])=>({
      egg:(await takDexDB74.eggParentRoutes(game,species)).find(r=>r.move===move),
      ha:takDexAcquisitionV77.hidden(game,child,ability),
+     chateau:Object.values(takDexAcquisitionV77.routeTrainers(game)).filter(row=>row.condition.startsWith('Battle Chateau')).length,
+     specialHA:game.length===1?takDexAcquisitionV77.hidden(game,'beldum','light-metal'):
+      takDexAcquisitionV77.hidden(game,'wynaut','telepathy'),
+     eventHA:takDexAcquisitionV77.hidden(game,'regice','ice-body'),
+     underwaterHA:takDexAcquisitionV77.hidden(game,'chinchou','water-absorb'),
      trainer:Object.keys(takDexAcquisitionV77.routeTrainers(game)).filter(name=>name.startsWith('Essentia ·')).length,
      vendor:takDexAcquisitionV77.mapServices(game).find(row=>row.name==='Razor Claw'&&row.detail.includes('48 BP'))?.place,
      southern:takDexAcquisitionV77.mapServices(game).find(row=>row.place==='Southern Island'&&row.detail.includes('Multi Battle'))?.name,
@@ -42,6 +47,10 @@ const {chromium}=require('playwright-core');
     assert.ok(result.ha.includes('female '+mother)&&result.ha.includes('chance to inherit'));
     assert.ok(!result.ha.includes('Cosplay Pikachu'));
     assert.equal(result.trainer,game.length===1?8:0);
+    assert.equal(result.chateau,game.length===1?83:0);
+    assert.match(result.specialHA,game.length===1?/Ditto from Pokémon Village/:/Lax Incense from Slateport Market/);
+    assert.match(result.eventHA,/Expired distribution.*March 4–October 31, 2016/);
+    if(game.length!==1)assert.match(result.underwaterHA,/Route 107.*Dive.*Mind Badge.*DexNav.*Search Level 10/);
     assert.equal(result.vendor,game.length===1?'Kiloude City':'Battle Resort');
     assert.equal(result.southern,game==='Omega Ruby'?'Magma Admin Courtney & Team Magma Grunt':
      game==='Alpha Sapphire'?'Aqua Admin Matt & Team Aqua Grunt':undefined);
