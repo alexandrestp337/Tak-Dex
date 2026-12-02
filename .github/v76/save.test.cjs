@@ -75,3 +75,16 @@ test('Gen V machine pouch distinguishes empty, full, invalid, and active-bank ev
   assert.deepEqual(parse(zeroCount).machineInventory,['hm06','tm95']);
  }
 });
+
+test('BW2 active Key System difficulty is checksum validated and edition scoped',()=>{
+ for(const version of [22,23]){
+  for(const [stored,expected] of [[null,'Normal'],['Easy','Easy'],['Normal','Normal'],['Challenge','Challenge'],['Unknown',undefined]]){
+   assert.equal(parse(makeSave(version,14,34,{difficulty:stored})).difficulty,expected);
+  }
+  const corrupted=makeSave(version,14,34,{difficulty:'Challenge'});
+  corrupted[0x26000+0x25850]^=1;
+  assert.equal(parse(corrupted).sequence,14);
+  assert.equal(parse(corrupted).difficulty,undefined);
+ }
+ for(const version of [20,21])assert.equal(parse(makeSave(version,14,34,{difficulty:'Challenge'})).difficulty,undefined);
+});

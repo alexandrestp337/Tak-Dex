@@ -81,7 +81,7 @@
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   const fingerprint=Array.from(digest,value=>value.toString(16).padStart(2,'0')).join('');
   return {fingerprint,trainerKey:parsed.trainerKey,sequence:parsed.sequence,signature:JSON.stringify(parsed.pokemon),progression:parsed.progression,
-   ...(parsed.machineInventory&&{machineInventory:parsed.machineInventory}),...(parsed.resourceInventory&&{resourceInventory:parsed.resourceInventory})};
+   ...(parsed.difficulty&&{difficulty:parsed.difficulty}),...(parsed.machineInventory&&{machineInventory:parsed.machineInventory}),...(parsed.resourceInventory&&{resourceInventory:parsed.resourceInventory})};
  }
  function hydratedLink(mark,modifiedAt){
   return {...mark,modifiedAt:Number.isFinite(modifiedAt)?modifiedAt:null,syncedAt:Date.now()};
@@ -106,17 +106,18 @@
   if(distance>=0x8000)return 'stale';
   const equivalent=mark.signature===next.signature&&td78Store.same(mark.progression,next.progression);
   const sameInventory=td78Store.same(mark.machineInventory??null,next.machineInventory??null);
+  const sameDifficulty=mark.difficulty===next.difficulty;
   const sameResources=td78Store.same(mark.resourceInventory??null,next.resourceInventory??null);
   if(distance===0){
    const sameBytes=sameObservation(mark,next);
-   const legacyInventory=equivalent&&(mark.machineInventory==null&&next.machineInventory!=null||
-    mark.resourceInventory==null&&next.resourceInventory!=null);
-   if(legacyInventory&&(sameBytes||!mark.fingerprint))return 'new';
-   if(!sameBytes&&(!equivalent||!sameInventory||!sameResources||mark.fingerprint))
+   const legacyEvidence=equivalent&&(mark.machineInventory==null&&next.machineInventory!=null||
+    mark.resourceInventory==null&&next.resourceInventory!=null||mark.difficulty==null&&next.difficulty!=null);
+   if(legacyEvidence&&(sameBytes||!mark.fingerprint))return 'new';
+   if(!sameBytes&&(!equivalent||!sameInventory||!sameResources||!sameDifficulty||mark.fingerprint))
     throw invalid('Two snapshots have the same save sequence and different content. Retry or explicitly import or replace the source.','SEQUENCE_CONFLICT');
    return 'retry';
   }
-  return equivalent&&sameInventory&&sameResources?'equivalent':'new';
+  return equivalent&&sameInventory&&sameResources&&sameDifficulty?'equivalent':'new';
  }
  function selectedTeam(state,id){
   const team=td78Store.entry(state,'teams',id).value;
@@ -192,12 +193,13 @@
      (inventory!==undefined&&previous?.machineInventoryGame!==parsed.game);
     const resourcesChanged=!td78Store.same(next.resourceInventory??null,previous?.resourceInventory??null)||
      (next.resourceInventory!==undefined&&previous?.resourceInventoryGame!==parsed.game);
+    const difficultyChanged=next.difficulty!==previous?.difficulty||Boolean(next.difficulty&&previous?.difficultyGame!==parsed.game);
     const actualChanged=hydrated!==null&&!partyMatches(team.pokemon,hydrated);
     const progressChanged=!td78Store.same(progress,previous?.progression||{});
     const pokemon=actualChanged?(previous?.trainerKey===next.trainerKey?carryNicknames(team.pokemon,hydrated):hydrated):team.pokemon;
     const updated={...team,pokemon,saveLink:hydratedLink({...next,progression:progress,
      ...(inventory&&{machineInventory:inventory,machineInventoryGame:parsed.game}),
-     ...(next.resourceInventory&&{resourceInventoryGame:parsed.game})},modifiedAt)};
+     ...(next.resourceInventory&&{resourceInventoryGame:parsed.game}),...(next.difficulty&&{difficultyGame:parsed.game})},modifiedAt)};
     const planKey=parsed.game+':'+teamId;
     const priorPlan=td78Store.entry(state,'plans',planKey);
     const rearranged=actualChanged&&previous?.trainerKey===next.trainerKey?
@@ -210,21 +212,21 @@
      confirmed:requestId?{id:requestId,generation:generation+1}:null,relinkObservation:requestId?next:null,cancelled:[]}:{};
     td78Store.replace(state,'links',teamId,{...link,...lifecycle,mark:linkedRead||relink?next:link.mark,
      manualRevision:(link.manualRevision||0)+Number(manual||relink),publishedRevision:saved.revision});
-    return {code:actualChanged||progressChanged||inventoryChanged||resourcesChanged||!previous?'updated':'unchanged',
-     actualChanged,progressChanged,inventoryChanged,resourcesChanged,published:true,
+    return {code:actualChanged||progressChanged||inventoryChanged||resourcesChanged||difficultyChanged||!previous?'updated':'unchanged',
+     actualChanged,progressChanged,inventoryChanged,resourcesChanged,difficultyChanged,published:true,
      ...(planChanged&&{planKey,priorPlan})};
    });
    let outcome=await commit();
    if(outcome.result.retryHydration){await hydrateParty();outcome=await commit();}
    td78ProjectionWarning(outcome);
-   const {code,published,actualChanged,progressChanged,inventoryChanged,resourcesChanged,planKey,priorPlan}=outcome.result;
+   const {code,published,actualChanged,progressChanged,inventoryChanged,resourcesChanged,difficultyChanged,planKey,priorPlan}=outcome.result;
    if(!published)return code;
    td78AcceptTeam(outcome.state,teamId);
    const team=teams.find(t=>t.id===teamId);
    if(!team)return code;
    if(priorPlan)window.dispatchEvent(new CustomEvent('td78:planned-move-order',{detail:{key:planKey,prior:priorPlan,
     next:td78Store.entry(outcome.state,'plans',planKey)}}));
-   if(progressChanged||actualChanged||resourcesChanged)td78NotifyTeamSaved([teamId]);
+   if(progressChanged||actualChanged||resourcesChanged||difficultyChanged)td78NotifyTeamSaved([teamId]);
    if(inventoryChanged)window.dispatchEvent(new CustomEvent('td78:machine-inventory',{detail:{teamId}}));
    if(progressChanged)window.dispatchEvent(new CustomEvent('td77:progression',{detail:{teamId}}));
    if(actualChanged){

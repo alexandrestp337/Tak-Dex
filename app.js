@@ -133,6 +133,8 @@ function save({deletedId=null,expectedPlans={}}={}){
       delete snapshot.machineInventoryGame;
       delete snapshot.resourceInventory;
       delete snapshot.resourceInventoryGame;
+      delete snapshot.difficulty;
+      delete snapshot.difficultyGame;
      }
     }
     td78Store.replace(state,'teams',id,write.proposed);
@@ -436,8 +438,17 @@ function td73SelectMenu(select,trigger,title,id='td73SelectDialog'){
  if(select.matches('#td2TeamAbility,#td77DexAbility,[data-field=ability]'))dialog.classList.add('td-cycle-ability-picker');
  dialog.setAttribute('aria-labelledby',id+'Title');
  const options=[...select.options];
+ const gym=select.id==='planTrainer'&&$('planMode').value==='gym';
+ const gymGame=gym?$('planGame').value:null;
+ if(gym)dialog.classList.add('td13-gym-picker');
+ const labelFor=option=>{
+  const label=safe(option.textContent);
+  const trainer=option.value.split(' (')[0];
+  const match=td13GymBadge(gymGame,trainer);
+  return match?'<span>'+label+'</span><small>#'+match.number+' · '+safe(match.badge)+'</small>':label;
+ };
  dialog.innerHTML=`<h3 id="${id}Title">${safe(title)}</h3><div class="td72-deadline-options">${options.map((option,index)=>
-  option.hidden||option.closest('optgroup')?.hidden?'':`<button type="button" class="td774-secondary" data-value="${safe(option.value)}" data-option="${index}" aria-pressed="${option.selected}" ${option.disabled||option.parentElement.disabled?'disabled':''}>${safe(option.textContent)}</button>`).join('')}</div>
+  option.hidden||option.closest('optgroup')?.hidden?'':`<button type="button" class="td774-secondary" data-value="${safe(option.value)}" data-option="${index}" aria-pressed="${option.selected}" ${option.disabled||option.parentElement.disabled?'disabled':''}>${labelFor(option)}</button>`).join('')}</div>
   <button type="button" class="td774-secondary" data-cancel>Cancel</button>`;
  dialog.addEventListener('close',()=>{dialog.remove();trigger.focus({preventScroll:true});},{once:true});
  dialog.onclick=event=>{
@@ -460,6 +471,9 @@ function td73SelectMenu(select,trigger,title,id='td73SelectDialog'){
  };
  document.body.append(dialog);dialog.showModal();
  (dialog.querySelector('[aria-pressed=true]:enabled')||dialog.querySelector('[data-option]:enabled'))?.focus();
+}
+function td13GymBadge(game,trainer){
+ return game?window.takDexMapsV73?.gymBadges(game).find(row=>row.trainer.split(' / ').includes(trainer)):null;
 }
 function td73PickerTarget(event){
  const select=event.target.closest('main select, dialog select');
@@ -592,7 +606,7 @@ function openTeam(id){
    if(typeof syncPlanner==='function'){refreshPlannerTeamMenu();$('planTeam').value=current.id;syncPlanner();}
    window.dispatchEvent(new CustomEvent('td75:active-game',{detail:{game:current.game,teamId:current.id}}));
  }else if($('planTeam')&&$('planTeam').value!==current.id&&changedTeam){
-   refreshPlannerTeamMenu();$('planTeam').value=current.id;importPlannerTeam();
+   refreshPlannerTeamMenu();$('planTeam').value=current.id;syncPlanner();
  }
  if($('mapsGame')&&['Platinum','Black','White','Black 2','White 2'].includes(current.game)){
    if($('mapsGame').value!==current.game)$('mapsGame').value=current.game;
@@ -688,23 +702,61 @@ async function td71SavePokemonDraft(){
 $('pokeForm').onsubmit=e=>{e.preventDefault();void td71SavePokemonDraft();};
 $('pokeDialog').addEventListener('cancel',e=>{e.preventDefault();$('cancelPoke').click();});
 $('evolvePoke').onclick=()=>evolveSlot(slotIndex);$('removePoke').onclick=async()=>{const team=current,i=slotIndex;if(!await td78Confirmation('Remove this Pokémon from the team?','','Remove',true)||team!==current||i!==slotIndex)return;current.pokemon[slotIndex]=null;td74CloseInline();save();showSlots();showTeams();if($('pokeDialog').open)$('pokeDialog').close()};$('cancelPoke').onclick=async()=>{if(!await td74ConfirmCloseInline())return;showTeams();if($('pokeDialog').open)$('pokeDialog').close()};
-$('game').innerHTML='<option value="">Choose game…</option>'+games.map(g=>`<option>${g}</option>`).join('');$('game').value='';$('game').required=true;const td71TeamName=$('teamName');function td71UpdateTeamPlaceholder(){td71TeamName.placeholder=games.includes($('game').value)?'My '+$('game').value+' team':'My Pokémon team'}$('game').addEventListener('change',td71UpdateTeamPlaceholder);td71UpdateTeamPlaceholder();$('addTeam').onclick=()=>{$('game').value='';td71UpdateTeamPlaceholder();$('newDialog').showModal()};$('cancelNew').onclick=()=>$('newDialog').close();$('newForm').onsubmit=async e=>{
+const TD13_DIFFICULTIES=['Easy','Normal','Challenge'];
+const td13IsBW2=game=>game==='Black 2'||game==='White 2';
+function td13ObservedDifficulty(team,game){
+ const snapshot=team?.saveLink;
+ return td13IsBW2(game)&&snapshot?.difficultyGame===game&&TD13_DIFFICULTIES.includes(snapshot.difficulty)?snapshot.difficulty:null;
+}
+function td13Difficulty(team,game=team?.game){
+ return td13IsBW2(game)?td13ObservedDifficulty(team,game)||(team?.game===game&&TD13_DIFFICULTIES.includes(team.difficulty)?team.difficulty:'Normal'):null;
+}
+function td13DifficultyControl(select,team){
+ const field=document.querySelector('[data-td13-difficulty="'+select.id+'"]');
+ const game=select.value,observed=td13ObservedDifficulty(team,game);
+ field.hidden=!td13IsBW2(game);
+ field.dataset.mode=td13Difficulty(team,game)||'Normal';
+ field.innerHTML='<legend>Difficulty</legend><div>'+TD13_DIFFICULTIES.map(label=>'<button type="button" class="td774-secondary" aria-pressed="'+(field.dataset.mode===label)+'"'+(observed?' disabled':'')+'>'+label+'</button>').join('')+'</div>'+(observed?'<small class="note">From linked save</small>':'');
+}
+for(const [select,team] of [[ $('game'),()=>null ],[ $('editTeamGame'),()=>current ]]){
+ const field=document.createElement('fieldset');
+ field.dataset.td13Difficulty=select.id;
+ field.className='td13-difficulty';
+ field.hidden=true;
+ select.closest('label').after(field);
+ select.addEventListener('change',()=>td13DifficultyControl(select,team()));
+ field.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button||button.disabled)return;
+  field.dataset.mode=button.textContent;
+  for(const option of field.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button));
+ });
+}
+function td13DifficultyChoice(select){
+ return td13IsBW2(select.value)?document.querySelector('[data-td13-difficulty="'+select.id+'"]').dataset.mode||'Normal':null;
+}
+$('game').innerHTML='<option value="">Choose game…</option>'+games.map(g=>`<option>${g}</option>`).join('');$('game').value='';$('game').required=true;const td71TeamName=$('teamName');function td71UpdateTeamPlaceholder(){td71TeamName.placeholder=games.includes($('game').value)?'My '+$('game').value+' team':'My Pokémon team'}$('game').addEventListener('change',td71UpdateTeamPlaceholder);td71UpdateTeamPlaceholder();$('addTeam').onclick=()=>{$('game').value='';td71UpdateTeamPlaceholder();td13DifficultyControl($('game'),null);$('newDialog').showModal()};$('cancelNew').onclick=()=>$('newDialog').close();$('newForm').onsubmit=async e=>{
  e.preventDefault();
  const game=$('game').value,name=$('teamName').value.trim();
  if(!games.includes(game)){$('game').reportValidity();return;}
  if(!name){$('teamName').focus();return;}
  const create=e.submitter||$('newForm').querySelector('button[type=submit]');
  create.disabled=true;
- const team={id:td71NewTeamId(),name,game,pokemon:Array(6).fill(null)};
+ const difficulty=td13DifficultyChoice($('game'));
+ const team={id:td71NewTeamId(),name,game,pokemon:Array(6).fill(null),...(difficulty&&{difficulty})};
  try{
   await td78CreateTeam(team);
   $('newDialog').close();$('teamName').value='';showTeams();openTeam(team.id);
  }catch(error){td78WriteWarning(error,team);}
  finally{create.disabled=false;}
 };$('closeTeam').onclick=td70CloseTeam;$('editTeamGame').innerHTML=games.map(g=>`<option>${g}</option>`).join('');
-$('editTeam').onclick=()=>{if(!current)return;$('editTeamName').value=current.name;$('editTeamGame').value=current.game;$('editTeamDialog').showModal()};
+$('editTeam').onclick=()=>{if(!current)return;$('editTeamName').value=current.name;$('editTeamGame').value=current.game;td13DifficultyControl($('editTeamGame'),current);$('editTeamDialog').showModal()};
 $('cancelEditTeam').onclick=()=>$('editTeamDialog').close();
-$('editTeamForm').onsubmit=e=>{e.preventDefault();if(!current)return;const name=$('editTeamName').value.trim();if(!name)return;if(!games.includes($('editTeamGame').value)){td78Confirmation('Choose a valid game.','',null);return}current.name=name;current.game=$('editTeamGame').value;save();showTeams();openTeam(current.id);$('editTeamDialog').close()};
+$('editTeamForm').onsubmit=e=>{e.preventDefault();if(!current)return;const name=$('editTeamName').value.trim();if(!name)return;if(!games.includes($('editTeamGame').value)){td78Confirmation('Choose a valid game.','',null);return}const game=$('editTeamGame').value,choice=td13DifficultyChoice($('editTeamGame'));
+ current.name=name;current.game=game;
+ if(choice&&!td13ObservedDifficulty(current,game))current.difficulty=choice;
+ else if(!choice)delete current.difficulty;
+ save();showTeams();openTeam(current.id);$('editTeamDialog').close()};
 function td70DownloadFile(filename,contents){
  const blob=new Blob([contents],{type:'application/json'}),url=URL.createObjectURL(blob);
  const link=document.createElement('a');link.href=url;link.download=filename;
@@ -767,7 +819,7 @@ window.addEventListener('td78:machine-inventory',event=>{
 });
 async function td70ExportTeam(team){
  if(!team)return;
- const payload={format:'takdex-team',version:3,team:{name:team.name,game:team.game,pokemon:team.pokemon},
+ const payload={format:'takdex-team',version:3,team:{name:team.name,game:team.game,pokemon:team.pokemon,...(td13Difficulty(team)&&{difficulty:td13Difficulty(team)})},
   plan:td77ReadPlans()[team.game+':'+team.id],progression:td77ProgressSnapshot(team.saveLink?.progression)};
  const json=JSON.stringify(payload,null,2);
  const filename='takdex-'+team.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.json';
@@ -794,7 +846,8 @@ $('importTeamFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)r
  if(file.size>2000000)throw Error('File is too large');
  const {team:source,plan,progression:observed,warnings}=window.takDexImportV78.validate(JSON.parse(await file.text()),games);
  const pokemon=Array.from({length:6},(_,i)=>source.pokemon[i]?{...source.pokemon[i],nickname:source.pokemon[i].nickname?.slice(0,30)||''}:null);
- const team={id:td71NewTeamId(),name:source.name.slice(0,40),game:source.game,pokemon};
+ const difficulty=td13IsBW2(source.game)&&TD13_DIFFICULTIES.includes(source.difficulty)?source.difficulty:null;
+ const team={id:td71NewTeamId(),name:source.name.slice(0,40),game:source.game,pokemon,...(difficulty&&{difficulty})};
  const progression=td77ProgressSnapshot(observed);
  if(progression)team.saveLink={progression,exportedSnapshot:true};
  await td78CreateTeam(team,plan);showTeams();$('newDialog').close();openTeam(team.id);if(warnings.length)td78Confirmation('Team imported',warnings.join('\n'),null);}catch(err){td78Confirmation('Could not import team',err.message,null)}finally{e.target.value=''}};
@@ -2471,10 +2524,100 @@ function trainerPresetSet(game,cat){
  if(cat==='elite'&&game==='Emerald')return Object.fromEntries(Object.entries(emeraldLeague).map(([n,rows])=>[n,{v1:rows,v2:rows}]));
  return trainerRostersV57[game]?.[cat]||null;
 }
+function td13PresetVersion(preset,team,game,mode,rematch=false){
+ if(!preset)return null;
+ const preferred=rematch?'v2':'v1';
+ if(!['gym','elite'].includes(mode))return preset[preferred]?preferred:'v1';
+ const difficulty=td13Difficulty(team,game);
+ if(difficulty==='Easy')return null;
+ const challenge=rematch?'v4':'v3';
+ if(difficulty==='Challenge'&&preset[challenge])return challenge;
+ return preset[preferred]?preferred:'v1';
+}
+function td13DefaultBattleVersion(preset,rematch=false,mode=$('planMode').value){
+ return td13PresetVersion(preset,selectedTeam('planTeam'),$('planGame').value,mode,rematch)||(rematch&&preset?.v2?'v2':'v1');
+}
 function plannerPresetSet(){return trainerPresetSet($('planGame').value,$('planMode').value);}
+let td13BattleContext='',td13VersionOverride=false,td13SelectedOpponent=0;
+const td13OpponentStore='takdex-v13-opponent:';
+function td13BattleContextKey(){
+ const game=$('planGame').value,team=$('planTeam').value;
+ return games.includes(game)&&team?JSON.stringify([game,team]):'';
+}
+function td13OpponentRows(rows){
+ if(!Array.isArray(rows)||rows.length>6)return null;
+ const cleanRow=row=>{
+  if(!row||typeof row.name!=='string'||row.name.length>90)return null;
+  if(!row.name)return {name:'',level:50,moves:[]};
+  const moves=Array.isArray(row.moves)?row.moves.slice(0,4).map(move=>typeof move==='string'&&move.length<=90?move:''):[];
+  const statAdjustments=Object.fromEntries(TD74_STAT_KEYS.filter(key=>Number.isInteger(row.statAdjustments?.[key])&&Math.abs(row.statAdjustments[key])<=10000).map(key=>[key,row.statAdjustments[key]]));
+  const take=(key,max)=>typeof row[key]==='string'&&row[key].length<=max?row[key]:'';
+  return {name:row.name,level:tdDev1Level(row.level),moves,item:take('item',80),ability:take('ability',80),statAdjustments,
+   ...(Number.isInteger(row.id)&&row.id>0&&row.id<=100000&&{id:row.id}),
+   ...(take('trainerForm',90)&&{trainerForm:row.trainerForm}),
+   ...(Number.isInteger(row.challengeOffset)&&row.challengeOffset>=1&&row.challengeOffset<=5&&{challengeOffset:row.challengeOffset})};
+ };
+ const result=rows.map(cleanRow);
+ return result.every(Boolean)&&result.some(row=>row.name)?result:null;
+}
+function td13StoredOpponent(key){
+ try{
+  const row=JSON.parse(localStorage.getItem(td13OpponentStore+key)||'null');
+  return row&&['gym','elite','story','custom'].includes(row.mode)?row:null;
+ }catch{return null;}
+}
+function td13RememberOpponent(selected=td13SelectedOpponent){
+ const key=td13BattleContextKey();
+ if(!key||key!==td13BattleContext)return;
+ const mode=$('planMode').value,trainer=$('planTrainer').value,version=$('planVersion').value;
+ const rows=td13OpponentRows(plannerOpp);
+ if(!rows||mode!=='custom'&&!plannerPresetSet()?.[trainer]?.[version])return;
+ td13SelectedOpponent=Number.isInteger(selected)&&rows[selected]?.name?selected:rows.findIndex(row=>row.name);
+ try{localStorage.setItem(td13OpponentStore+key,JSON.stringify({mode,trainer,version,rows,selected:td13SelectedOpponent,override:td13VersionOverride}));}
+ catch{/* The current in-memory opponent remains usable when preference storage is unavailable. */}
+}
+function td13RestoreOpponent(){
+ const key=td13BattleContextKey(),edition=$('planGame').value;
+ if(key===td13BattleContext)return undefined;
+ td13BattleContext=key;td13VersionOverride=false;td13SelectedOpponent=0;
+ const stored=key?td13StoredOpponent(key):null;
+ let restored=null;
+ if(stored){
+  const rows=td13OpponentRows(stored.rows);
+  const mode=stored.mode,preset=trainerPresetSet(edition,mode)?.[stored.trainer];
+  if(mode==='custom'&&rows)restored={...stored,rows};
+  else if(preset?.[stored.version]){
+   const version=stored.override?stored.version:td13DefaultBattleVersion(preset,/^v[24]$/.test(stored.version),mode);
+   restored={...stored,version,rows:stored.version===version?rows:null};
+   td13VersionOverride=stored.override===true;
+  }
+ }
+ $('planMode').value=restored?.mode||'elite';
+ if(restored?.rows?.[restored.selected]?.name)td13SelectedOpponent=restored.selected;
+ return restored;
+}
+function td13SyncDifficulty(teamIds){
+ const team=selectedTeam('planTeam');
+ if(!team||!teamIds.includes(team.id)||td13VersionOverride||!['gym','elite'].includes($('planMode').value))return;
+ const preset=plannerPresetSet()?.[$('planTrainer').value];
+ if(!preset)return;
+ const old=$('planVersion').value,version=td13DefaultBattleVersion(preset,/^v[24]$/.test(old));
+ if(version!==old){$('planVersion').value=version;loadPlannerRoster();td13RememberOpponent();}
+ else td13EasyRosterNote(preset,$('planMode').value,$('planGame').value,version);
+}
+function td13EasyRosterNote(preset,mode,game,version){
+ const note=$('eliteNote');
+ if(preset&&['gym','elite'].includes(mode)&&['v1','v2'].includes(version)){
+  if(td13Difficulty(selectedTeam('planTeam'),game)==='Easy')note.textContent='Easy Mode roster unverified · Showing Normal Mode';
+  else if(note.textContent.startsWith('Easy Mode roster unverified'))note.textContent='';
+ }
+}
+window.addEventListener('td74:team-saved',event=>td13SyncDifficulty(event.detail.teamIds||[]));
 function syncPlanner(){
  refreshPlannerTeamMenu();
- const oldTrainer=$('planTrainer').value,game=$('planGame').value,mode=$('planMode').value;
+ const restored=td13RestoreOpponent();
+ const oldTrainer=restored===undefined?$('planTrainer').value:restored?.trainer||'';
+ const game=$('planGame').value,mode=$('planMode').value;
  const hasElite=game==='Emerald'||Boolean(trainerRostersV57[game]?.elite);
  const hasGym=Boolean(trainerRostersV57[game]?.gym);
  const hasStory=Boolean(trainerRostersV57[game]?.story);
@@ -2493,7 +2636,9 @@ function syncPlanner(){
  $('planVersion').querySelector('[value="v2"]').textContent=game==='Emerald'?'Repeat League challenge (same roster)':'Rematch / second challenge';
  const source=trainerSourceV57[game];
  $('eliteNote').textContent=custom||rosters?'':'No opponent preset for this game.';
- loadPlannerRoster();importPlannerTeam();
+ if(restored?.version&&selected?.[restored.version])$('planVersion').value=restored.version;
+ loadPlannerRoster({defaultVersion:!restored&&(!td13VersionOverride||oldTrainer!==$('planTrainer').value),restoredRows:restored?.rows});
+ importPlannerTeam();
 }
 function importPlannerTeam(){
  const t=selectedTeam('planTeam'),game=$('planGame').value;td73PlannerSourceTeam=t?.id||'';
@@ -2590,24 +2735,30 @@ async function td79CoverageInventory(){
  }));
 }
 window.takDexCoverageV79={inventory:td79CoverageInventory};
-function loadPlannerRoster(){
- const request=++td70TrainerRosterToken,rosters=plannerPresetSet(),sel=rosters?.[$('planTrainer').value];
- if($('planMode').value!=='custom')td61SyncVersionOptions(sel);
+function loadPlannerRoster({defaultVersion=false,restoredRows=null}={}){
+ const rosters=plannerPresetSet(),sel=rosters?.[$('planTrainer').value];
+ if($('planMode').value!=='custom'){
+  td61SyncVersionOptions(sel);
+  if(defaultVersion)$('planVersion').value=td13DefaultBattleVersion(sel);
+ }
  const row=sel?.[$('planVersion').value]||sel?.v1;
  const game=$('planGame').value,trainer=$('planTrainer').value,mode=$('planMode').value,version=$('planVersion').value;
- const context=game+'|'+mode;
- if(mode==='custom'&&td77OpponentContext===context)return;
+ const context=JSON.stringify([td13BattleContextKey(),game,mode,trainer,version]);
+ if(context===td77OpponentContext&&!restoredRows)return;
  td77OpponentContext=context;
- plannerOpp=row?row.map((entry,i)=>td79TrainerRecord(game,mode,trainer,version,entry,i).record):Array.from({length:6},()=>({name:'',level:50,moves:[]}));
+ const request=++td70TrainerRosterToken;
+ const defaults=row?row.map((entry,i)=>td79TrainerRecord(game,mode,trainer,version,entry,i).record):Array.from({length:6},()=>({name:'',level:50,moves:[]}));
+ plannerOpp=restoredRows?restoredRows.map((saved,i)=>saved.name===defaults[i]?.name?{...defaults[i],...saved}:saved):defaults;
  renderPlannerSlots('planOpp',plannerOpp,false);
  if(mode!=='custom')$('planResults').innerHTML='';
  if(['Black 2','White 2'].includes(game)&&['v3','v4'].includes(version)&&mode!=='custom')$('eliteNote').textContent='Challenge Mode: stats use Normal Mode levels and 30 IVs; displayed levels are used for damage. Nature and EVs remain estimates.';else if(mode!=='custom')$('eliteNote').textContent='';
+ td13EasyRosterNote(sel,mode,game,version);
  if(mode==='story'){
   const route=td63RouteTrainersByGame[game]?.[trainer];
   if(route)$('eliteNote').textContent=[route.condition,route.party.some(row=>!row[4].length)&&'Some opponent moves unverified.',
    route.party.some(row=>!row[2])&&'Some opponent abilities unverified.'].filter(Boolean).join(' · ');
  }
- if(game==='Platinum'&&mode!=='custom'&&row&&!(mode==='elite'&&version==='v2'&&window.takDexPlatinumLeagueV77?.get(trainer,version,row[0]?.[0]))){
+ if(game==='Platinum'&&mode!=='custom'&&row&&!restoredRows&&!(mode==='elite'&&version==='v2'&&window.takDexPlatinumLeagueV77?.get(trainer,version,row[0]?.[0]))){
   $('eliteNote').insertAdjacentHTML('beforeend',' <span id="td70TrainerLoadNote">Loading Platinum opponent attacks…</span>');
   td70PlatinumTrainerCatalog().then(catalog=>{
    if(request!==td70TrainerRosterToken)return;
@@ -2679,6 +2830,7 @@ function plannerEdit(e){const x=e.target;if(!x.dataset.plan)return;const arr=x.d
  if(field==='move') {arr[i].moves=plannerMovesFour(arr[i]);arr[i].moves[Number(x.dataset.moveIndex)]=x.value.trim().toLowerCase().replace(/\s+/g,'-');}
  else {if(field==='name'&&arr[i].name!==x.value.trim().toLowerCase().replace(/\s+/g,'-')){delete arr[i].challengeOffset;arr[i].ability='';arr[i].abilities=[];arr[i].weight=null;arr[i].baseStats=null;arr[i].types=[];arr[i].id=null;arr[i].savedMoveMeta=[];const sel=x.closest('details')?.querySelector('select[data-field="ability"]');if(sel)sel.innerHTML=td2AbilityOptions(arr[i],'');}arr[i][field]=field==='level'?tdDev1Level(x.value,arr[i].level||50):field==='item'?x.value:x.value.trim().toLowerCase().replace(/\s+/g,'-');}
  if(field==='name'&&e.type==='change'){const sel=x.closest('details')?.querySelector('select[data-field="ability"]');if(sel)td2HydrateAbilitySelect(sel);}
+ if(x.dataset.plan==='opp'&&e.type!=='input')td13RememberOpponent();
  const slot=x.closest('.td63-slot'),summary=slot?.querySelector('.td63-slot-summary');
  if(summary){const item=arr[i],title=summary.querySelector('strong'),meta=summary.querySelector('.td74-slot-meta');
   if(title)title.innerHTML='#'+(i+1)+' · <span class="td77-plain-poke-name">'+safe(td41PokemonLabel(tak67PlannerValue(item.name)||'Empty slot'))+'</span>'; 
@@ -2734,7 +2886,9 @@ if(!$('planMode').querySelector('[value="gym"]'))$('planMode').querySelector('[v
 if(!$('planMode').querySelector('[value="story"]'))$('planMode').querySelector('[value="custom"]').insertAdjacentHTML('beforebegin','<option value="story">Story / Special Battles</option>');
 $('planMode').parentElement.firstChild.textContent='Opponent category';
 $('planVersion').parentElement.firstChild.textContent='Battle version';
-$('planGame').onchange=()=>{td70PlannerRequest++;plannerOwn=[];renderPlannerSlots('planOwn',plannerOwn,true);$('planResults').textContent='Choose an opponent and analyze matchups.';syncPlanner()};$('planMode').onchange=syncPlanner;$('planTrainer').onchange=()=>{loadPlannerRoster();const note=$('eliteNote');if(note){const double=$('planMode').value==='gym'&&$('planTrainer').value==='Tate & Liza';note.dataset.double=String(double);if(double&&!note.textContent.includes('double battle'))note.insertAdjacentHTML('beforeend',' <b>Tate &amp; Liza is a double battle; planner calculations remain individual.</b>')}};$('planVersion').onchange=loadPlannerRoster;$('planTeam').onchange=()=>{const t=selectedTeam('planTeam');if(t&&t.game!==$('planGame').value){refreshPlannerTeamMenu();return}if(t)openTeam(t.id);importPlannerTeam();$('planResults').textContent='Choose an opponent and analyze matchups.'};
+$('planGame').onchange=()=>{td70PlannerRequest++;plannerOwn=[];renderPlannerSlots('planOwn',plannerOwn,true);$('planResults').textContent='Choose an opponent and analyze matchups.';syncPlanner()};$('planMode').onchange=()=>{td13VersionOverride=false;td13SelectedOpponent=0;syncPlanner();td13RememberOpponent();};
+$('planTrainer').onchange=()=>{td13VersionOverride=false;td13SelectedOpponent=0;loadPlannerRoster({defaultVersion:true});td13RememberOpponent();const note=$('eliteNote');if(note){const double=$('planMode').value==='gym'&&$('planTrainer').value==='Tate & Liza';note.dataset.double=String(double);if(double&&!note.textContent.includes('double battle'))note.insertAdjacentHTML('beforeend',' <b>Tate &amp; Liza is a double battle; planner calculations remain individual.</b>')}};$('planVersion').onchange=()=>{td13VersionOverride=true;td13SelectedOpponent=0;loadPlannerRoster();td13RememberOpponent();};
+$('planTeam').onchange=()=>{const t=selectedTeam('planTeam');if(t&&t.game!==$('planGame').value){refreshPlannerTeamMenu();return}if(t)openTeam(t.id);syncPlanner();$('planResults').textContent='Choose an opponent and analyze matchups.'};
 // V73 DEV5: load the exact Platinum gym preset straight from a map badge.
 // Preserve the player's 6v6 Pokémon and levels when the game is already Platinum.
 window.takDexOpenGymFromMapV73=function(trainer,mapGame='Platinum'){
@@ -2745,8 +2899,11 @@ window.takDexOpenGymFromMapV73=function(trainer,mapGame='Platinum'){
  $('planMode').value='gym';
  $('planVersion').value='v1';
  syncPlanner();
+ $('planMode').value='gym';
+ syncPlanner();
  $('planTrainer').value=trainer;
- loadPlannerRoster();
+ td13VersionOverride=false;td13SelectedOpponent=0;
+ loadPlannerRoster({defaultVersion:true});td13RememberOpponent();
  if(owned){plannerOwn=owned;renderPlannerSlots('planOwn',plannerOwn,true);}
  $('planResults').innerHTML='';
  openTool('plannerPage',3);
@@ -5402,7 +5559,7 @@ document.addEventListener('keydown',event=>{
  function message(t){$('td4OpponentStatus').textContent=t;}
  function render(){const g=$('planGame').value;host.hidden=$('planMode').value!=='custom';if(g!==previousGame){selected='';$('td4OpponentName').value='';previousGame=g;}const rows=read().filter(x=>x.game===g);if(!rows.some(x=>x.id===selected))selected='';$('td4OpponentSelect').innerHTML='<option value="">New / select saved opponent…</option>'+rows.map(x=>`<option value="${safe(x.id)}">${safe(x.name)}</option>`).join('');$('td4OpponentSelect').value=selected;$('td4OpponentDelete').disabled=!selected;}
  function write(rows){try{localStorage.setItem(key,JSON.stringify(rows));return true}catch{message('Could not save opponent. Storage unavailable.');return false}}
- function load(id){const r=read().find(p=>p.id===id&&p.game===$('planGame').value);if(!r)return;selected=id;$('td4OpponentName').value=r.name;++td70TrainerRosterToken;++td70PlannerRequest;plannerOpp=clone(r.rows);renderPlannerSlots('planOpp',plannerOpp,false);render();message('Loaded '+r.name);$('planAnalyze').click();}
+ function load(id){const r=read().find(p=>p.id===id&&p.game===$('planGame').value);if(!r)return;selected=id;$('td4OpponentName').value=r.name;++td70TrainerRosterToken;++td70PlannerRequest;plannerOpp=clone(r.rows);renderPlannerSlots('planOpp',plannerOpp,false);td13RememberOpponent();render();message('Loaded '+r.name);$('planAnalyze').click();}
  function commit(){const name=$('td4OpponentName').value.trim(),game=$('planGame').value;if(!games.includes(game)||!name||!plannerOpp.some(x=>x?.name)){message('Choose a game, name and at least one Pokémon.');return;}const list=read(),old=list.find(x=>x.id===selected&&x.game===game);const update=!!old;if(list.some(x=>x.game===game&&x.name.toLowerCase()===name.toLowerCase()&&(!update||x.id!==selected))){message('That preset name already exists.');return;}const id=update?old.id:td71NewTeamId();const next={id,game,name,rows:clone(plannerOpp.slice(0,6)),updated:Date.now()};const all=update?list.map(x=>x.id===id?next:x):[...list,next];if(write(all)){selected=id;render();message('Saved '+name);}}
  $('td4OpponentSelect').onchange=()=>{const id=$('td4OpponentSelect').value;if(id)load(id);else{selected='';$('td4OpponentName').value='';render();}};
  $('td4OpponentSave').onclick=commit;
@@ -5705,7 +5862,7 @@ document.addEventListener('keydown',event=>{
  }
  function leagueTargets(game){const catalog=pack?.game===game?pack.mons:[];const elite=game==='Emerald'?Object.fromEntries(Object.entries(emeraldLeague).map(([k,v])=>[k,{v1:v}])):trainerRostersV57[game]?.elite||{};const gyms=trainerRostersV57[game]?.gym||{};
  const firstLeague=Object.fromEntries(Object.entries(elite).filter(([name])=>!/(postgame|rematch)/i.test(name)));
- const trainers={...gyms,...firstLeague};return Object.entries(trainers).map(([name,preset])=>({name,gym:Object.hasOwn(gyms,name),rows:(preset.v1||[]).map(r=>{const n=clean(r[0]),id=window.takDexBWCoreV75?.ids?.[n]||window.takDexSpriteIdsV77?.[n]||(n==='jellicent'?593:0),rec=catalog.find(p=>clean(p[1])===n)||catalog.find(p=>id&&Number(p[0])===Number(id)),extra=leagueInfo.get(game+':'+n);return {name:r[0],id:extra?.id||rec?.[0]||id,types:extra?.types||rec?.[2]||(n==='jellicent'?['water','ghost']:null),image:extra?.image||'',level:r[1]}})}));}
+ const trainers={...gyms,...firstLeague};return Object.entries(trainers).map(([name,preset])=>({name,gym:Object.hasOwn(gyms,name),rows:(preset[td13PresetVersion(preset,actual(),game,Object.hasOwn(gyms,name)?'gym':'elite')]||[]).map(r=>{const n=clean(r[0]),id=window.takDexBWCoreV75?.ids?.[n]||window.takDexSpriteIdsV77?.[n]||(n==='jellicent'?593:0),rec=catalog.find(p=>clean(p[1])===n)||catalog.find(p=>id&&Number(p[0])===Number(id)),extra=leagueInfo.get(game+':'+n);return {name:r[0],id:extra?.id||rec?.[0]||id,types:extra?.types||rec?.[2]||(n==='jellicent'?['water','ghost']:null),image:extra?.image||'',level:r[1]}})}));}
  function leagueCoverage(slots,game){const gen=gameGeneration(game);return leagueTargets(game).map(t=>({name:t.name,total:t.rows.length,known:t.rows.filter(r=>r.types?.length).length,covered:t.rows.filter(r=>r.types?.length&&slots.some(p=>p?.types?.some(a=>matchup(a,r.types,gen)>1))).length}));}
  function acquisitionEffort(candidate,timing,member){
   if(!member||timing.kind==='owned')return 0;
@@ -6293,7 +6450,7 @@ document.addEventListener('keydown',event=>{
   const record=catalog?.places.find(place=>place.kind==='gym'&&(sequel?
    leaders[before]===name&&place.name.startsWith(title):
    place.city===city&&place.leader?.split(' / ').includes(name)));
-  const badge=record?.badge||record?.name.split(' · ')[1];
+  const badge=td13GymBadge(game,name)?.badge||record?.badge||record?.name.split(' · ')[1];
   const count=actual()?.saveLink?.progression?.badgeCount;
   const status=count==null?'':before<count?'Completed':before===count?'Next Gym':'Upcoming';
   return `<summary class="td775-gym-header"><span><b>${safe(name)}</b>${record&&city?`<small>${td77AcquisitionLinks(city,game)}</small>`:''}</span><span>${status?`<small>${status}</small>`:''}${badge?`<small>#${before+1} · ${safe(badge)}</small>`:''}</span></summary>`;

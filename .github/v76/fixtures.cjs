@@ -70,6 +70,14 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
    bytes.writeUInt16LE(id,bag+0x624+4*i);
    bytes.writeUInt16LE(count,bag+0x626+4*i);
   });
+  if(sequel&&Object.hasOwn(progress,'difficulty')){
+   const block=offset+0x25800,key=0xffeeddcc;
+   bytes.writeUInt32LE(key,block+0x5c);
+   const selection={Easy:0x31239,Normal:0x15657,Challenge:0x49589,Unknown:0x12345}[progress.difficulty];
+   const encoded=selection==null?0:(selection^key)>>>0;
+   bytes.writeUInt32LE(encoded,block+0x50);
+   blocks.push([block,0x60,69]);
+  }
   blocks.push([misc,sequel?0xf0:0xec,52],[event,sequel?0x4e0:0x3ec,45],[bag,sequel?0x9ec:0x9c0,25]);
  }
  for(const [start,length,index] of blocks){

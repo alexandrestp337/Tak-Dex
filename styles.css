@@ -2538,3 +2538,12 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td78MoveComparison .td78-comparison-delta{grid-column:1/-1;text-align:center;color:var(--good)}
 #td78MoveComparison #td78ComparisonSuggest{max-height:min(44vh,260px);overflow-y:auto}
 #td68MovePage #td78MoveSearchClear,#td78MoveComparison [data-td78-comparison-clear]{inset-inline-end:5px}
+
+.td13-difficulty{min-width:0;margin:0 0 8px;padding:0;border:0}
+.td13-difficulty legend{padding:0;margin-bottom:4px;color:var(--muted)}
+.td13-difficulty div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.td13-difficulty button{min-height:34px;padding:4px 2px}
+.td13-difficulty button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.td13-difficulty button:disabled{opacity:1}
+.td13-gym-picker .td72-deadline-options button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.td13-gym-picker .td72-deadline-options small{flex:none;color:var(--muted);font-weight:500}

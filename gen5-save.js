@@ -118,6 +118,11 @@
   const count=inventory[key]??0;
   return Number.isInteger(count)&&count>=0&&count<=999?count:null;
  }
+ // BW2 Key System block 69. Zero means Normal. Unknown nonzero keys are invalid evidence.
+ function activeDifficulty(data,start){
+  const code=data.getUint32(start+0x50,true);
+  return code===0?'Normal':({0x31239:'Easy',0x15657:'Normal',0x49589:'Challenge'})[(code^data.getUint32(start+0x5c,true))>>>0];
+ }
  function parse(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.length!==0x80000) throw Error('Choose a 512 KiB raw Black, White, Black 2 or White 2 save.');
@@ -136,6 +141,10 @@
     const pokemon=Array.from({length:count},(_,i)=>record(bytes.subarray(party+8+i*220,party+8+(i+1)*220)));
     const progress=progression(bytes,offset,layout,validBlock);
     const candidate={game:games[version],trainerKey:data.getUint32(trainer+0x14,true),sequence:u16(footer+layout.footer),pokemon,progression:progress};
+    if(version>=22&&validBlock(offset+0x25800,0x60,69)){
+     const difficulty=activeDifficulty(data,offset+0x25800);
+     if(difficulty)candidate.difficulty=difficulty;
+    }
     if(validBlock(offset+0x18400,layout.inventory,25)){
      candidate.machineInventory=machineInventory(data,offset);
      const resources=resourceInventory(data,offset);

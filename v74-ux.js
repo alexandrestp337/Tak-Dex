@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,'-');
 const art=(id,name)=>{const num=Number(id)||window.takDexBWCoreV75?.ids?.[clean(name)]||window.takDexSpriteIdsV77?.[clean(name)]||({pidove:519})[clean(name)]||0;return num?`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${num}.png`:name?`https://play.pokemonshowdown.com/sprites/gen5/${clean(name)}.png`:'';};
-let ownSelection=0,oppSelection=0,last=null,analyzeTimer=null,updating=false,analysisError='',userChoseOwn=false,preserveSyncedMatchup=false;
+let ownSelection=0,oppSelection=td13SelectedOpponent,last=null,analyzeTimer=null,updating=false,analysisError='',userChoseOwn=false,preserveSyncedMatchup=false;
 const strip=$('td74TeamStrips'),focus=$('td74Focus');
 if(!strip||!focus)return;
 const orgOwn=$('planOwn'),orgOpp=$('planOpp'),oldEditors=$('td74PlannerEditors');
@@ -21,7 +21,7 @@ function updateOwnEditorLabel(){
 }
 $('planTeam').addEventListener('change',updateOwnEditorLabel);updateOwnEditorLabel();
 // DEV7: team switches in Team Builder can finish while 6v6 is hidden.
-$('openPlanner')?.addEventListener('click',()=>{last=null;analysisError='';updating=false;queueMicrotask(()=>{updateOwnEditorLabel();if(!$('plannerPage').hidden)scheduleAnalyze();});});
+$('openPlanner')?.addEventListener('click',()=>{last=null;analysisError='';updating=false;queueMicrotask(()=>{updateOwnEditorLabel();if(!$('plannerPage').hidden){oppSelection=td13SelectedOpponent;scheduleAnalyze();}});});
 
 const roster=side=>side==='own'?plannerOwn:plannerOpp;
 function loaded(side,index){const src=roster(side)[index];if(!src?.name||!last)return null;
@@ -204,13 +204,13 @@ for(const [id,source] of [['matchups','battle'],['td74Focus','planner']]){
 }
 function refresh(){updateOwnEditorLabel();renderChips('own');renderChips('opp');renderFocus();mountBattleStats();}
 function suggestedOwn(){return rankedMatchups()[0]?.i??ownSelection;}
-function select(side,i){if(side==='own'){ownSelection=i;userChoseOwn=true;}else{oppSelection=i;userChoseOwn=false;ownSelection=suggestedOwn();}refresh();}
+function select(side,i){if(side==='own'){ownSelection=i;userChoseOwn=true;}else{oppSelection=i;td13RememberOpponent(i);userChoseOwn=false;ownSelection=suggestedOwn();}refresh();}
 function commitLevel(side,i,value){const row=roster(side)[i];if(!row?.name)return;const n=tdDev1Level(value,row.level||50);row.level=n;const field=$(side==='own'?'planOwn':'planOpp').querySelector(`[data-td2-level="${side}:${i}"]`);if(field&&document.activeElement!==field)field.value=String(n);return n;}
 strip.addEventListener('focusin',e=>{if(e.target.matches('[data-td2-level]'))e.target.select()});
 strip.addEventListener('input',e=>{const input=e.target;if(!input.matches('[data-td2-level]')||!/^\d{1,3}$/.test(input.value)||+input.value<1||+input.value>100)return;const [side,i]=input.dataset.td2Level.split(':');commitLevel(side,+i,input.value);refresh();});
-strip.addEventListener('focusout',e=>{const input=e.target;if(!input.matches('[data-td2-level]'))return;const [side,i]=input.dataset.td2Level.split(':');input.value=String(commitLevel(side,+i,input.value));setTimeout(()=>scheduleAnalyze(),180);});
+strip.addEventListener('focusout',e=>{const input=e.target;if(!input.matches('[data-td2-level]'))return;const [side,i]=input.dataset.td2Level.split(':');input.value=String(commitLevel(side,+i,input.value));if(side==='opp')td13RememberOpponent();setTimeout(()=>scheduleAnalyze(),180);});
 strip.addEventListener('keydown',e=>{if(e.target.matches('[data-td2-level]')&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
-strip.addEventListener('click',e=>{if(e.target.closest('.td3-header-level')&&!e.target.matches('input'))e.preventDefault();const step=e.target.closest('[data-td2-step]');if(step){e.preventDefault();e.stopPropagation();const [side,i,delta]=step.dataset.td2Step.split(':');const row=roster(side)[+i];const n=commitLevel(side,+i,tdDev1Level(row.level,50)+Number(delta));const field=step.parentElement.querySelector('input');if(field)field.value=String(n);scheduleAnalyze();return;}if(e.target.closest('.td3-header-level')){e.stopPropagation();return;}const b=e.target.closest('[data-td74-side]');if(b)select(b.dataset.td74Side,Number(b.dataset.td74I));});
+strip.addEventListener('click',e=>{if(e.target.closest('.td3-header-level')&&!e.target.matches('input'))e.preventDefault();const step=e.target.closest('[data-td2-step]');if(step){e.preventDefault();e.stopPropagation();const [side,i,delta]=step.dataset.td2Step.split(':');const row=roster(side)[+i];const n=commitLevel(side,+i,tdDev1Level(row.level,50)+Number(delta));const field=step.parentElement.querySelector('input');if(field)field.value=String(n);if(side==='opp')td13RememberOpponent();scheduleAnalyze();return;}if(e.target.closest('.td3-header-level')){e.stopPropagation();return;}const b=e.target.closest('[data-td74-side]');if(b)select(b.dataset.td74Side,Number(b.dataset.td74I));});
 focus.addEventListener('click',e=>{if(e.target.closest('[data-td74-retry]'))$('planAnalyze').click();});
 function scheduleAnalyze(){clearTimeout(analyzeTimer);updating=true;analysisError='';refresh();
  if(!plannerOwn.some(p=>p?.name)||!plannerOpp.some(p=>p?.name)){updating=false;return;}
@@ -223,7 +223,7 @@ window.addEventListener('td74:plan-results',e=>{last=e.detail;updating=false;ana
  refresh();
 });
 window.addEventListener('td74:plan-error',e=>{updating=false;analysisError=e.detail?.message||'Battle data could not load.';refresh();});
-window.addEventListener('td75:active-game',()=>{last=null;analysisError='';updating=false;userChoseOwn=false;ownSelection=0;oppSelection=0;refresh();scheduleAnalyze();});
+window.addEventListener('td75:active-game',()=>{last=null;analysisError='';updating=false;userChoseOwn=false;ownSelection=0;oppSelection=td13SelectedOpponent;refresh();scheduleAnalyze();});
 function syncPlannerTeam(){
  const t=selectedTeam('planTeam');
  if(!t||t.game!==$('planGame').value)return;
@@ -249,7 +249,7 @@ window.addEventListener('td76:save-synced',event=>{
 for(const id of ['planOwn','planOpp']){const node=$(id),obs=new MutationObserver(()=>{refresh();scheduleAnalyze();});obs.observe(node,{childList:true,subtree:false});
  node.addEventListener('input',e=>{if(e.target.matches('[data-field="level"][data-plan]'))scheduleAnalyze();});
  node.addEventListener('change',e=>{if(e.target.closest('[data-plan]'))scheduleAnalyze();});}
-for(const id of ['planTeam','planTrainer','planVersion','planMode','planGame'])$(id)?.addEventListener('change',()=>{last=null;userChoseOwn=false;ownSelection=0;oppSelection=0;scheduleAnalyze();});
+for(const id of ['planTeam','planTrainer','planVersion','planMode','planGame'])$(id)?.addEventListener('change',()=>{last=null;userChoseOwn=false;ownSelection=0;oppSelection=td13SelectedOpponent;scheduleAnalyze();});
 // Visible final battle stats, as on the in-game summary (no IV/EV editing grid).
 const STAT_NAMES={'hp':'HP','attack':'Attack','defense':'Defense','special-attack':'Sp. Atk','special-defense':'Sp. Def','speed':'Speed'};
 function renderStatEditor(host,entry,base){
@@ -314,7 +314,7 @@ for(const side of ['own','opp']){
   const slot=element.closest('.td63-slot');if(!slot)return;
   const i=Number(slot.dataset.i),entry=roster(side)[i];
   return {entry,base:loaded(side,i)?.baseStats||entry?.baseStats};
- },refresh,refresh,(entry)=>{entry.statAdjustments={};scheduleAnalyze();});
+ },()=>{if(side==='opp')td13RememberOpponent();refresh();},refresh,(entry)=>{entry.statAdjustments={};if(side==='opp')td13RememberOpponent();scheduleAnalyze();});
 }
 const builder=$('td77BuilderBattle');
 let draft=null,original=null;

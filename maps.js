@@ -103,6 +103,17 @@ const gymNames={
  'snowpoint-gym-icicle-badge':'Candice · Icicle Badge',
  'sunyshore-gym-beacon-badge':'Volkner · Beacon Badge'
 };
+const sequelGymNames={'aspertia-gym-basic-badge':'Cheren · Basic Badge','virbank-gym-toxic-badge':'Roxie · Toxic Badge','castelia-gym-insect-badge':'Burgh · Insect Badge','nimbasa-gym-bolt-badge':'Elesa · Bolt Badge','driftveil-gym-quake-badge':'Clay · Quake Badge','mistralton-gym-jet-badge':'Skyla · Jet Badge','opelucid-gym-legend-badge':'Drayden · Legend Badge','humilau-gym-wave-badge':'Marlon · Wave Badge'};
+function mapGymBadges(g){
+ const native=window.takDexAcquisitionV77?.mapGyms(g==='Emerald'?'Omega Ruby':g)||[];
+ if(native.length)return native.map(([,trainer,badge],i)=>({trainer:g==='Emerald'&&badge==='Rain Badge'?'Juan':trainer,badge,number:i+1}));
+ const kanto=['Brock · Boulder Badge','Misty · Cascade Badge','Lt. Surge · Thunder Badge','Erika · Rainbow Badge','Koga · Soul Badge','Sabrina · Marsh Badge','Blaine · Volcano Badge','Giovanni · Earth Badge'];
+ const labels=isSequel(g)?Object.values(sequelGymNames):isUnovaGame(g)?Object.values(gymNames).slice(0,8):g==='Platinum'?Object.values(gymNames).slice(8):['FireRed','LeafGreen'].includes(g)?kanto:[];
+ return labels.map((line,i)=>{
+  const [trainer,badge]=line.split(' · ');
+  return {trainer,badge,number:i+1};
+ });
+}
 function parseRows(record){return record.split(';').map(e=>e.trim()).filter(Boolean).map(e=>{const [name,x,y,kind]=e.split('|');return {name,x:Number(x),y:Number(y),kind,key:normalize(name)};});}
 function normalize(name){return String(name||'').toLowerCase().replace(/é/g,'e').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
 function locKey(name){return normalize(name).replace(/^(kanto|johto|hoenn|sinnoh|unova|kalos|alola|galar|paldea)-/,'').replace(/^mt-/,'mount-');}
@@ -657,7 +668,6 @@ async function openLocation(name,origin='user'){
  }else if(row.kind==='route')focusRoute(row.name);
  else focusPoint(row.x,row.y,isUnova()?(row.kind==='gym'?10:row.kind==='town'?7.4:9):artwork()?5:2.5);
  const tutors=tutorList(row.name),mine=++detailRequest,detailGame=activeMapGame;
- const sequelGymNames={'aspertia-gym-basic-badge':'Cheren · Basic Badge','virbank-gym-toxic-badge':'Roxie · Toxic Badge','castelia-gym-insect-badge':'Burgh · Insect Badge','nimbasa-gym-bolt-badge':'Elesa · Bolt Badge','driftveil-gym-quake-badge':'Clay · Quake Badge','mistralton-gym-jet-badge':'Skyla · Jet Badge','opelucid-gym-legend-badge':'Drayden · Legend Badge','humilau-gym-wave-badge':'Marlon · Wave Badge'};
  const gymLabel=row.gym?row.gym.trainer+' · '+row.gym.badge:(isSequel(game.value)?sequelGymNames:gymNames)[selected]||'';
  const gymDetail=row.kind==='gym'?`<p><b>Gym leader / badge:</b> ${escape(gymLabel||'Gym Badge')}</p>`:'';
  const trainer=row.kind==='gym'?gymLabel.split(' · ')[0]:'';
@@ -879,7 +889,7 @@ function mapInventory(g){
  return {places:places.length,events:extraLocations(g,true).length+(isSequel(g)?0:isUnovaGame(g)?unovaServices.length:g==='Platinum'?mapServices.length:0),
   source:artworkFor(g)?artworkFor(g).file:g==='Emerald'?'Bundled Hoenn vectors':'Bundled directory and optional region bitmap'};
 }
-window.takDexMapsV73={inventory:mapInventory,open,openSpecies,openLocation,mapAcquisition,setGameContext(g){setGame(g);},hasLocation:(name,g)=>{const ar=placesFor(g);return ar.some(r=>locKey(r.name)===locKey(name));},resolveLocation:(name,g='Platinum')=>{
+window.takDexMapsV73={inventory:mapInventory,open,openSpecies,openLocation,mapAcquisition,gymBadges:mapGymBadges,setGameContext(g){setGame(g);},hasLocation:(name,g)=>{const ar=placesFor(g);return ar.some(r=>locKey(r.name)===locKey(name));},resolveLocation:(name,g='Platinum')=>{
  if(artworkFor(g)&&g!=='Platinum')return findArtworkLocation(name,g);
  const raw=window.takDexAcquisitionV77?.placeName(String(name||'').trim(),g)?.split(' · ')[0]||String(name||'').split(' · ')[0].trim(),route=raw.match(/route\s+\d{3}/i);
  const places=placesFor(g).filter(r=>r.kind!=='gym').sort((a,b)=>b.name.length-a.name.length);
