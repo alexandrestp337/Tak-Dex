@@ -5356,9 +5356,7 @@ document.addEventListener('keydown',event=>{
   const advance=active&&member&&!sameMon(member,active)&&lineage(active.id).has(Number(member.id));
   return {active,member,display:active,route,pair:advance?[member,active]:[active].filter(Boolean)};
  }
- function stagePlans(i){return {final:state.slots[i]};}
- function stageSnapshot(i){return td78Store.copy(state.slots[i]);}
- function putStage(i,view,plan){state.slots[i]=plan;}
+ function planSlotCopy(i){return td78Store.copy(state.slots[i]);}
  function persist(){
   if(!state||!games.includes(state.game)||migrationBlocked)return;
   const proposed=td78Store.copy(state),key=planKey(),id=$('td4Team').value;
@@ -5480,7 +5478,7 @@ document.addEventListener('keydown',event=>{
  function moveKey(m){return clean(typeof m==='string'?m:m?.name||m?.move);}
  function moveSlots(p){return Array.from({length:4},(_,i)=>{const m=p?.plannedMoves?.[i];return m&&typeof m==='object'?{move:moveKey(m.move),purpose:['keep','temporary'].includes(m.purpose)?m.purpose:'review',replacement:moveKey(m.replacement),milestone:String(m.milestone||''),usefulness:['needed','not-needed'].includes(m.usefulness)?m.usefulness:'unknown',warningFrom:moveKey(m.warningFrom),warningTarget:moveKey(m.warningTarget),reminderFor:moveKey(m.reminderFor)}:{move:moveKey(Array.isArray(p?.plannedMoves)?null:p?.moves?.[i]),purpose:'review',replacement:'',milestone:'',usefulness:'unknown'};});}
  function fromTeam(p,i){return p?{originPid:p.saveStats?.pid,originName:td73IdentityKey(p),originSlot:i,autoOwnedPending:true,id:p.id,name:clean(p.name),types:p.types||[],baseStats:p.baseStats||{},abilities:p.abilities||[],ability:p.ability||'',image:td71StoredArt(p),imported:false,plannedMoves:moveSlots(p)}:null}
- function migrateMoves(){state.slots=state.slots.map((p,i)=>{if(!p)return null;const a=ownedFor(p,i);const planned=Array.isArray(p.plannedMoves)?moveSlots(p):moveSlots(a||p);return {...p,plannedMoves:planned}});const legacy=state.hmAssignments||{};for(const [hm,carrier] of Object.entries(legacy)){if(!carrier)continue;const p=state.slots.find(x=>x?.name===carrier);if(!p||p.plannedMoves.some(m=>m.move===hm))continue;const free=p.plannedMoves.find(m=>!m.move);if(free)free.move=hm;else{state.legacyHmReview=state.legacyHmReview||{};state.legacyHmReview[hm]=carrier;}}delete state.hmAssignments;}
+
 
  $('td4Seed').onclick=async()=>{const t=actual();if(!t||!state||state.approved)return;if(!await td78Confirmation('Reset this plan to your current team?','','Reset',true))return;++token;++rankRun;state.slots=Array.from({length:6},(_,i)=>fromTeam(t.pokemon[i],i));delete state.legacyHmReview;delete state.editorSlot;$('td4Edit').hidden=true;$('td41MoveSlots').innerHTML='';persist();render();hydrate();};
  let lineagePack,parentsById,terminalSpecies;
@@ -5619,8 +5617,6 @@ document.addEventListener('keydown',event=>{
    (!slot.acquisitionRoute||chosenRoute(slot)?.initial.kind==='owned');
  }
  function routeEditor(slot,context){
-  if(context!=='preview'&&slot===state.slots[chosenSlot]&&movesetView==='during')
-   slot=stageSnapshot(chosenSlot,'during');
   const rows=routeOptions(slot);
   const fulfilled=context!=='preview'&&fulfilledCapture(slot);
   const r=fulfilled&&slot.acquisitionRoute?(chosenRoute(slot,false)||chosenRoute(slot)):chosenRoute(slot);
@@ -5747,8 +5743,7 @@ document.addEventListener('keydown',event=>{
    e.preventDefault();
    rememberMoveEditor();
    const p=state.slots[chosenSlot],name=move.dataset.td77PlanMove;
-   const during=movesetView==='during'&&p?duringLearner(p,chosenSlot):null;
-   const learner=during?.legalMoves?.includes(name)?during:p?finalLearner(during?stagePlans(chosenSlot).final||p:p,chosenSlot):null;
+   const learner=plannedLearner(p);
    window.takDexMoveV68?.open(name,'team-planner',state.game,move.dataset.td77Reminder,learner?.learnBefore?.[name]||learner?.name);
    page.hidden=true;
   }
@@ -5844,18 +5839,18 @@ document.addEventListener('keydown',event=>{
   if(route.rank!=null||route.level!=null)return route.rank>cutoff||route.level>cap;
   return null;
  }
- function moveDeadlineStatus(p,target,slot,view=movesetView){
+ function moveDeadlineStatus(p,target,slot){
   const acquired=retainsMove(state.slots[slot],p,target,slot);
   if(acquired)return 'within';
   const {routes,member}=moveAcquisitionRoutes(p,target,slot);
-  const cap=Math.max(deadlineLevel(view),member?.level||0);
-  const steps=routes.map(route=>moveRouteLate(route,deadlineRank(view),cap));
+  const cap=Math.max(deadlineLevel(),member?.level||0);
+  const steps=routes.map(route=>moveRouteLate(route,deadlineRank(),cap));
   return steps.includes(false)?'within':steps.length&&steps.every(value=>value===true)?'late':'unknown';
  }
- function moveTimingMarkup(p,target,{mode=movesetView,later=false}={}){
+ function moveTimingMarkup(p,target){
   const plan=state.slots[chosenSlot];
-  if(!target||!later&&retainsMove(plan,p,target,chosenSlot))return '';
-  const game=state.game,view=mode==='during'?'during':'final';
+  if(!target||retainsMove(plan,p,target,chosenSlot))return '';
+  const game=state.game;
   const {routes,before,level,member}=moveAcquisitionRoutes(p,target,chosenSlot);
   if(!routes.length&&!before)return '';
   const index=routes.findIndex(route=>/^(?:TM|HM)\d*\b/.test(route.label)||route.label==='Learns upon evolution');
@@ -5866,11 +5861,11 @@ document.addEventListener('keydown',event=>{
    if(!route.level)return route.label;
    return 'Lv. '+route.level;
   };
-  const scope=deadlineRank(view),cap=Math.max(deadlineLevel(view),member?.level||0);
+  const scope=deadlineRank(),cap=Math.max(deadlineLevel(),member?.level||0);
   const unavailable=route=>moveRouteLate(route,scope,cap);
   const extra=before?'Learn as '+pretty(before)+' before evolving':'';
   const lead=routes[0];
-  const title=(later?pretty(p.name)+' · ':'')+(lead?heading(lead):extra);
+  const title=lead?heading(lead):extra;
   const assessments=routes.map(unavailable);
   const tone=assessments.includes(false)?'td41-good':assessments.length&&assessments.every(value=>value===true)?'td63-danger':'note';
   const line=text=>`<small>${td77AcquisitionLinks(text,game)}</small>`;
@@ -5882,14 +5877,14 @@ document.addEventListener('keydown',event=>{
     ${td78MachineIndicator(game,route.label,actual())}${gate?line(gate):''}${requirements.map(line).join('')}
     ${route.level?line(level!=null&&level>=route.level?'Level reached':'Learn by leveling up.'):''}
     ${unavailable(route)?'<small class="td63-danger">'+'After planning deadline'+'</small>':''}</div>`;
-  }).join('')+(lead&&extra?line(extra):'')+(later?line('Evolve to '+pretty(p.name)+'.\n'+(chosenRoute(plan)?.steps?.map(step=>step.requirement).join(' · ')||'Check the evolution requirements.')):'');
+  }).join('')+(lead&&extra?line(extra):'');
   return `<details class="td78-disclosure td62-move-timing td773-disclosure"><summary class="${tone}"><span>${safe(title)}</span></summary>${detail}</details>`;
  }
 
  function goal(m){return m?.purpose==='temporary'?(m.replacement||''):(m?.move||'')}
  function eligibleAcquisition(plan,member){
   if(!plan?.confirmedCandidate||!member||!lineage(plan.id).has(Number(member.id)))return false;
-  const start=plan.acquisitionRoute?.startId||plan.duringTargetId||plan.id;
+  const start=plan.acquisitionRoute?.startId||plan.id;
   return lineage(member.id).has(Number(start));
  }
  function planPid(plan){
@@ -6047,20 +6042,13 @@ document.addEventListener('keydown',event=>{
   const label=pretty(moveKey(name)),longest=Math.max(...label.split(/\s+/).map(word=>word.length));
   return `<span class="movechip td72-move-name td75-team-move" style="--c:${colors[m?.type]||'#626774'};--td-vf-word:${longest}"><span>${safe(label)}</span></span>`;
  }
- function tileMove({from,move,retained,continued}){
+ function tileMove({from,move,retained}){
   const target=goal(move);
-  if(continued)return '<span data-td78-continued="true">'+moveChip(target)+'</span>';
   if(retained)return '<span data-td77-retained="true">'+moveChip(target)+'</span>';
   const empty='<span class="td77-no-actual" aria-label="No move">×</span>';
   if(from||target)return `<span class="td43-tile-flow${from?'':' td77-missing-actual'}">${from?moveChip(from):empty}<span class="td42-arrow">→</span>${target?moveChip(target):empty}</span>`;
   return moveChip('');
  }
- function routeIncludesStage(route,id){
-  return route?.startId===id||route?.steps.some(step=>step.id===id);
- }
- function duringSpecies(p){return p?.name;}
- function duringLearner(p){return p;}
- function earlierPlan(){return null;}
  function displayedMoves(p){return p?moveSlots(p):[];}
  function activeMoves(){return state.slots.flatMap(p=>displayedMoves(p).map(goal)).filter(Boolean);}
  function knownMoves(){return activeMoves();}
@@ -6080,14 +6068,12 @@ document.addEventListener('keydown',event=>{
   return state.slots.flatMap((p,slot)=>{
    if(!p)return [];
    const member=ownedFor(p,slot);
-   const historicalDuring=movesetView==='during'&&p.fulfilledPid!=null&&member&&
-    p.duringTargetId&&!lineage(p.duringTargetId).has(Number(member.id));
-   const route=chosenRoute(p,!historicalDuring,slot),timing=route||acquisition(p,false);
+   const route=chosenRoute(p,true,slot),timing=route||acquisition(p,false);
    if(!route&&(p.acquisitionRoute||!timing.confirmed&&!sameMon(member,p)))return ['trade','event'].includes(timing.kind)?[]:[{partialReadiness:true}];
    if(route?.initial.rank>checkpoint||!route&&timing.rank>checkpoint)return [];
    let name=route?.startName||p.name;
    for(const step of route?.steps||[]){
-    if(movesetView==='during'&&name===duringSpecies(p,slot)||step.rank>checkpoint||step.level>Math.max(levelCap,route.initial.minLevel||1))break;
+    if(step.rank>checkpoint||step.level>Math.max(levelCap,route.initial.minLevel||1))break;
     name=step.name;
    }
    const routeNames=route?[route.startName,...route.steps.map(step=>step.name)]:[p.name];
@@ -6096,11 +6082,9 @@ document.addEventListener('keydown',event=>{
    const stages=routeNames.slice(first,last+1).map(species=>records.get(state.game+':'+species)||(species===p.name&&p.legalMoves?p:null));
    if(last<first)return [];
    if(!stages.length||stages.some(stage=>!stage))return [{partialReadiness:true}];
-   const stage=stages.at(-1),source=movesetView==='final'?[...new Map([
-    ...(name===p.name?[]:p.duringMoves||[]),...displayedMoves(p,'final',slot)
-   ].map(move=>[goal(move),move])).values()]:p.duringMoves;
+   const stage=stages.at(-1),source=displayedMoves(p);
    const projected=route&&{...route,rank:route.initial.rank,steps:route.steps.slice(0,last)};
-   const pool=collectMoveRoutes(stage,slot,state.game,movesetView==='during',stages.slice(0,-1),projected,checkpoint,{levelLimit:levelCap,wanted:new Set((source||[]).map(goal).filter(Boolean))});
+   const pool=collectMoveRoutes(stage,slot,state.game,stages.slice(0,-1),projected,checkpoint,{levelLimit:levelCap,wanted:new Set((source||[]).map(goal).filter(Boolean))});
    if(!pool)return [];
    const data=window.takDexAcquisitionV77,choices=(source||[]).filter(entry=>pool.routes.get(goal(entry))
    ?.some(route=>Number.isFinite(route.level)||route.timing?.rank!=null));
@@ -6257,8 +6241,8 @@ document.addEventListener('keydown',event=>{
    const empty=state.slots.indexOf(null);
    for(const [i,planned] of state.slots.entries()){
     if(planned?.locked||!planned&&i!==empty)continue;
-    const p=planned&&(movesetView==='during'?duringLearner(planned,i):planned);
-    const rest=state.slots.flatMap((q,j)=>q&&j!==i?[movesetView==='during'?duringLearner(q,j):q]:[]),used=new Set(proposalsForTeam.map(q=>q.id));
+    const p=planned;
+    const rest=state.slots.flatMap((q,j)=>q&&j!==i?[q]:[]),used=new Set(proposalsForTeam.map(q=>q.id));
     let evolution=null,replacement=null;
     for(const [id,name,types] of terminalSpecies){
      if(!td7PokemonAllowed(name,id,g)||used.has(id)||!types?.length||!improvementIndex[id]||improvementIndex[id][0]&&!state.includeLegendary)continue;
@@ -6281,7 +6265,7 @@ document.addEventListener('keydown',event=>{
    }
    for(const {i,p,best} of slotProposals){
     const coverage=coverageSnapshot(proposalsForTeam,g).stabCoverage;
-    const next=coverageSnapshot(state.slots.flatMap((p,j)=>i===j?[best]:p?[movesetView==='during'?duringLearner(p,j):p]:[]),g).stabCoverage;
+    const next=coverageSnapshot(state.slots.flatMap((p,j)=>i===j?[best]:p?[p]:[]),g).stabCoverage;
     const comparison={added:next.filter(t=>!coverage.includes(t)),lost:coverage.filter(t=>!next.includes(t))};
     const benefits=improvementTypes('Potential super-effective STAB gained',comparison.added)+
      improvementTypes('Potential super-effective STAB lost',comparison.lost,true);
@@ -6354,7 +6338,7 @@ document.addEventListener('keydown',event=>{
  function intendedTeam(){
   return state.slots.flatMap((p,i)=>{
    if(!p)return [];
-   const learner=movesetView==='during'?duringLearner(p,i):p;
+   const learner=p;
    const member=ownedFor(p,i);
    const planned={...learner,planSlot:i};
    if(chosenRoute(p,true,i)?.initial.kind==='owned'&&sameMon(member,learner)){
@@ -6446,18 +6430,15 @@ document.addEventListener('keydown',event=>{
  function render(){if(!state)return;renderActualProgress();$('td4Seed').disabled=!actual();
  const grid=$('td4Slots');
  const tiles=state.slots.map((p,i)=>{
-  const {other,member:owned,display,pair,route}=evolutionContext(i),isDuring=movesetView==='during';
+  const {member:owned,pair,route}=evolutionContext(i);
   if(!pair.length)return `<button type="button" class="td4-planned-slot td42-plan-tile" data-td4-slot="${i}"><strong>＋ Slot ${i+1}</strong></button>`;
   const [from,to]=pair;
-  const transition=p&&owned&&!sameMon(owned,display);
-  const activeRoute=p&&chosenRoute(p,true,i);
-  const stageRoute=isDuring&&display?routeForLearner(activeRoute,display,true):activeRoute;
-  const artwork=to?planArtwork(from,isDuring)+evolutionArrow(from,to,route)+planArtwork(to,!isDuring):planArtwork(from,Boolean(p));
+  const stageRoute=route;
+  const artwork=to?planArtwork(from)+evolutionArrow(from,to,route)+planArtwork(to,true):planArtwork(from,true);
   const actualCue=owned&&!pair.some(mon=>sameMon(mon,owned))?
    '<small class="td78-actual-stage">Actual · '+safe(td41PokemonLabel(owned.name))+'</small>':'';
-  if(!p)return `<button type="button" class="td4-planned-slot td42-plan-tile" data-td4-slot="${i}"><div class="td42-mon-pair">${artwork}</div><div class="td772-plan-status"><small>${other?'＋ Plan '+(isDuring?'During game':'Final'):'＋ Plan slot '+(i+1)}</small></div><div class="td42-tile-moves">${Array(4).fill(moveChip('')).join('')}</div></button>`;
   const lock=p.locked?plannerLockIcon('td81-plan-lock')+'<span class="td773-sr-only">Locked</span>':'';
-  const status=transition?(lineage(display.id).has(Number(owned.id))?'Planned evolution':p.fulfilledPid!=null?'Selected earlier stage':'Planned replacement'):safe(progressFor(p));
+  const status=owned?'On team':'Planned acquisition';
   return `<button type="button" class="td4-planned-slot td42-plan-tile" data-td4-slot="${i}" data-td77-hold>${lock}<div class="td42-mon-pair">${artwork}</div><div class="td772-plan-status">${actualCue}<small>${status}</small>${p.fulfilledPid==null&&stageRoute?.steps.length&&stageRoute.initial.kind!=='owned'?`<small>Obtain ${safe(td41PokemonLabel(stageRoute.startName))}</small>`:''}${p.fulfilledPid==null&&(stageRoute||acquisition(p)).rank>(deadlineRank()??10)?'<small class="td63-danger">After planning deadline</small>':''}</div><div class="td42-tile-moves">${alignedMoves(p,i).map(tileMove).join('')}</div></button>`;
  });
  const existing=[...grid.querySelectorAll(':scope > [data-td4-slot]')];
@@ -6505,11 +6486,11 @@ document.addEventListener('keydown',event=>{
  }).join(' · ')||'No indexed roster';
  renderReadiness($('td77Gyms'),true);renderReadiness($('td4League'),false);renderHM();
  renderImprovements(m);}
- async function refreshMoveInfo(){if(!state)return;const g=state.game,run=++moveRun,stamp=token;const owned=(actual()?.pokemon||[]).flatMap(p=>p?.moves||[]);for(const m of owned){if(m?.historicalRevision===4&&m.historicalGame===g&&m?.type&&m?.damageClass&&moveKey(m)!=='hidden-power'&&!moveInfo.has(g+':'+moveKey(m)))moveInfo.set(g+':'+moveKey(m),m)}const names=[...new Set([...knownMoves(),...state.slots.flatMap(p=>(p?.duringMoves||[]).map(goal)),...owned.map(moveKey),...state.slots.flatMap(p=>(p?.plannedMoves||[]).map(m=>m.warningFrom))].filter(Boolean))];await Promise.all(names.filter(n=>!moveInfo.has(g+':'+n)).map(async n=>{const m=await enrichMove({name:pretty(n)},gameGeneration(g),g);if(m?.type&&m?.damageClass)moveInfo.set(g+':'+n,m)}));if(run===moveRun&&stamp===token&&state?.game===g){
+ async function refreshMoveInfo(){if(!state)return;const g=state.game,run=++moveRun,stamp=token;const owned=(actual()?.pokemon||[]).flatMap(p=>p?.moves||[]);for(const m of owned){if(m?.historicalRevision===4&&m.historicalGame===g&&m?.type&&m?.damageClass&&moveKey(m)!=='hidden-power'&&!moveInfo.has(g+':'+moveKey(m)))moveInfo.set(g+':'+moveKey(m),m)}const names=[...new Set([...knownMoves(),...owned.map(moveKey),...state.slots.flatMap(p=>(p?.plannedMoves||[]).map(m=>m.warningFrom))].filter(Boolean))];await Promise.all(names.filter(n=>!moveInfo.has(g+':'+n)).map(async n=>{const m=await enrichMove({name:pretty(n)},gameGeneration(g),g);if(m?.type&&m?.damageClass)moveInfo.set(g+':'+n,m)}));if(run===moveRun&&stamp===token&&state?.game===g){
    const editing=$('td41MoveSlots').contains(document.activeElement)||$('td41MoveSlots').querySelector('.suggestions:not([hidden])');
    if(editing)return;
    render();
-   if(!$('td4Edit').hidden){if(movesetView==='final')updateMovePreviews();else renderMoveSlots();}
+   if(!$('td4Edit').hidden)updateMovePreviews();
   }}
  function retainsMove(p,learner,move,slot,route=chosenRoute(p,true,slot)){
   const member=ownedFor(p,slot);
@@ -6518,15 +6499,9 @@ document.addEventListener('keydown',event=>{
   // A move on the assigned individual remains legal through the selected evolution.
   return (member.moves||[]).some(entry=>moveKey(entry)===move);
  }
- function alignedMoves(p,slot,view=movesetView){
-  const planned=displayedMoves(p,view,slot);
-  const learner=view==='during'?duringLearner(p,slot):finalLearner(p,slot);
+ function alignedMoves(p,slot){
+  const planned=displayedMoves(p),learner=plannedLearner(p);
   const route=chosenRoute(p,true,slot),used=new Set(),member=ownedFor(p,slot);
-  const previous=view==='final'&&!member&&earlierPlan(p,slot);
-  if(previous)return duringMovesFor(previous).map((baseline,index)=>{
-   const from=goal(baseline),move=planned[index];
-   return {from,index,move,retained:false,duringBaseline:true,continued:Boolean(from&&from===goal(move))};
-  });
   const actualMoves=Array.from({length:4},(_,i)=>moveKey(member?.moves?.[i]));
   const rows=actualMoves.map(from=>{
    const index=from?planned.findIndex((move,i)=>!used.has(i)&&goal(move)===from): -1;
@@ -6610,27 +6585,26 @@ document.addEventListener('keydown',event=>{
   if(reasons.length&&gained.length)reasons.push('Gains reliable team coverage against '+gained.map(pretty).join(', '));
   return reasons;
  }
- function editableMoveCard(learner,old,target,index,during,retained=false,duringBaseline=false,timing=''){
+ function editableMoveCard(learner,old,target,index,retained=false,timing=''){
   const data=info(target),available=Array.isArray(learner.legalMoves);
   const text=target?pretty(target):'Choose move';
-  const state=target?moveDeadlineStatus(learner,target,chosenSlot,during?'during':'final'):'';
+  const state=target?moveDeadlineStatus(learner,target,chosenSlot):'';
   const tone=state==='within'?'td41-good':state==='late'?'td63-danger':'note';
   const marker=target?`<small class="${tone}${state==='within'||state==='late'&&timing?' td773-sr-only':''}" data-td78-deadline-status="${state}">${{within:'Within deadline',late:'After planning deadline',unknown:'Timing unverified'}[state]}</small>`:'';
   const stats=retained?'<strong class="td41-good">Keep</strong>':target&&data?td77MoveResultLines({...data,name:target},text,info(old)):'<strong>'+safe(text)+'</strong>';
-  const mode=during?'during':'goal';
-  return `<div class="td42-move-flow td77-move-comparison ${during?'td77-during-flow':''}">${!old&&target?`<span class="td77-editor-empty" aria-label="No ${duringBaseline?'During game':'actual'} move">×</span>`:moveChip(old,true)}<span class="td42-arrow">→</span>
+  return `<div class="td42-move-flow td77-move-comparison">${!old&&target?`<span class="td77-editor-empty" aria-label="No actual move">×</span>`:moveChip(old,true)}<span class="td42-arrow">→</span>
    <div class="search td45-move-search td77-edit-move">
     <div class="td77-planner-move-info">${stats}<button class="td78-open-move" type="button" data-td78-open-move aria-expanded="false" aria-label="Change planned move ${index+1}" ${available?'':'disabled'}></button></div><div class="td78-editor-shell">
-     <div class="td78-editor-search td772-filter-line"><input autocomplete="off" aria-label="${during?'During-game':'Goal'} move ${index+1}" ${during?'data-td77-during="'+index+'"':''} data-td45-move="${index}:${mode}" placeholder="Search moves…" value="${safe(target?text:'')}" ${available?'':'disabled'}>
+     <div class="td78-editor-search td772-filter-line"><input autocomplete="off" aria-label="Planned move ${index+1}" data-td45-move="${index}:goal" placeholder="Search moves…" value="${safe(target?text:'')}" ${available?'':'disabled'}>
      ${td772FilterButton('td78MoveFilters-'+index,'Move filters','td78MoveFilterPanel-'+index)}</div><div class="td78-move-badges"></div><div class="suggestions" hidden></div></div>
    </div></div>${marker}`;
  }
  async function reassignOwned(pid){
-  const slot=chosenSlot,stamp=token,view=movesetView,p=state.slots[slot],game=state.game;
+  const slot=chosenSlot,stamp=token,p=state.slots[slot],game=state.game;
   const member=replacementCandidates(p,slot).find(candidate=>candidate.saveStats.pid===pid);
   if(!member||state.approved)return;
   const oldPid=planPid(p),related=ownershipPlans(slot).filter(plan=>planPid(plan)===oldPid);
-  const current=()=>stamp===token&&slot===chosenSlot&&view===movesetView&&p===state.slots[slot]&&
+  const current=()=>stamp===token&&slot===chosenSlot&&p===state.slots[slot]&&
    !state.approved&&!page.hidden&&replacementCandidates(p,slot).includes(member)&&
    related.every(plan=>ownershipPlans(slot).includes(plan)&&planPid(plan)===oldPid);
   const label=td41PokemonLabel(member.name)+' · Lv. '+member.level+' · Party '+(actual().pokemon.indexOf(member)+1);
@@ -6649,7 +6623,7 @@ document.addEventListener('keydown',event=>{
     const acquisitionRoute=historical?{...stored,id:stored.startId+'|owned|'+pid}:
      (owned&&live||!stored)?routeStore(live):stored;
     const form=await details(plan.name,game);
-    const targetLearnset=live?learnsetFor((await finalFormLearnset(form,member,live,game)).target):plan.targetLearnset;
+    const targetLearnset=live?learnsetFor((await plannedFormLearnset(form,member,live,game)).target):plan.targetLearnset;
     return {plan,changes:{originPid:pid,originName:td73IdentityKey(member),originSlot:actual()?.pokemon.indexOf(member),
      fulfilledPid:plan.confirmedCandidate?pid:undefined,fulfilledStage:plan.confirmedCandidate?member.id:undefined,
      ownershipProfile:ownershipProfile(member),acquisitionRoute,targetLearnset}};
@@ -6680,14 +6654,14 @@ document.addEventListener('keydown',event=>{
   }
   persist();render();renderMoveSlots();
  });
- function movePreview(p,{move:m,from:old,index:i,retained,continued,duringBaseline}){
+ function movePreview(p,{move:m,from:old,index:i,retained}){
   const target=goal(m);
   const timing=moveTimingMarkup(p,target);
-  return editableMoveCard(p,old,target,i,false,retained||continued,duringBaseline,timing)+timing;
+  return editableMoveCard(p,old,target,i,retained,timing)+timing;
  }
  function updateMovePreviews(){
-  const p=state?.slots[chosenSlot],learner=finalLearner(p);
-  if(!p||movesetView!=='final')return;
+  const p=state?.slots[chosenSlot],learner=plannedLearner(p);
+  if(!p)return;
   for(const row of alignedMoves(p,chosenSlot)){
    const el=$('td41MoveSlots').querySelector(`[data-td42-preview="${row.index}"]`);
    if(el&&!el.contains(document.activeElement)&&!el.querySelector('.suggestions:not([hidden])'))el.innerHTML=movePreview(learner,row)+retainedChoiceNotice(learner,row.move,row.retained);
@@ -6697,20 +6671,18 @@ document.addEventListener('keydown',event=>{
   return !retained&&goal(move)&&learner.legalMoves&&!learner.legalMoves.includes(goal(move))?
    '<small class="td41-warn">Retained choice · acquisition not verified for this target</small>':'';
  }
- function moveRowAttributes({from,move,retained,duringBaseline,continued}){
-  const origin=duringBaseline?'data-td78-during-move':'data-td77-actual-move';
-  return `${origin}="${safe(from)}" data-td77-planned-move="${safe(goal(move))}" data-td77-retained="${retained}"${continued?' data-td78-continued="true"':''}`;
+ function moveRowAttributes({from,move,retained}){
+  return `data-td77-actual-move="${safe(from)}" data-td77-planned-move="${safe(goal(move))}" data-td77-retained="${retained}"`;
  }
  $('td77Lock').onclick=()=>{
   const p=state?.slots[chosenSlot];
   if(!p)return;
-  const stage=stageSnapshot(chosenSlot,movesetView);
+  const stage=planSlotCopy(chosenSlot);
   stage.locked=!p.locked;
-  putStage(chosenSlot,movesetView,stage);persist();render();renderMoveSlots();
+  state.slots[chosenSlot]=stage;persist();render();renderMoveSlots();
   if(settings.open){restoreConfirmedPreview();findCandidates();}
  };
- const movesetView='final';
- function finalFormOptions(p){
+ function plannedFormOptions(p){
   if(!pack||!p)return [];
   buildLineageIndex();
   const route=chosenRoute(p),member=ownedFor(p,chosenSlot);
@@ -6723,8 +6695,8 @@ document.addEventListener('keydown',event=>{
    return {id,name,path,reason:path?'':acquisition({id,name},false).reason||'Route timing not verified'};
   });
  }
- function deadlineLevel(view=movesetView){
-  const limit=deadlineRank(view);
+ function deadlineLevel(){
+  const limit=deadlineRank();
   if(limit>=9)return Infinity;
   const roster=leagueTargets(state.game).filter(t=>t.gym).find((_,i)=>gymBefore(state.game,i)===limit);
   return roster?.rows?.length?Math.max(...roster.rows.map(r=>r.level||0)):Infinity;
@@ -6733,48 +6705,34 @@ document.addEventListener('keydown',event=>{
   return route?.initial.kind==='link-trade'&&$('td77Availability').value==='actual'&&
    actual()?.saveLink?.progression?.events?.trading===false;
  }
- function routeFits(route,cap=deadlineLevel(),view=movesetView){
-  if(!route||route.rank!=null&&route.rank>deadlineRank(view)||linkTradePending(route))return false;
+ function routeFits(route,cap=deadlineLevel()){
+  if(!route||route.rank!=null&&route.rank>deadlineRank()||linkTradePending(route))return false;
   const trained=route.initial.kind==='owned'?route.initial.minLevel||0:0;
   return route.steps.every(step=>step.level<=Math.max(cap,trained));
  }
  function learnsetFor(target){
   return Array.isArray(target.legalMoves)?{legalMoves:target.legalMoves,learnMethods:target.learnMethods,learnBefore:target.learnBefore}:null;
  }
- function finalLearner(p,slot=state?.slots.indexOf(p)){
-  const base=p?.targetLearnset?{...p,...p.targetLearnset}:p;
-  if(!p||!pack||ownedFor(p,slot)||!Array.isArray(base.legalMoves))return base;
-  const previous=earlierPlan(p,slot),before=previous&&duringLearner(previous,slot);
-  if(!before||sameMon(before,p))return base;
-  const inherited=(before.legalMoves||[]).filter(name=>!base.legalMoves.includes(name));
-  if(!inherited.length)return base;
-  const learnMethods={...base.learnMethods},learnBefore={...base.learnBefore};
-  for(const name of inherited){
-   learnMethods[name]=before.learnMethods?.[name]||[];
-   learnBefore[name]=before.name;
-  }
-  return {...base,legalMoves:[...base.legalMoves,...inherited],learnMethods,learnBefore};
- }
- const finalMoveStamp=move=>[move?.move||'',move?.replacement||'',move?.purpose||''].join('|');
- function usableFinalMoves(p,slot){
+ function plannedLearner(p){return p?.targetLearnset?{...p,...p.targetLearnset}:p;}
+ const plannedMoveStamp=move=>[move?.move||'',move?.replacement||'',move?.purpose||''].join('|');
+ function usablePlannedMoves(p,slot){
   const route=p&&chosenRoute(p,true,slot);
   if(route&&!routeFits(route,deadlineLevel('final'),'final')||!route&&p?.acquisitionRoute)return [];
-  const learner=finalLearner(p,slot),allowed=learner?.legalMoves;
+  const learner=plannedLearner(p,slot),allowed=learner?.legalMoves;
   return displayedMoves(p,'final',slot).filter(move=>!allowed||allowed.includes(goal(move))||retainsMove(p,learner,goal(move),slot));
  }
  function reviseAutomaticMoves(p,generated,stamps=p?.autoMoves){
-  const manual=moveSlots(p).map((move,i)=>p?.manualSlots?.[i]||goal(move)&&finalMoveStamp(move)!==stamps?.[i]?move:null);
+  const manual=moveSlots(p).map((move,i)=>p?.manualSlots?.[i]||goal(move)&&plannedMoveStamp(move)!==stamps?.[i]?move:null);
   const used=new Set(manual.map(goal).filter(Boolean));
   const choices=generated.filter(move=>goal(move)&&!used.has(goal(move)));
   const plannedMoves=moveSlots({plannedMoves:manual.map(move=>move||choices.shift())});
-  return {plannedMoves,autoMoves:plannedMoves.map((move,i)=>manual[i]?'':finalMoveStamp(move))};
+  return {plannedMoves,autoMoves:plannedMoves.map((move,i)=>manual[i]?'':plannedMoveStamp(move))};
  }
- function renderFinalFormChoice(p){
-  const host=$('td77FinalForm'),stages=finalFormOptions(p);
+ function renderPlannedFormChoice(p){
+  const host=$('td77FinalForm'),stages=plannedFormOptions(p);
   host.hidden=!p||stages.length<2;
   if(host.hidden)return;
-  const during=movesetView==='during';
-  const name=during?duringSpecies(p,chosenSlot):p.name;
+  const name=p.name;
   const path=stages.find(q=>q.name===name)?.path;
   const live=ownedFor(p,chosenSlot);
   const requirement=moveKey(live?.name)===name?'':path?.steps.at(-1)?.requirement;
@@ -6786,9 +6744,8 @@ document.addEventListener('keydown',event=>{
  $('td77FinalForm').addEventListener('click',e=>{
   const trigger=e.target.closest('[data-td78-evolution]'),p=state.slots[chosenSlot];
   if(!trigger||!p)return;
-  const during=movesetView==='during',slot=chosenSlot;
-  const selected=during?duringSpecies(p,slot):p.name;
-  const stages=finalFormOptions(p);
+  const slot=chosenSlot,selected=p.name;
+  const stages=plannedFormOptions(p);
   const dialog=document.createElement('dialog');
   dialog.className='td71-quick-dialog td78-evolution-dialog';
   dialog.setAttribute('aria-labelledby','td78EvolutionTitle');
@@ -6826,7 +6783,7 @@ document.addEventListener('keydown',event=>{
   if(path.rank>(deadlineRank()??9))return 'After planning deadline';
   return 'Above the level for this deadline';
  }
- async function finalFormLearnset(form,member,selected,g){
+ async function plannedFormLearnset(form,member,selected,g){
   const route=[...lineage(form.id)];
   const currentStage=member?route.indexOf(Number(member.id)):-1;
   const selectedStage=selected?route.indexOf(selected.startId):route.length-1;
@@ -6845,37 +6802,32 @@ document.addEventListener('keydown',event=>{
   const target={...form,legalMoves:Object.keys(methods).sort(),learnMethods:methods,learnBefore};
   return {target,earlier,currentStage,selectedStage};
  }
- async function finalFormMoves(form,i,g,selected=chosenRoute(form,true,i),member=ownedFor(form,i)){
-  const {target,earlier,currentStage,selectedStage}=await finalFormLearnset(form,member,selected,g);
+ async function plannedFormMoves(form,i,g,selected=chosenRoute(form,true,i),member=ownedFor(form,i)){
+  const {target,earlier,currentStage,selectedStage}=await plannedFormLearnset(form,member,selected,g);
   const trainingRoute=selected?.initial.kind==='owned'&&currentStage>=0&&currentStage<selectedStage?
    {...selected,initial:{...selected.initial,minLevel:member.level}}:selected;
-  return {target,moves:await suggestedMoves(form,i,g,false,earlier,trainingRoute,member)};
+  return {target,moves:await suggestedMoves(form,i,g,earlier,trainingRoute,member)};
  }
  async function applyAcquisitionRoute(select,routeId){
   if(!routeId)return;
   const {td77Route}=select.dataset;
   if(td77Route==='preview'&&manualCandidate){stageCandidate(manualCandidate.name,routeId,{scroll:false});return;}
-  const i=chosenSlot,g=state.game,view=movesetView,p=state.slots[i],stamp=token;
+  const i=chosenSlot,g=state.game,p=state.slots[i],stamp=token;
   if(!p||fulfilledCapture(p))return;
-  const stage=stageSnapshot(i,view),during=view==='during';
+  const stage=planSlotCopy(i);
   const route=routeOptions(stage,true,i).find(row=>row.id===routeId);
   if(!route)return;
   const run=++selectionRun;
-  const current=()=>stamp===token&&run===selectionRun&&view===movesetView&&state.slots[i]===p;
+  const current=()=>stamp===token&&run===selectionRun&&state.slots[i]===p;
   select.disabled=true;
   try{
    const learner=await details(stage.name,g);
-   const result=during?{moves:await suggestedMoves(learner,i,g,true,[],route)}:
-    await finalFormMoves(learner,i,g,route);
+   const result=await plannedFormMoves(learner,i,g,route);
    if(!current())return;
-   const updated=stageSnapshot(i,view);
-   const revised=reviseAutomaticMoves(during?{
-    plannedMoves:updated.duringMoves,manualSlots:updated.duringManualSlots
-   }:updated,result.moves,during?updated.duringAutoMoves:updated.autoMoves);
-   Object.assign(updated,during?{duringMoves:revised.plannedMoves,duringAutoMoves:revised.autoMoves}:
-    {...revised,targetLearnset:learnsetFor(result.target)});
+   const updated=planSlotCopy(i);
+   Object.assign(updated,reviseAutomaticMoves(updated,result.moves),{targetLearnset:learnsetFor(result.target)});
    updated.acquisitionRoute=routeStore(route);
-   putStage(i,view,updated);reconcileOwnership();persist();render();
+   state.slots[i]=updated;reconcileOwnership();persist();render();
    if(i===chosenSlot&&!$('td4Edit').hidden){
     renderMoveSlots();
     if(settings.open&&manualCandidate?.confirmed)restoreConfirmedPreview();
@@ -6903,26 +6855,26 @@ document.addEventListener('keydown',event=>{
   const button=event.target.closest('[data-td78-add-owned]');
   if(!button||state.approved)return;
   const i=chosenSlot,index=Number(button.dataset.td78AddOwned),team=actual(),member=team?.pokemon[index];
-  const view=movesetView,stamp=token;
+  const stamp=token;
   if(!member||state.slots[i]||ownedAssignments().includes(index)||claimedElsewhere(member,i))return;
   const matching=team.pokemon.filter(p=>p&&(member.saveStats?.pid!=null?p.saveStats?.pid===member.saveStats.pid:
    td73IdentityKey(p)===td73IdentityKey(member)));
   if(matching.length>1&&!await td78Confirmation('Use '+td41PokemonLabel(member.name)+' from party slot '+(index+1)+'?',
    'More than one party Pokémon has this identity.','Use Pokémon'))return;
-  if(stamp!==token||movesetView!==view||chosenSlot!==i||state.slots[i]||actual()?.pokemon[index]!==member||claimedElsewhere(member,i))return;
+  if(stamp!==token||chosenSlot!==i||state.slots[i]||actual()?.pokemon[index]!==member||claimedElsewhere(member,i))return;
   const plan=fromTeam(member,index);
   delete plan.autoOwnedPending;
   plan.explicitOwned=true;
-  putStage(i,view,plan);
+  state.slots[i]=plan;
   persist();render();renderMoveSlots();refreshMoveInfo();hydrate(false);
  });
  async function removePlannedStage(){
-  const i=chosenSlot,stamp=token,view=movesetView,plan=state.slots[i];
+  const i=chosenSlot,stamp=token,plan=state.slots[i];
   if(!plan||plan.locked||state.approved)return;
   if(!await td78Confirmation('Remove '+td41PokemonLabel(plan.name)+' from the plan?',
    'This removes the Pokémon and its planned moves.','Remove',true))return;
-  if(stamp!==token||chosenSlot!==i||view!==movesetView||state.slots[i]!==plan||plan.locked)return;
-  putStage(i,view,null);
+  if(stamp!==token||chosenSlot!==i||state.slots[i]!==plan||plan.locked)return;
+  state.slots[i]=null;
   ++rankRun;++selectionRun;++manualRun;manualCandidate=null;
   $('td63ManualCandidate').innerHTML='';$('td4Search').value='';$('td4SearchResults').hidden=true;
   settings.open=true;persist();render();renderMoveSlots();findCandidates();refreshMoveInfo();
@@ -6932,7 +6884,7 @@ document.addEventListener('keydown',event=>{
 
  });
  function renderMoveSlots(){
- const host=$('td41MoveSlots'),{active:p,other,member:a,pair}=evolutionContext(chosenSlot);
+ const host=$('td41MoveSlots'),{active:p,pair}=evolutionContext(chosenSlot);
  const locked=!!p?.locked;
  $('td77Lock').disabled=!p||state.approved;
  $('td78RemovePlan').hidden=false;
@@ -6944,7 +6896,7 @@ document.addEventListener('keydown',event=>{
  lockMessage.hidden=!locked;
  lockMessage.innerHTML=locked?plannerLockIcon('td774-lock-status')+' Replacement locked':'';
  if(locked)closeTypeFilter();
- renderFinalFormChoice(p);
+ renderPlannedFormChoice(p);
  $('td77Lock').hidden=false;
  $('td77Lock').textContent=locked?'Unlock':'Lock';
  $('td77Lock').setAttribute('aria-pressed',String(!!p?.locked));
@@ -6958,7 +6910,7 @@ document.addEventListener('keydown',event=>{
   return;
  }
  $('td72MoveTitle').textContent=pair.map(mon=>td41PokemonLabel(mon.name)).join(' → ')+' · Moveset progression';p.plannedMoves=moveSlots(p);
- const final=finalLearner(p),route=chosenRoute(p);
+ const final=plannedLearner(p),route=chosenRoute(p);
  const theoretical=route&&!routeFits(route)?'<small class="td41-warn">After planning deadline · '+safe(routeRestriction(route))+'</small>':'';
  const known=Array.isArray(final.legalMoves);
  const underfilled=p.autoMoves&&displayedMoves(p).some((move,i)=>!goal(move)&&!p.manualSlots?.[i]);
@@ -6990,22 +6942,20 @@ document.addEventListener('keydown',event=>{
   if(button)applyMoveImprovement(suggestedMoveProposals[+button.dataset.td64Alt],{fromSlot:true});
  });
  async function applyMoveImprovement(r,{fromSlot=false}={}){
-  if(!r||r.view!==movesetView||state.slots[r.i]!==r.p||(fromSlot?r.i!==chosenSlot:r.p.locked))return;
-  const planned=displayedMoves(r.p),move=planned[r.j],stamp=finalMoveStamp(move);
+  if(!r||!state||state.slots[r.i]!==r.p||(fromSlot?r.i!==chosenSlot:r.p.locked))return;
+  const planned=displayedMoves(r.p),move=planned[r.j],stamp=plannedMoveStamp(move);
   if(goal(move)!==r.prev||!moveRecommendations(fromSlot?r.i:null).proposals.some(p=>p.i===r.i&&p.j===r.j&&p.name===r.name))return;
   const loss=r.lost.length?' Loses coverage against '+r.lost.map(pretty).join(', ')+'.':'';
-  if(!await td78Confirmation((r.prev?'Replace '+pretty(r.prev)+' with ':'Add ')+pretty(r.name)+'?',td41PokemonLabel(r.p.name)+loss,'Apply')||state.slots[r.i]!==r.p||finalMoveStamp(displayedMoves(r.p)[r.j])!==stamp||movesetView!==r.view)return;
+  if(!await td78Confirmation((r.prev?'Replace '+pretty(r.prev)+' with ':'Add ')+pretty(r.name)+'?',td41PokemonLabel(r.p.name)+loss,'Apply')||state.slots[r.i]!==r.p||plannedMoveStamp(displayedMoves(r.p)[r.j])!==stamp)return;
   const current=move.move;
-  const temporary=r.view==='final'&&current&&current!==r.name&&!r.known&&
+  const temporary=current&&current!==r.name&&!r.known&&
    !planned.some((entry,j)=>j!==r.j&&goal(entry)===current);
   const updated=temporary?{...move,purpose:'temporary',replacement:r.name}:
    {move:r.name,purpose:'keep',replacement:''};
-  const target=r.view==='during'?'duringMoves':'plannedMoves';
-  const stored=moveSlots({plannedMoves:r.p[target]});
+  const stored=moveSlots(r.p);
   stored[r.j]=moveSlots({plannedMoves:[{...updated,reminderFor:r.reminder?r.name:''}]})[0];
-  r.p[target]=stored;
-  const manual=r.view==='during'?'duringManualSlots':'manualSlots';
-  (r.p[manual]??=[])[r.j]=true;
+  r.p.plannedMoves=stored;
+  (r.p.manualSlots??=[])[r.j]=true;
   delete r.p.autoOwnedPending;
   persist();render();if(!$('td4Edit').hidden)renderMoveSlots();refreshMoveInfo();
  }
@@ -7032,18 +6982,17 @@ document.addEventListener('keydown',event=>{
   })();
  }
  function moveRecommendations(onlySlot=null){
-  const g=state.game,view=movesetView,during=view==='during',now=window.td62Progress.rank(effectiveProgress())??0;
-  const observed=window.td62Progress.rank(effectiveProgress());
+  const g=state.game,now=window.td62Progress.rank(effectiveProgress())??0;
   const deadline=deadlineRank();
   const data=window.takDexAcquisitionV77;
   const names=new Set(),missing=new Set(),plans=[];
   const getStage=(p,name)=>records.get(g+':'+name)||(name===p.name&&p.legalMoves?p:null);
   for(const [i,p] of state.slots.entries()){
    if(!p)continue;
-   const route=routeForLearner(chosenRoute(p,true,i),during?duringLearner(p,i):p,during),member=ownedFor(p,i);
+   const route=chosenRoute(p,true,i),member=ownedFor(p,i);
    if(!route&&(p.acquisitionRoute||!sameMon(member,p)&&!acquisition(p,false).confirmed))continue;
    if(route&&(!routeFits(route)||route.initial.rank>deadline))continue;
-   const stages=during?[duringSpecies(p,i)]:route?[route.startName,...route.steps.map(step=>step.name)]:[p.name];
+   const stages=route?[route.startName,...route.steps.map(step=>step.name)]:[p.name];
    if(stages.length>1&&member&&route?.initial.kind==='owned'){
     const current=stages.indexOf(moveKey(member.name));
     if(current>0)stages.splice(0,current);
@@ -7053,7 +7002,7 @@ document.addEventListener('keydown',event=>{
     stages.filter((_,index)=>!learners[index]).forEach(name=>missing.add(name));continue;
    }
    const learner=learners.at(-1);
-   const pool=collectMoveRoutes(learner,i,g,during,learners.slice(0,-1),route,deadline);
+   const pool=collectMoveRoutes(learner,i,g,learners.slice(0,-1),route,deadline);
    if(!pool)continue;
    pool.routes.forEach((_,name)=>names.add(name));
    const moves=displayedMoves(p);
@@ -7064,7 +7013,7 @@ document.addEventListener('keydown',event=>{
   if(pending)return {ready:false,proposals:[]};
   const teamMoves=plans.map(({moves,pool,learner,i})=>moves.map(move=>goal(move)).filter(name=>pool.routes.has(name))
    .map(name=>({name,mon:td5Attacker(learner,i),slot:i})));
-  const proposals=[],assignedHm=new Set(activeMoves().filter(name=>hms(g).includes(name)));
+  const proposals=[];
   for(const [index,{i,p,learner,moves,pool,route}] of plans.entries()){
    if(p.locked||onlySlot!=null&&i!==onlySlot)continue;
    const others=teamMoves.flatMap((rows,j)=>index===j?[]:rows),used=new Set(moves.map(goal).filter(Boolean));
@@ -7078,52 +7027,40 @@ document.addEventListener('keydown',event=>{
      if(used.has(name)||!info(name))continue;
      const evaluation=rateMoveChange(learner,i,prev,name,own,others,g);
      const merit=td5Merit(info(name),learner,i,g),oldMerit=td5Merit(info(prev),learner,i,g);
-     const required=during&&evaluation?.utility&&!assignedHm.has(name)&&hmPurpose(g,name).startsWith('Story required')&&
-      !window.td62Progress.hm(g,name,effectiveProgress())?.used;
-     if(!evaluation||!merit&&!required)continue;
-     if(hms(g).includes(name)&&!required&&(!merit||merit<oldMerit||evaluation.score<=(evaluation.utility?3:0)))continue;
+     if(!evaluation||!merit)continue;
+     if(hms(g).includes(name)&&(merit<oldMerit||evaluation.score<=(evaluation.utility?3:0)))continue;
      const choices=[options,...existing.map(n=>pool.routes.get(n))];
      const scheduled=data.scheduleEvolutionMoves(pool.stageMinimums,pool.startingLevel,pool.practicalLevel,choices)?.[0];
      if(!scheduled)continue;
      const stage=pool.stages[scheduled.stage];
-     const gate=Math.max(scheduled.timing?.rank||0,route?.initial.rank||0);
-     const score=evaluation.score-(evaluation.utility&&!required?3:0)-(during&&observed!=null&&gate>now?.5:0)-(prev?.35:0)+(!prev&&merit?merit/40:0);
+     const score=evaluation.score-(evaluation.utility?3:0)-(prev?.35:0)+(!prev&&merit?merit/40:0);
      const threshold=prev?1.25:.5;
      const incumbent=prev?best:fill;
-     if(score<threshold||incumbent&&(Number(incumbent.utility)>Number(required)||incumbent.utility===Boolean(required)&&incumbent.score>=score))continue;
+     if(score<threshold||incumbent?.score>=score)continue;
      const timing=pool.known.has(name)?'Already known':
       [scheduled.timing?.text||('Level '+scheduled.level),stage.name!==learner.name?'Learn as '+pretty(stage.name)+' before evolving':'',
        route?.initial.rank>now?'Obtain '+pretty(route.startName)+' · '+route.initial.place:''].filter(Boolean).join(' · ');
-     const proposal={...evaluation,utility:Boolean(required),score,i,j,p,prev,name,timing,view,known:pool.known.has(name),reminder:scheduled.reminder};
+     const proposal={...evaluation,utility:false,score,i,j,p,prev,name,timing,known:pool.known.has(name),reminder:scheduled.reminder};
      if(prev)best=proposal;else fill=proposal;
     }
    }
    const selected=fill||best;
-   if(selected){
-    proposals.push(selected);
-    if(selected.utility)assignedHm.add(selected.name);
-   }
+   if(selected)proposals.push(selected);
   }
   return {ready:true,proposals:proposals.sort((a,b)=>Number(Boolean(a.prev))-Number(Boolean(b.prev))||b.score-a.score)};
  }
- function legalOptions(p,i,k,q){
-  const during=k==='during',learner=during?duringLearner(p,chosenSlot):finalLearner(p);
-  const used=new Set(displayedMoves(p,during?'during':'final').map(goal).filter(Boolean));
+ function legalOptions(p,q){
+  const learner=plannedLearner(p),slot=chosenSlot;
+  const used=new Set(displayedMoves(p).map(goal).filter(Boolean));
   const names=new Set(learner.legalMoves||[]);
-  const slot=chosenSlot,final=finalLearner(during?stagePlans(slot).final||p:p,slot),view=during?'during':'final';
-  if(during)for(const n of final.legalMoves||[])names.add(n);
-  const member=ownedFor(p,slot);
-  for(const move of member?.moves||[]){
+  for(const move of ownedFor(p,slot)?.moves||[]){
    const name=moveKey(move);
    if(retainsMove(p,learner,name,slot))names.add(name);
   }
-  return td78SearchMatches([...names].filter(n=>!used.has(n)&&
-   moveDeadlineStatus(learner.legalMoves?.includes(n)?learner:final,n,slot,view)!=='late').sort(),q);
+  return td78SearchMatches([...names].filter(n=>!used.has(n)&&moveDeadlineStatus(learner,n,slot)!=='late').sort(),q);
  }
- function canKeepActual(p,index,mode,name){
-  const during=mode==='during',learner=during?duringLearner(p,chosenSlot):finalLearner(p);
-  const moves=displayedMoves(p,during?'during':'final');
-  return retainsMove(p,learner,name,chosenSlot)&&!moves.some((move,i)=>i!==index&&goal(move)===name);
+ function canKeepActual(p,index,name){
+  return retainsMove(p,plannedLearner(p),name,chosenSlot)&&!displayedMoves(p).some((move,i)=>i!==index&&goal(move)===name);
  }
  const moveHost=$('td41MoveSlots');
  const moveFilters=new WeakMap();
@@ -7133,9 +7070,9 @@ document.addEventListener('keydown',event=>{
  function showMoveOptions(input,q='',scroll=0){
   const p=state?.slots[chosenSlot];
   if(!p)return;
-  const [index,mode]=input.dataset.td45Move.split(':'),box=moveBox(input);
-  const learner=mode==='during'?duringLearner(p,chosenSlot):finalLearner(p);
-  const opts=legalOptions(p,+index,mode,q);
+  const [index]=input.dataset.td45Move.split(':'),box=moveBox(input);
+  const learner=plannedLearner(p);
+  const opts=legalOptions(p,q);
   const filter=moveFilters.get(input)||{open:false,types:new Set(),classes:new Set()};
   moveFilters.set(input,filter);
   const count=filter.types.size+filter.classes.size;
@@ -7149,10 +7086,10 @@ document.addEventListener('keydown',event=>{
    ${td78FilterHeader(count)}<div class="td72-move-types" role="group" aria-label="Move type">${td77TypeTiles(gameGeneration(state.game),'data-td78-move-type',type=>filter.types.has(type))}</div>
    <div class="td78-move-classes" role="group" aria-label="Move category">${classes}</div></div>`;
   const old=input.closest('[data-td77-actual-move]')?.dataset.td77ActualMove;
-  const selected=goal(displayedMoves(p,mode==='during'?'during':'final')[+index]);
+  const selected=goal(displayedMoves(p)[+index]);
   const timing=selected&&plannerMoveTiming(learner,selected);
   const action=(name,attributes,path)=>`<button type="button" ${attributes}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${name}</button>`;
-  const keep=action('Keep',canKeepActual(p,+index,mode,old)?`data-td45-restore="${safe(old)}"`:'disabled','M3 12a9 9 0 1 1 3 7 M3 5v7h7');
+  const keep=action('Keep',canKeepActual(p,+index,old)?`data-td45-restore="${safe(old)}"`:'disabled','M3 12a9 9 0 1 1 3 7 M3 5v7h7');
   const clear=action('Clear',selected?'data-td77-clear-move aria-label="Clear planned move"':'disabled','m6 6 12 12 M18 6 6 18');
   const checker=action('Checker',selected?`data-td77-plan-move="${safe(selected)}" data-td77-reminder="${safe(timing?.text||'')}"`:'disabled','M13 5h6v6 M19 5l-8 8 M19 13v6H5V5h6');
   const close=action('Close','data-td79-close-move','m5 12 4 4L19 6');
@@ -7166,12 +7103,11 @@ document.addEventListener('keydown',event=>{
     return (!filter.types.size||filter.types.has(move?.type))&&(!filter.classes.size||filter.classes.has(move?.damageClass));
    });
    list.innerHTML=names.map(n=>{
-    const learned=learner.legalMoves?.includes(n);
-    const timing=learned?plannerMoveTiming(learner,n):null;
+    const timing=plannerMoveTiming(learner,n);
     return `<div class="td79-move-choice">
      <button type="button" class="td78-suggestion-name" data-td77-plan-move="${safe(n)}" data-td77-reminder="${safe(timing?.text||'')}" aria-label="Open ${safe(pretty(n))} in Move Checker">${safe(pretty(n))}</button>
      <button type="button" class="td77-move-option" data-td45-pick="${safe(n)}" aria-label="Select ${safe(pretty(n))}"><span class="td77-move-result-lines">${render(n,info(n))}</span></button>
-     ${moveTimingMarkup(learned?learner:finalLearner(mode==='during'?stagePlans(chosenSlot).final||p:p,chosenSlot),n,{mode,later:!learned})}</div>`;
+     ${moveTimingMarkup(learner,n)}</div>`;
    }).join('')+(names.length?'':'<p class="note">No compatible moves</p>');
    list.scrollTop=scroll;
   };
@@ -7276,13 +7212,12 @@ document.addEventListener('keydown',event=>{
   const clear=e.target.closest('[data-td77-clear-move],[data-td77-clear-plan]');
   if(clear){
    const field=clear.closest('.search').querySelector('input');
-   const [index,mode]=field.dataset.td45Move.split(':');
+   const [index]=field.dataset.td45Move.split(':');
    const p=state.slots[chosenSlot];
-   const name=goal(displayedMoves(p,mode==='during'?'during':'final')[+index]);
+   const name=goal(displayedMoves(p)[+index]);
    if(!name)return;
-   if(!await td78Confirmation('Clear '+pretty(name)+'?','This clears the move from the '+(mode==='during'?'During game':'Final')+' slot.','Clear',true)){clear.focus({preventScroll:true});return;}
+   if(!await td78Confirmation('Clear '+pretty(name)+'?','This clears the planned move.','Clear',true)){clear.focus({preventScroll:true});return;}
    if(!field.isConnected||state.slots[chosenSlot]!==p)return;
-   if(mode==='during'){applyDuring(field,'');return;}
    const i=Number(index);
    p.plannedMoves[i]={move:'',purpose:'keep',replacement:''};
    (p.manualSlots??=[])[i]=true;
@@ -7325,39 +7260,30 @@ document.addEventListener('keydown',event=>{
   moveBlurTimer=setTimeout(()=>{
    if(checkerEditor||$('td78Confirmation')||contents!==box.firstElementChild||!input.isConnected||container.contains(document.activeElement))return;
    box.hidden=true;container.querySelector('[data-td78-open-move]')?.setAttribute('aria-expanded','false');box.moveObserver?.disconnect();
-   const [i,k]=input.dataset.td45Move.split(':'),p=state?.slots[chosenSlot];
-   const m=displayedMoves(p,k==='during'?'during':'final')[+i];
-   if(m)input.value=pretty(k==='goal'?goal(m):m.move);
+   const [i]=input.dataset.td45Move.split(':'),p=state?.slots[chosenSlot];
+   const m=displayedMoves(p)[+i];
+   if(m)input.value=pretty(goal(m));
   },150);
  });
  page.addEventListener('pointerdown',e=>{if(!$('td78Confirmation')&&!e.target.closest('.td77-edit-move,[data-td77-plan-move]'))for(const box of moveHost.querySelectorAll('.suggestions:not([hidden])')){
   box.hidden=true;
   box.closest('.td77-edit-move').querySelector('[data-td78-open-move]')?.setAttribute('aria-expanded','false');
  }});
- function applyDuring(input,name,retained=false){
-  const p=state.slots[chosenSlot],i=Number(input.dataset.td77During);
-  if(!p?.duringMoves||name&&!retained&&!legalOptions(p,i,'during',name).includes(name))return;
-  p.duringMoves[i]={move:name,purpose:'keep',replacement:''};
-  (p.duringManualSlots??=[])[i]=true;delete p.autoOwnedPending;
-  if(p.duringAutoMoves)p.duringAutoMoves[i]='';
-  persist();render();renderMoveSlots();if(settings.open)findCandidates();refreshMoveInfo();
- }
- moveHost.addEventListener('click',async e=>{const b=e.target.closest('[data-td45-pick],[data-td45-restore]'),p=state?.slots[chosenSlot];if(!b||!p)return;e.preventDefault();const input=b.closest('.td45-move-search').querySelector('input'),[i,k]=input.dataset.td45Move.split(':'),n=b.dataset.td45Pick||b.dataset.td45Restore,m=p.plannedMoves[+i];if(b.hasAttribute('data-td45-restore')){
+ moveHost.addEventListener('click',async e=>{const b=e.target.closest('[data-td45-pick],[data-td45-restore]'),p=state?.slots[chosenSlot];if(!b||!p)return;e.preventDefault();const input=b.closest('.td45-move-search').querySelector('input'),[i]=input.dataset.td45Move.split(':'),n=b.dataset.td45Pick||b.dataset.td45Restore;if(b.hasAttribute('data-td45-restore')){
   const actualMove=input.closest('[data-td77-actual-move]')?.dataset.td77ActualMove;
-  if(n!==actualMove||!canKeepActual(p,+i,k,n))return;
-  const previous=goal(displayedMoves(p,k==='during'?'during':'final')[+i]);
+  if(n!==actualMove||!canKeepActual(p,+i,n))return;
+  const previous=goal(displayedMoves(p)[+i]);
   if(!await td78Confirmation(previous&&previous!==n?'Replace '+pretty(previous)+' with '+pretty(n)+'?':'Keep '+pretty(n)+'?','','Keep')){b.focus({preventScroll:true});return;}
-  if(!input.isConnected||state.slots[chosenSlot]!==p||!canKeepActual(p,+i,k,n))return;
-  if(k==='during'){applyDuring(input,n,true);return;}
+  if(!input.isConnected||state.slots[chosenSlot]!==p||!canKeepActual(p,+i,n))return;
   p.plannedMoves[+i]={move:n,purpose:'keep',replacement:''};
   (p.manualSlots??=[])[+i]=true;delete p.autoOwnedPending;
   if(p.autoMoves)p.autoMoves[+i]='';
   persist();render();renderMoveSlots();refreshMoveInfo();return;
  }
- const index=+i,slot=chosenSlot,g=state.game,stamp=token,during=k==='during';
- const moves=during?p.duringMoves:p.plannedMoves,selected=moves[index],prev=goal(displayedMoves(p,during?'during':'final')[index]);
+ const index=+i,slot=chosenSlot,g=state.game,stamp=token;
+ const moves=p.plannedMoves,selected=moves[index],prev=goal(displayedMoves(p)[index]);
  const valid=()=>input.isConnected&&stamp===token&&slot===chosenSlot&&state.slots[slot]===p&&
-  moves[index]===selected&&goal(displayedMoves(p,during?'during':'final')[index])===prev&&legalOptions(p,index,k,n).includes(n);
+  moves[index]===selected&&goal(displayedMoves(p)[index])===prev&&legalOptions(p,n).includes(n);
  if(!valid())return;
  if(prev){
   const relevant=new Set([n,prev,...activeMoves()]);
@@ -7366,15 +7292,12 @@ document.addEventListener('keydown',event=>{
    if(value?.type&&value.damageClass)moveInfo.set(g+':'+name,value);
   }));
   if(!valid())return;
-  const learner=during?duringLearner(p,slot):finalLearner(p);
+  const learner=plannedLearner(p);
   const reasons=downgradeReasons(learner,slot,prev,n,moves.filter((_,j)=>j!==index).map(goal).filter(Boolean),g);
   if(reasons.length&&!await td78Confirmation(pretty(prev)+' → '+pretty(n),reasons.join('\n'),'Replace'))return;
  }
  if(!valid())return;
- if(during){applyDuring(input,n);return;}
- if(selected.purpose==='temporary'&&selected.move!==n&&p.duringMoves?.some(move=>goal(move)===selected.move)){
-  selected.replacement=n;delete selected.warningFrom;delete selected.warningTarget;
- }else moves[index]={move:n,purpose:'keep',replacement:''};
+ moves[index]={move:n,purpose:'keep',replacement:''};
  (p.manualSlots??=[])[index]=true;
  delete p.autoOwnedPending;
  if(p.autoMoves)p.autoMoves[index]='';
@@ -7393,10 +7316,10 @@ document.addEventListener('keydown',event=>{
    const route=chosenRoute(p);
    const party=actual()?.pokemon;
    const original=JSON.stringify(p.plannedMoves);
-   const planned=await suggestedMoves(p,i,game,false,[],route);
+   const planned=await suggestedMoves(p,i,game,[],route);
    if(stamp!==token||actual()?.pokemon!==party||state.slots[i]!==p||p.locked||original!==JSON.stringify(p.plannedMoves))continue;
    if(!planned.some(goal))continue;
-   p.plannedMoves=planned;p.autoMoves=planned.map(finalMoveStamp);
+   p.plannedMoves=planned;p.autoMoves=planned.map(plannedMoveStamp);
    delete p.autoOwnedPending;
    persist();
    if(!page.hidden&&!$('td41MoveSlots').contains(document.activeElement)){render();if(!$('td4Edit').hidden&&chosenSlot===i)renderMoveSlots();}
@@ -7421,12 +7344,13 @@ document.addEventListener('keydown',event=>{
    if(my===token&&state.slots[i]===p&&d)Object.assign(p,d);
   }));
   if(my!==token)return;
-  persist();render();if(!$('td4Edit').hidden)renderMoveSlots();
+  persist();render();
+  if(!$('td4Edit').hidden&&!$('td41MoveSlots').querySelector('.suggestions:not([hidden])'))renderMoveSlots();
   refreshMoveInfo();if(initialPlan)optimizeOwnedPlans(my).catch(()=>{});
  }
  $('td4Slots').onclick=e=>{const b=e.target.closest('[data-td4-slot]');if(!b||!state.game)return;const next=Number(b.dataset.td4Slot);if(!$('td4Edit').hidden&&next===chosenSlot){delete state.editorSlot;persist();$('td4Edit').hidden=true;++rankRun;placeInlineEditor();return;}++rankRun;improvementType='';chosenSlot=next;state.editorSlot=next;persist();manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';closeMoveSuggestions();$('td5TeamProposals').innerHTML='';$('td4Edit').querySelector(':scope > .td42-settings').open=!state.slots[next];lookup=state.slots[chosenSlot];ranked=[];$('td4Edit').hidden=false;$('td4Search').value='';$('td4SearchResults').hidden=true;$('td4Candidates').innerHTML='';$('td4CandidateStatus').textContent=state.approved?'Unlock the plan to edit.':'';for(const id of ['td4Search','td4Clear'])$(id).disabled=state.approved;renderMoveSlots();if(!lookup)settings.open=true;placeInlineEditor();if(settings.open)findCandidates();};
- async function stageCandidate(n,routeId,{scroll=true}={}){const stamp=token,run=++manualRun,i=chosenSlot,g=state.game,mode=movesetView,host=$('td63ManualCandidate');manualCandidate=null;host.textContent='Loading candidate…';try{const d=await details(n,g);if(stamp!==token||run!==manualRun||i!==chosenSlot||mode!==movesetView)return;if(!td7PokemonAllowed(d.name,d.id,g)){host.textContent='Not a species from this game’s generation.';return;}const priorPlan=state.slots[i],baseline=ownedFor(priorPlan,i);
- const activePlan=priorPlan&&movesetView==='during'?duringLearner(priorPlan,i):priorPlan;
+ async function stageCandidate(n,routeId,{scroll=true}={}){const stamp=token,run=++manualRun,i=chosenSlot,g=state.game,host=$('td63ManualCandidate');manualCandidate=null;host.textContent='Loading candidate…';try{const d=await details(n,g);if(stamp!==token||run!==manualRun||i!==chosenSlot)return;if(!td7PokemonAllowed(d.name,d.id,g)){host.textContent='Not a species from this game’s generation.';return;}const priorPlan=state.slots[i],baseline=ownedFor(priorPlan,i);
+ const activePlan=priorPlan;
  const selected=sameMon(activePlan,d);
  const rows=routeOptions(selected?priorPlan:d);
  const requested=rows.find(row=>row.id===(routeId||(selected?priorPlan.acquisitionRoute?.id:'')));
@@ -7438,7 +7362,7 @@ document.addEventListener('keydown',event=>{
  const previous=selected?baseline:activePlan;
  const prior=previous&&!previous.baseStats&&previous.id!==d.id?
   {...previous,baseStats:(await details(previous.canonicalName||previous.name,g).catch(()=>null))?.baseStats}:previous;
- if(stamp!==token||run!==manualRun||i!==chosenSlot||mode!==movesetView||state.slots[i]!==priorPlan)return;
+ if(stamp!==token||run!==manualRun||i!==chosenSlot||state.slots[i]!==priorPlan)return;
  manualCandidate={...d,acquisitionRoute:routeStore(route)||(selected?priorPlan.acquisitionRoute:null),
   confirmed:selected};
  const weaknesses=p=>p?typesFor(g).filter(t=>matchup(t,p.types,gameGeneration(g))>1):[];
@@ -7447,9 +7371,7 @@ document.addEventListener('keydown',event=>{
  const comparison=gains.length||losses.length?`<details class="td773-disclosure td774-comparison"><summary>Comparison details</summary>
   <div class="td774-weak-compare">${[['Weaknesses removed',gains,'td41-good'],['Weaknesses added',losses,'td63-danger']].map(([title,types,tone])=>
    types.length?`<div><small class="${tone}">${title}</small><div class="pills">${types.map(pill).join('')}</div></div>`:'').join('')}</div></details>`:'';
- const existingFinal=movesetView==='during'&&stagePlans(i).final;
- const endpoints=selected?[]:manualEndpoints(d,route).filter(({target,path})=>
-  (!existingFinal||existingFinal.id===target.id)&&routeFits(path));
+ const endpoints=selected?[]:manualEndpoints(d,route).filter(({path})=>routeFits(path));
  const evolution=endpoints.length?`<div class="td77-candidate-actions td772-evolution-choices"><strong>Evolution options</strong>${endpoints.map(({target,path})=>
   `<div><div class="td774-evolution-choice"><b>${safe(evolutionPath(path))}</b><button type="button" class="td774-secondary" aria-label="Plan ${safe(td41PokemonLabel(target.name))}" data-td77-plan-endpoint="${safe(target.name)}" data-route="${safe(path.id)}">Plan ›</button></div><small>${evolutionRequirements(path)}</small>${routeFits(path)?'':`<small class="td63-danger">${safe(routeRestriction(path))}</small>`}</div>`).join('')}</div>`:'';
  const conflictNotice=conflict&&!selected?`<div class="td77-candidate-actions"><small class="td41-warn">${safe(td41PokemonLabel(conflict.member.name))} is assigned to another team slot.</small><button type="button" data-td77-evolve-slot="${conflict.slot}">Plan evolution in ${safe(td41PokemonLabel(conflict.member.name))}’s slot</button></div>`:'';
@@ -7467,7 +7389,7 @@ document.addEventListener('keydown',event=>{
  }
  function restoreConfirmedPreview(){
   const p=state?.slots[chosenSlot];
-  if(p){stageCandidate(movesetView==='during'?duringSpecies(p,chosenSlot):p.name,p.acquisitionRoute?.id,{scroll:false});return;}
+  if(p){stageCandidate(p.name,p.acquisitionRoute?.id,{scroll:false});return;}
   manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';
  }
  const filterTypes=new Set();
@@ -7522,7 +7444,7 @@ document.addEventListener('keydown',event=>{
   if(filterTypes.size&&!matchesTypes(row?.[2]))return false;
   if(!row)return true;
   const [id,,types]=row,current=state.slots[chosenSlot];
-  if(current&&(current.id===id||duringLearner(current,chosenSlot).id===id))return true;
+  if(current&&current.id===id)return true;
   const candidate={id,name,types},paths=routeOptions(candidate);
   if(paths.some(path=>routeFits(path)))return true;
   const timing=acquisition(candidate,false);
@@ -7543,34 +7465,21 @@ document.addEventListener('keydown',event=>{
   }));
  }
  let selectionRun=0;
- async function choose(n,routeChoice,duringTarget,keptStage=null){
-  if(state.approved||!n)return;
-  const my=token,i=chosenSlot,run=++selectionRun,g=state.game,view=movesetView;
-  const limit=deadlineRank(view),during=view==='during';
-  const original=state.slots[i],before=stageSnapshot(i,view),sibling=stagePlans(i)[during?'final':'during'];
-  const party=actual()?.pokemon;
-  const current=()=>my===token&&run===selectionRun&&i===chosenSlot&&!state.approved&&view===movesetView&&
-   limit===deadlineRank(view)&&state.slots[i]===original&&actual()?.pokemon===party&&
-   stagePlans(i)[during?'final':'during']===sibling;
+ async function choose(n,routeChoice){
+  if(!state||state.approved||!n)return;
+  const my=token,i=chosenSlot,run=++selectionRun,g=state.game;
+  const limit=deadlineRank(),original=state.slots[i],before=planSlotCopy(i),party=actual()?.pokemon;
+  const current=()=>my===token&&run===selectionRun&&i===chosenSlot&&!state.approved&&
+   limit===deadlineRank()&&state.slots[i]===original&&actual()?.pokemon===party;
   $('td4SearchResults').hidden=true;
   try{
-   const selected=await details(n,g);
+   const learner=await details(n,g);
    if(!current())return;
-   if(!td7PokemonAllowed(selected.name,selected.id,g)){
+   if(!td7PokemonAllowed(learner.name,learner.id,g)){
     $('td4CandidateStatus').textContent='Not a species from this game’s generation.';
     return;
    }
-   const endpoint=during&&duringTarget&&duringTarget!==selected.id;
-   const row=endpoint&&pack?.mons.find(([id])=>id===duringTarget);
-   const learner=row?await details(row[1],g):selected;
-   if(!current()||endpoint&&(!row||!lineage(selected.id).has(learner.id)))return;
-   const family=before&&sameFamily(before,learner);
-   const related=sibling&&sameFamily(sibling,learner);
-   const member=ownedFor(original,i)||matchingIdentity(keptStage||related&&sibling,party||[]);
-   if(during&&keptStage&&member&&claimedElsewhere(member,i)){
-    say('This Pokémon is assigned to another team slot.');
-    return;
-   }
+   const family=before&&sameFamily(before,learner),member=ownedFor(original,i);
    const ownsFamily=member&&sameFamily(member,learner);
    if(ownsFamily&&!lineage(learner.id).has(Number(member.id))){
     say('Choose an evolution of the owned Pokémon.');
@@ -7579,51 +7488,28 @@ document.addEventListener('keydown',event=>{
    if(before?.locked&&!family&&!await td78Confirmation('Replace this locked Pokémon?','','Replace'))return;
    if(!current())return;
    const routes=routeOptions(learner,true,i,ownsFamily?member:null);
-   const chosen=routeChoice?.id||keptStage?.acquisitionRoute?.id;
-   const prior=before?.acquisitionRoute?.id;
-   const valid=row=>routeFits(row)||!(during&&keptStage)&&row.initial.kind==='link-trade'&&row.rank<=limit;
-   const route=routes.find(row=>row.id===chosen&&valid(row))||
-    routes.find(row=>row.id===prior&&valid(row))||
-    routes.find(row=>row.id===sibling?.acquisitionRoute?.id&&valid(row))||
+   const valid=row=>routeFits(row)||row.initial.kind==='link-trade'&&row.rank<=limit;
+   const route=routes.find(row=>row.id===routeChoice?.id&&valid(row))||
+    routes.find(row=>row.id===before?.acquisitionRoute?.id&&valid(row))||
     routes.find(row=>row.initial.kind!=='link-trade'&&valid(row))||routes.find(valid);
    if(routes.length&&!route){say('After planning deadline');return;}
-   const createFinal=endpoint&&!sibling;
-   const endpointRoute=createFinal&&routeOptions(selected,true,i,ownsFamily?member:null).find(path=>path.id===route?.id);
-   if(createFinal&&(!endpointRoute||!routeFits(endpointRoute,deadlineLevel('final'),'final'))){
-    say('No acquisition path supports both planned stages.');
-    return;
-   }
-   const plannedMember=ownsFamily?member:null;
-   const result=during?{moves:await suggestedMoves(learner,i,g,true,[],route,plannedMember)}:
-    await finalFormMoves(learner,i,g,route,plannedMember);
-   const finalResult=createFinal?await finalFormMoves(selected,i,g,endpointRoute,plannedMember):null;
+   const result=await plannedFormMoves(learner,i,g,route,ownsFamily?member:null);
    if(!current())return;
-   const latest=stageSnapshot(i,view);
-   const existing=family?latest:null;
-   const source=during?{plannedMoves:existing?.duringMoves,manualSlots:existing?.duringManualSlots}:existing;
-   const moves=reviseAutomaticMoves(source,result.moves,during?existing?.duringAutoMoves:existing?.autoMoves);
-   const origin=latest||keptStage||related&&sibling||(ownsFamily?fromTeam(member,party.indexOf(member)):null);
-   function build(target,path,data){
-    const applied={...target,confirmedCandidate:true,acquisitionRoute:routeStore(path),
-     milestone:existing?.milestone,milestoneId:existing?.milestoneId,temporary:existing?.id===target.id?existing.temporary:undefined,
-     originPid:origin?.originPid,originName:origin?.originName,originSlot:origin?.originSlot,
-     explicitOwned:origin?.explicitOwned,locked:!!existing?.locked};
-    const fulfilled=[existing,related&&sibling].find(plan=>plan?.fulfilledPid!=null&&
-     lineage(target.id).has(Number(member?.id??plan.fulfilledStage)));
-    if(fulfilled){
-     applied.fulfilledPid=fulfilled.fulfilledPid;
-     applied.fulfilledStage=member?.id??fulfilled.fulfilledStage;
-     applied.ownershipProfile=fulfilled.ownershipProfile;
-    }
-    return {...applied,...data};
+   const latest=planSlotCopy(i),existing=family?latest:null;
+   const moves=reviseAutomaticMoves(existing,result.moves);
+   const origin=latest||(ownsFamily?fromTeam(member,party.indexOf(member)):null);
+   const applied={...learner,confirmedCandidate:true,acquisitionRoute:routeStore(route),
+    milestone:existing?.milestone,milestoneId:existing?.milestoneId,
+    temporary:existing?.id===learner.id?existing.temporary:undefined,
+    originPid:origin?.originPid,originName:origin?.originName,originSlot:origin?.originSlot,
+    explicitOwned:origin?.explicitOwned,locked:!!existing?.locked,...moves,manualSlots:existing?.manualSlots,
+    targetLearnset:learnsetFor(result.target)};
+   if(existing?.fulfilledPid!=null&&lineage(learner.id).has(Number(member?.id??existing.fulfilledStage))){
+    applied.fulfilledPid=existing.fulfilledPid;
+    applied.fulfilledStage=member?.id??existing.fulfilledStage;
+    applied.ownershipProfile=existing.ownershipProfile;
    }
-   const applied=build(learner,route,during?{duringMoves:moves.plannedMoves,duringAutoMoves:moves.autoMoves,
-    duringManualSlots:existing?.duringManualSlots}:{...moves,manualSlots:existing?.manualSlots,
-    targetLearnset:learnsetFor(result.target)});
-   if(createFinal){
-    const final=reviseAutomaticMoves(null,finalResult.moves);
-    separateStages(i,applied,build(selected,endpointRoute,{...final,targetLearnset:learnsetFor(finalResult.target)}));
-   }else putStage(i,view,applied);
+   state.slots[i]=applied;
    manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';closeMoveSuggestions();
    improvementType='';state.editorSlot=i;reconcileOwnership();persist();
    $('td4Edit').hidden=false;render();$('td4Search').value='';lookup=applied;
@@ -7635,14 +7521,13 @@ document.addEventListener('keydown',event=>{
   }
  }
  $('td4Clear').onclick=async()=>{
-  const i=chosenSlot,p=state.slots[i],view=movesetView,stamp=token;
+  const i=chosenSlot,p=state.slots[i],stamp=token;
   if(!p||p.locked||state.approved||!displayedMoves(p).some(move=>move?.move||goal(move)))return;
-  const label=view==='during'?'During game':'Final';
-  if(!await td78Confirmation('Reset '+label+' moveset?', 'This clears the planned moves for this stage.','Reset',true)||
-   stamp!==token||i!==chosenSlot||view!==movesetView||p!==state.slots[i]||p.locked)return;
-  p[view==='during'?'duringMoves':'plannedMoves']=moveSlots({});
-  p[view==='during'?'duringManualSlots':'manualSlots']=[true,true,true,true];
-  delete p[view==='during'?'duringAutoMoves':'autoMoves'];
+  if(!await td78Confirmation('Reset planned moveset?', 'This clears the Pokémon’s planned moves.','Reset',true)||
+   stamp!==token||i!==chosenSlot||p!==state.slots[i]||p.locked)return;
+  p.plannedMoves=moveSlots({});
+  p.manualSlots=[true,true,true,true];
+  delete p.autoMoves;
   delete p.autoOwnedPending;
   persist();render();renderMoveSlots();refreshMoveInfo();
  };
@@ -7656,7 +7541,7 @@ document.addEventListener('keydown',event=>{
   };
  }
  function candidateCoverageCopy(index,mon){
-  const rows=state.slots.map((plan,i)=>plan&&(movesetView==='during'?duringLearner(plan,i):plan));
+  const rows=state.slots;
   const before=coverageSnapshot(rows.filter(Boolean),state.game);
   rows[index]=mon;
   const after=coverageSnapshot(rows.filter(Boolean),state.game);
@@ -7707,9 +7592,8 @@ document.addEventListener('keydown',event=>{
  deadlineHelp.setAttribute('aria-labelledby','td72DeadlineHelpTitle');
  deadlineHelp.innerHTML=`<form method="dialog">
   <h3 id="td72DeadlineHelpTitle">How deadlines work</h3>
-  <p><strong>During game</strong> · Moves obtainable before your selected deadline, up to the Elite Four.</p>
-  <p><strong>Final</strong> · Moves obtainable before the Elite Four or your selected deadline, whichever is later.</p>
-  <ul><li class="td41-good">Obtainable within the stage deadline</li><li class="td63-danger">Obtainable after the stage deadline</li><li class="note">Acquisition timing unverified</li></ul>
+  <p>The planning deadline shows when Pokémon and moves can be obtained.</p>
+  <ul><li class="td41-good">Obtainable by the deadline</li><li class="td63-danger">Obtainable after the deadline</li><li class="note">Acquisition timing unverified</li></ul>
   <p>Changing the deadline never removes your planned moves. Move availability and recommendations update automatically.</p>
   <button type="submit" class="td774-secondary" autofocus>Close</button>
  </form>`;
@@ -7747,12 +7631,12 @@ document.addEventListener('keydown',event=>{
   showSelectedDeadline();
   $('td77Legendary').checked=!!state.includeLegendary;
  }
- function deadlineRank(view=movesetView){
+ function deadlineRank(){
   const progress=window.td62Progress,firstLeague=progress.rank('pre-league');
   const value=$('td77Availability').value;
   const selected=value==='unrestricted'?Infinity:progress.rank(value==='actual'?effectiveProgress():value);
   const limit=selected??firstLeague;
-  return view==='during'?Math.min(limit,firstLeague):Math.max(limit,firstLeague);
+  return Math.max(limit,firstLeague);
  }
  function candidateInWindow(timing){
   if(['trade','event','tradePossible'].includes(timing.kind))return false;
@@ -7788,9 +7672,8 @@ document.addEventListener('keydown',event=>{
   };
   for(const [slot,p] of state.slots.entries()){
    if(!p)continue;
-   const during=movesetView==='during';
-   const member=ownedFor(p,slot),learner=during?duringLearner(p,slot):finalLearner(p);
-   const route=routeForLearner(chosenRoute(p,true,slot),learner,during);
+   const member=ownedFor(p,slot),learner=plannedLearner(p);
+   const route=chosenRoute(p,true,slot);
    const timing=acquisition(learner,false);
    const completedStage=p.fulfilledStage||(route?.initial.kind==='owned'?member?.id:0);
    const completed=completedStage?route?.steps.findIndex(step=>step.id===completedStage)??-1:-1;
@@ -7842,14 +7725,14 @@ document.addEventListener('keydown',event=>{
   const ancestry=lineage(p.id);
   return limitedSpeciesClaims(rest,g).some(({rule,members})=>!rule.renewable&&members.length&&rule.species.some(id=>ancestry.has(id)));
  }
- function plannedMachineCopies(game,excluded=-1,view=movesetView){
+ function plannedMachineCopies(game,excluded=-1){
   const copies=new Map();
   if(gameGeneration(game)>=5)return copies;
   for(const slot of state.slots.keys()){
-   const p=stagePlans(slot)[view];
+   const p=state.slots[slot];
    if(!p||slot===excluded)continue;
-   const learner=view==='final'?finalLearner(p,slot):duringLearner(p,slot);
-   const planned=displayedMoves(p,view,slot);
+   const learner=plannedLearner(p);
+   const planned=displayedMoves(p);
    for(const move of new Set((planned||[]).map(goal).filter(Boolean))){
     const methods=learner.learnMethods?.[move]||[];
     if(!methods.length||!methods.every(([method])=>method==='machine'))continue;
@@ -7860,27 +7743,27 @@ document.addEventListener('keydown',event=>{
   }
   return copies;
  }
- function routeForLearner(route,learner,during){
-  if(!during||!route)return route;
+ function routeThroughLearner(route,learner){
+  if(!route)return route;
   const index=route.steps.findIndex(step=>step.id===learner.id);
   return {...route,steps:route.steps.slice(0,index+1),rank:Math.max(route.initial.rank,
    ...route.steps.slice(0,index+1).map(step=>step.rank||0))};
  }
- function collectMoveRoutes(p,slot,g,during,earlier,selected,deadline,{levelLimit=null,wanted=null,requiredTraining=1,actualMon=ownedFor(p,slot)}={}){
+ function collectMoveRoutes(p,slot,g,earlier,selected,deadline,{levelLimit=null,wanted=null,requiredTraining=1,actualMon=ownedFor(p,slot)}={}){
   const retained=actualMon&&lineage(p.id).has(Number(actualMon.id))&&(!selected||selected.initial.kind==='owned')?actualMon.moves||[]:[];
   const known=new Map(retained.map(move=>[moveKey(move),move]).filter(([name])=>name));
   const gym=leagueTargets(g).filter(t=>t.gym)[Math.min(deadline,7)];
   const practicalLevel=Math.max(requiredTraining,selected?.initial.minLevel||1,retained.length||sameMon(actualMon,p)?actualMon.level||1:1,
-   levelLimit??(deadline===Infinity?100:Math.max(...(gym?.rows||[]).map(r=>r.level||1),!during&&deadline>=9?60:1)));
+   levelLimit??(deadline===Infinity?100:Math.max(...(gym?.rows||[]).map(r=>r.level||1),deadline>=9?60:1)));
   const routes=new Map(),unverified=new Set();
   const data=window.takDexAcquisitionV77;
   const inUnova=['Black','White','Black 2','White 2'].includes(g);
   const stages=[...earlier,p];
   const actualStage=actualMon?.saveStats&&(!selected||selected.initial.kind==='owned')&&sameMon(actualMon,stages[0]);
   const startingLevel=selected?.initial.kind==='owned'&&!actualStage?1:selected?.initial.minLevel|| (actualStage?actualMon.level||1:1);
-  if(selected&&(selected.initial.rank>deadline||!during&&selected.rank>deadline))return null;
+  if(selected&&(selected.initial.rank>deadline||selected.rank>deadline))return null;
   const stageMinimums=stages.map((_,i)=>i+1<stages.length?data.evolutionTrainingLevel(stages[i+1].id):1);
-  const allocated=plannedMachineCopies(g,slot,during?'during':'final');
+  const allocated=plannedMachineCopies(g,slot);
   const add=(name,route)=>{
    if(!routes.has(name))routes.set(name,[]);
    routes.get(name).push(route);
@@ -7892,7 +7775,7 @@ document.addEventListener('keydown',event=>{
     if(known.has(name))continue;
     const machineReserved=allocated.has(name)&&data.limitedMachine(g,name);
     if(machineReserved&&methods.every(([method])=>method==='machine'))continue;
-    const acquisition=moveAcquisitionRoutes(learner,name,slot,routeForLearner(selected,learner,true)).routes;
+    const acquisition=moveAcquisitionRoutes(learner,name,slot,routeThroughLearner(selected,learner)).routes;
     for(const route of acquisition){
      if(route.level!=null||route.label==='Move Reminder'||route.label==='Egg move'&&actualStage||
         machineReserved&&/^(?:TM|HM|Machine)/.test(route.label))continue;
@@ -7920,11 +7803,11 @@ document.addEventListener('keydown',event=>{
   for(const name of known.keys())if(!wanted||wanted.has(name))add(name,{stage:0,level:0});
   return {routes,known,unverified,stageMinimums,startingLevel,practicalLevel,stages,actualMon};
  }
- async function suggestedMoves(p,slot,g,during=false,earlier=[],selected=null,actualMon=ownedFor(p,slot)){
-  const deadline=deadlineRank(during?'during':'final');
+ async function suggestedMoves(p,slot,g,earlier=[],selected=null,actualMon=ownedFor(p,slot)){
+  const deadline=deadlineRank();
   const now=window.td62Progress.rank(effectiveProgress())??0;
-  const requiredTraining=!during?Math.max(1,...(selected?.steps||[]).map(step=>step.level||1)):1;
-  const poolData=collectMoveRoutes(p,slot,g,during,earlier,selected,deadline,{requiredTraining,actualMon});
+  const requiredTraining=Math.max(1,...(selected?.steps||[]).map(step=>step.level||1));
+  const poolData=collectMoveRoutes(p,slot,g,earlier,selected,deadline,{requiredTraining,actualMon});
   if(!poolData)return moveSlots({});
   const {routes,known,stageMinimums,startingLevel,practicalLevel,stages}=poolData;
   const data=window.takDexAcquisitionV77,inUnova=['Black','White','Black 2','White 2'].includes(g);
@@ -7946,10 +7829,10 @@ document.addEventListener('keydown',event=>{
   }))).filter(Boolean));
   const gen=gameGeneration(g),attacker=td5Attacker(p,slot);
   const teammates=state.slots.flatMap((_,i)=>{
-   const mon=stagePlans(i)[during?'during':'final'];
+   const mon=state.slots[i];
    if(!mon||i===slot)return [];
-   const moves=during?duringMovesFor(mon):usableFinalMoves(mon,i);
-   return [{mon:td5Attacker(during?duringLearner(mon,i):mon,i),moves:moves.map(goal).map(info).filter(damaging)}];
+   const moves=usablePlannedMoves(mon,i);
+   return [{mon:td5Attacker(mon,i),moves:moves.map(goal).map(info).filter(damaging)}];
   });
   const reference=await plannerIndex().catch(()=>null);
   const trainerMatchups=leagueTargets(g).flatMap((trainer,index)=>trainer.rows
@@ -8021,7 +7904,7 @@ document.addEventListener('keydown',event=>{
   const stageNow=actualMon&&(!selected||selected.initial.kind==='owned')?stages.findIndex(learner=>sameMon(actualMon,learner)):0;
   const used=new Set(targets.map(x=>x.name));
   const result=targets.map(target=>{
-   const pending=!during&&(target.timing?.rank!=null&&target.timing.rank>now||Number.isFinite(target.level)&&target.level>Math.max(actualMon?.level||0,selected?.initial.minLevel||1));
+   const pending=(target.timing?.rank!=null&&target.timing.rank>now||Number.isFinite(target.level)&&target.level>Math.max(actualMon?.level||0,selected?.initial.minLevel||1));
    const temp=pending&&rows.find(r=>!used.has(r.name)&&r.move.type===target.move.type&&r.options.some(route=>
     route.stage===stageNow&&(known.has(r.name)||route.timing?.rank!=null&&route.timing.rank<=now||
      Number.isFinite(route.level)&&!route.reminder&&route.level<=Math.max(actualMon?.level||0,stages[0]?.id===selected?.startId?selected.initial.minLevel||1:1))));
@@ -8062,7 +7945,7 @@ document.addEventListener('keydown',event=>{
   const my=token,run=++rankRun,i=chosenSlot,g=state.game,host=$('td4CandidateStatus');
   const candidates=$('td4Candidates');
   const selectedPlan=state.slots[i];
-  const context=JSON.stringify([token,i,g,movesetView,selectedPlan?.id,selectedPlan?.duringTargetId,selectedPlan?.acquisitionRoute?.id,
+  const context=JSON.stringify([token,i,g,selectedPlan?.id,selectedPlan?.acquisitionRoute?.id,
    deadlineRank(),[...filterTypes].sort(),state.includeLegendary,improvementType]);
   if(recommendationContext!==context)expandedRecommendations.clear();
   recommendationContext=context;
@@ -8074,11 +7957,11 @@ document.addEventListener('keydown',event=>{
   try{catalog=catalog||await window.takDexEncounterV55.get(g);}catch{if(valid())host.textContent='Acquisition data unavailable.';return;}
   if(!valid())return;
   pack=catalog;
-  const during=movesetView==='during',plan=state.slots[i];
-  const original=state.slots.flatMap((p,j)=>p?[during?duringLearner(p,j):p]:[]);
-  const base=state.slots.flatMap((p,j)=>p&&j!==i?[during?duringLearner(p,j):p]:[]);
+  const plan=state.slots[i];
+  const original=state.slots.filter(Boolean);
+  const base=state.slots.filter((p,j)=>p&&j!==i);
   const used=new Set(base.map(p=>p.id));
-  if(plan)used.add(during?duringLearner(plan,i).id:plan.id);
+  if(plan)used.add(plan.id);
   const owned=[ownedFor(plan,i)].filter(Boolean);
   const otherSlots=state.slots.filter((p,j)=>p&&j!==i);
   const cap=deadlineLevel();
@@ -8090,7 +7973,7 @@ document.addEventListener('keydown',event=>{
   try{index=await plannerIndex();}catch{if(valid())host.textContent='Recommendation index unavailable.';return;}
   if(!valid())return;
   const gen=gameGeneration(g),eligible=[];
-  const selected=plan&&during?duringLearner(plan,i):plan;
+  const selected=plan;
   const baseline=compositionValue(original,g);
   const before=coverageSnapshot(original,g);
   const actualMember=ownedFor(selected,i);
@@ -8137,7 +8020,7 @@ document.addEventListener('keydown',event=>{
    observer.disconnect();
    candidates.querySelector('[data-td77-more-candidates]')?.remove();
    const current=state.slots[i];
-   const active=current&&movesetView==='during'?duringLearner(current,i):current;
+   const active=current;
    const batch=ranked.slice(from,from+24);
    candidates.insertAdjacentHTML('beforeend',batch.map((p,offset)=>{
     const j=from+offset;
@@ -8228,7 +8111,7 @@ document.addEventListener('keydown',event=>{
  }
  td77RegisterHold('#td4Edit [data-td4-candidate],#td4Edit [data-td77-preview-context]',button=>{
   const p=getCandidate(button),plan=state.slots[chosenSlot];
-  const current=plan&&movesetView==='during'?duringLearner(plan,chosenSlot):plan;
+  const current=plan;
   const reference=current&&!sameMon(current,p)?current:ownedFor(plan,chosenSlot);
   if(p)openPokemonActions([p],reference&&!sameMon(reference,p)?reference:null);
  },450);
@@ -8243,7 +8126,7 @@ document.addEventListener('keydown',event=>{
   }
   if(event.target.closest('[data-td77-cancel-preview]')){restoreConfirmedPreview();return;}
   const endpoint=event.target.closest('[data-td77-plan-endpoint]');
-  if(endpoint){choose(endpoint.dataset.td77PlanEndpoint,{id:endpoint.dataset.route},movesetView==='during'?manualCandidate?.id:undefined);return;}
+  if(endpoint){choose(endpoint.dataset.td77PlanEndpoint,{id:endpoint.dataset.route});return;}
   const button=event.target.closest('[data-td4-candidate],[data-td63-manual-select]');
   if(!button||button.disabled)return;
   const p=getCandidate(button);

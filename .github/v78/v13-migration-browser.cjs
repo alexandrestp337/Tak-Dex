@@ -1,10 +1,11 @@
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright-core');
+const {makeSave}=require('../v76/fixtures.cjs');
 const origin=process.argv[2]||'http://127.0.0.1:18707/';
 const game='Black 2',id='v13-fixture',key='takdex-v78-state-v1',planKey=game+':'+id;
 const move=name=>({move:name,purpose:'keep'});
-const eevee={id:133,name:'eevee',types:['normal'],level:30,moves:['tackle']};
+const eevee={id:133,name:'eevee',types:['normal'],level:30,moves:['tackle'],legalMoves:['tackle','quick-attack'],learnMethods:{tackle:[['level-up',1]],'quick-attack':[['level-up',13]]}};
 const espeon={id:196,name:'espeon',types:['psychic'],level:35,moves:['confusion']};
 const team={id,name:'Unova',game,pokemon:[espeon,null,null,null,null,null]};
 const plan={game,mode:'final',stageDeadlines:{during:'badge-4',final:'postgame'},editorSlot:0,
@@ -12,6 +13,13 @@ const plan={game,mode:'final',stageDeadlines:{during:'badge-4',final:'postgame'}
  independentSlots:{0:{during:{...eevee,duringMoves:[move('tackle'),move('')],duringManualSlots:[true,true]}},1:{during:null}}};
 const legacyWriter=execFileSync('git',['show','e44d684:dev1-storage.js'],{encoding:'utf8'});
 const current=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+function assertActualParty(snapshot){
+ const [actual,...empty]=snapshot.teams[id].value.pokemon;
+ assert.equal(actual.id,espeon.id);
+ assert.equal(actual.level,espeon.level);
+ assert.deepEqual(actual.moves.map(move=>String(move.name||move).toLowerCase()),espeon.moves);
+ assert.ok(empty.every(member=>member===null));
+}
 async function seed(page,value=plan){
  await page.goto(origin);
  await page.evaluate(({key,team,value,planKey})=>localStorage.setItem(key,JSON.stringify({schema:1,revision:2,
@@ -26,7 +34,8 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   const context=await browser.newContext({viewport:{width:412,height:850}});
   await context.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
   const page=await context.newPage();
-  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  page.setDefaultTimeout(10000);
+  const errors=[];page.on('pageerror',error=>{errors.push(error.message);console.error(error.stack)});
   await seed(page);
   await page.evaluate(old=>{
    const module={exports:{}};
@@ -41,7 +50,7 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   assert.match(await page.locator('#td72Deadline').textContent(),/4 badges/);
   const saved=await current(page);
   assert.equal(saved.schema,2);
-  assert.deepEqual(saved.teams[id].value,team);
+  assertActualParty(saved);
   assert.deepEqual(saved.plans[planKey].value.legacyPlanBackup,plan);
   assert.deepEqual(saved.plans[planKey].value.slots[0].plannedMoves.slice(0,2),plan.independentSlots[0].during.duringMoves);
   assert.equal(saved.plans[planKey].value.slots[1],null);
@@ -51,6 +60,33 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   await page.locator('#td4Slots [data-td4-slot="0"]').getByText('Eevee',{exact:true}).waitFor();
   assert.deepEqual((await current(page)).plans[planKey].value.legacyPlanBackup,plan);
   await context.setOffline(false);
+  await page.reload();await open(page);
+  const row=page.locator('#td41MoveSlots [data-td77-planned-move="tackle"]');
+  await row.locator('[data-td78-open-move]').click();
+  await row.getByRole('button',{name:'Clear planned move'}).click();
+  const confirm=page.locator('#td78Confirmation');
+  await confirm.getByText('Clear Tackle?').waitFor();
+  await confirm.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal(await row.count(),1);
+  await row.getByRole('button',{name:'Clear planned move'}).click();
+  await confirm.getByRole('button',{name:'Clear',exact:true}).click();
+  await page.waitForFunction(({key,planKey})=>!JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0].plannedMoves[0].move,{key,planKey});
+  const edited=await current(page);
+  assertActualParty(edited);
+  assert.deepEqual(edited.plans[planKey].value.legacyPlanBackup,plan);
+  assert.deepEqual(await page.evaluate(({key,planKey,team,game})=>{
+   const {value:plan}=JSON.parse(localStorage.getItem(key)).plans[planKey];
+   return takDexImportV78.validate({format:'takdex-team',version:3,team,plan},[game]).plan.legacyPlanBackup;
+  },{key,planKey,team,game}),plan);
+  const bytes=makeSave(23,10,30,{mask:3},[{species:196,pid:196,move:93,ability:28,item:0}]).toString('base64');
+  const sync=await page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,
+   bytes:Uint8Array.from(atob(bytes),char=>char.charCodeAt(0))}),{id,bytes});
+  assert.equal(sync,'updated');
+  const synchronized=await current(page);
+  assert.equal(synchronized.teams[id].value.pokemon[0].saveStats.pid,196);
+  assert.deepEqual(synchronized.plans[planKey].value.legacyPlanBackup,plan);
+  assert.equal(synchronized.plans[planKey].value.slots[0].id,133);
+  assert.equal(synchronized.plans[planKey].value.slots[0].plannedMoves[0].move,'');
   await seed(page);
   await page.evaluate(key=>{
    const set=Storage.prototype.setItem;
