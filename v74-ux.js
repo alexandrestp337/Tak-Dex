@@ -74,8 +74,9 @@ function potentialThreat(a,d,gen){
 function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOrder=null,comparison=null,pinType=true}={}){
  m=td71ContextualMove(m,a,gen);
  const report=td72AbilityReport(m,d,gen,a), status=m.damageClass==='status';
- const stab=status?1:td2Stab(m,a,gen);
- const multiplier=td2Combined(m,a,d,gen);
+ const historicalDelayed=gen<5&&['Future Sight','Doom Desire'].includes(m.name);
+ const stab=status||historicalDelayed?1:td2Stab(m,a,gen);
+ const multiplier=historicalDelayed?1:td2Combined(m,a,d,gen);
  const policy=battle?'base':'context';
  const attacker=battle?a:{...a,currentHP:outcomes.hp(a)},defender=battle?d:{...d,currentHP:outcomes.hp(d)};
  const power=td2Power(m,attacker,defender,gen,policy);
@@ -85,22 +86,24 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  const boosted=outcome?.boost>0&&modeledHit;
  const high=modeledHit?outcome.maximum:rolls?.at(-1)??null;
  const low=modeledHit?outcome.minimum:rolls?.[0]??null;
- const label=battle?'Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):'')):
-  outcome?.verifiedThreat&&!outcome.uncertain?(incoming?'Est. opponent win ':'Est. win ')+(Math.round(outcome.win*1000)/10)+'%':'';
+ const mechanic=outcomes.forecastNote(m,a,d,gen);
+ const unavailable=Boolean(mechanic)||!battle&&!incoming&&outcomes.unsupportedReply(a,d,gen);
+ const label=unavailable?(battle?'Score —':incoming?'Est. opponent win —':'Est. win —'):battle?'Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):'')):
+  outcome?.verifiedThreat&&!outcome.uncertain&&!outcome.firstOnly?(incoming?'Est. opponent win ':'Est. win ')+(Math.round(outcome.win*1000)/10)+'%':'';
  const hp=battle?null:estimatedHP(d);
  const percent=n=>Math.round(n*100/hp);
  const bound=n=>Math.min(100,percent(n));
- const order=comparison?outcomes.orderChance(a,d,m,comparison,gen):null;
- const notes=[];
+ const order=comparison&&!unavailable&&!outcomes.forecastNote(comparison,d,a,gen)?outcomes.orderChance(a,d,m,comparison,gen):null;
+ const notes=mechanic?[mechanic]:[];
+ if(unavailable&&!battle)notes.push('Win forecast unavailable');
  if(!battle){
-  if(TD2_RECHARGE.has(m.name))notes.push('Recharge after hit');
-  else if(td2Turns(m,a,gen)>1)notes.push('Charges first');
+  if(!mechanic&&TD2_RECHARGE.has(m.name))notes.push('Recharge after hit');
   if(boosted)notes.push('Boost '+Math.round(outcome.boost*100)+'%');
   if((m.meta?.max_hits||0)>1)notes.push('One hit modeled');
   if(outcome){
-   const knockout=outcome.verifiedThreat?outcomes.koLabel(outcome):'';
+   const knockout=outcome.verifiedThreat&&(!unavailable||outcome.firstOnly)?outcomes.koLabel(outcome):'';
    if(knockout)notes.push(knockout);
-   else if(high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
+   else if(!unavailable&&high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
     if(!outcome.verifiedThreat)notes.push('OHKO damage · turn order unknown');
     else if(outcome.acts===0)notes.push('OHKO damage · may be KO’d before attacking');
    }
@@ -109,16 +112,16 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
   const ability=td2OffensiveModifier(m,attacker,gen,power?.min);
   if(ability!==1)notes.push(pretty(td2ActualAbility(a))+' ×'+ability);
  }
- if(report.possibleImmune.length)notes.push('Possible immunity: '+report.possibleImmune.map(pretty).join(' / '));
- else if(report.possibleReduced.length)notes.push('Possible damage reduction');
+ if(!historicalDelayed&&report.possibleImmune.length)notes.push('Possible immunity: '+report.possibleImmune.map(pretty).join(' / '));
+ else if(!historicalDelayed&&report.possibleReduced.length)notes.push('Possible damage reduction');
  if(battle&&power?.min!==power?.max&&power?.note)notes.push(power.note);
  const type=m.type?pill(m.type):'';
- return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:report.effective,incoming)}" data-type-effect="${report.base??''}" data-move-type="${escape(m.type||'')}"><div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(m.name)}</button>${pinType?type:''}</div><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}${td3Stab(stab>1)}</span><small class="td76-move-metrics">${pinType?'':type} PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>${label?`<small class="td76-move-score">${label}</small>`:''}${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small>`}</div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}${notes.length?`<small class="td76-move-note">${escape(notes.join(' · '))}</small>`:''}</article>`;
+ return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:historicalDelayed?1:report.effective,incoming)}" data-type-effect="${historicalDelayed?1:report.base??''}" data-move-type="${escape(m.type||'')}"><div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(m.name)}</button>${pinType?type:''}</div><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}${td3Stab(stab>1)}</span><small class="td76-move-metrics">${pinType?'':type} PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>${label?`<small class="td76-move-score">${label}</small>`:''}${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small>`}</div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}${notes.length?`<small class="td76-move-note">${escape(notes.join(' · '))}</small>`:''}</article>`;
 }
 function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],first=null,standardOrder=null,comparison=null,pinType=true}={}){
  if(!a?.moves||!d)return [];
  const moves=battle?a.moves.filter(m=>m?.name):moveSummary(a,d,gen).map(row=>row.m);
- const score=m=>expectedPower(m,a,d,gen,'min','base')??-1;
+ const score=m=>outcomes.forecastNote(m,a,d,gen)?-1:expectedPower(m,a,d,gen,'min','base')??-1;
  if(battle)moves.sort((x,y)=>score(y)-score(x));
  else if(first)moves.sort((x,y)=>Number(y===first)-Number(x===first));
  return [...new Map(moves.map(m=>[td73MoveKey(m.name),m])).values()].map(m=>moveCard(m,a,d,gen,{incoming,battle,outcome:incoming?outcomes.against(a,d,m,comparison,gen):ranked.find(row=>row.m===m),standardOrder,comparison,pinType}));
@@ -145,7 +148,8 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
    ${battle?'':`<small class="td31-duel-level">Lv ${Number(stats?.level||p.level)||50}${shiny?' · ✨':''}</small>`}<small class="td77-duel-item">${escape(item||'')}</small>
   </div>`;
  };
- const order=a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':'For the modeled move pair'}">${indicator}</small></div>`:'';
+ const unavailable=!battle&&a&&d&&!best&&(a.moves?.some(m=>m?.name&&outcomes.forecastNote(m,a,d,gen))||outcomes.unsupportedReply(a,d,gen));
+ const order=unavailable?'<div class="td77-turn-row"><small class="td76-turn-order neutral">Win forecast unavailable</small></div>':a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':'For the modeled move pair'}">${indicator}</small></div>`:'';
 
  const outgoing=moveCards(a,d,gen,{battle,ranked:attacks,first:best?.m,standardOrder:knownOrder,comparison:best?.n?.type?best.n:null});
  const incoming=moveCards(d,a,gen,{incoming:true,first:threat?.m,standardOrder:knownOrder===null?null:1-knownOrder,comparison:best?.m});
@@ -179,7 +183,7 @@ window.td3RenderSingleBattle=function(team,target,ranked,gen){
  if(window.td3HoldActive?.())return;
  const key=team.id+'|'+team.game+'|'+clean(target.name),rows=team.pokemon||[];
  if(key!==battleKey||!rows[battleOwnIndex]){
-  battleKey=key;battleOwnIndex=rows.indexOf(ranked[0]?.p);
+  battleKey=key;battleOwnIndex=ranked[0]?rows.indexOf(ranked[0].p):rows.findIndex(p=>p&&!p.saveStats?.egg);
  }
  window.td76RenderBattleStrip(team,ranked);
  const selected=rows[battleOwnIndex];

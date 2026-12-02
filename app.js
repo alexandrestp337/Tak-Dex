@@ -1357,7 +1357,7 @@ function analyze(p,opponent,gen){
   return {...m,effectiveness,stab,total:effectiveness===null?null:effectiveness*stab};
  }).filter(m=>m.total!==null);
  const scored=offense.map(m=>({...m,powerIndex:expectedPower(m,p,opponent,gen,'min','base'),powerIndexMax:expectedPower(m,p,opponent,gen,'max','base')}));
- const best=scored.filter(m=>m.powerIndex!==null).sort((a,b)=>b.powerIndex-a.powerIndex)[0]||null;
+ const best=scored.filter(m=>m.powerIndex!==null&&!window.takDexBattleOutcomes?.forecastNote(m,p,opponent,gen)).sort((a,b)=>b.powerIndex-a.powerIndex)[0]||null;
  const threats=opponent.types.map(t=>({type:t,multiplier:matchup(t,p.types,gen)}));
  const worst=Math.max(...threats.map(t=>t.multiplier??1),.25);
  const attackScore=best?.powerIndex>0?Math.log2(best.powerIndex/60):-3;
@@ -1368,6 +1368,7 @@ function analyze(p,opponent,gen){
 const spreadTargets=new Set(['all-opponents','all-other-pokemon','all-pokemon']);
 const allyHitTargets=new Set(['all-other-pokemon','all-pokemon']);
 function moveValue(move,attacker,target,gen,ally){
+ if(window.takDexBattleOutcomes?.forecastNote(move,attacker,target,gen))return null;
  const mult=defensiveEffect(move,target,gen,attacker);
  if(mult===null||td72AbilityReport(move,target,gen,attacker).possibleImmune.length)return null;
  if(move.damageClass==='status'||move.power===0)return null;
@@ -1437,7 +1438,7 @@ function showBattle(){
   const reports=opponents.map(o=>analyze(td33BaseBattleMon(p),o,gen));
   const score=reports.reduce((s,r)=>s+r.score,0)/reports.length;
   return {p,reports,score,worst:Math.max(...reports.map(r=>r.worst))};
- }).sort((a,b)=>b.score-a.score);
+ }).filter(row=>row.reports.some(report=>report.best)).sort((a,b)=>b.score-a.score);
  let pairSection='';
  if(doubleMode){
   window.td76RenderBattleStrip?.(current,ranked);
@@ -2825,8 +2826,9 @@ function td78DamageRolls(a,d,m,gen,bound='min',range){
  m=td71ContextualMove(m,a,gen);
  if(!a||!d||a.dataMissing||d.dataMissing||!m?.type||!['physical','special'].includes(m.damageClass)||!d.types?.length||!a.types?.length)return null;
  const report=td72AbilityReport(m,d,gen,a);
- const eff=report.effective??defensiveEffect(m,d,gen,a);
- if(eff===null||report.possibleImmune.length)return null;
+ const historicalDelayed=gen<5&&['Future Sight','Doom Desire'].includes(m.name);
+ const eff=historicalDelayed?1:report.effective??defensiveEffect(m,d,gen,a);
+ if(eff===null||!historicalDelayed&&report.possibleImmune.length)return null;
  if(eff===0)return [0];
  const level=tdDev1Level(a.level,50);
  if(['Seismic Toss','Night Shade'].includes(m.name))return [level];
@@ -2846,7 +2848,7 @@ function td78DamageRolls(a,d,m,gen,bound='min',range){
  const special=m.damageClass==='special',ak=special?'special-attack':'attack',dk=special&&!['Psyshock','Psystrike','Secret Sword'].includes(m.name)?'special-defense':'defense';
  const atk=(m.name==='Foul Play'?d:a).battleStats?.[ak],def=d.battleStats?.[dk];
  if(!(atk>0&&def>0))return null;
- const stab=td2Stab(m,a,gen),offense=td2OffensiveModifier(m,a,gen,power),held=td77HeldDamage(a,d,m,gen);
+ const stab=historicalDelayed?1:td2Stab(m,a,gen),offense=historicalDelayed?1:td2OffensiveModifier(m,a,gen,power),held=historicalDelayed?1:td77HeldDamage(a,d,m,gen);
  const intimidation=td77Intimidate(a,d,m,gen);
  const base=(bp,attack,defense)=>Math.floor(Math.floor((Math.floor(2*level/5)+2)*bp*attack/defense)/50)+2;
  if(gen!==5){

@@ -123,6 +123,46 @@ test('Imported remaining HP stays available to contextual moves and ordinary KO 
  assert.deepEqual(engine.against(a,hurt,m,reply,5),engine.against(a,full,m,reply,5));
  assert.equal(hurt.currentHP,10);
  const half={name:'Super Fang',type:'normal',accuracy:90,damageClass:'physical',power:null};
- assert.equal(engine.against(a,hurt,half,reply,5).maximum,5);
+ assert.equal(context.td78DamageRolls(a,hurt,half,5).at(-1),5);
+ assert.equal(engine.against(a,hurt,half,reply,5).maximum,Math.floor(d.battleStats.hp/2));
  assert.equal(engine.against(a,full,half,reply,5).maximum,Math.floor(d.battleStats.hp/2));
+});
+
+test('Delayed damage remains visible without crediting an immediate or guaranteed win',()=>{
+ const special=(name,type,power)=>({name,type,power,accuracy:100,damageClass:'special'});
+ const future=special('Future Sight','psychic',100),air=special('Air Slash','flying',75);
+ const ordinary=special('Psychic','psychic',90);
+ const espeon={name:'Espeon',level:35,types:['psychic'],battleStats:{hp:114,speed:95,'special-attack':111,'special-defense':100},moves:[future]};
+ const swanna={name:'Swanna',level:39,types:['water','flying'],battleStats:{hp:113,speed:86,'special-attack':86,'special-defense':65},heldItem:'Sitrus Berry',moves:[air]};
+ const hit=context.td78DamageRolls(espeon,swanna,future,5);
+ assert.deepEqual([hit[0],hit.at(-1)],[70,84]);
+ assert.deepEqual([hit[0],hit.at(-1)].map(n=>Math.round(n*100/swanna.battleStats.hp)),[62,74]);
+ assert.equal(engine.forecastNote(future,espeon,swanna,5),'Delayed damage · Hits on turn 3');
+ assert.equal(engine.attacks(espeon,swanna,5).length,0);
+ assert.equal(engine.attacks(swanna,espeon,5).length,0);
+ assert.equal(engine.against(espeon,swanna,future,air,5),null);
+ assert.equal(engine.threat(espeon,swanna,5),null);
+ assert.equal(engine.attacks({...espeon,moves:[ordinary,future]},swanna,5)[0].m.name,'Psychic');
+ assert.equal(context.td78DamageRolls(espeon,{...swanna,types:['dark']},future,4).at(-1)>0,true);
+ assert.deepEqual(array(context.td78DamageRolls(espeon,{...swanna,types:['dark']},future,5)),[0]);
+});
+
+test('Charge gates honor sun and preserve verified immediate recharge KO odds',()=>{
+ const {a,d}=fixtures[0];
+ const scratch={name:'Scratch',type:'normal',damageClass:'physical',power:40,accuracy:100};
+ const solar={name:'Solar Beam',type:'grass',damageClass:'special',power:120,accuracy:100};
+ assert.equal(engine.forecastNote(solar,a,d,5),'Charges first');
+ assert.equal(engine.forecastNote(solar,{...a,weather:'sun'},d,5),'');
+ assert.match(engine.forecastNote(solar,{...a,heldItem:'Power Herb'},d,5),/Power Herb/);
+ for(const name of ['Hyper Beam','Giga Impact']){
+  const move={...scratch,name,power:150,accuracy:90};
+  const target={...d,types:['normal'],heldItem:'Sitrus Berry',battleStats:{...d.battleStats,hp:20}};
+  const source={...a,moves:[move],battleStats:{...a.battleStats,speed:999}};
+  const result=engine.against(source,target,move,scratch,5);
+  assert.equal(result.firstOnly,true);
+  assert.equal(result.firstKo,.9);
+  assert.equal(result.twoHitKo,0);
+  assert.equal(engine.threat(source,target,5,scratch).preemptiveKo,.9);
+  assert.equal(engine.attacks(source,target,5).length,0);
+ }
 });
