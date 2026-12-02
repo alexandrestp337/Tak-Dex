@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright-core');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({viewport:{width:412,height:820},isMobile:true,hasTouch:true});
+  const origin=process.env.TD_MAP_URL||'http://127.0.0.1:18707/';
+  await context.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+  const page=await context.newPage();
+  await page.goto(origin);
+  await page.waitForFunction(()=>navigator.serviceWorker.controller);
+  const fixtures=[['X','ralts','misty-terrain','gardevoir','dratini','marvel-scale','Dragonair'],
+   ['Y','ralts','misty-terrain','gardevoir','dratini','marvel-scale','Dragonair'],
+   ['Omega Ruby','torchic','endure','vigoroth','pichu','lightning-rod','Pikachu'],
+   ['Alpha Sapphire','torchic','crush-claw','sandslash','pichu','lightning-rod','Pikachu']];
+  for(const offline of [false,true]){
+   await context.setOffline(offline);
+   if(offline)await page.reload();
+   for(const fixture of fixtures){
+    const [game, , ,parent, , ,mother]=fixture;
+    const result=await page.evaluate(async ([game,species,move, ,child,ability])=>({
+     egg:(await takDexDB74.eggParentRoutes(game,species)).find(r=>r.move===move),
+     ha:takDexAcquisitionV77.hidden(game,child,ability)
+    }),fixture);
+    assert.equal(result.egg.parent,parent);
+    assert.equal(result.egg.method,'evolution');
+    assert.ok(result.ha.includes('female '+mother)&&result.ha.includes('chance to inherit'));
+    assert.ok(!result.ha.includes('Cosplay Pikachu'));
+    console.log(game,offline?'offline':'online',parent,mother);
+   }
+  }
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1});

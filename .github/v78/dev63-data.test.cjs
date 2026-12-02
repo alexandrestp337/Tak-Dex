@@ -203,7 +203,7 @@ test('Reviewed Gen VI hidden abilities name their real acquisition methods',()=>
  assert.match(acquisition.hidden('Y','braixen','magician'),/Braixen.*Fire Friend Safari/);
  assert.equal(acquisition.hidden('Y','braixen','blaze'),'');
  assert.match(acquisition.hidden('Omega Ruby','shroomish','quick-feet'),/Petalburg Woods.*DexNav/);
- assert.equal(acquisition.hidden('X','shroomish','quick-feet'),'');
+ assert.match(acquisition.hidden('X','shroomish','quick-feet'),/Friend Safari.*female Breloom with Technician/);
 });
 
 test('Kalos hordes and Hoenn DexNav use historical abilities and edition-specific paths',()=>{
@@ -731,4 +731,17 @@ test('New native Egg routes retain evolved donor levels and regional acquisition
  for(const edition of Object.values(data))for(const rows of Object.values(edition)){
   assert.equal(new Set(rows.map(row=>row.move)).size,rows.length);
  }
+});
+
+test('Gen VI maternal inheritance follows native, breedable Hidden Ability sources',()=>{
+ const {hidden}=acquisition;
+ for(const game of ['X','Y']){
+  assert.match(hidden(game,'dratini','marvel-scale'),/Friend Safari.*female Dragonair with Marvel Scale.*Route 7 Day Care.*chance to inherit/);
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire']){
+  const source=hidden(game,'pichu','lightning-rod');
+  assert.match(source,/Safari Zone.*DexNav.*female Pikachu with Lightning Rod.*Route 117 Day Care/);
+  assert.doesNotMatch(source,/Cosplay Pikachu/);
+ }
+ assert.equal(hidden('X','dratini','shed-skin'),'');
 });
