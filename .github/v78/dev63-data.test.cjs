@@ -935,3 +935,15 @@ test('Hoenn underwater DexNav and mixed hordes preserve encounter requirements',
  }
  assert.doesNotMatch(acquisition.hidden('X','chinchou','water-absorb'),/Route 107/);
 });
+
+test('Dream Radar Legendary routes remain external and distinguish compatible cards and formes',()=>{
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  assert.match(acquisition.hidden(game,'lugia','multiscale'),/External origin.*SoulSilver.*Black 2 or White 2.*Poké Transporter/);
+  assert.match(acquisition.hidden(game,'landorus-incarnate','sheer-force'),/1,600 more Dream Orbs.*Reveal Glass.*Incarnate Forme/);
+  assert.match(acquisition.hidden(game,'giratina-altered','telepathy'),/External origin.*Platinum.*Renegade Extension/);
+  assert.equal(acquisition.gen6ExternalHidden(game,'landorus-therian','sheer-force'),'');
+  assert.equal(acquisition.hidden(game,'lugia','multiscale',true),'');
+  assert.equal(acquisition.gen6ExternalHidden(game,'lugia','pressure'),'');
+ }
+ assert.equal(acquisition.gen6ExternalHidden('Black 2','lugia','multiscale'),'');
+});

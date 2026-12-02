@@ -2381,6 +2381,25 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   return 'Expired distribution · '+title(parent)+' with '+title(eventAbility)+' was available via '+method+' ('+
    dates+').'+edition+' '+route;
  }
+ const gen6DreamRadarHidden={
+  tornadus:['defiant','Catch Tornadus in Eureka Extension α after collecting 400 Dream Orbs.'],
+  thundurus:['defiant','Catch Thundurus in Eureka Extension β after collecting 1,000 more Dream Orbs after Tornadus.'],
+  landorus:['sheer-force','Catch Landorus in Eureka Extension γ after collecting 1,600 more Dream Orbs after Thundurus.'],
+  dialga:['telepathy','After catching Landorus, start with a Pokémon Diamond Game Card inserted for the Temporal Extension.'],
+  palkia:['telepathy','After catching Landorus, start with a Pokémon Pearl Game Card inserted for the Spatial Extension.'],
+  giratina:['telepathy','After catching Landorus, start with a Pokémon Platinum Game Card inserted for the Renegade Extension.'],
+  'ho-oh':['regenerator','After catching Landorus, start with a Pokémon HeartGold Game Card inserted for the Rainbow Extension.'],
+  lugia:['multiscale','After catching Landorus, start with a Pokémon SoulSilver Game Card inserted for the Diving Extension.']
+ };
+ function gen6ExternalHidden(game,name,ability){
+  if(!isKalos(game)&&!isOras(game))return '';
+  const base=name.replace(/-incarnate$|-altered$/,'');
+  const route=gen6DreamRadarHidden[base];
+  if(!route||route[0]!==ability)return '';
+  const form=['tornadus','thundurus','landorus'].includes(base)?' Use the Reveal Glass for the Incarnate Forme ability.':'';
+  return 'External origin · Pokémon Dream Radar. '+route[1]+
+   ' The original transfer used Nintendo 3DS Link in Black 2 or White 2, then Poké Transporter and Pokémon Bank. Requires that transfer setup or a trade for an already transferred specimen.'+form;
+ }
  function hidden(game,name,ability,forEvolution=false){
   if((game==='Black 2'||game==='White 2')&&name==='minccino'&&ability==='skill-link')
    return 'Route 5 Hidden Grotto · Bianca’s tutorial after Elesa.';
@@ -2450,7 +2469,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     return origin+' '+title(parent)+' → '+title(name)+' · '+options.join(' or ')+'.';
    }
   }
-  return forEvolution?'':gen6HistoricalHidden(game,name,ability);
+  return forEvolution?'':gen6HistoricalHidden(game,name,ability)||gen6ExternalHidden(game,name,ability);
  }
  const fossils={omanyte:'Helix Fossil',kabuto:'Dome Fossil',aerodactyl:'Old Amber',lileep:'Root Fossil',
   anorith:'Claw Fossil',cranidos:'Skull Fossil',shieldon:'Armor Fossil'};
@@ -4109,5 +4128,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,gen6HistoricalHidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
+ lookup,levelPath,verifiedAreaRank,hidden,gen6HistoricalHidden,gen6ExternalHidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
 })(globalThis);
