@@ -657,7 +657,7 @@ test('Gen VI fossil routes keep edition, level, field requirements and level evo
  assert.equal(accepted.length,1);
  assert.equal(accepted[0].steps[0].level,30);
  assert.equal(accepted[0].initial.method,'fossil');
- assert.equal(acquisition.levelPath('X',700,xy,[]),null); // Move and affection requirement.
+ assert.match(acquisition.levelPath('X',700,xy,[]).note,/two hearts.*Baby-Doll Eyes/);
  assert.equal(acquisition.levelPath('Omega Ruby',139,hoenn,[]),null); // Edition-exclusive fossil.
 });
 
@@ -764,4 +764,45 @@ test('Essentia Looker battles preserve the Kalos-only ordered parties and rematc
  }
  for(const game of ['Omega Ruby','Alpha Sapphire'])
   assert.ok(!Object.keys(acquisition.routeTrainers(game)).some(name=>name.startsWith('Essentia ·')));
+});
+
+test('Gen VI held evolution items retain scoped BP, night and Mirage requirements',()=>{
+ const rules=require(path.join(root,'db74','gen6-evolutions.json'));
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  const kalos=game.length===1, parent=(id,mon)=>acquisition.levelPath(game,id,
+   {...pack(game),gen6Evolutions:rules},[{id:mon}]);
+  const weavile=parent(461,215),gliscor=parent(472,207);
+  assert.equal(weavile.rank,kalos?10:7);
+  assert.equal(gliscor.rank,kalos?10:7);
+  assert.match(weavile.path.requirement,/at night.*Razor Claw.*48 BP/);
+  assert.match(gliscor.path.requirement,/at night.*Razor Fang.*48 BP/);
+  if(!kalos)assert.match(gliscor.path.requirement,/Eon Flute.*rotating Mirage Islands/);
+  const exchange=acquisition.mapServices(game).filter(row=>row.aliases==='evolution item battle maison BP exchange');
+  assert.equal(exchange.length,10);
+  assert.ok(exchange.some(row=>row.name==='Up-Grade'&&row.place===(kalos?'Kiloude City':'Battle Resort')&&/32 BP/.test(row.detail)));
+ }
+ assert.equal(acquisition.mapServices('Black 2').length,0);
+});
+
+test('Gen VI move and Beauty evolutions use retail triggers and valid regional prerequisites',()=>{
+ const rule=require(path.join(root,'db74','gen6-evolutions.json'));
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  const kalos=game.length===1, route=(id,mon)=>acquisition.levelPath(game,id,{...pack(game),gen6Evolutions:rule},[{id:mon}]);
+  assert.match(route(700,133).path.requirement,/two hearts.*Baby-Doll Eyes at Lv\. 9/);
+  assert.equal(route(700,133).path.level,9);
+  assert.equal(route(424,190).path.level,32);
+  assert.match(route(292,290).path.requirement,/free party slot.*regular Poké Ball/);
+  assert.match(route(473,221).path.requirement,/Ancient Power.*Move Reminder/);
+  assert.equal(route(473,221).rank,kalos?6:3);
+  const milotic=route(350,349);
+  if(kalos)assert.equal(milotic,null);
+  else assert.match(milotic.path.requirement,/Beauty to at least 170.*Pokéblock Kit.*Slateport City/);
+ }
+ const catalog=require(path.join(root,'db74','index.json'));
+ for(const [parent,move,level] of [[439,'mimic',15],[438,'mimic',15],[190,'double-hit',32],
+  [108,'rollout',33],[114,'ancient-power',38],[193,'ancient-power',33],[221,'ancient-power',1],[133,'baby-doll-eyes',9]]){
+  const record=require(path.join(root,'db74','p'+Math.floor(parent/64)+'.json'))[parent];
+  for(const edition of [15,16])assert.ok(record[10].some(([id,group,method,at])=>
+   group===edition&&method===1&&at===level&&catalog.moves[id]===move));
+ }
 });

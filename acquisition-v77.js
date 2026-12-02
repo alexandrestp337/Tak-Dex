@@ -2472,10 +2472,28 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    'dusk-stone':[2,'Mauville City','Reach the Inverse Battle Stop. Score 7–9 points for a chance of a Dusk Stone from Inver.']
   }
  };
+ // The Maison is a repeatable source, even where an earlier field pickup exists.
+ const gen6MaisonEvolutionPrices={
+  'protector':32,'whipped-dream':32,'sachet':32,'electirizer':32,
+  'magmarizer':32,'reaper-cloth':32,'upgrade':32,'dubious-disc':32,
+  'razor-claw':48,'razor-fang':48
+ };
+ function gen6RazorSource(game,item){
+  if(isKalos(game))return [10,'Kiloude City','Exchange 48 BP at the Battle Maison after entering the Hall of Fame.'];
+  const site=item==='razor-claw'?'Mirage Forests':'Mirage Islands';
+  return [7,'Crescent Isle','After the Cave of Origin, obtain the Eon Flute and check Crescent Isle or the documented rotating '+site+
+   '. A fixed alternative costs 48 BP at the Battle Maison in the Battle Resort after the Delta Episode.'];
+ }
  const gen6AreaEvolutionRank={kalos:{'magnetic-field':4,'moss-rock':7,'ice-rock':6},
   oras:{'magnetic-field':7,'moss-rock':1,'ice-rock':5}};
+ // These prerequisite levels were matched against both retail version-group learnsets.
+ const gen6EvolutionTriggerLevels={122:15,185:15,424:32,463:33,465:38,469:33,473:1,700:9};
  function gen6EvolutionStep(game,pack,id){
   const [parent,conditions]=pack.gen6Evolutions?.[id]||[];
+  if(id===350&&parent===349&&isOras(game)&&conditions.includes('Level up with Beauty at least 170.')){
+   return {parent,rank:2,level:0,requirement:'Raise Beauty to at least 170 with Blue Pokéblocks, then level up. '+
+    'Get the Pokéblock Kit from Lisia in Slateport City after delivering the Devon Parts.'};
+  }
   if(conditions?.length!==1)return null;
   const text=conditions[0],requirement=text.replace(/\.$/,'');
   const region=isKalos(game)?'kalos':'oras';
@@ -2487,11 +2505,27 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    return {parent,rank,level:0,resource:key,requirement:requirement+' · '+place+' · '+note+
     ' Alternative: the matching Secret Super Training regimen with a fully trained Pokémon.'};
   }
+  const razor=/^Level up at night while holding a Razor (Claw|Fang)\.$/.exec(text);
+  if(razor){
+   const resource='razor-'+razor[1].toLowerCase();
+   const [rank,place,note]=gen6RazorSource(game,resource);
+   return {parent,rank,level:0,resource,requirement:requirement+' · '+place+' · '+note};
+  }
   const areaRank=gen6AreaEvolutionRank[region][text];
   if(areaRank!=null)return {parent,rank:areaRank,level:0,requirement:gen6EvolutionRequirement(game,text).replace(/\.$/,'')};
   if(/^Level up with high friendship(?: during the day| at night)?\.$/.test(text)){
    return {parent,rank:0,level:0,requirement};
   }
+  const triggerLevel=gen6EvolutionTriggerLevels[id];
+  if(triggerLevel&&/^Level up while knowing /.test(text)){
+   const reminder=moveReminder(game);
+   if(triggerLevel===1)return {parent,rank:reminder.rank,level:0,
+    requirement:requirement+' · Relearn the move at the '+reminder.text};
+   const lesson=id===700?' · Eevee learns Baby-Doll Eyes at Lv. 9.':' · Learned at Lv. '+triggerLevel+'.';
+   return {parent,rank:0,level:triggerLevel,requirement:requirement+lesson+' If forgotten, use the '+reminder.text+'.'};
+  }
+  const shedinja=/^When Nincada evolves at Level (\d+),/.exec(text);
+  if(shedinja)return {parent,rank:0,level:Number(shedinja[1]),requirement};
   // These conditions can be fulfilled while training an available parent.
   // Held-item, move, partner and trade conditions have separate source requirements.
   const directLevel=/^(?:Level (\d+)(?:\.| with Attack )|Female Pokémon at Level (\d+)\.|Male Pokémon at Level (\d+)\.|Level (\d+) or higher (?:during the day|at night|with another Dark-type Pokémon in the party|while holding the Nintendo 3DS upside down|during rain in the overworld)\.)/.exec(text);
@@ -3870,6 +3904,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    ['Hotel trades',place,'Check the visiting guests. On the fourth conversation, the Hiker trades Magikarp for Gyarados and the Maid trades Eevee for any Pokémon.','service','traveling guest hiker maid hotel magikarp eevee']),
  ];
  const orasMapServices=[
+  ['Pokéblock Kit','Slateport City','After delivering the Devon Parts, try to leave toward Route 110. Lisia gives the kit and a Contest Pass.','item','beauty pokeblock evolution contest milotic'],
   ['Name Rater','Slateport City','In the house northwest of the Pokémon Center.','service','rename nickname'],
   ['Incense Shop','Slateport City','Find the incense vendor on the right side of Slateport Market. Deliver Steven’s Letter before sailing to Slateport.','service','breeding egg incense'],
   ['Massage','Mauville City','Ground-floor shopping area. One Pokémon per day.','service','friendship happiness'],
@@ -3938,13 +3973,18 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ]:[];
   const stoneSources=Object.entries(gen6EvolutionItems[isKalos(game)?'kalos':'oras']).map(([item,[,place,note]])=>
    [title(item),place,note,'item','evolution stone']);
+  const maisonItems=Object.entries(gen6MaisonEvolutionPrices).map(([item,price])=>[
+   item==='upgrade'?'Up-Grade':title(item),isKalos(game)?'Kiloude City':'Battle Resort',
+   'Battle Maison exchange · '+price+' BP · '+(isKalos(game)?'After entering the Hall of Fame.':'After the Delta Episode.'),
+   'item','evolution item battle maison BP exchange'
+  ]);
   const formServices=[['Rotom Appliances',isKalos(game)?'Lumiose City':'Littleroot Town',
    'Bring Rotom to the appliance boxes in '+rotomApplianceLocation(game)+' to change form and its special move.',
    'service','rotom form appliance']];
   if(isOras(game))for(const town of orasContestHalls)formServices.push(['Contest Hall',town,
    'Take part in a Contest Spectacular. The Pokémon Breeder in the green room can change Cosplay Pikachu’s costume and signature move.',
    'service','contest spectacular cosplay pikachu costume']);
-  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi,...stoneSources,...formServices]
+  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi,...stoneSources,...maisonItems,...formServices]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
  const hoennOffAtlas={

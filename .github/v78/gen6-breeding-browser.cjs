@@ -20,12 +20,16 @@ const {chromium}=require('playwright-core');
     const [game, , ,parent, , ,mother]=fixture;
     const result=await page.evaluate(async ([game,species,move, ,child,ability])=>({
      egg:(await takDexDB74.eggParentRoutes(game,species)).find(r=>r.move===move),
-     ha:takDexAcquisitionV77.hidden(game,child,ability)
+     ha:takDexAcquisitionV77.hidden(game,child,ability),
+     trainer:Object.keys(takDexAcquisitionV77.routeTrainers(game)).filter(name=>name.startsWith('Essentia ·')).length,
+     vendor:takDexAcquisitionV77.mapServices(game).find(row=>row.name==='Razor Claw'&&row.detail.includes('48 BP'))?.place
     }),fixture);
     assert.equal(result.egg.parent,parent);
     assert.equal(result.egg.method,'evolution');
     assert.ok(result.ha.includes('female '+mother)&&result.ha.includes('chance to inherit'));
     assert.ok(!result.ha.includes('Cosplay Pikachu'));
+    assert.equal(result.trainer,game.length===1?8:0);
+    assert.equal(result.vendor,game.length===1?'Kiloude City':'Battle Resort');
     console.log(game,offline?'offline':'online',parent,mother);
    }
   }
