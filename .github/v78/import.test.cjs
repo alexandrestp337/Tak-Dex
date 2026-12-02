@@ -20,7 +20,7 @@ test('Legacy, v1 and v2 retain choices and permit absent historical identities w
 });
 test('Malformed nested move, stats, names, resource URLs, role values and unsupported schema are rejected',()=>{
  const invalid=[
-  a=>a.version=3,
+  a=>a.version=4,
   a=>a.team.pokemon[0].moves=[{name:'Scratch',accuracy:101}],
   a=>a.team.pokemon[0].level=101,
   a=>a.team.pokemon[0].saveStats.stats={attack:30},

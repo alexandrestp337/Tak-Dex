@@ -1,0 +1,70 @@
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const {chromium}=require('playwright-core');
+const origin=process.argv[2]||'http://127.0.0.1:18707/';
+const game='Black 2',id='v13-fixture',key='takdex-v78-state-v1',planKey=game+':'+id;
+const move=name=>({move:name,purpose:'keep'});
+const eevee={id:133,name:'eevee',types:['normal'],level:30,moves:['tackle']};
+const espeon={id:196,name:'espeon',types:['psychic'],level:35,moves:['confusion']};
+const team={id,name:'Unova',game,pokemon:[espeon,null,null,null,null,null]};
+const plan={game,mode:'final',stageDeadlines:{during:'badge-4',final:'postgame'},editorSlot:0,
+ slots:[{...espeon,plannedMoves:[move('psybeam')]},{...espeon,plannedMoves:[move('confusion')]}],
+ independentSlots:{0:{during:{...eevee,duringMoves:[move('tackle'),move('')],duringManualSlots:[true,true]}},1:{during:null}}};
+const legacyWriter=execFileSync('git',['show','e44d684:dev1-storage.js'],{encoding:'utf8'});
+const current=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+async function seed(page,value=plan){
+ await page.goto(origin);
+ await page.evaluate(({key,team,value,planKey})=>localStorage.setItem(key,JSON.stringify({schema:1,revision:2,
+  teams:{[team.id]:{revision:1,value:team}},plans:{[planKey]:{revision:2,value}},links:{}})),{key,team,value,planKey});
+ await page.reload();
+ await page.waitForFunction(()=>navigator.serviceWorker.controller);
+}
+async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
+(async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+  const context=await browser.newContext({viewport:{width:412,height:850}});
+  await context.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+  const page=await context.newPage();
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await seed(page);
+  await page.evaluate(old=>{
+   const module={exports:{}};
+   Function('module',old)(module);
+   window.testLegacyWriter=module.exports.create({storage:localStorage,indexedDB});
+  },legacyWriter);
+  await open(page);
+  await page.locator('#td4Slots [data-td4-slot="0"]').getByText('Eevee',{exact:true}).waitFor();
+  await page.locator('#td41MoveSlots').getByText('Planned',{exact:true}).waitFor();
+  assert.equal(await page.locator('#td77MoveViews').count(),0);
+  assert.match(await page.locator('#td4Slots [data-td4-slot="1"]').textContent(),/Slot 2/);
+  assert.match(await page.locator('#td72Deadline').textContent(),/4 badges/);
+  const saved=await current(page);
+  assert.equal(saved.schema,2);
+  assert.deepEqual(saved.teams[id].value,team);
+  assert.deepEqual(saved.plans[planKey].value.legacyPlanBackup,plan);
+  assert.deepEqual(saved.plans[planKey].value.slots[0].plannedMoves.slice(0,2),plan.independentSlots[0].during.duringMoves);
+  assert.equal(saved.plans[planKey].value.slots[1],null);
+  assert.equal(await page.evaluate(async()=>testLegacyWriter.commit(()=>{throw Error('Unexpected write');}).catch(e=>e.code)),'RECOVERY');
+  await context.setOffline(true);
+  await page.reload();await open(page);
+  await page.locator('#td4Slots [data-td4-slot="0"]').getByText('Eevee',{exact:true}).waitFor();
+  assert.deepEqual((await current(page)).plans[planKey].value.legacyPlanBackup,plan);
+  await context.setOffline(false);
+  await seed(page);
+  await page.evaluate(key=>{
+   const set=Storage.prototype.setItem;
+   Storage.prototype.setItem=function(name,value){
+    if(name===key)throw new DOMException('Injected write failure','QuotaExceededError');
+    return set.call(this,name,value);
+   };
+  },key);
+  await open(page);
+  await page.locator('#td4Status').getByText(/Original data retained/).waitFor();
+  assert.equal((await current(page)).schema,1);
+  assert.deepEqual((await current(page)).plans[planKey].value,plan);
+  assert.equal(await page.locator('#td4Slots button').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('During-only plan, offline recovery, stale writer and failed write passed');
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

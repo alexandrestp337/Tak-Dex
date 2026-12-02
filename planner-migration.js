@@ -59,6 +59,8 @@
    const flags=staged?source.duringManualSlots:source.manualSlots;
    const automatic=staged?source.duringAutoMoves:source.autoMoves;
    if(!validFlags(flags))return recover('The During move selections are unreadable.',i);
+   if(automatic!=null&&(!Array.isArray(automatic)||automatic.length>4||
+    automatic.some(value=>typeof value!=='string'||value.length>500)))return recover('The During move provenance is unreadable.',i);
    for(const field of dualFields)delete next[field];
    next.plannedMoves=clone(stageMoves);
    if(flags!=null)next.manualSlots=clone(flags);

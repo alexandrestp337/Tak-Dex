@@ -53,3 +53,28 @@ test('accepts pre-dual plan files without inventing available Pokémon or moves'
  assert.deepEqual(project(original).plan.slots[0].plannedMoves,[move('quick-attack'),move('')]);
  assert.equal(project(null).plan,null);
 });
+
+test('the coordinated state records a migration barrier and rejects an older plan write',()=>{
+ const {read,replace}=require('../../dev1-storage.js');
+ const storage={getItem:()=>null};
+ const state=read(storage).state;
+ const legacy=plan([{...eevee,duringMoves:[move('tackle')],duringAutoMoves:['tackle|keep']}]);
+ replace(state,'plans','Black 2:team',legacy);
+ const migrated=project(legacy).plan;
+ replace(state,'plans','Black 2:team',migrated);
+ assert.equal(state.schema,2);
+ assert.throws(()=>replace(state,'plans','Black 2:team',legacy),{code:'PLAN_VERSION'});
+ const persisted={getItem:()=>JSON.stringify(state)};
+ assert.deepEqual(read(persisted).state,state);
+});
+
+test('v3 export supports a recoverable canonical plan while old v2 imports still validate',()=>{
+ const {validate}=require('../../dev1-import.js');
+ const legacy=plan([{...eevee,duringMoves:[move('tackle')],duringAutoMoves:['tackle|keep']}]);
+ const team={name:'Unova',game:'Black 2',pokemon:[]};
+ const envelope=(version,plan)=>({format:'takdex-team',version,team,plan});
+ assert.deepEqual(validate(envelope(2,legacy),['Black 2']).plan,legacy);
+ const migrated=project(legacy).plan;
+ assert.deepEqual(validate(envelope(3,migrated),['Black 2']).plan,migrated);
+ assert.throws(()=>validate(envelope(3,{...migrated,mode:'during'}),['Black 2']),/field: plan/);
+});
