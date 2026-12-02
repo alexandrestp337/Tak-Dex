@@ -707,7 +707,7 @@ function open(g,place){
  const context=active?.id;
  const team=context==='td4TeamPlannerPage'?selectedTeam('td4Team'):
   context==='plannerPage'?selectedTeam('planTeam'):
-  context==='td68MovePage'&&!$('tmPage').hidden?selectedTeam('tmTeam'):
+  context==='td68MovePage'&&active.hasAttribute('data-td78-machine-context')?selectedTeam('tmTeam'):
   context==='td68MovePage'&&$('td5FilterMode')?.value==='team'?selectedTeam('td5FilterTeam'):current;
  returnFrom={id:context||'morePage',teamId:team?.id,scroll:window.scrollY,tab:document.querySelector('.main-tabs .selected')?.id};
  $('backMaps').textContent=returnFrom.id==='morePage'?'← More':'← Back';
