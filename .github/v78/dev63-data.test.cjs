@@ -692,9 +692,9 @@ test('Gen VI grouped battles are mapped in their own format and preserve verifie
  for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
  const maps=c.window.takDexGen6MapBattles,shared=c.takDexAcquisitionV77;
  assert.equal(Object.keys(maps.Kalos).length,14);
- assert.equal(Object.keys(maps.Hoenn).length,59);
+ assert.equal(Object.keys(maps.Hoenn).length,61);
  assert.ok([...Object.values(maps.Kalos),...Object.values(maps.Hoenn)].every(record=>
-   record.format==='Double'&&record.party.length===2&&record.party.every(mon=>mon[4].length>0)));
+   ['Double','Multi'].includes(record.format)&&record.party.length===2&&record.party.every(mon=>mon[4].length>0)));
  assert.match(maps.Hoenn['Interviewers Gabby & Ty (After the Hall of Fame) · Route 118'].condition,/Bring Surf.*interview/);
  assert.ok(maps.Hoenn['Ace Duo Jude & Rory (after entering the Hall of Fame) · Victory Road'].party[0][4].includes('slash'));
  const scalls=maps.Hoenn['Mysterious Sisters Scall & Ion (after earning the Rain Badge) · Sea Mauville · Inside'];
@@ -805,4 +805,24 @@ test('Gen VI move and Beauty evolutions use retail triggers and valid regional p
   for(const edition of [15,16])assert.ok(record[10].some(([id,group,method,at])=>
    group===edition&&method===1&&at===level&&catalog.moves[id]===move));
  }
+});
+
+test('Southern Island keeps the edition-exclusive partner battles out of singles',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ const provider=c.takDexAcquisitionV77;
+ for(const [game,admin,party] of [
+  ['Omega Ruby','Courtney',['camerupt','koffing']],
+  ['Alpha Sapphire','Matt',['sharpedo','grimer']]
+ ]){
+  const rows=Object.values(c.window.takDexGen6MapBattles.Hoenn).filter(row=>row.place==='Southern Island'&&row.edition===game);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].format,'Multi');
+  assert.deepEqual(Array.from(rows[0].party,member=>member[0]),party);
+  assert.ok(provider.mapServices(game).some(row=>row.name.includes(admin)&&row.place==='Southern Island'&&row.detail.includes('Multi Battle')));
+  assert.ok(!Object.keys(provider.routeTrainers(game)).some(name=>name.includes('Southern Island')));
+ }
+ const legacy=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ assert.doesNotMatch(legacy,/"(?:Courtney|Matt) · Southern Island":/);
 });

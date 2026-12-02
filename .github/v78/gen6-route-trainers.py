@@ -6,7 +6,7 @@ import unicodedata
 from pathlib import Path
 
 from lxml import html
-from gen6_trainer_reference import TrainerReferences
+from gen6_trainer_reference import TrainerReferences, name_key
 
 # Both regional exports and Pokéarth agree on these two levels.
 LEVEL_CORRECTIONS = {
@@ -317,6 +317,33 @@ def essentia_records(source, references):
     return result
 
 
+def southern_island_records(references):
+    """The two opposing trainers have separate retail IDs in the same Multi Battle."""
+    records = {}
+    for game, admin, grunt, party in [
+        ('Omega Ruby', 'Magma Admin Courtney', 'Team Magma Grunt',
+         [['camerupt',31,'solid-rock','',[]], ['koffing',29,'levitate','',[]]]),
+        ('Alpha Sapphire', 'Aqua Admin Matt', 'Team Aqua Grunt',
+         [['sharpedo',31,'rough-skin','',[]], ['grimer',29,'stench','',[]]]),
+    ]:
+        team = []
+        for name, member in zip((admin, grunt), party):
+            key = ((references.species[member[0]], member[1]),)
+            rows = references.references[game][(name_key(name), key)]
+            assert len(rows) == 1 and rows[0]['battleType'] == 1, (game, name)
+            verified = references.verify([name], [member], [game])
+            assert verified and verified[0][4], (game, name)
+            # The location article specifies an ability when the raw slot has no fixed selection.
+            assert not verified[0][2] or verified[0][2] == member[2], (game, name)
+            verified[0][2] = member[2]
+            team.extend(verified)
+        records[f'{admin} & {grunt} · Southern Island'] = {
+            'place': 'Southern Island', 'edition': game, 'format': 'Multi',
+            'condition': 'Multi Battle alongside Steven and his Lv. 35 Metang. Meet Steven east of Route 118 after obtaining Surf.',
+            'party': team}
+    return records
+
+
 repo = Path(__file__).resolve().parents[2]
 source = Path(sys.argv[1])
 species = json.loads((repo / 'db74/index.json').read_text())['pokemon']
@@ -341,6 +368,8 @@ for game, route_prefix, numbers in [
     if game == 'Hoenn':
         region_records.pop('Interviewers Gabby & Ty · Route 111')
         region_records.update(gabby_ty_records(source, references))
+        if references:
+            region_records.update(southern_island_records(references))
     result[game] = region_records
 
 encode = lambda value: json.dumps(value, ensure_ascii=False, separators=(',', ':'))

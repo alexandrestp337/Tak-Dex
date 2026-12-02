@@ -2204,7 +2204,6 @@ const td63OrasStoryByGame={
   "Tabitha · Weather Institute":[["camerupt",32,"solid-rock","",["lava-plume","earth-power","curse","take-down"]]],
   "Maxie · Mt. Chimney":[["mightyena",25,"intimidate","",["roar","snarl","swagger","assurance"]],["golbat",25,"inner-focus","",["wing-attack","confuse-ray","air-cutter","swift"]],["camerupt",27,"solid-rock","",["flame-burst","amnesia","lava-plume","earth-power"]]],
   "Maxie · Seafloor Cavern":[["mightyena",41,"quick-feet","",["scary-face","take-down","taunt","embargo"]],["weezing",41,"levitate","",["haze","double-hit","sludge-bomb","explosion"]],["crobat",41,"inner-focus","",["poison-fang","mean-look","acrobatics","haze"]],["camerupt",43,"magma-armor","cameruptite",["curse","take-down","rock-slide","yawn"]]],
-  "Courtney · Southern Island":[["camerupt",31,"solid-rock","",["lava-plume","earth-power","curse","take-down"]],["koffing",29,"levitate","",["sludge","self-destruct","haze","gyro-ball"]]],
   "Courtney · Mt. Pyre":[["camerupt",38,"solid-rock","",["earth-power","curse","take-down","rock-slide"]]],
   "Courtney · Team Magma Hideout":[["camerupt",39,"solid-rock","",["curse","take-down","rock-slide","yawn"]]],
   "Courtney · Petalburg City":[["camerupt",53,"solid-rock","",["rock-slide","yawn","earthquake","eruption"]]]
@@ -2214,7 +2213,6 @@ const td63OrasStoryByGame={
   "Shelly · Weather Institute":[["sharpedo",32,"rough-skin","",["swagger","ice-fang","scary-face","slash"]]],
   "Archie · Mt. Chimney":[["mightyena",25,"quick-feet","",["roar","snarl","swagger","assurance"]],["golbat",25,"inner-focus","",["wing-attack","confuse-ray","air-cutter","swift"]],["sharpedo",27,"rough-skin","",["assurance","screech","swagger","ice-fang"]]],
   "Archie · Seafloor Cavern":[["mightyena",41,"quick-feet","",["scary-face","take-down","taunt","embargo"]],["muk",41,"stench","",["sludge-wave","screech","venom-drench","gunk-shot"]],["crobat",41,"inner-focus","",["poison-fang","mean-look","acrobatics","haze"]],["sharpedo",43,"rough-skin","sharpedonite",["scary-face","slash","poison-fang","crunch"]]],
-  "Matt · Southern Island":[["sharpedo",31,"rough-skin","",["swagger","scary-face","ice-fang","slash"]],["grimer",29,"stench","",["mud-bomb","minimize","fling","sludge-bomb"]]],
   "Matt · Mt. Pyre":[["sharpedo",38,"rough-skin","",["ice-fang","scary-face","slash","poison-fang"]]],
   "Matt · Team Aqua Hideout":[["sharpedo",39,"rough-skin","",["ice-fang","scary-face","slash","poison-fang"]]],
   "Matt · Petalburg City":[["sharpedo",53,"rough-skin","",["poison-fang","crunch","agility","skull-bash"]]]

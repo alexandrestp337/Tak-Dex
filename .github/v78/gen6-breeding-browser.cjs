@@ -22,7 +22,8 @@ const {chromium}=require('playwright-core');
      egg:(await takDexDB74.eggParentRoutes(game,species)).find(r=>r.move===move),
      ha:takDexAcquisitionV77.hidden(game,child,ability),
      trainer:Object.keys(takDexAcquisitionV77.routeTrainers(game)).filter(name=>name.startsWith('Essentia ·')).length,
-     vendor:takDexAcquisitionV77.mapServices(game).find(row=>row.name==='Razor Claw'&&row.detail.includes('48 BP'))?.place
+     vendor:takDexAcquisitionV77.mapServices(game).find(row=>row.name==='Razor Claw'&&row.detail.includes('48 BP'))?.place,
+     southern:takDexAcquisitionV77.mapServices(game).find(row=>row.place==='Southern Island'&&row.detail.includes('Multi Battle'))?.name
     }),fixture);
     assert.equal(result.egg.parent,parent);
     assert.equal(result.egg.method,'evolution');
@@ -30,6 +31,8 @@ const {chromium}=require('playwright-core');
     assert.ok(!result.ha.includes('Cosplay Pikachu'));
     assert.equal(result.trainer,game.length===1?8:0);
     assert.equal(result.vendor,game.length===1?'Kiloude City':'Battle Resort');
+    assert.equal(result.southern,game==='Omega Ruby'?'Magma Admin Courtney & Team Magma Grunt':
+     game==='Alpha Sapphire'?'Aqua Admin Matt & Team Aqua Grunt':undefined);
     console.log(game,offline?'offline':'online',parent,mother);
    }
   }
