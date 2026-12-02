@@ -14,6 +14,11 @@ const {chromium}=require('playwright-core');
    ['Omega Ruby','torchic','endure','vigoroth','pichu','lightning-rod','Pikachu'],
    ['Alpha Sapphire','torchic','crush-claw','sandslash','pichu','lightning-rod','Pikachu']];
   for(const offline of [false,true]){
+   // The downloadable encounter pack is optional; cache the tested editions
+   // while online before exercising their normal loader on offline reload.
+   if(offline)await page.evaluate(async()=>{
+    for(const game of ['X','Y','Omega Ruby','Alpha Sapphire'])await takDexEncounterV55.refresh(game);
+   });
    await context.setOffline(offline);
    if(offline)await page.reload();
    for(const fixture of fixtures){
@@ -23,7 +28,14 @@ const {chromium}=require('playwright-core');
      ha:takDexAcquisitionV77.hidden(game,child,ability),
      trainer:Object.keys(takDexAcquisitionV77.routeTrainers(game)).filter(name=>name.startsWith('Essentia ·')).length,
      vendor:takDexAcquisitionV77.mapServices(game).find(row=>row.name==='Razor Claw'&&row.detail.includes('48 BP'))?.place,
-     southern:takDexAcquisitionV77.mapServices(game).find(row=>row.place==='Southern Island'&&row.detail.includes('Multi Battle'))?.name
+     southern:takDexAcquisitionV77.mapServices(game).find(row=>row.place==='Southern Island'&&row.detail.includes('Multi Battle'))?.name,
+     partner:takDexAcquisitionV77.mapServices(game).find(row=>
+      row.place===(game.length===1?'Route 7':'Meteor Falls')&&row.detail.includes('Multi Battle'))?.name,
+     cave:(await takDexEncounterV55.get(game)).entries[62]?.flatMap(raw=>{
+      const data=takDexAcquisitionV77;
+      const row=data.encounterDisplay(game,raw,'poliwrath');
+      return row?.[0]==='kalos-victory-road · inside-4'?[data.conditionalEncounterNote(game,row,'poliwrath')]:[];
+     })[0]
     }),fixture);
     assert.equal(result.egg.parent,parent);
     assert.equal(result.egg.method,'evolution');
@@ -33,6 +45,9 @@ const {chromium}=require('playwright-core');
     assert.equal(result.vendor,game.length===1?'Kiloude City':'Battle Resort');
     assert.equal(result.southern,game==='Omega Ruby'?'Magma Admin Courtney & Team Magma Grunt':
      game==='Alpha Sapphire'?'Aqua Admin Matt & Team Aqua Grunt':undefined);
+    assert.equal(result.partner,game.length===1?'Tierno & Trevor':
+     game==='Omega Ruby'?'Tabitha & Team Magma Grunt':'Shelly & Team Aqua Grunt');
+    if(game.length===1)assert.match(result.cave,/Inside 4.*Super Rod.*5%/);
     console.log(game,offline?'offline':'online',parent,mother);
    }
   }

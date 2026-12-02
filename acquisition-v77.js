@@ -386,6 +386,10 @@
    const place=species==='ho-oh'&&row[0]==='sea-mauville · inside'?'sea-mauville · outside':row[0];
    if(orasFixedRingNotes[place]?.[species])return [place,...row.slice(1,4),[]];
   }
+  if(isKalos(game)){
+   const inside={'kalos-victory-road · unknown-area-322':'inside-1','kalos-victory-road · unknown-area-328':'inside-4'}[row[0]];
+   if(inside)return ['kalos-victory-road · '+inside,...row.slice(1)];
+  }
   if(isKalos(game)&&row[0]==='glittering-cave · unknown-area-303'&&row[1]==='gift'&&row[2]===20&&row[3]===20){
    return ['ambrette-town','fossil',...row.slice(2)];
   }
@@ -926,6 +930,17 @@
   }
   if(place==='kalos-berry-fields'&&method==='berry-trees'){
    return 'Grow berries in the Berry Fields off Route 7. Check shaking trees for Pokémon; the species depends on the berry color.';
+  }
+  if(/^kalos-victory-road · inside-[14]$/.test(place)){
+   const fourth=place.endsWith('4');
+   const rod=method.endsWith('-rod')?title(method)+' required.':'';
+   const rates=method==='horde'?{geodude:60,floatzel:35,lickitung:5}:
+    method==='super-rod'?{poliwhirl:fourth?60:65,poliwrath:fourth?5:undefined,
+     'basculin-red-striped':game==='X'?35:undefined,'basculin-blue-striped':game==='Y'?35:undefined}:{};
+   const slot=rates[species];
+   return ['Earn all eight badges and defeat the entrance guard.',
+    'Victory Road · Inside '+(fourth?'4.':'1.'),rod,
+    slot?slot+'% within this '+(method==='horde'?'horde table.':'fishing table.'):''].filter(Boolean).join(' ');
   }
   if(place.startsWith('kalos-victory-road · '))return 'Earn all eight badges and defeat the entrance guard. Check this subarea’s field-move requirements.';
   if(place.startsWith('reflection-cave · '))return 'Reach Reflection Cave via Route 11 after the Cliff Badge. Exact subarea access is unverified.';

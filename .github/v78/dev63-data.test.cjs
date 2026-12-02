@@ -472,7 +472,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  vm.runInNewContext(fs.readFileSync(path.join(root,'gen6-route-trainers.js'),'utf8'),context);
  vm.runInNewContext(fs.readFileSync(path.join(root,'acquisition-v77.js'),'utf8'),context);
  const {Kalos,Hoenn}=context.window.takDexGen6RouteTrainers;
- assert.equal(Object.keys(Kalos).length,272);
+ assert.equal(Object.keys(Kalos).length,264);
  assert.equal(Object.keys(Hoenn).length,529);
  const kalos=Kalos['Fisherman Finn · Route 16'];
  assert.equal(kalos.party.map(row=>row[0]).join(','),'basculin-red-striped,basculin-blue-striped');
@@ -691,10 +691,10 @@ test('Gen VI grouped battles are mapped in their own format and preserve verifie
  const c={window:{}};
  for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
  const maps=c.window.takDexGen6MapBattles,shared=c.takDexAcquisitionV77;
- assert.equal(Object.keys(maps.Kalos).length,14);
- assert.equal(Object.keys(maps.Hoenn).length,61);
+ assert.equal(Object.keys(maps.Kalos).length,20);
+ assert.equal(Object.keys(maps.Hoenn).length,65);
  assert.ok([...Object.values(maps.Kalos),...Object.values(maps.Hoenn)].every(record=>
-   ['Double','Multi'].includes(record.format)&&record.party.length===2&&record.party.every(mon=>mon[4].length>0)));
+   ['Double','Multi'].includes(record.format)&&record.party.length>=2&&record.party.length<=(record.format==='Multi'?3:2)&&record.party.every(mon=>mon[4].length>0)));
  assert.match(maps.Hoenn['Interviewers Gabby & Ty (After the Hall of Fame) · Route 118'].condition,/Bring Surf.*interview/);
  assert.ok(maps.Hoenn['Ace Duo Jude & Rory (after entering the Hall of Fame) · Victory Road'].party[0][4].includes('slash'));
  const scalls=maps.Hoenn['Mysterious Sisters Scall & Ion (after earning the Rain Badge) · Sea Mauville · Inside'];
@@ -825,4 +825,42 @@ test('Southern Island keeps the edition-exclusive partner battles out of singles
  }
  const legacy=fs.readFileSync(path.join(root,'app.js'),'utf8');
  assert.doesNotMatch(legacy,/"(?:Courtney|Matt) · Southern Island":/);
+});
+
+test('Scripted partner battles remain grouped and do not create false singles',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ const {Kalos,Hoenn}=c.window.takDexGen6MapBattles;
+ assert.deepEqual(Array.from(Kalos['Tierno & Trevor · Route 7'].party,row=>row[0]),['corphish','pikachu','flabebe']);
+ for(const game of ['X','Y']){
+  const singles=Object.keys(c.takDexAcquisitionV77.routeTrainers(game));
+  assert.ok(!singles.some(name=>/Scraggy Lv\. 20|Croagunk Lv\. 20/.test(name)&&name.includes('Glittering Cave')));
+ }
+ for(const [ordinal,party] of [['First',['toxicroak','liepard']],['Second',['manectric','mightyena']],['Third',['houndoom','scrafty']]]){
+  const row=Kalos['Team Flare Admin & Grunt · Secret HQ · '+ordinal+' battle'];
+  assert.deepEqual(Array.from(row.party,member=>member[0]),party);
+  assert.equal(row.place,'Geosenge Town');
+ }
+ assert.ok(!Object.keys(c.takDexAcquisitionV77.routeTrainers('X')).some(name=>name.endsWith(' · Team Flare Secret HQ · Walkway')));
+ assert.equal(Kalos['Celosia & Bryony · Poké Ball Factory'].format,'Multi');
+ assert.equal(Hoenn['Tabitha & Team Magma Grunt · Meteor Falls'].edition,'Omega Ruby');
+ assert.equal(Hoenn['Shelly & Team Aqua Grunt · Meteor Falls'].edition,'Alpha Sapphire');
+ assert.equal(Hoenn['Matt & Team Aqua Grunt · Mossdeep Space Center'].format,'Multi');
+ assert.equal(Hoenn['Courtney & Team Magma Grunt · Mossdeep Space Center'].party[0][1],55);
+});
+
+test('Kalos Victory Road preserves uniquely identified cave rooms and edition-specific fishing odds',()=>{
+ for(const game of ['X','Y']){
+  const raw=pack(game);
+  const before=raw.entries[62].find(row=>row[0].endsWith('328')&&row[1]==='super-rod');
+  assert.deepEqual(before.slice(2,4),[60,60]);
+  const after=acquisition.encounterDisplay(game,before,'poliwrath');
+  assert.equal(after[0],'kalos-victory-road · inside-4');
+  assert.match(acquisition.conditionalEncounterNote(game,after,'poliwrath'),/eight badges.*Inside 4.*Super Rod.*5%/);
+  const first=acquisition.encounterDisplay(game,raw.entries[419].find(row=>
+   row[0].endsWith('322')&&row[1]==='horde'),'floatzel');
+  assert.equal(first[0],'kalos-victory-road · inside-1');
+  assert.match(acquisition.conditionalEncounterNote(game,first,'floatzel'),/Inside 1.*35%/);
+ }
 });
