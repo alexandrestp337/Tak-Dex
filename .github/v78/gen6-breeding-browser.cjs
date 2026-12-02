@@ -25,6 +25,8 @@ const {chromium}=require('playwright-core');
     const [game, , ,parent, , ,mother]=fixture;
     const result=await page.evaluate(async ([game,species,move, ,child,ability])=>({
      egg:(await takDexDB74.eggParentRoutes(game,species)).find(r=>r.move===move),
+     friendship:(await takDexDB74.eggParentRoutes(game,game.length===1?'ralts':'girafarig'))
+      .find(r=>r.move===(game.length===1?'synchronoise':'wish')),
      ha:takDexAcquisitionV77.hidden(game,child,ability),
      chateau:Object.values(takDexAcquisitionV77.routeTrainers(game)).filter(row=>row.condition.startsWith('Battle Chateau')).length,
      specialHA:game.length===1?takDexAcquisitionV77.hidden(game,'beldum','light-metal'):
@@ -45,6 +47,8 @@ const {chromium}=require('playwright-core');
     }),fixture);
     assert.equal(result.egg.parent,parent);
     assert.equal(result.egg.method,'evolution');
+    if(game.length===1)assert.match(result.friendship.access,/Chingling → Chimecho.*high friendship at night/);
+    else assert.equal(result.friendship.chain[0].parent,'togetic');
     assert.ok(result.ha.includes('female '+mother)&&result.ha.includes('chance to inherit'));
     assert.ok(!result.ha.includes('Cosplay Pikachu'));
     assert.equal(result.trainer,game.length===1?8:0);

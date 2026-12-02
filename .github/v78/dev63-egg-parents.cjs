@@ -65,7 +65,7 @@ const dayCare={
 const additions=read('oras-encounter-additions');
 const evolutionRules=read('gen6-evolutions');
 const priorExamples=JSON.parse(execFileSync('git',['show',
- 'e44d684506d88e9136c1d79bb421c790a98a92ac:db74/egg-parents-gen6.json'],{cwd:root,maxBuffer:4e6}));
+ 'dce24a4e7493b77d69150ce9fb5015bd3d450fa8:db74/egg-parents-gen6.json'],{cwd:root,maxBuffer:4e6}));
 const exclusiveChoice=Symbol('exclusive fossil choice');
 const historical={15:reference('xy',0x40),16:reference('ao',0x50)};
 const machines=read('machines');
@@ -238,16 +238,19 @@ function buildOrigins(game,group,entries,reviewedMirage){
  do{
   updated=false;
   for(const [childId,[parentId,rules]] of Object.entries(evolutionRules)){
-   const child=Number(childId),level=rules.length===1?Number(/^Level (\d+)\.$/.exec(rules[0])?.[1]):0;
-   if(!level||!origins.has(parentId))continue;
+   const child=Number(childId),rule=rules.length===1?rules[0]:'';
+   const level=Number(/^Level (\d+)\.$/.exec(rule)?.[1]);
+   const friendship=/^Level up with high friendship(?: during the day| at night)?\.$/.test(rule);
+   if((!level&&!friendship)||!origins.has(parentId))continue;
    for(const role of ['father','mother']){
     const parent=origins.get(parentId)[role],prior=origins.get(child)?.[role];
     if(!parent||prior&&prior.gate.rank<=parent.gate.rank)continue;
     const from=parent.evolution||{origin:parentId,steps:[]};
-    const evolution={origin:from.origin,steps:[...from.steps,[parentId,child,level]]};
-    const steps=evolution.steps.map(([pre,post,lvl])=>provider.placeName(index.species[pre],game)+
-     ' → '+provider.placeName(index.species[post],game)+' at Lv. '+lvl).join('; ');
-    const row=[parent.row[0],'evolution',Math.max(level,parent.row[2]),Math.max(level,parent.row[3])];
+    const requirement=friendship?rule.slice(0,-1):'Level '+level;
+    const evolution={origin:from.origin,steps:[...from.steps,[parentId,child,requirement]]};
+    const steps=evolution.steps.map(([pre,post,condition])=>provider.placeName(index.species[pre],game)+
+     ' → '+provider.placeName(index.species[post],game)+' ('+condition+')').join('; ');
+    const row=[parent.row[0],'evolution',...parent.row.slice(2,4).map(caught=>Math.max(level||0,caught+Number(friendship)))];
     const detail=[parent.firstNote??parent.gate.note,steps].filter(Boolean).join(' · ');
     remember(child,{...parent,row,evolution,firstNote:parent.firstNote??parent.gate.note,gate:{...parent.gate,note:detail}},role);
     updated=true;
@@ -316,10 +319,19 @@ for(const [game,group] of Object.entries(versionGroups)){
     rank:Math.max(route.gate.rank,mother?.route.gate.rank||0),min:route.row[2],max:route.row[3],access:route.gate.note,
     [exclusiveChoice]:route.choice||mother?.route.choice});
    const donors=candidates.flatMap(candidate=>{
-    const {id}=candidate;
+    const {id,route}=candidate;
     const levels=levelUp[id]?.filter(([m,level])=>m===move&&level>0&&learnsets.get(id)?.some(([local,v,method,at])=>
      local===m&&v===group&&method===1&&at===level)).map(row=>row[1]);
-    return levels?.length?[toDonor(candidate,Math.min(...levels))]:[];
+    if(!levels?.length)return [];
+    if(!route.evolution?.steps.some(([, ,condition])=>condition.includes('high friendship')))
+     return [toDonor(candidate,Math.min(...levels))];
+    const reachable=levels.filter(level=>level>=route.row[2]);
+    if(reachable.length)return [toDonor(candidate,Math.min(...reachable))];
+    const reminder=provider.moveReminder(game);
+    const donor=toDonor(candidate,0);
+    return [{...donor,rank:Math.max(donor.rank,reminder.rank),training:{
+     label:'Move Reminder',place:reminder.place,cost:'One Heart Scale',requirement:reminder.text.split(' · ').at(-1)
+    }}];
    });
    if(!donors.length&&training.has(move)){
     const {method,flag:[offset,slot],rank,label,place,cost,requirement}=training.get(move);

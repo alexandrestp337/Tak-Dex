@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2143,2119,1049,1032]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2182,2158,1071,1054]);
  assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
  assert.match(data.Y.swirlix[0].motherAccess,/Postgame.*Fairy-type Friend Safari.*slot 2/);
  assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
@@ -563,7 +563,7 @@ test('Native Egg donors can learn an eligible move by machine or Hoenn tutor',()
 test('Gen VI Egg chains preserve the verified order, version gates and native sources',()=>{
  const data=require(path.join(root,'db74','egg-parents-gen6.json'));
  const counts=Object.values(data).map(game=>Object.values(game).flat().filter(row=>row.chain).length);
- assert.deepEqual(counts,[173,172,63,65]);
+ assert.deepEqual(counts,[174,173,65,67]);
  const chain=data.Y.bagon.find(row=>row.move==='endure');
  assert.equal(chain.rank,10);
  assert.deepEqual(chain.chain.map(step=>step.offspring),['hoppip','bulbasaur','axew']);
