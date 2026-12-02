@@ -16,7 +16,8 @@ const index=bundle('index'),moves=bundle('moves'),machines=bundle('machines'),eg
 const context={};
 context.window=context;
 runInNewContext([
- app.split('\n')[1],
+ app.split('\n').find(line=>line.startsWith('const $=id=>')),
+ app.split('\n').find(line=>line.startsWith('const vg=')),
  section('function gameGeneration(', 'function matchup('),
  section('const TD72_MOVE_GROUP_TIME=', 'function td77MoveStatsText('),
  section('function td71HiddenPower(', '// Guard against saved team records'),
@@ -121,8 +122,9 @@ test('Acquisition inventory classifies every supported learnset category and cou
   }
   out[game]=result;
  }
- assert.equal(out.X.egg.directParents,634);
- assert.equal(out['Omega Ruby'].egg.directParents,235);
+ // Counts from the exact accepted V78-STABLE V13 baseline.
+ const counts=Object.fromEntries(['X','Y','Omega Ruby','Alpha Sapphire'].map(game=>[game,out[game].egg.directParents]));
+ assert.deepEqual(counts,{X:2011,Y:1961,'Omega Ruby':909,'Alpha Sapphire':883});
  if(process.env.TAKDEX_AUDIT)console.log('ACQUISITION '+JSON.stringify(out));
 });
 

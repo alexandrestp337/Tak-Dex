@@ -91,7 +91,7 @@ const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
   await checker('draco-meteor','Black 2','#td68MoveResult [data-td73-map-link]','Move Checker original tutor');
   await checker('worry-seed','Omega Ruby','#td68MoveResult .td73-move-tutor [data-td78-move-map]','Move Checker Gen VI tutor');
   await checker('hydro-pump','Y','#td68MoveResult [data-td78-move-map="Lumiose City"]','Move Checker form acquisition');
-  await click('#moreTab');await click('#td68OpenMove');await page.getByRole('tab',{name:'TM / HM'}).click();
+  await click('#moreTab');await click('#td68OpenMove');await page.locator('#td78MachineBrowse > summary').click();
   await first('#tmGame').selectOption('Black 2');await first('#tmMoveSearch').fill('tm82');
   await click('#tmMoveResults button');
   const guide=first('#td65MachineGuide');

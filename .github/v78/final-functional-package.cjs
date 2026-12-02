@@ -5,17 +5,24 @@ const {execFileSync}=require('node:child_process');
 const {resolve,extname}=require('node:path');
 const {chromium}=require('playwright-core');
 const root=resolve(__dirname,'../..');
-const baseline='0db535bd8b3c3945052489f75997e1d4987669d9';
-const changed=execFileSync('git',['diff','--name-only',baseline,'HEAD'],{cwd:root,encoding:'utf8'}).trim().split('\n')
+const baseline=process.env.TD_UPGRADE_BASELINE||'0db535bd8b3c3945052489f75997e1d4987669d9';
+const targetCache=readFileSync(resolve(root,'sw.js'),'utf8').match(/const NAME='([^']+)'/)[1];
+const targetAsset=readFileSync(resolve(root,'index.html'),'utf8').match(/src="(app\.js\?v=[^"]+)"/)[1];
+const changed=execFileSync('git',['diff','--name-only',baseline],{cwd:root,encoding:'utf8'}).trim().split('\n')
  .filter(file=>/^[^/]+\.(js|css|html|webmanifest)$/.test(file)&&
   execFileSync('git',['ls-tree',baseline,'--',file],{cwd:root}).length);
 const older=new Map(changed.map(file=>[file,execFileSync('git',['show',baseline+':'+file],{cwd:root,maxBuffer:3e6})]));
 const media={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png','.jpg':'image/jpeg'};
-let upgrade=false;
+let upgrade=false,blockAsset=false,blocked=0;
 const server=createServer((req,res)=>{
  const route=new URL(req.url,'http://localhost').pathname;
  const preview=route.startsWith('/preview/');
  const file=route.slice(preview?9:1)||'index.html';
+ if(upgrade&&!preview&&blockAsset&&file==='app.js'){
+  blocked++;
+  res.writeHead(503,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end('Injected unavailable asset');
+  return;
+ }
  const path=resolve(root,file);
  if(!path.startsWith(root+'/')){res.writeHead(403).end();return;}
  try{
@@ -51,6 +58,28 @@ const server=createServer((req,res)=>{
   });
   assert.ok(saved.artwork>10000);
   upgrade=true;
+  if(process.env.TD_UPGRADE_BASELINE){
+   blockAsset=true;
+   const rejection=await page.evaluate(async()=>{
+    const registration=await navigator.serviceWorker.getRegistration(),worker=registration.active;
+    const attempt=new Promise(resolve=>registration.addEventListener('updatefound',()=>{
+     const installing=registration.installing;
+     installing.addEventListener('statechange',()=>{
+      if(installing.state==='redundant')resolve(registration.active===worker);
+     });
+    },{once:true}));
+    await registration.update();
+    return attempt;
+   });
+   assert.equal(rejection,true);
+   assert.ok(blocked>0);
+   assert.ok(!(await page.evaluate(()=>caches.keys())).includes(targetCache));
+   await context.setOffline(true);await page.reload();
+   assert.match(await page.locator('footer').innerText(),/Developed by WHOASP/);
+   await context.setOffline(false);
+   blockAsset=false;
+   console.log('Failed worker installation retained the prior offline shell.');
+  }
   await page.evaluate(async()=>{
    window.upgradeClaimed=false;
    navigator.serviceWorker.addEventListener('controllerchange',()=>{window.upgradeClaimed=true;},{once:true});
@@ -58,12 +87,12 @@ const server=createServer((req,res)=>{
    await registration.update();
   });
   await page.waitForFunction(()=>window.upgradeClaimed);
-  await page.waitForFunction(async()=> (await caches.keys()).includes('takdex-v78.0.0-stable-web-final')&&
-   (await (await caches.open('takdex-v78.0.0-stable-web-final')).match('/index.html'))?.ok);
-  await page.waitForFunction(async()=> {
+  await page.waitForFunction(async name=>(await caches.keys()).includes(name)&&
+   (await (await caches.open(name)).match('/index.html'))?.ok,targetCache);
+  await page.waitForFunction(async asset=>{
    const request=await fetch('/index.html');
-   return (await request.text()).includes('app.js?v=78.0.0-stable-web-final');
-  });
+   return (await request.text()).includes(asset);
+  },targetAsset);
   await context.setOffline(true);await page.reload();
   assert.equal(await page.locator('#td78Build').count(),0);
   assert.equal(await page.locator('meta[name=takdex-preview]').count(),0);

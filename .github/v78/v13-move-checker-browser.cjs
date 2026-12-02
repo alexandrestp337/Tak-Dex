@@ -26,7 +26,15 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await panel.getByText(/Actual save stats.*Attack 89.*Sp. Atk 67/).waitFor();
   const search=page.locator('#td78ComparisonSearch');
   await search.fill('Discharge');
-  await panel.getByRole('option',{name:'Discharge',exact:true}).click();
+  const suggestion=panel.getByRole('option',{name:'Discharge',exact:true});
+  await suggestion.waitFor();
+  assert.equal(await page.evaluate(id=>{
+   const input=document.getElementById('td78ComparisonSearch');
+   const choice=document.querySelector('[data-td78-comparison-pick="discharge"]');
+   window.dispatchEvent(new CustomEvent('td74:team-saved',{detail:{teamIds:[id]}}));
+   return input===document.getElementById('td78ComparisonSearch')&&choice.isConnected&&input.value==='Discharge';
+  },id),true);
+  await suggestion.click();
   const cards=page.locator('#td78ComparisonCards');
   await cards.getByText('Spark +7.93%',{exact:true}).waitFor();
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[8677.5,8040]);

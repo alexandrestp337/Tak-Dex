@@ -51,7 +51,8 @@ test('Release metadata and versioned assets agree with the explicit shell manife
  const worker=fs.readFileSync(new URL('../../sw.js',`file://${__filename}`),'utf8');
  const version=html.match(/name="takdex-version" content="([^"]+)"/)[1];
  assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]).softwareVersion,version);
- assert.match(worker,/const NAME='takdex-v78\.0\.0-v13-dev3.2'/);
+ const appVersion=html.match(/app\.js\?v=([^"]+)/)[1];
+ assert.ok(worker.includes(`const NAME='takdex-v${appVersion}'`));
  assert.ok(worker.includes(`name="takdex-version" content="${version}"`));
  assert.doesNotMatch(html,/name="takdex-preview"|id="td78Build"/);
  const app=fs.readFileSync(new URL('../../app.js',`file://${__filename}`),'utf8');

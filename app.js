@@ -5161,33 +5161,41 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   const stat=stats[move.damageClass==='physical'?'attack':'special-attack'];
   return power?.min>0&&power.min===power.max&&stat>0&&Number.isFinite(accuracy)?stat*power.min*td2Stab(move,member,gen)*accuracy/100:null;
  }
- function renderComparison(){
+ function renderComparison(preserveSearch=false){
   const team=comparisonTeam();
   if(!team?.pokemon.some(member=>member&&!member.saveStats?.egg)){
    comparisonPage.innerHTML='<p class="note">Open a team with a Pokémon to compare its moves.</p>';return;
   }
-  if(team.id!==comparisonTeamId){comparisonTeamId=team.id;comparisonSlot=0;comparisonBaseline=0;comparisonCandidate='';}
+  const teamKey=team.id+'|'+team.game;
+  if(teamKey!==comparisonTeamId){comparisonTeamId=teamKey;comparisonSlot=0;comparisonBaseline=0;comparisonCandidate='';preserveSearch=false;}
   if(!team.pokemon[comparisonSlot]||team.pokemon[comparisonSlot].saveStats?.egg)
    comparisonSlot=team.pokemon.findIndex(member=>member&&!member.saveStats?.egg);
   const member=team.pokemon[comparisonSlot],moves=comparisonMoves(member),stats=comparisonStats(member);
   if(!moves[comparisonBaseline])comparisonBaseline=Math.max(0,moves.findIndex(Boolean));
-  comparisonPage.innerHTML=`<div class="td74-team-strip"><div class="td74-strip-heading"><strong>My team</strong></div>
+  const markup=`<div class="td74-team-strip"><div class="td74-strip-heading"><strong>My team</strong></div>
    <div class="td74-mon-row">${Array.from({length:6},(_,i)=>{
     const p=team.pokemon[i];
     return `<button type="button" class="td74-mon-chip${i===comparisonSlot?' active':''}" data-td78-comparison-slot="${i}"
      aria-pressed="${i===comparisonSlot}" ${!p||p.saveStats?.egg?'disabled':''}><span class="td74-mon-art">${p?`<img alt="" src="${safe(td71StoredArt(p))}">`:'—'}</span>
      <span class="td74-mon-name">${p?safe(td41PokemonLabel(p.name)):'Empty'}</span></button>`;
    }).join('')}</div></div>
-   <div class="card td78-comparison-editor"><strong>${safe(td41PokemonLabel(member.name))}${stats.level?' · Lv. '+stats.level:''}</strong>
+   <div class="card td78-comparison-editor"><div class="td78-comparison-profile"><strong>${safe(td41PokemonLabel(member.name))}${stats.level?' · Lv. '+stats.level:''}</strong>
    <small class="note">${stats.label}${stats.stats?' · Attack '+stats.stats.attack+' · Sp. Atk '+stats.stats['special-attack']:''}
     ${[member.selectedAbility||member.ability,member.item||member.heldItem].filter(Boolean).map(value=>' · '+safe(pretty(value))).join('')}</small>
    <strong>Current moves</strong><div class="td78-comparison-baselines">${moves.map((move,i)=>
-    `<button type="button" class="td774-secondary" data-td78-comparison-baseline="${i}" aria-pressed="${i===comparisonBaseline}" ${move?'':'disabled'}>${safe(move?pretty(td73MoveKey(move)):'Empty')}</button>`).join('')}</div>
+    `<button type="button" class="td774-secondary" data-td78-comparison-baseline="${i}" aria-pressed="${i===comparisonBaseline}" ${move?'':'disabled'}>${safe(move?pretty(td73MoveKey(move)):'Empty')}</button>`).join('')}</div></div>
    <div class="search battle-search"><input id="td78ComparisonSearch" autocomplete="off" placeholder="Search comparison move…" aria-label="Comparison move"
      role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="td78ComparisonSuggest" value="${safe(pretty(comparisonCandidate))}"><button type="button" class="battle-clear td7-circle-clear" data-td78-comparison-clear aria-label="Clear comparison move" ${comparisonCandidate?'':'hidden'}>×</button>
      <div id="td78ComparisonSuggest" class="suggestions" role="listbox" hidden></div></div>
    <div class="td78-comparison-cards" id="td78ComparisonCards" aria-live="polite"></div>
    <small class="note">Offensive score uses the applicable stat, power, STAB and listed accuracy. It assumes equal defenses and excludes other battle modifiers.</small></div>`;
+  if(preserveSearch&&$('td78ComparisonSearch')){
+   const update=document.createElement('template');
+   update.innerHTML=markup;
+   for(const region of ['.td74-team-strip','.td78-comparison-profile']){
+    comparisonPage.querySelector(region).replaceWith(update.content.querySelector(region));
+   }
+  }else comparisonPage.innerHTML=markup;
   renderComparisonCards();
  }
  async function renderComparisonCards(){
@@ -5251,7 +5259,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   else list.querySelector('button')?.focus();
  });
  window.addEventListener('td74:team-saved',event=>{
-  if(comparisonMode&&!page.hidden&&event.detail?.teamIds?.includes(comparisonTeam()?.id))renderComparison();
+  if(comparisonMode&&!page.hidden&&event.detail?.teamIds?.includes(comparisonTeam()?.id))renderComparison(true);
  });
  async function findSuggestions(){const token=++searchReq,q=normal(query.value);syncMoveSearchClear();if(q.length<2||/^(?:(?:tm|hm|tr)?-?\d+)$/.test(q)){suggest.hidden=true;return}suggest.hidden=false;suggest.innerHTML='<p class="note">Looking up moves…</p>';try{const compatible=await filterRecords();const game=td72MoveGameOverride||current?.game||td66SavedGame();const values=td78SearchMatches((await moveList()).filter(entry=>moveSearchAllowed(entry,game)&&filterNames(compatible,entry.name)).map(entry=>entry.name),q).slice(0,30);if(token!==searchReq)return;suggest.innerHTML=values.map(n=>`<button type="button" class="${td52EvolutionOnly(compatible,n)?'td52-evo-only':''}" data-td68-select="${safe(n)}"><span class="td774-move-lines"><strong>${safe(pretty(n))}</strong></span>${filterLabel(compatible,n)?`<small class="td51-search-members">${td52FilterMarkup(compatible,n)}</small>`:''}</button>`).join('')||'<p class="note">No matching compatible move.</p>';td77HydrateMoveRows(suggest,'td68Select',td72MoveGameOverride||current?.game||td66SavedGame());}catch{if(token===searchReq)suggest.innerHTML='<p class="note">Move list unavailable. Try entering the exact move name.</p>'}}
  $('td78MoveSearchClear').onclick=()=>{query.value='';++req;++searchReq;suggest.hidden=true;syncMoveSearchClear();res.replaceChildren();query.focus();};

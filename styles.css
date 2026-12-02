@@ -2530,7 +2530,8 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td4TeamPlannerPage .td78-defense-counts button.td63-danger{color:var(--danger,#ff6975)!important}
 #td4TeamPlannerPage .td78-defense-counts button.td41-good{color:var(--good,#65d199)!important}
 
-#td78MoveComparison .td78-comparison-editor{display:grid;gap:6px;margin-top:8px}
+#td78MoveComparison .td78-comparison-editor,#td78MoveComparison .td78-comparison-profile{display:grid;gap:6px}
+#td78MoveComparison .td78-comparison-editor{margin-top:8px}
 #td78MoveComparison .td78-comparison-baselines{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #td78MoveComparison .td78-comparison-baselines button{margin:0;min-width:0;padding:5px 2px;white-space:normal}
 #td78MoveComparison .td78-comparison-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
