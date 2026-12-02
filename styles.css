@@ -2520,3 +2520,12 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
   outline:none!important;background:color-mix(in srgb,var(--accent) 12%,var(--card))!important
  }
 }
+
+#td4TeamPlannerPage .td78-defense-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 6px}
+#td4TeamPlannerPage .td78-defense-counts{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:.76rem}
+#td4TeamPlannerPage .td78-defense-counts button{flex:none;min-height:26px;padding:3px 18px 3px 5px!important;margin:0;font-size:inherit}
+#td4TeamPlannerPage .td78-defense-counts .td71-chevron{right:7px!important}
+#td4TeamPlannerPage .td78-defense-members{grid-column:1/-1}
+#td4TeamPlannerPage .td78-defense-members small{overflow-wrap:anywhere;text-align:center}
+#td4TeamPlannerPage .td78-defense-counts button.td63-danger{color:var(--danger,#ff6975)!important}
+#td4TeamPlannerPage .td78-defense-counts button.td41-good{color:var(--good,#65d199)!important}
