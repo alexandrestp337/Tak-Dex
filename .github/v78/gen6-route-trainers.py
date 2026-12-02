@@ -277,6 +277,46 @@ def gabby_ty_records(source, references):
     return results
 
 
+def essentia_records(source, references):
+    """Match the eight Looker cases/rematch to the independent X and Y exports."""
+    document = html.parse(source / 'Emma.html')
+    heading, = document.xpath('//*[@id="Pokémon_X_and_Y_3"]/parent::*')
+    party_boxes = []
+    for node in heading.itersiblings():
+        if node.tag in ('h2', 'h3', 'h4'):
+            break
+        party_boxes.extend(node.xpath('self::div[contains(concat(" ", @class, " "), " partybox ")] | '
+                                      './/div[contains(concat(" ", @class, " "), " partybox ")]'))
+    assert len(party_boxes) == 8
+    names = ('Suspicious Woman', 'Suspicious Child', 'Suspicious Lady', *('Pokémon Trainer Essentia',)*5)
+    labels = ('First battle', 'Second battle', 'Third battle', 'Fourth battle',
+              'Fifth battle', 'Sixth battle', 'Seventh battle', 'Rematch')
+    locations = ('Lumiose City',)*3 + ('Lysandre Labs',)*4 + ('Looker Bureau',)
+    result = {}
+    for box, name, label, location in zip(party_boxes, names, labels, locations):
+        assert plain(box.xpath('preceding::h5[1]')[0]) == label
+        assert plain(box.xpath('.//div[contains(@class,"partylocation")]')[0]) == location
+        party = []
+        for title in box.xpath('.//div[contains(@class,"PKMNnamebox")]'):
+            species = slug(plain(title.xpath('./b/a')[0]))
+            if species == 'jellicent':
+                assert '♂' in plain(title)
+                species = 'jellicent-male'
+            level = int(re.search(r'Lv\.\s*(\d+)', plain(title))[1])
+            held = title.xpath('ancestor::div[contains(concat(" ", @class, " "), " PKMNbox ")][1]'
+                               '//div[contains(@class,"PKMNheld")]')
+            assert len(held) == 1 and plain(held[0]) == 'None'
+            party.append([species, level, '', '', []])
+        team = references.verify([name], party, ['X', 'Y'])
+        assert team and all(row[2] and row[4] for row in team), (name, location, label)
+        ordinal = label.lower()
+        note = ('Tuesday, Thursday or Saturday after completing the Looker cases.'
+                if label == 'Rematch' else 'Postgame Looker cases · ' + label + '.')
+        result[f'Essentia · {location} · {ordinal}'] = {'place': 'Lumiose City',
+            'condition': ' · '.join((location, note)) if location != 'Lumiose City' else note, 'party': team}
+    return result
+
+
 repo = Path(__file__).resolve().parents[2]
 source = Path(sys.argv[1])
 species = json.loads((repo / 'db74/index.json').read_text())['pokemon']
@@ -296,6 +336,8 @@ for game, route_prefix, numbers in [
         print(f'{game} {place}: {len(rows)} rosters, omitted {skipped}', file=sys.stderr)
         assert not region_records.keys() & rows.keys()
         region_records.update(rows)
+    if game == 'Kalos' and references:
+        region_records.update(essentia_records(source, references))
     if game == 'Hoenn':
         region_records.pop('Interviewers Gabby & Ty · Route 111')
         region_records.update(gabby_ty_records(source, references))

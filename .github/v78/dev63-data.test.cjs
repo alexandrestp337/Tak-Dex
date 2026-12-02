@@ -472,7 +472,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  vm.runInNewContext(fs.readFileSync(path.join(root,'gen6-route-trainers.js'),'utf8'),context);
  vm.runInNewContext(fs.readFileSync(path.join(root,'acquisition-v77.js'),'utf8'),context);
  const {Kalos,Hoenn}=context.window.takDexGen6RouteTrainers;
- assert.equal(Object.keys(Kalos).length,264);
+ assert.equal(Object.keys(Kalos).length,272);
  assert.equal(Object.keys(Hoenn).length,529);
  const kalos=Kalos['Fisherman Finn · Route 16'];
  assert.equal(kalos.party.map(row=>row[0]).join(','),'basculin-red-striped,basculin-blue-striped');
@@ -485,7 +485,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  const members=[...Object.values(Kalos),...Object.values(Hoenn)].flatMap(row=>row.party);
  const knownMoves=new Set(Object.values(require(path.join(root,'db74','index.json')).moves));
  assert.ok(members.every(row=>row[4].length>=1&&row[4].length<=4&&row[4].every(move=>knownMoves.has(move))));
- assert.equal(members.filter(row=>row[2]).length,535);
+ assert.equal(members.filter(row=>row[2]).length,551);
  assert.equal(Kalos['Hex Maniac Josette · Route 19'].party.map(row=>row[0]).join(','),'pumpkaboo-small,pumpkaboo-large');
  assert.equal(Kalos['Hex Maniac Osanna · Route 16'].party[0][0],'pumpkaboo-small');
  const pyroar=Kalos['Pokémon Ranger Melina · Route 14'].party[1];
@@ -744,4 +744,24 @@ test('Gen VI maternal inheritance follows native, breedable Hidden Ability sourc
   assert.doesNotMatch(source,/Cosplay Pikachu/);
  }
  assert.equal(hidden('X','dratini','shed-skin'),'');
+});
+
+test('Essentia Looker battles preserve the Kalos-only ordered parties and rematch schedule',()=>{
+ const context={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),context);
+ const acquisition=context.takDexAcquisitionV77;
+ for(const game of ['X','Y']){
+  const entries=Object.entries(acquisition.routeTrainers(game)).filter(([name])=>name.startsWith('Essentia ·'));
+  assert.equal(entries.length,8);
+  assert.equal(entries.flatMap(([,row])=>row.party).length,16);
+  assert.deepEqual(Array.from(entries[0][1].party,row=>Array.from(row.slice(0,4))),
+   [['jellicent-male',58,'water-absorb',''],['volcarona',60,'flame-body','']]);
+  assert.match(entries.at(-1)[1].condition,/Tuesday, Thursday or Saturday/);
+  assert.ok(entries.every(([,row])=>row.place==='Lumiose City'&&row.party.every(row=>row[4].length)));
+  assert.ok(acquisition.mapServices(game).some(({name,place,detail})=>
+   name==='Essentia'&&place==='Lumiose City'&&/Looker Bureau/.test(detail)));
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire'])
+  assert.ok(!Object.keys(acquisition.routeTrainers(game)).some(name=>name.startsWith('Essentia ·')));
 });
