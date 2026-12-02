@@ -191,22 +191,31 @@
     const progressChanged=!td78Store.same(progress,previous?.progression||{});
     const pokemon=actualChanged?(previous?.trainerKey===next.trainerKey?carryNicknames(team.pokemon,hydrated):hydrated):team.pokemon;
     const updated={...team,pokemon,saveLink:hydratedLink({...next,progression:progress,...(inventory&&{machineInventory:inventory,machineInventoryGame:parsed.game})},modifiedAt)};
+    const planKey=parsed.game+':'+teamId;
+    const priorPlan=td78Store.entry(state,'plans',planKey);
+    const rearranged=actualChanged&&previous?.trainerKey===next.trainerKey?
+     window.takDexPlannerMoves.synchronized(priorPlan.value,team.pokemon,pokemon):priorPlan.value;
+    const planChanged=rearranged!==priorPlan.value;
+    if(planChanged)td78Store.replace(state,'plans',planKey,rearranged);
     if(linked||relink)updated.nativeSaveCheckpoint=updated.saveLink;
     const saved=td78Store.replace(state,'teams',teamId,updated);
     const lifecycle=relink?{generation:generation+1,intent:'linked',pending:null,
      confirmed:requestId?{id:requestId,generation:generation+1}:null,relinkObservation:requestId?next:null,cancelled:[]}:{};
     td78Store.replace(state,'links',teamId,{...link,...lifecycle,mark:linkedRead||relink?next:link.mark,
      manualRevision:(link.manualRevision||0)+Number(manual||relink),publishedRevision:saved.revision});
-    return {code:actualChanged||progressChanged||inventoryChanged||!previous?'updated':'unchanged',actualChanged,progressChanged,inventoryChanged,published:true};
+    return {code:actualChanged||progressChanged||inventoryChanged||!previous?'updated':'unchanged',actualChanged,progressChanged,inventoryChanged,published:true,
+     ...(planChanged&&{planKey,priorPlan})};
    });
    let outcome=await commit();
    if(outcome.result.retryHydration){await hydrateParty();outcome=await commit();}
    td78ProjectionWarning(outcome);
-   const {code,published,actualChanged,progressChanged,inventoryChanged}=outcome.result;
+   const {code,published,actualChanged,progressChanged,inventoryChanged,planKey,priorPlan}=outcome.result;
    if(!published)return code;
    td78AcceptTeam(outcome.state,teamId);
    const team=teams.find(t=>t.id===teamId);
    if(!team)return code;
+   if(priorPlan)window.dispatchEvent(new CustomEvent('td78:planned-move-order',{detail:{key:planKey,prior:priorPlan,
+    next:td78Store.entry(outcome.state,'plans',planKey)}}));
    if(progressChanged||actualChanged)td78NotifyTeamSaved([teamId]);
    if(inventoryChanged)window.dispatchEvent(new CustomEvent('td78:machine-inventory',{detail:{teamId}}));
    if(progressChanged)window.dispatchEvent(new CustomEvent('td77:progression',{detail:{teamId}}));

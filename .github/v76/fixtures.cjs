@@ -29,8 +29,10 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
   mon[0x14]=200;
   mon[0x15]=record.ability??91;
   mon[0x18]=252;
-  mon.writeUInt16LE(record.move??401,0x28);
-  mon[0x30]=9;
+  (record.moves??[record.move??401]).forEach((move,slot)=>{
+   mon.writeUInt16LE(move,0x28+2*slot);
+   mon[0x30+slot]=move?9:0;
+  });
   mon[0x34]=1;
   mon.writeUInt32LE(0x3fffffff,0x38);
   mon[0x40]=(record.form??1)<<3;

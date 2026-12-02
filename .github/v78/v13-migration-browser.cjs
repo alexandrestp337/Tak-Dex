@@ -12,7 +12,7 @@ const espeon={id:196,name:'espeon',types:['psychic'],level:35,moves:['confusion'
 const team={id,name:'Unova',game,pokemon:[espeon,null,null,null,null,null]};
 const plan={game,mode:'final',stageDeadlines:{during:'badge-4',final:'postgame'},editorSlot:0,
  slots:[{...espeon,plannedMoves:[move('psybeam')]},{...espeon,plannedMoves:[move('confusion')]}],
- independentSlots:{0:{during:{...eevee,duringMoves:[move('tackle'),move('')],duringManualSlots:[true,true]}},1:{during:null}}};
+ independentSlots:{0:{during:{...eevee,originPid:196,duringMoves:[move('tackle'),move('')],duringManualSlots:[true,true]}},1:{during:null}}};
 const legacyWriter=execFileSync('git',['show','e44d684:dev1-storage.js'],{encoding:'utf8'});
 const current=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
 function assertActualParty(snapshot){
@@ -80,9 +80,10 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
    const {value:plan}=JSON.parse(localStorage.getItem(key)).plans[planKey];
    return takDexImportV78.validate({format:'takdex-team',version:3,team,plan},[game]).plan.legacyPlanBackup;
   },{key,planKey,team,game}),plan);
-  const bytes=makeSave(23,10,30,{mask:3},[{species:196,pid:196,move:93,ability:28,item:0}]).toString('base64');
-  const sync=await page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,
-   bytes:Uint8Array.from(atob(bytes),char=>char.charCodeAt(0))}),{id,bytes});
+  const save=(sequence,moves)=>page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,
+   bytes:Uint8Array.from(atob(bytes),char=>char.charCodeAt(0))}),{id,
+   bytes:makeSave(23,sequence,30,{mask:3},[{species:196,pid:196,moves,ability:28,item:0}]).toString('base64')});
+  const sync=await save(10,[93,33]);
   assert.equal(sync,'updated');
   const synchronized=await current(page);
   assert.equal(synchronized.teams[id].value.pokemon[0].saveStats.pid,196);
@@ -119,6 +120,26 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   await add.click();
   await page.waitForFunction(({key,planKey})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[1]?.id===240,{key,planKey});
   assert.equal((await current(page)).plans[planKey].value.slots[0].plannedMoves[0].move,'last-resort');
+  await page.locator('#td4Slots [data-td4-slot="0"]').click();
+  const trigger=page.locator('#td41MoveSlots [data-td77-planned-move="last-resort"] [data-td78-open-move]');
+  await trigger.press('Shift+Enter');
+  const swap=page.locator('#td78SwapMove');
+  await swap.getByRole('button',{name:'Cancel',exact:true}).click();
+  assert.equal((await current(page)).plans[planKey].value.slots[0].plannedMoves[0].move,'last-resort');
+  await trigger.hover();
+  await page.mouse.down();
+  await swap.waitFor();
+  await page.mouse.up();
+  await swap.getByRole('button',{name:'2 · Empty',exact:true}).click();
+  await page.waitForFunction(({key,planKey})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0]
+   .plannedMoves[1].move==='last-resort',{key,planKey});
+  assert.deepEqual((await current(page)).teams[id].value.pokemon[0].saveStats.moves.slice(0,2).map(move=>move.id),[93,33]);
+  assert.equal((await current(page)).plans[planKey].value.slots[1].id,240,'other slot before save synchronization');
+  assert.equal(await save(11,[33,93]),'updated');
+  const reordered=await current(page);
+  assert.equal(reordered.plans[planKey].value.slots[0].plannedMoves[0].move,'last-resort');
+  assert.equal(reordered.plans[planKey].value.slots[1].id,240);
+  await page.locator('#td41MoveSlots [data-td77-actual-move="tackle"][data-td77-planned-move="last-resort"]').waitFor();
   await seed(page);
   await page.evaluate(key=>{
    const set=Storage.prototype.setItem;

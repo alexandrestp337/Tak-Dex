@@ -5898,12 +5898,7 @@ document.addEventListener('keydown',event=>{
   const start=plan.acquisitionRoute?.startId||plan.id;
   return lineage(member.id).has(Number(start));
  }
- function planPid(plan){
-  const route=plan?.acquisitionRoute;
-  const owned=route?.id?.match(/^(\d+)\|owned\|(\d+)$/);
-  const savedPid=owned&&Number(owned[1])===route.startId&&Number(owned[2])<=0xffffffff?Number(owned[2]):null;
-  return plan?.fulfilledPid??plan?.originPid??savedPid;
- }
+ const planPid=takDexPlannerMoves.memberPid;
  function matchingIdentity(plan,party){
   if(!plan)return null;
   const pid=planPid(plan);
@@ -6512,18 +6507,10 @@ document.addEventListener('keydown',event=>{
  }
  function alignedMoves(p,slot){
   const planned=displayedMoves(p),learner=plannedLearner(p);
-  const route=chosenRoute(p,true,slot),used=new Set(),member=ownedFor(p,slot);
-  const actualMoves=Array.from({length:4},(_,i)=>moveKey(member?.moves?.[i]));
-  const rows=actualMoves.map(from=>{
-   const index=from?planned.findIndex((move,i)=>!used.has(i)&&goal(move)===from): -1;
-   if(index>=0)used.add(index);
-   return {from,index};
-  });
-  return rows.map(row=>{
-   const index=row.index>=0?row.index:planned.findIndex((_,i)=>!used.has(i));
-   used.add(index);
-   const move=planned[index];
-   return {...row,index,move,retained:row.from===goal(move)&&retainsMove(p,learner,row.from,slot,route)};
+  const route=chosenRoute(p,true,slot),member=ownedFor(p,slot);
+  return planned.map((move,index)=>{
+   const from=moveKey(member?.moves?.[index]);
+   return {from,index,move,retained:from===goal(move)&&retainsMove(p,learner,from,slot,route)};
   });
  }
  function distributeHM(rows,slots){const occupied=slots.map(p=>new Set(displayedMoves(p).map(goal).filter(n=>rows.includes(n))));const pending=rows.filter(h=>!occupied.some(moves=>moves.has(h))).map(h=>({h,eligible:slots.map((p,i)=>p?.hms?.includes(h)?i:-1).filter(i=>i>=0)})).sort((a,b)=>a.eligible.length-b.eligible.length);const loads=occupied.map(x=>Math.min(4,x.size)),memo=new Map();const score=(h,i,load)=>{const p=slots[i],b=p.baseStats||{},type=['surf','waterfall','dive','whirlpool'].includes(h)?'water':h==='fly'||h==='defog'?'flying':h==='rock-smash'?'fighting':'normal',combat=['surf','fly','waterfall','strength'].includes(h);return (combat&&p.types?.includes(type)?75:0)+(h==='surf'?(b['special-attack']||0):(b.attack||0))/10+(p.plannedMoves?.filter(m=>!goal(m)).length>load-loads[i]?12:0)-(load*55);};function solve(j,counts){if(j===pending.length)return {score:0,choices:[]};const key=j+':'+counts.join(',');if(memo.has(key))return memo.get(key);const {h,eligible}=pending[j];let best=solve(j+1,counts);best={score:best.score,choices:[-1,...best.choices]};for(const i of eligible){const already=occupied[i].has(h);if(counts[i]>=4&&!already)continue;const next=counts.slice();if(!already)next[i]++;const r=solve(j+1,next),v=1000+score(h,i,counts[i])+r.score;if(v>best.score)best={score:v,choices:[i,...r.choices]};}memo.set(key,best);return best;}const best=solve(0,loads);return new Map(pending.map((x,j)=>[x.h,best.choices[j]>=0?{p:slots[best.choices[j]],i:best.choices[j]}:null]));}
@@ -7075,6 +7062,28 @@ document.addEventListener('keydown',event=>{
   return retainsMove(p,plannedLearner(p),name,chosenSlot)&&!displayedMoves(p).some((move,i)=>i!==index&&goal(move)===name);
  }
  const moveHost=$('td41MoveSlots');
+ td77RegisterHold('#td41MoveSlots [data-td78-open-move]',button=>{
+  const p=state?.slots[chosenSlot],slot=chosenSlot,stamp=token;
+  const source=Number(button.closest('.td77-edit-move').querySelector('[data-td45-move]').dataset.td45Move.split(':')[0]);
+  if(!p||p.locked||state.approved||!goal(displayedMoves(p)[source]))return;
+  const select=document.createElement('select');
+  select.hidden=true;
+  select.innerHTML=displayedMoves(p).map((move,index)=>
+   `<option value="${index}" ${index===source?'selected disabled':''}>${index+1} · ${safe(goal(move)?pretty(goal(move)):'Empty')}</option>`).join('');
+  select.onchange=()=>{
+   if(stamp!==token||slot!==chosenSlot||p!==state.slots[slot]||p.locked)return;
+   const target=Number(select.value);
+   state.slots[slot]=takDexPlannerMoves.exchange(p,source,target);
+   delete state.slots[slot].autoOwnedPending;
+   persist();render();renderMoveSlots();refreshMoveInfo();
+   moveHost.querySelector(`[data-td42-preview="${target}"] [data-td78-open-move]`)?.focus({preventScroll:true});
+  };
+  page.append(select);
+  td73SelectMenu(select,button,'Swap '+pretty(goal(displayedMoves(p)[source])),'td78SwapMove');
+  const dialog=$('td78SwapMove');
+  if(dialog)dialog.addEventListener('close',()=>select.remove(),{once:true});
+  else select.remove();
+ });
  const moveFilters=new WeakMap();
  const moveClasses=['physical','special','status'];
  let moveBlurTimer;
@@ -7556,7 +7565,7 @@ document.addEventListener('keydown',event=>{
   };
  }
  function candidateCoverageCopy(index,mon){
-  const rows=state.slots;
+  const rows=state.slots.slice();
   const before=coverageSnapshot(rows.filter(Boolean),state.game);
   rows[index]=mon;
   const after=coverageSnapshot(rows.filter(Boolean),state.game);
@@ -8156,6 +8165,26 @@ document.addEventListener('keydown',event=>{
   else stageCandidate(p.name);
  });
 
+ window.addEventListener('td78:planned-move-order',event=>{
+  if(!state||!plannerActive)return;
+  const {key,prior,next}=event.detail,write=planWrites.get(key);
+  if(key!==planKey()||!write||write.pending||write.row.revision!==prior.revision||!td78Store.same(write.proposed,prior.value))return;
+  planWrites.set(key,{row:next,proposed:next.value});
+  const active=state.slots[chosenSlot],replacement=next.value.slots[chosenSlot];
+  state.slots=td78Store.copy(next.value.slots);
+  if(page.hidden){plannerDirty=true;return;}
+  if(!$('td4Edit').hidden&&!td78Store.same(active?.plannedMoves,replacement?.plannedMoves)){
+   const scroll=window.scrollY;
+   rememberMoveEditor();
+   renderMoveSlots();
+   const editor=checkerEditor;checkerEditor=null;
+   if(editor){
+    const input=moveHost.querySelector(`[data-td45-move="${editor.field}"]`);
+    if(input){input.value=editor.search;moveFilters.set(input,editor.filters);showMoveOptions(input,clean(editor.search),editor.scroll);}
+   }
+   window.scrollTo(0,scroll);
+  }
+ });
  window.addEventListener('td74:team-saved',event=>{
   if(!state||!plannerActive||event.detail?.teamIds&&!event.detail.teamIds.includes($('td4Team').value))return;
   reconcileOwnership();
