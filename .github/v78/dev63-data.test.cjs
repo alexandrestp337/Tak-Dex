@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2011,1961,909,883]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2143,2119,1049,1032]);
  assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
  assert.match(data.Y.swirlix[0].motherAccess,/Postgame.*Fairy-type Friend Safari.*slot 2/);
  assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
@@ -563,7 +563,7 @@ test('Native Egg donors can learn an eligible move by machine or Hoenn tutor',()
 test('Gen VI Egg chains preserve the verified order, version gates and native sources',()=>{
  const data=require(path.join(root,'db74','egg-parents-gen6.json'));
  const counts=Object.values(data).map(game=>Object.values(game).flat().filter(row=>row.chain).length);
- assert.deepEqual(counts,[157,143,47,52]);
+ assert.deepEqual(counts,[173,172,63,65]);
  const chain=data.Y.bagon.find(row=>row.move==='endure');
  assert.equal(chain.rank,10);
  assert.deepEqual(chain.chain.map(step=>step.offspring),['hoppip','bulbasaur','axew']);
@@ -714,4 +714,21 @@ test('Gen VI form moves identify the exact appliance or costume in the selected 
  assert.match(sources('Omega Ruby','thunder-shock','pikachu-cosplay')[0].detail,/old costume move was its only move/);
  assert.match(sources('X','thunder-shock','rotom')[0].detail,/leave it with no moves/);
  assert.equal(sources('Emerald','hydro-pump').length,0);
+});
+
+test('New native Egg routes retain evolved donor levels and regional acquisition',()=>{
+ const data=require(path.join(root,'db74','egg-parents-gen6.json'));
+ for(const game of ['X','Y']){
+  const route=data[game].ralts.find(row=>row.move==='misty-terrain');
+  assert.equal(route.parent,'gardevoir');
+  assert.deepEqual([route.method,route.place,route.min,route.max],['evolution','Route 4',30,30]);
+  assert.match(route.access,/Ralts → Kirlia at Lv\. 20; Kirlia → Gardevoir at Lv\. 30/);
+ }
+ const vigoroth=data['Omega Ruby'].torchic.find(row=>row.move==='endure');
+ assert.deepEqual([vigoroth.parent,vigoroth.place,vigoroth.min],['vigoroth','Petalburg Woods',18]);
+ const sandslash=data['Alpha Sapphire'].torchic.find(row=>row.move==='crush-claw');
+ assert.deepEqual([sandslash.parent,sandslash.place,sandslash.min],['sandslash','Route 113',22]);
+ for(const edition of Object.values(data))for(const rows of Object.values(edition)){
+  assert.equal(new Set(rows.map(row=>row.move)).size,rows.length);
+ }
 });

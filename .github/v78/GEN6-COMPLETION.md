@@ -302,3 +302,20 @@ The numbered-route catalog is verified within the stated scope. Gen VI as a whol
 ### Owner pause and Web functional handoff
 
 Database expansion is paused at verified database checkpoint `9398b4e4eca4b6db7e2732b60fb17d293d5eb5ae`. The unfinished native evolved Egg donor work was kept outside the functional branch in local stash `bab8df95923f096703678b0e29810b0b35b92472` and backed up as a patch in the workspace. For a future authorized restart, recover that patch separately, compare the added donor origins against the listed gift and fossil evidence, and run the Egg asset plus four-edition browser checks before publication. The [Functional Corrections acceptance report](FUNCTIONAL-CORRECTIONS.md) covers the separate Web assignment.
+
+### Gen VI completion restart · native Egg donor checkpoint
+
+Baseline and rollback: production Web `e44d684506d88e9136c1d79bb421c790a98a92ac`. Android main independently read as `60383384223d8afbfb2f5612043a07fc897dded0`. PR #7 is merged. The isolated branch `v78-gen6-completion` carries this database-only work.
+
+| Edition | Source-checked Egg examples before | After | Indexed base learnset pairs |
+| --- | ---: | ---: | ---: |
+| X | 2,011 | 2,143 (69.0%) | 3,106 |
+| Y | 1,961 | 2,119 (68.2%) | 3,106 |
+| Omega Ruby | 909 | 1,049 (33.7%) | 3,109 |
+| Alpha Sapphire | 883 | 1,032 (33.2%) | 3,109 |
+
+The denominator is the retail-compatible base learnset pairs, including pairs without a verified native route. The examples increased by 132/158/140/149. Native level evolution now contributes donor availability from the underlying wild, gift or fossil source. Each evolved route displays the required level and evolution steps. The generator keeps the checked fixed gift sex, prevents combining one-time fossil choices across direct and chained examples, retains each existing example, and keeps trade, unsupported form and special event inheritance outside this cohort. [PKHeX XY gifts](https://github.com/kwsch/PKHeX/blob/a5311f9f55a84376fd2e2499b25d9fb9640d9f2d/PKHeX.Core/Legality/Encounters/Data/Gen6/Encounters6XY.cs) · [PKHeX ORAS gifts](https://github.com/kwsch/PKHeX/blob/a5311f9f55a84376fd2e2499b25d9fb9640d9f2d/PKHeX.Core/Legality/Encounters/Data/Gen6/Encounters6AO.cs) · [Gen VI fossil evidence](https://bulbapedia.bulbagarden.net/wiki/Fossil#Generation_VI)
+
+Reproduce using `node .github/v78/dev63-egg-parents.cjs <pinned-csv-dir> <pinned-pkhex-dir>`. The only CSV read is [pokemon_species.csv at de6760be](https://github.com/PokeAPI/pokeapi/blob/de6760be38b60a3024f1d9054330ff265f0dc619/data/v2/csv/pokemon_species.csv), SHA-256 `e66e2eeb25fd3836b0ebab6bf87bbf01960aa3c0555e2bac495fa8393c5e0c45`. The generator reads retained examples from the explicit rollback commit. The runtime changes are the Egg JSON and coherent version references in the existing loader, HTML and offline shell. Recovered the unfinished generator from stash `bab8df95923f096703678b0e29810b0b35b92472` after checking it against production, without applying unrelated changes.
+
+The focused Node suite passed 40/40. Fresh retail comparisons confirmed 721 base personal records per version group, indexed form personal and learnset parity, and the limited wild species/parent-location comparison (382/382 Kalos; 614/614 Hoenn). The older four-edition map suite hit a hotel-search pointer interception in Chromium; the cohort has a separate four-edition targeted data-loader check. Special breeding, external origins, trainer completeness and exact encounter/method coverage remain open.

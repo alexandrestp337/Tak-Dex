@@ -7,7 +7,7 @@
   if(!pending.has(file))pending.set(file,(async()=>{
    const url=new URL('db74/'+file,document.baseURI);
    if(revisedPokemonChunks.has(file))url.search='v=78.0.0-gen6.8';
-   if(file==='egg-parents-gen6.json')url.search='v=78.0.0-gen6.29';
+   if(file==='egg-parents-gen6.json')url.search='v=78.0.0-gen6.40';
    for(const cache of ['default','reload']){
     try{
      return await window.takDexOfflineData.request(url,{cache},async response=>{
