@@ -6,7 +6,7 @@ import unicodedata
 from pathlib import Path
 
 from lxml import html
-from gen6_trainer_reference import TrainerReferences
+from gen6_trainer_reference import TrainerReferences, name_key
 
 # Both regional exports and Pokéarth agree on these two levels.
 LEVEL_CORRECTIONS = {
@@ -277,6 +277,202 @@ def gabby_ty_records(source, references):
     return results
 
 
+def essentia_records(source, references):
+    """Match the eight Looker cases/rematch to the independent X and Y exports."""
+    document = html.parse(source / 'Emma.html')
+    heading, = document.xpath('//*[@id="Pokémon_X_and_Y_3"]/parent::*')
+    party_boxes = []
+    for node in heading.itersiblings():
+        if node.tag in ('h2', 'h3', 'h4'):
+            break
+        party_boxes.extend(node.xpath('self::div[contains(concat(" ", @class, " "), " partybox ")] | '
+                                      './/div[contains(concat(" ", @class, " "), " partybox ")]'))
+    assert len(party_boxes) == 8
+    names = ('Suspicious Woman', 'Suspicious Child', 'Suspicious Lady', *('Pokémon Trainer Essentia',)*5)
+    labels = ('First battle', 'Second battle', 'Third battle', 'Fourth battle',
+              'Fifth battle', 'Sixth battle', 'Seventh battle', 'Rematch')
+    locations = ('Lumiose City',)*3 + ('Lysandre Labs',)*4 + ('Looker Bureau',)
+    result = {}
+    for box, name, label, location in zip(party_boxes, names, labels, locations):
+        assert plain(box.xpath('preceding::h5[1]')[0]) == label
+        assert plain(box.xpath('.//div[contains(@class,"partylocation")]')[0]) == location
+        party = []
+        for title in box.xpath('.//div[contains(@class,"PKMNnamebox")]'):
+            species = slug(plain(title.xpath('./b/a')[0]))
+            if species == 'jellicent':
+                assert '♂' in plain(title)
+                species = 'jellicent-male'
+            level = int(re.search(r'Lv\.\s*(\d+)', plain(title))[1])
+            held = title.xpath('ancestor::div[contains(concat(" ", @class, " "), " PKMNbox ")][1]'
+                               '//div[contains(@class,"PKMNheld")]')
+            assert len(held) == 1 and plain(held[0]) == 'None'
+            party.append([species, level, '', '', []])
+        team = references.verify([name], party, ['X', 'Y'])
+        assert team and all(row[2] and row[4] for row in team), (name, location, label)
+        ordinal = label.lower()
+        note = ('Tuesday, Thursday or Saturday after completing the Looker cases.'
+                if label == 'Rematch' else 'Postgame Looker cases · ' + label + '.')
+        result[f'Essentia · {location} · {ordinal}'] = {'place': 'Lumiose City',
+            'condition': ' · '.join((location, note)) if location != 'Lumiose City' else note, 'party': team}
+    return result
+
+
+def southern_island_records(references):
+    """The two opposing trainers have separate retail IDs in the same Multi Battle."""
+    records = {}
+    for game, admin, grunt, party in [
+        ('Omega Ruby', 'Magma Admin Courtney', 'Team Magma Grunt',
+         [['camerupt',31,'solid-rock','',[]], ['koffing',29,'levitate','',[]]]),
+        ('Alpha Sapphire', 'Aqua Admin Matt', 'Team Aqua Grunt',
+         [['sharpedo',31,'rough-skin','',[]], ['grimer',29,'stench','',[]]]),
+    ]:
+        team = []
+        for name, member in zip((admin, grunt), party):
+            key = ((references.species[member[0]], member[1]),)
+            rows = references.references[game][(name_key(name), key)]
+            assert len(rows) == 1 and rows[0]['battleType'] == 1, (game, name)
+            verified = references.verify([name], [member], [game])
+            assert verified and verified[0][4], (game, name)
+            # The location article specifies an ability when the raw slot has no fixed selection.
+            assert not verified[0][2] or verified[0][2] == member[2], (game, name)
+            verified[0][2] = member[2]
+            team.extend(verified)
+        records[f'{admin} & {grunt} · Southern Island'] = {
+            'place': 'Southern Island', 'edition': game, 'format': 'Multi',
+            'condition': 'Multi Battle alongside Steven and his Lv. 35 Metang. Meet Steven east of Route 118 after obtaining Surf.',
+            'party': team}
+    return records
+
+
+def scripted_partner_records(references):
+    """Map only grouped occurrences established by the location articles."""
+    result = {'Kalos': {}, 'Hoenn': {}}
+    edition_rows = (
+        (('X', 'Y'), 'Team Flare Grunts · Glittering Cave', 'Glittering Cave', (108, 111),
+         ('scraggy', 'croagunk'), 'Multi Battle with Calem or Serena against the final two grunts.'),
+        (('X', 'Y'), 'Tierno & Trevor · Route 7', 'Route 7', (438, 439),
+         ('corphish', 'pikachu', 'flabebe'), 'Multi Battle with Calem or Serena after clearing Snorlax.'),
+        (('X', 'Y'), 'Celosia & Bryony · Poké Ball Factory', 'Poké Ball Factory', (348, 350),
+         ('manectric', 'liepard'), 'Multi Battle with Calem or Serena during the Team Flare factory raid.'),
+        (('X', 'Y'), 'Team Flare Admin & Grunt · Secret HQ · First battle', 'Geosenge Town', (470, 611),
+         ('toxicroak', 'liepard'), 'Multi Battle with Calem or Serena in the Team Flare Secret HQ walkway · first battle.'),
+        (('X', 'Y'), 'Team Flare Admin & Grunt · Secret HQ · Second battle', 'Geosenge Town', (476, 612),
+         ('manectric', 'mightyena'), 'Multi Battle with Calem or Serena in the Team Flare Secret HQ walkway · second battle.'),
+        (('X', 'Y'), 'Team Flare Admin & Grunt · Secret HQ · Third battle', 'Geosenge Town', (472, 610),
+         ('houndoom', 'scrafty'), 'Multi Battle with Calem or Serena in the Team Flare Secret HQ walkway · third battle.'),
+        (('Omega Ruby',), 'Tabitha & Team Magma Grunt · Meteor Falls', 'Meteor Falls', (691, 902),
+         ('mightyena', 'numel', 'koffing'), 'Multi Battle with Brendan or May while rescuing Professor Cozmo.'),
+        (('Alpha Sapphire',), 'Shelly & Team Aqua Grunt · Meteor Falls', 'Meteor Falls', (688, 903),
+         ('mightyena', 'carvanha', 'grimer'), 'Multi Battle with Brendan or May while rescuing Professor Cozmo.'),
+        (('Omega Ruby',), 'Courtney & Team Magma Grunt · Mossdeep Space Center', 'Mossdeep City', (698, 901),
+         ('camerupt', 'mightyena', 'weezing'), 'Multi Battle with Steven in the Space Center during the Delta Episode.'),
+        (('Alpha Sapphire',), 'Matt & Team Aqua Grunt · Mossdeep Space Center', 'Mossdeep City', (687, 905),
+         ('sharpedo', 'mightyena', 'muk'), 'Multi Battle with Steven in the Space Center during the Delta Episode.'),
+    )
+    by_id = {game: {row['trainerId']: row for members in groups.values() for row in members}
+             for game, groups in references.references.items()}
+    for games, title, place, trainer_ids, species, condition in edition_rows:
+        editions = []
+        for game in games:
+            trainers = [by_id[game][id] for id in trainer_ids]
+            assert all(row['battleType'] == 1 for row in trainers), title
+            raw = [member for trainer in trainers for member in trainer['party']]
+            assert [references.species[name] for name in species] == [m['speciesId'] for m in raw], title
+            party = []
+            for name, member in zip(species, raw):
+                ability, moves = references.battle_fields(game, member)
+                assert moves, (title, name)
+                party.append([name, member['level'], ability, name_key(member['heldItem']), moves])
+            editions.append(party)
+        assert all(party == editions[0] for party in editions), title
+        region = 'Kalos' if len(games) == 2 else 'Hoenn'
+        record = {'place': place, 'format': 'Multi', 'condition': condition, 'party': editions[0]}
+        if region == 'Hoenn':
+            record['edition'] = games[0]
+        result[region][title] = record
+    return result
+
+
+def chateau_records(references):
+    """The published fixed leader rematches without a challenge writ."""
+    result = {}
+    by_id = {game: {row['trainerId']: row for members in references.references[game].values() for row in members}
+             for game in ('X', 'Y')}
+    cases = [range(254, 262), (*range(262, 269), 279), (272, 273, 274, 275), (277,)]
+    for trainer_ids, level, requirement in zip(cases, (40, 50, 55, 60), (
+        'Before the Hall of Fame; reach Marquis or Marchioness and defeat this Gym Leader in the story.',
+        'After the Hall of Fame; reach Marquis or Marchioness and defeat this Gym Leader in the story.',
+        'After defeating this Elite Four member; reach Duke or Duchess.',
+        'After defeating Diantha in the League; reach Grand Duke or Grand Duchess.',
+    )):
+        for id in trainer_ids:
+            parties = []
+            name = by_id['X'][id]['fullDisplayName']
+            for game in ('X', 'Y'):
+                row = by_id[game][id]
+                assert row['fullDisplayName'] == name and row['battleType'] == 0
+                party = []
+                for member in row['party']:
+                    assert member['level'] == level
+                    species = name_key(member['species'])
+                    if species == "aegislash":
+                        species = "aegislash-shield"
+                    if species == 'meowstic-f':
+                        species = 'meowstic-female'
+                    if species == 'gourgeist':
+                        species = ('gourgeist-average', 'gourgeist-small', 'gourgeist-large', 'gourgeist-super')[member['formId']]
+                    if species == 'pyroar':
+                        assert member['sex'] == 'Female'
+                        species = 'pyroar-female'
+                    assert references.species[species] == member['speciesId']
+                    ability, moves = references.battle_fields(game, member)
+                    assert moves, (game, name, species)
+                    display = [species, level, ability, name_key(member['heldItem']), moves]
+                    if species == 'pyroar-female':
+                        display.append(668)
+                    party.append(display)
+                parties.append(party)
+            assert parties[0] == parties[1], name
+            condition = ('Battle Chateau · '+requirement +
+                         ' Base roster with no challenge writ; writs can change encounter levels.')
+            result[f'{name} · Battle Chateau · Lv. {level}'] = {
+                'place': 'Route 7', 'condition': condition, 'party': parties[0]}
+    assert len(result) == 21
+    return result
+
+
+def chateau_visitors(source, known_species, references):
+    """Match ordinary Chateau visitors by rank, name and retail party."""
+    result = {}
+    document = html.parse(source / 'Battle_Chateau.html')
+    ranks = {
+        'Barons and Baronesses': ('Baron or Baroness', 14),
+        'Viscounts and Viscountesses': ('Viscount or Viscountess', 14),
+        'Earls and Countesses': ('Earl or Countess', 14),
+        'Marquises and Marchionesses': ('Marquis or Marchioness', 10),
+        'Dukes and Duchesses': ('Duke or Duchess', 10),
+    }
+    for table in document.xpath('//table'):
+        rows = table.xpath('./tr | ./tbody/tr')
+        if not rows or plain(rows[0]) != 'Trainer Pokémon':
+            continue
+        headings = table.xpath('preceding::*[self::h3 or self::h4 or self::h5][1]')
+        rank_info = ranks.get(plain(headings[0])) if headings else None
+        if not rank_info:
+            continue
+        rank, count = rank_info
+        label = ('Battle Chateau · Reach '+rank+' or higher. Visiting trainer; '
+                 'base roster with no challenge writ.')
+        visitors, skipped = table_records(table, 'Kalos', 'Route 7', 'Battle Chateau',
+                                          known_species, references, area=label)
+        assert not skipped and len(visitors) == count
+        assert all(all(member[4] for member in row['party']) for row in visitors.values())
+        assert not result.keys() & visitors.keys()
+        result.update(visitors)
+    assert len(result) == 62
+    return result
+
+
 repo = Path(__file__).resolve().parents[2]
 source = Path(sys.argv[1])
 species = json.loads((repo / 'db74/index.json').read_text())['pokemon']
@@ -296,10 +492,26 @@ for game, route_prefix, numbers in [
         print(f'{game} {place}: {len(rows)} rosters, omitted {skipped}', file=sys.stderr)
         assert not region_records.keys() & rows.keys()
         region_records.update(rows)
+    if game == 'Kalos' and references:
+        region_records.update(essentia_records(source, references))
+        region_records.update(chateau_records(references))
+        region_records.update(chateau_visitors(source, species, references))
     if game == 'Hoenn':
         region_records.pop('Interviewers Gabby & Ty · Route 111')
         region_records.update(gabby_ty_records(source, references))
+        if references:
+            region_records.update(southern_island_records(references))
     result[game] = region_records
+if references:
+    for name in ('Scraggy', 'Croagunk'):
+        result['Kalos'].pop(f'Team Flare Grunt ({name} Lv. 20) · Glittering Cave')
+    kalos = result['Kalos']
+    walkway = [name for name in kalos if name.endswith(' · Team Flare Secret HQ · Walkway')]
+    assert len(walkway) == 6, walkway
+    for name in walkway:
+        kalos.pop(name)
+    for region, records in scripted_partner_records(references).items():
+        result[region].update(records)
 
 encode = lambda value: json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 print('// Gen VI route battle references. Generated by .github/v78/gen6-route-trainers.py.')
