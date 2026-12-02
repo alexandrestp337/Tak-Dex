@@ -6,8 +6,8 @@ const origin=process.argv[2]||'http://127.0.0.1:18707/';
 const game='Black 2',id='v13-fixture',key='takdex-v78-state-v1',planKey=game+':'+id;
 const move=name=>({move:name,purpose:'keep'});
 const eevee={id:133,name:'eevee',types:['normal'],level:30,moves:['tackle'],
- legalMoves:['tackle','quick-attack','last-resort','wish'],
- learnMethods:{tackle:[['level-up',1]],'quick-attack':[['level-up',13]],'last-resort':[['level-up',41],['tutor',0]],wish:[['egg',0]]}};
+ legalMoves:['tackle','quick-attack','last-resort','wish','hyper-voice'],
+ learnMethods:{tackle:[['level-up',1]],'quick-attack':[['level-up',13]],'last-resort':[['level-up',41],['tutor',0]],wish:[['egg',0]],'hyper-voice':[['tutor',0]]}};
 const espeon={id:196,name:'espeon',types:['psychic'],level:35,moves:['confusion']};
 const team={id,name:'Unova',game,pokemon:[espeon,null,null,null,null,null]};
 const plan={game,mode:'final',stageDeadlines:{during:'badge-4',final:'postgame'},editorSlot:0,
@@ -80,9 +80,12 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
    const {value:plan}=JSON.parse(localStorage.getItem(key)).plans[planKey];
    return takDexImportV78.validate({format:'takdex-team',version:3,team,plan},[game]).plan.legacyPlanBackup;
   },{key,planKey,team,game}),plan);
-  const save=(sequence,moves)=>page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,
-   bytes:Uint8Array.from(atob(bytes),char=>char.charCodeAt(0))}),{id,
-   bytes:makeSave(23,sequence,30,{mask:3},[{species:196,pid:196,moves,ability:28,item:0}]).toString('base64')});
+  const save=(sequence,moves,resources=[],damageBag=false)=>{
+   const fixture=makeSave(23,sequence,30,{mask:3,resources},[{species:196,pid:196,moves,ability:28,item:0}]);
+   if(damageBag)fixture[0x26000+0x18401]^=1;
+   return page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,
+    bytes:Uint8Array.from(atob(bytes),char=>char.charCodeAt(0))}),{id,bytes:fixture.toString('base64')});
+  };
   const sync=await save(10,[93,33]);
   assert.equal(sync,'updated');
   const synchronized=await current(page);
@@ -140,6 +143,20 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   assert.equal(reordered.plans[planKey].value.slots[0].plannedMoves[0].move,'last-resort');
   assert.equal(reordered.plans[planKey].value.slots[1].id,240);
   await page.locator('#td41MoveSlots [data-td77-actual-move="tackle"][data-td77-planned-move="last-resort"]').waitFor();
+  await page.locator('#td41MoveSlots [data-td42-preview="1"] [data-td78-open-move]').click();
+  await page.locator('#td41MoveSlots').getByRole('button',{name:'Select Hyper Voice',exact:true}).click();
+  const resource=page.locator('.td77-resource-summary [data-td77-resource="Blue Shards"]');
+  await resource.waitFor({state:'attached'});
+  const remaining=()=>resource.locator('dt').filter({hasText:'Remaining'}).locator('+ dd').textContent();
+  const owned=()=>resource.locator('dt').filter({hasText:'Owned'}).locator('+ dd').textContent();
+  assert.equal(await owned(),'0');
+  assert.equal(await remaining(),'6');
+  assert.equal(await save(12,[33,93],[[73,7]]),'updated');
+  assert.equal(await owned(),'7');
+  assert.equal(await remaining(),'0');
+  assert.equal(await save(13,[33,93],[],true),'updated');
+  assert.equal(await resource.getByText('Owned',{exact:true}).count(),0);
+  assert.equal(await resource.getByText('Remaining',{exact:true}).count(),0);
   await seed(page);
   await page.evaluate(key=>{
    const set=Storage.prototype.setItem;

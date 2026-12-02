@@ -62,6 +62,10 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
   bytes[misc+4]=progress.mask||0;
   if(progress.clear)bytes[event+(sequel?0x35e:0x27c)+(2400>>3)]|=1<<(2400&7);
   const machines=[...(progress.machines||[]),...(progress.surf?[[422,1]]:[])];
+  (progress.resources||[]).forEach(([id,count],i)=>{
+   bytes.writeUInt16LE(id,bag+4*i);
+   bytes.writeUInt16LE(count,bag+4*i+2);
+  });
   machines.forEach(([id,count],i)=>{
    bytes.writeUInt16LE(id,bag+0x624+4*i);
    bytes.writeUInt16LE(count,bag+0x626+4*i);

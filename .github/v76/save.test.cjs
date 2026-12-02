@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {parse}=require('../../gen5-save.js');
+const {parse,resourceCount}=require('../../gen5-save.js');
 const {makeSave,keys}=require('./fixtures.cjs');
 for(const [version,game] of [[20,'White'],[21,'Black'],[22,'White 2'],[23,'Black 2']]){
  test(game+' party, stats, form, PP and immutable source',()=>{
@@ -30,6 +30,25 @@ test('Corrupt current bank falls back to intact backup',()=>{
  assert.equal(parse(bytes).pokemon[0].level,37);
  bytes[0x18e10]^=1;
  assert.throws(()=>parse(bytes),/No valid/);
+});
+
+test('Gen V resource inventory follows the checked General Items pocket and distinguishes zero from unavailable',()=>{
+ for(const version of [20,21,22,23]){
+  const size=version>=22?0x26000:0x24000;
+  const bytes=makeSave(version,15,30,{resources:[[93,1],[72,7],[82,2],[221,1],[252,1]],machines:[[75,99]]});
+  const {resourceInventory}=parse(bytes);
+  assert.deepEqual(resourceInventory,{'red-shard':7,'fire-stone':2,'heart-scale':1,'kings-rock':1,upgrade:1});
+  assert.equal(resourceCount(resourceInventory,'Red Shards'),7);
+  assert.equal(resourceCount(resourceInventory,'Green Shard'),0);
+  assert.equal(resourceCount(resourceInventory,'King’s Rock'),1);
+  assert.equal(resourceCount(resourceInventory,'Up-Grade'),1);
+  assert.equal(resourceCount(resourceInventory,'unrecognized item'),null);
+  assert.equal(resourceCount(parse(makeSave(version,16,31,{resources:[]})).resourceInventory,'Heart Scale'),0);
+  bytes[size+0x18401]^=1;
+  assert.equal(parse(bytes).sequence,15);
+  assert.equal(resourceCount(parse(bytes).resourceInventory,'Heart Scale'),null);
+  assert.equal(parse(makeSave(version,15,30,{resources:[[72,2],[72,1]]})).resourceInventory,undefined);
+ }
 });
 test('Malformed lengths and blank saves rejected',()=>{
  assert.throws(()=>parse(new Uint8Array(4)),/512 KiB/);

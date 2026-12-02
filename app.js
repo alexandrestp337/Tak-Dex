@@ -131,6 +131,8 @@ function save({deletedId=null,expectedPlans={}}={}){
       if(!snapshot)continue;
       delete snapshot.machineInventory;
       delete snapshot.machineInventoryGame;
+      delete snapshot.resourceInventory;
+      delete snapshot.resourceInventoryGame;
      }
     }
     td78Store.replace(state,'teams',id,write.proposed);
@@ -7733,10 +7735,17 @@ document.addEventListener('keydown',event=>{
   const line=(label,value,tone='')=>`<div><dt>${label}</dt><dd class="${tone}">${value}</dd></div>`;
   const requirement=(total,after)=>line('Required before deadline',total-after)+
     line('Required after deadline',after,after?'td41-warn':'');
+  const bag=actual()?.saveLink,inventory=bag?.resourceInventoryGame===game?bag.resourceInventory:null;
+  const quantities=(item,total)=>{
+   const owned=window.takDexGen5Save.resourceCount(inventory,item);
+   if(owned==null)return '';
+   const remaining=Math.max(0,total-owned);
+   return line('Owned',owned,'td41-good')+line('Remaining',remaining,remaining?'td41-warn':'td41-good');
+  };
   const stock=data.resourceBudget(game,deadline,claims).map(row=>{
    const total=row.members.length,after=row.projected||0;
    return `<details data-td77-resource="${safe(row.item)}"><summary class="${row.shortfall?'td63-danger':''}">${safe(row.item)} · ${total} needed</summary><small>${safe(row.members.join(', '))}</small>
-    <dl>${requirement(total,after)}${line('Documented field supply',row.guaranteed,row.shortfall?'td41-warn':'td41-good')}</dl>
+    <dl>${requirement(total,after)}${quantities(row.item,total)}${line('Documented field supply',row.guaranteed,row.shortfall?'td41-warn':'td41-good')}</dl>
     ${row.shortfall?`<small class="${row.renewable?'td41-warn':'td63-danger'}">Field supply shortfall: ${row.shortfall}</small>`:''}
     ${(row.sources||[]).map(source=>`<small>${td77AcquisitionLinks(source,game)}</small>`).join('')}
     ${row.renewable?`<small>Repeatable · ${td77AcquisitionLinks(row.renewable.replace(/ at the Battle Subway/, ' · Battle Subway ·').replace(/· after/, '· After'),game)}</small>`:''}</details>`;
@@ -7744,7 +7753,7 @@ document.addEventListener('keydown',event=>{
   const tutor=[...currencies.values()].map(row=>{
    const source=row.item==='Heart Scale'?'Daily request · Driftveil City':/shard/i.test(row.item)?'Dust clouds and repeatable missions':'';
    return `<details data-td77-resource="${safe(row.item)}"><summary>${safe(row.item)} · ${row.total} needed</summary><small>${safe([...row.members].join(', '))}</small>
-    <dl>${requirement(row.total,row.projected)}</dl>${source?`<small>${td77AcquisitionLinks(source,game)}</small>`:''}</details>`;
+    <dl>${requirement(row.total,row.projected)}${quantities(row.item,row.total)}</dl>${source?`<small>${td77AcquisitionLinks(source,game)}</small>`:''}</details>`;
   });
   return stock.length||tutor.length?`<section class="td77-resource-summary">${stock.join('')}${tutor.join('')}</section>`:'';
  }
