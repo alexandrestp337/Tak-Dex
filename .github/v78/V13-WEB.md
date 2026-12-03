@@ -133,3 +133,18 @@ The existing Node selection passed 112 cases with 4 optional external raw-save f
 | C11 · Export filenames | Pass | Two consecutive Chromium exports had different filenames and identical valid JSON payloads. Recovery filenames use the same format. Browser-native security prompts remain under Chrome's control. |
 
 Final test count was 113 passing Node tests, zero failures and four optional raw-save reference tests skipped. Chromium also covered failed and successful RC1 → RC2 worker installation, offline roster/artwork retention, During-only migration, deadline sorting, exact save-driven move swaps, resource counts, delayed forecasts, normal Battle, 6v6, map downloads and native-bridge Web contracts. Physical Android testing was outside scope. The old RC1 owner-only Site v77 is the preview rollback. Production stays on the accepted stable checkpoint documented above. Post-publication commit, fingerprint and denial evidence is recorded in the shared development ledger.
+
+## RC3 · Owner acceptance follow-up
+
+The work starts at verified RC2 `812cc4d19c48ced4e004af2e6e15c00cd40e414c` on draft PR #9. The owner accepted C01, C02, C03, C05, C11 and R01. This checkpoint addresses the six remaining corrections.
+
+| Finding | Source and correction |
+| --- | --- |
+| C04 | The suggestion panel had `position:static` and moved the expanded filters by 264 CSS px in the RC2 fixture. Anchor it to search, cancel pending responses on dismissal, and treat the game as edition context independently of team/Pokémon restrictions. |
+| C06 | RC2 measured the equal outer subgrid tracks. The actual retained move occupied only 19.83 px inside a 31.66 px track next to Flame Charge → Shock Wave at 360 px. Stretch the styled move surfaces through the existing tracks without changing the 10 px font floor or adding nested buttons. |
+| C07 | Both cards use historical Base PP. Decoded current PP and PP Ups stay in the team record. |
+| C08 | Remove Reset opponent. Normal 6v6 entry restores the authenticated roster or explicitly saved custom preset using the existing forced roster path. Explicit Maps trainer entry also uses that path. |
+| C09 | RC2 displayed a positive ownership badge against the machine title 144 px from the right edge on HM04. The shared header places the positive badge on the machine label line immediately before the existing chevron. |
+| C10 | RC2 measured adjacent tracks rather than their controls, which rendered at 48 px and 32 px. Both actual controls now render at 44 px and have the same top coordinate. |
+
+This is a development checkpoint. Final regression and private preview verification follow below.

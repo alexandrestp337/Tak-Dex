@@ -1483,7 +1483,7 @@ body.light :is(#battlePage,#plannerPage) .td77-turn-row .td76-turn-order.opponen
 #mapsPage .td73-map-zoom-value{min-width:0;white-space:nowrap;padding-inline:2px}
 .td76-move-filters{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
 .td76-move-filters button{padding:5px 9px}
-#td68MovePage #td68MoveSuggest{position:static;margin-top:4px}
+#td68MovePage #td68MoveSuggest{position:absolute;inset-inline:0;top:100%;margin-top:4px}
 #td68MovePage .tm-result.td5-tm-now b{color:#57ca92}
 #td68MovePage .tm-result.td5-tm-later b{color:#83b9f6}
 #td68MovePage .tm-result.td5-tm-never b{color:#ff7183}
@@ -2570,3 +2570,16 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td4TeamPlannerPage #td4Slots .td42-tile-moves > *{align-self:stretch}
 #td4TeamPlannerPage #td4Slots .td43-tile-flow{align-items:stretch}
 #td4TeamPlannerPage #td4Slots .td43-tile-flow > .td42-arrow{align-self:center}
+
+#td72MoveFilterPanel .td13-move-filter-row>select,
+#td72MoveFilterPanel .td13-move-filter-row>.td78-filter-header>button{
+ height:44px;min-height:44px;margin:0;box-sizing:border-box
+}
+#td4TeamPlannerPage #td4Slots .td42-tile-moves>:is(.td43-tile-flow,[data-td77-retained]){
+ display:grid;align-content:stretch
+}
+.td13-machine-title{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;
+ gap:6px;flex:1;min-width:0
+}
+details>summary .td13-machine-title [data-td78-machine]{margin:0;white-space:nowrap}

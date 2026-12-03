@@ -14,17 +14,6 @@ const orgOwn=$('planOwn'),orgOpp=$('planOpp'),oldEditors=$('td74PlannerEditors')
 strip.innerHTML=`<section class="td74-team-strip own"><div class="td74-strip-heading"><strong>Your team</strong></div><div id="td74OwnChips" class="td74-mon-row"></div><details id="td74EditorOwn" class="td74-team-editor"><summary>✎ Edit levels &amp; held items</summary></details></section><section class="td74-team-strip opp"><div class="td74-strip-heading"><strong>Opponents</strong></div><div id="td74OppChips" class="td74-mon-row"></div><details id="td74EditorOpp" class="td74-team-editor"><summary>✎ Edit opponent Pokémon &amp; moves</summary></details></section>`;
 $('td74EditorOwn').appendChild(orgOwn);$('td74EditorOpp').appendChild(orgOpp);
 oldEditors.hidden=true;
-const resetOpponent=document.createElement('button');
-resetOpponent.type='button';resetOpponent.className='td774-secondary';resetOpponent.textContent='Reset opponent';
-orgOpp.before(resetOpponent);
-resetOpponent.onclick=async()=>{
- const context=td13BattleContextKey(),mode=$('planMode').value,trainer=$('planTrainer').value,version=$('planVersion').value;
- if(!await td78Confirmation('Reset opponent?',mode==='custom'?'Restore the saved custom roster or clear temporary entries.':'Restore the selected trainer’s original roster.','Reset',true)||
-  context!==td13BattleContextKey()||mode!==$('planMode').value||trainer!==$('planTrainer').value||version!==$('planVersion').value)return;
- loadPlannerRoster({force:true,restoredRows:td13SavedCustomOpponent()?.rows});
- oppSelection=td13SelectedOpponent;
- scheduleAnalyze();
-};
 function updateOwnEditorLabel(){
  const editor=$('td74EditorOwn');
  editor.hidden=$('planTeam').value!==TD74_CUSTOM_TEAM;
