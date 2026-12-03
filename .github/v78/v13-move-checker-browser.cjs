@@ -130,6 +130,7 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
     }
    }
   };
+  await panel.getByRole('button',{name:'Shadow Claw',exact:true}).click();
   await checkTone('Shadow Ball','Shadow Ball +25.07%','td41-good');
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[7420,9280]);
   await panel.getByRole('button',{name:'Shadow Ball',exact:true}).click();

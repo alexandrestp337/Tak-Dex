@@ -99,13 +99,26 @@ const plan={game,planVersion:1,deadline:'badge-1',slots:[{
    await pick('Thunder').waitFor();
    await panel.locator('#td774CheckerHeading').tap();
    assert.equal(await panel.locator('#td78ComparisonSuggest').isVisible(),false);
+   await select('Protect');
    await panel.locator('[data-td78-comparison-slot="1"]').click();
+   await cards.locator('article').nth(1).getByText('Protect',{exact:true}).waitFor();
    await select('Fly');
-   await page.evaluate(()=>{openTeam('rc5-platinum');takDexMoveV68.open('','more');});
-   await panel.getByRole('tab',{name:'Comparison'}).click();
+   const switchEdition=async teamId=>{
+    await page.evaluate(id=>{openTeam(id);takDexMoveV68.open('','more');},teamId);
+    await panel.getByRole('tab',{name:'Comparison'}).click();
+   };
+   await switchEdition('rc5-platinum');
    await cards.locator('article').nth(1).getByText('Fly',{exact:true}).waitFor();
+   await switchEdition(id);
+   await panel.locator('[data-td78-comparison-slot="1"]').click();
+   await select('Dragon Tail');
+   await cards.locator('article').nth(1).getByText('Dragon Tail',{exact:true}).waitFor();
+   await switchEdition('rc5-platinum');
+   await cards.locator('article').nth(1).getByText('Choose a move',{exact:true}).waitFor();
+   assert.equal(await search.inputValue(),'');
+   assert.equal(await cards.locator('.td78-comparison-delta').count(),0);
   }
-  await page.evaluate(id=>td41OpenTeamPlan(id),id);
+  await page.evaluate(id=>{document.body.classList.remove('light');td41OpenTeamPlan(id);},id);
   const tile=page.locator('#td4Slots [data-td4-slot="0"]');
   await tile.waitFor();
   if(await tile.getAttribute('aria-expanded')!=='true')await tile.click();
