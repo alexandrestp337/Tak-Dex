@@ -34,6 +34,8 @@ const plan={game,planVersion:1,deadline:'postgame',slots:[
   assert.equal(await hm.locator('[data-hm="strength"] summary span').nth(1).textContent(),'Emboar');
   const coverage=page.locator('#td4Coverage');
   await coverage.locator('..').locator(':scope > summary').click();
+  assert.equal(await coverage.getByRole('heading',{name:'Actual team · Defensive coverage',exact:true}).count(),0);
+  assert.doesNotMatch(await coverage.innerText(),/Well compensated|Other matchups/i);
   const toggle=name=>coverage.locator(`[aria-controls="td78-defense-planned-ground-${name}"]`);
   await toggle('weak').waitFor();
   assert.equal(await toggle('weak').getAttribute('aria-expanded'),'false');

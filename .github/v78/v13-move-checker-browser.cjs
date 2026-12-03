@@ -54,6 +54,29 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
    assert.ok(await page.locator('.td78-comparison-delta.td63-danger').isVisible());
    assert.equal(await page.locator('.td78-comparison-baselines').evaluate(box=>getComputedStyle(box).gridTemplateColumns.split(' ').length),2);
   }
+  await page.evaluate(id=>{
+   current.pokemon[0].saveStats.stats.attack=96;
+   current.pokemon[0].saveStats.stats['special-attack']=73;
+   td78NotifyTeamSaved([id]);
+  },id);
+  await search.fill('Overheat');
+  await panel.getByRole('option',{name:'Overheat',exact:true}).click();
+  await cards.getByText('Overheat -1.73%',{exact:true}).waitFor();
+  assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[9360,9198]);
+  if(process.env.TD_RC2_EVIDENCE){
+   await page.setViewportSize({width:412,height:850});
+   await page.evaluate(()=>{
+    document.body.classList.remove('light');
+    document.getElementById('td78ComparisonCards').scrollIntoView({block:'center',behavior:'instant'});
+   });
+   await cards.screenshot({path:process.env.TD_RC2_EVIDENCE+'/comparison-overheat.png'});
+  }
+  await page.evaluate(()=>{
+   current.pokemon[0].saveStats.stats.attack=89;
+   current.pokemon[0].saveStats.stats['special-attack']=67;
+  });
+  await search.fill('Discharge');
+  await panel.getByRole('option',{name:'Discharge',exact:true}).click();
   const bytes=makeSave(23,4,35,{mask:4,machines:[[423,1]]},[{species:523,pid:523,ability:78,item:216,moves:[209,86]}]).toString('base64');
   assert.equal(await page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,bytes:Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))}),{id,bytes}),'updated');
   await cards.locator('[data-td78-offensive-score="9750"]').waitFor();
@@ -77,6 +100,17 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await page.locator('#backMaps').click();
   assert.ok(await query.isVisible());
   assert.equal(await query.inputValue(),'HM04 — Strength');
+  const emptyBag=makeSave(23,5,35,{mask:4,machines:[]},[{species:523,pid:523,ability:78,item:216,moves:[209,86]}]).toString('base64');
+  assert.equal(await page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,bytes:Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))}),{id,bytes:emptyBag}),'updated');
+  assert.equal(await owned.count(),0);
+  assert.doesNotMatch(await known.innerText(),/Not owned|Inventory unverified/);
+  await page.locator('#td13AllMoveFilters').click();
+  await page.locator('#td5FilterMode').selectOption('mon');
+  await page.locator('#td5MonInput').fill('Emboar');
+  await page.locator('#td5MonResults [data-value="emboar"]').click();
+  await known.getByText('Emboar · Compatible now',{exact:true}).waitFor();
+  await page.locator('#td72MoveFilterPanel [data-td78-clear-filters]').click();
+  await page.locator('#td13AllMoveFilters').click();
   await panel.getByRole('button',{name:'Clear move search'}).click();
   await page.waitForFunction(()=>document.querySelectorAll('#td68MoveSuggest [data-td68-machine]').length===101);
   await page.keyboard.press('Escape');

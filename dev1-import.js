@@ -243,16 +243,18 @@
   for(const item of entries.flat()){
    if(!object(item))fail('recovery entry');
    const key=item.key||item.id||item.team?.id;
-   const id=item.key?.slice(item.key.indexOf(':')+1)||key;
    string(key,'recovery key',230,true);
-   if(item.deleteRequested)continue;
+   const id=typeof item.key==='string'?item.key.slice(item.key.indexOf(':')+1):key;
+   if(item.deleteRequested===true)continue;
+   if(!item.plan&&!item.team&&!Array.isArray(item.pokemon))fail('recovery entry');
    const saved=teams.find(team=>team.id===id);
    const carried=item.team||(Array.isArray(item.pokemon)?item:null);
    const game=item.plan?.game||carried?.game||saved?.game;
    const prior=newest.get(id);
    const team=carried||prior?.team||saved||(item.plan&&{name:'Recovered plan',game,pokemon:[]});
    const plan=item.plan||prior?.plan||plans[game+':'+id];
-   newest.set(id,{team,plan,progression:team?.saveLink?.progression});
+   const progression=team?.saveLink?.progression;
+   newest.set(id,{team,...(plan&&{plan}),...(progression&&{progression})});
   }
   if(!newest.size)throw Error('This recovery file contains no team or plan to import.');
   return [...newest.values()].map(entry=>validate({format:'takdex-team',version:3,...entry},games));

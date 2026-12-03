@@ -4864,7 +4864,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  const query=$('td68MoveInput'),suggest=$('td68MoveSuggest'),res=$('td68MoveResult');let source='more',savedScroll=0,req=0,searchReq=0,list=null,moveAcquisitionContext=null,mapOwnershipTeamId=null;
  const catalog=page.querySelector('.td76-move-filters');
  const comparisonPage=$('td78MoveComparison');
- let comparisonMode=false,selectedMove=null;
+ let comparisonMode=false,selectedMove=null,explicitMoveGame=false;
  function syncMoveSearchClear(){$('td78MoveSearchClear').hidden=!query.value;}
  const machineQuery=value=>value.trim().replace(/[\s-]/g,'').toLowerCase();
  const isMachineQuery=value=>/^(?:tm|hm|tr|(?:tm|hm|tr)?\d+)$/.test(machineQuery(value));
@@ -4915,7 +4915,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   button.setAttribute('aria-expanded',String(!filter.hidden));
  }
  function clearFilters(){
-  td72Game.value='';td72MoveGameOverride=null;
+  if(!td72TypeMode){td72Game.value='';td72MoveGameOverride=null;explicitMoveGame=false;}
   $('td5FilterMode').value='';filterMon='';$('td5MonInput').value='';$('td5MonResults').hidden=true;
   $('td61MonClear').hidden=true;$('td5FilterTeam').value='';filterChanged();
  }
@@ -4966,7 +4966,7 @@ const stamp=filterRequest;filterRecords().then(rows=>{if(stamp===filterRequest)$
   else ++td72TypeRequest;
  }
  td72TypeToggle.addEventListener('click',()=>{td72MoveGameOverride=null;td72DetailOrigin=null;td72SwitchMoveView(!td72TypeMode)});
- td72Game.addEventListener('change',()=>{filterMenus();filterChanged()});
+ td72Game.addEventListener('change',()=>{if(!td72TypeMode)explicitMoveGame=Boolean(td72Game.value);filterMenus();filterChanged()});
  td72Types.addEventListener('click',e=>{const btn=e.target.closest('[data-td72-move-type]');if(!btn)return;td72Type=btn.dataset.td72MoveType;td72LoadType()});
  td72TypeResults.addEventListener('click',e=>{
   const btn=e.target.closest('[data-td72-type-move]');if(!btn)return;
@@ -5004,17 +5004,6 @@ const stamp=filterRequest;filterRecords().then(rows=>{if(stamp===filterRequest)$
    td72TypeResults.innerHTML=collected.length?collected.map(m=>`<button type="button" class="td72-type-move ${td52EvolutionOnly(compatible,m.name)?'td52-evo-only':''}" data-td72-type-move="${safe(m.name)}"><span class="td774-move-lines">${compactMoveLines(m)}</span>${filterLabel(compatible,m.name)?`<small class="td51-filter-members">${td52FilterMarkup(compatible,m.name)}</small>`:''}</button>`).join(''):'<p class="note">No confirmed moves in the available records for this generation. This is not proof the game has none.</p>';
   }catch(e){if(request===td72TypeRequest)td72TypeStatus.textContent='Could not load this type. Download its data or reconnect.'}
  }
- async function td72RenderMoveTeamCompatibility(moveName,teamId,request){
-  const team=teams.find(t=>t.id===teamId),box=document.getElementById('td72MoveCompatibility');
-  if(!team||!box)return;
-  const mons=team.pokemon||[];
-  if(!mons.some(Boolean)){box.innerHTML='<h3>Who can learn it in my team?</h3>';return}
-  const checks=await Promise.all(mons.map(m=>m?td51CompatCheck(m,team.game,true):null));
-  if(request!==req||!box.isConnected)return;
-  box.innerHTML=`<h3>Who can learn ${safe(pretty(moveName))} in my team?</h3><div class="td74-mon-row td51-compat-strip">${td51CompatTiles(mons,checks,moveName,true)}</div>`;
-
- }
-
  function normal(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,'-')}
  function openPage(which){['teamsPage','battlePage','dexPage','morePage','plannerPage','mapsPage'].forEach(id=>$(id).hidden=true);aboutPage.hidden=true;page.hidden=which!=='move';report.hidden=which!=='coverage';['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===(source==='dex'?2:source==='team'?0:source==='battle'?1:3)));window.scrollTo(0,0)}
  function back(){
@@ -5046,8 +5035,9 @@ const stamp=filterRequest;filterRecords().then(rows=>{if(stamp===filterRequest)$
   showCatalog('');
   selectedMove=null;
   source=origin||'more';$('td68MoveBack').hidden=source!=='more';
+  if(source!=='more')explicitMoveGame=false;
+  if(games.includes(gameOverride)||source!=='more')td72Game.value=games.includes(gameOverride)?gameOverride:'';
   if(source!=='more'){
-   td72Game.value=games.includes(gameOverride)?gameOverride:'';
    $('td5FilterMode').value='';$('td5FilterFields').hidden=true;filter.hidden=true;
    td78FilterState(filterButton,filter,0);filterButton.setAttribute('aria-expanded','false');
   }
@@ -5059,7 +5049,9 @@ const stamp=filterRequest;filterRecords().then(rows=>{if(stamp===filterRequest)$
   suggest.hidden=true;
   suggest.innerHTML='';
   openPage('move');
-  if(source==='more'&&$('td5FilterMode').value){td72Game.value=td72Game.value||current?.game||td66SavedGame()||'';filterMenus();td72MoveGameOverride=td72Game.value||null;$('td5FilterStatus').textContent='';filterChanged();}else{td72MoveGameOverride=games.includes(gameOverride)?gameOverride:null;if(source==='more'&&!td72Game.value)td72Game.value=current?.game||td66SavedGame()||'';}td72SwitchMoveView(false);filterChanged();
+  td72MoveGameOverride=games.includes(gameOverride)?gameOverride:null;
+  if(source==='more'&&!td72Game.value)td72Game.value=current?.game||td66SavedGame()||'';
+  filterMenus();td72SwitchMoveView(false);filterChanged();
 
   if(m){
     query.value=pretty(m);
@@ -5237,7 +5229,7 @@ const stamp=filterRequest;filterRecords().then(rows=>{if(stamp===filterRequest)$
   }
   try{
    const compatible=await filterRecords();
-   const names=td78SearchMatches((await moveList()).filter(entry=>(!td72Game.value||moveSearchAllowed(entry,game))&&filterNames(compatible,entry.name)).map(entry=>entry.name),q).slice(0,30);
+   const names=td78SearchMatches((await moveList()).filter(entry=>(!explicitMoveGame||moveSearchAllowed(entry,game))&&filterNames(compatible,entry.name)).map(entry=>entry.name),q).slice(0,30);
    if(stamp===searchReq)renderSuggestions([],names,compatible,game);
   }catch{if(stamp===searchReq){suggest.hidden=false;suggest.textContent='Move list unavailable. Try entering the exact move name.';}}
  }
@@ -5580,7 +5572,8 @@ document.addEventListener('keydown',event=>{
  $('eliteOptions').after(host);
  let selected='',previousGame='';
  function message(t){$('td4OpponentStatus').textContent=t;}
- function render(){const g=$('planGame').value;host.hidden=$('planMode').value!=='custom';if(g!==previousGame){selected='';$('td4OpponentName').value='';previousGame=g;}const rows=read().filter(x=>x.game===g);if(!rows.some(x=>x.id===selected))selected='';$('td4OpponentSelect').innerHTML='<option value="">New / select saved opponent…</option>'+rows.map(x=>`<option value="${safe(x.id)}">${safe(x.name)}</option>`).join('');$('td4OpponentSelect').value=selected;$('td4OpponentDelete').disabled=!selected;}
+ function render(){const g=$('planGame').value;host.hidden=$('planMode').value!=='custom';const rows=read().filter(x=>x.game===g),active=rows.find(x=>x.id===td13CustomOpponentId);
+ if(g!==previousGame||selected!==(active?.id||'')){selected=active?.id||'';$('td4OpponentName').value=active?.name||'';previousGame=g;}$('td4OpponentSelect').innerHTML='<option value="">New / select saved opponent…</option>'+rows.map(x=>`<option value="${safe(x.id)}">${safe(x.name)}</option>`).join('');$('td4OpponentSelect').value=selected;$('td4OpponentDelete').disabled=!selected;}
  function write(rows){try{localStorage.setItem(key,JSON.stringify(rows));return true}catch{message('Could not save opponent. Storage unavailable.');return false}}
  function load(id){const r=read().find(p=>p.id===id&&p.game===$('planGame').value);if(!r)return;td13CustomOpponentId=selected=id;$('td4OpponentName').value=r.name;++td70TrainerRosterToken;++td70PlannerRequest;plannerOpp=clone(r.rows);renderPlannerSlots('planOpp',plannerOpp,false);td13RememberOpponent();render();message('Loaded '+r.name);$('planAnalyze').click();}
  function commit(){const name=$('td4OpponentName').value.trim(),game=$('planGame').value;if(!games.includes(game)||!name||!plannerOpp.some(x=>x?.name)){message('Choose a game, name and at least one Pokémon.');return;}const list=read(),old=list.find(x=>x.id===selected&&x.game===game);const update=!!old;if(list.some(x=>x.game===game&&x.name.toLowerCase()===name.toLowerCase()&&(!update||x.id!==selected))){message('That preset name already exists.');return;}const id=update?old.id:td71NewTeamId();const next={id,game,name,rows:clone(plannerOpp.slice(0,6)),updated:Date.now()};const all=update?list.map(x=>x.id===id?next:x):[...list,next];if(write(all)){td13CustomOpponentId=selected=id;td13RememberOpponent();render();message('Saved '+name);}}
@@ -5588,13 +5581,8 @@ document.addEventListener('keydown',event=>{
  $('td4OpponentSave').onclick=commit;
  $('td4OpponentDelete').onclick=async()=>{const old=read().find(x=>x.id===selected);if(!old||!await td78Confirmation('Delete '+old.name+'?','','Delete',true))return;if(write(read().filter(x=>x.id!==old.id))){selected='';$('td4OpponentName').value='';render();message('Preset deleted.');}};
  for(const id of ['planGame','planMode'])$(id).addEventListener('change',()=>{selected='';$('td4OpponentName').value='';message('');render()});
- $('openPlanner').addEventListener('click',()=>{
-  const saved=td13SavedCustomOpponent();
-  render();
-  if($('planMode').value==='custom'&&saved){
-   selected=saved.id;$('td4OpponentName').value=saved.name;render();
-  }
- });
+ $('openPlanner').addEventListener('click',render);
+ $('planTeam').addEventListener('change',render);
  window.addEventListener('td75:active-game',render);new MutationObserver(()=>{host.hidden=$('planMode').value!=='custom';if(previousGame!==$('planGame').value)render()}).observe($('planOpp'),{childList:true});
  render();
 })();
@@ -5749,6 +5737,8 @@ document.addEventListener('keydown',event=>{
   }
   if(stamp!==token||result.status!=='migrated')return result;
   const committed=await td78Store.commit(snapshot=>{
+   const latest=td78Store.entry(snapshot,'plans',key);
+   if(td78Store.same(latest.value,result.plan))return latest;
    td78Store.expect(snapshot,'plans',key,row);
    if(team&&td78Store.entry(snapshot,'teams',team).value?.game!==game)
     throw td78Store.fault('CONFLICT','The team changed before its plan could be migrated.');

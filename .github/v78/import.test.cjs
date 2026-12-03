@@ -77,6 +77,7 @@ test('Versioned and previous unsaved recovery files preserve plan identity, move
  }
  assert.equal(plan.slots.length,2);
  assert.equal(plan.deadline,'pre-league');
+ assert.throws(()=>recover([{id:'legacy'}],[original],{},games),/recovery entry/);
  assert.throws(()=>recover([{id:'legacy',deleteRequested:true}],[original],{},games),/no team or plan/);
  assert.throws(()=>recover({format:'takdex-recovery',version:2,entries:[{key,plan}]},[],{},games),/recovery format/);
 });
