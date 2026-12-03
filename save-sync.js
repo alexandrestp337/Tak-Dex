@@ -214,18 +214,18 @@
      manualRevision:(link.manualRevision||0)+Number(manual||relink),publishedRevision:saved.revision});
     return {code:actualChanged||progressChanged||inventoryChanged||resourcesChanged||difficultyChanged||!previous?'updated':'unchanged',
      actualChanged,progressChanged,inventoryChanged,resourcesChanged,difficultyChanged,published:true,
-     ...(planChanged&&{planKey,priorPlan})};
+     ...(planChanged&&{planKey,priorPlan,previousParty:team.pokemon})};
    });
    let outcome=await commit();
    if(outcome.result.retryHydration){await hydrateParty();outcome=await commit();}
    td78ProjectionWarning(outcome);
-   const {code,published,actualChanged,progressChanged,inventoryChanged,resourcesChanged,difficultyChanged,planKey,priorPlan}=outcome.result;
+   const {code,published,actualChanged,progressChanged,inventoryChanged,resourcesChanged,difficultyChanged,planKey,priorPlan,previousParty}=outcome.result;
    if(!published)return code;
    td78AcceptTeam(outcome.state,teamId);
    const team=teams.find(t=>t.id===teamId);
    if(!team)return code;
    if(priorPlan)window.dispatchEvent(new CustomEvent('td78:planned-move-order',{detail:{key:planKey,prior:priorPlan,
-    next:td78Store.entry(outcome.state,'plans',planKey)}}));
+    next:td78Store.entry(outcome.state,'plans',planKey),before:previousParty,after:td78Store.entry(outcome.state,'teams',teamId).value.pokemon}}));
    if(progressChanged||actualChanged||resourcesChanged||difficultyChanged)td78NotifyTeamSaved([teamId]);
    if(inventoryChanged)window.dispatchEvent(new CustomEvent('td78:machine-inventory',{detail:{teamId}}));
    if(progressChanged)window.dispatchEvent(new CustomEvent('td77:progression',{detail:{teamId}}));

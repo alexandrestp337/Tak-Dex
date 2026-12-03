@@ -2548,3 +2548,25 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 .td13-difficulty button:disabled{opacity:1}
 .td13-gym-picker .td72-deadline-options button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
 .td13-gym-picker .td72-deadline-options small{flex:none;color:var(--muted);font-weight:500}
+
+#td68MoveSearchPanel>.td772-filter-line{align-items:stretch;margin:0}
+#td68MoveSearchPanel>.td772-filter-line>label{margin:0;min-width:0}
+#td68MoveSearchPanel #td68MoveInput{height:44px}
+#td68MoveSearchPanel #td13AllMoveFilters{width:44px;height:44px;min-height:44px}
+#td72MoveFilterPanel .td13-move-filter-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;margin:0}
+#td72MoveFilterPanel .td13-move-filter-row>.td78-filter-header{margin:0}
+#td72MoveFilterPanel #td72MoveTypeGame{min-width:0;width:100%}
+#td78MoveComparison .td78-comparison-baselines{grid-template-columns:repeat(2,minmax(0,1fr))}
+#td78MoveComparison .td78-comparison-cards>.td13-comparison-move{grid-row:2/span 8;grid-template-rows:subgrid}
+#td78MoveComparison .td13-comparison-move .td76-move-head{align-items:start}
+#td78MoveComparison .td13-comparison-move .td76-move-head strong{min-width:0;overflow-wrap:break-word}
+#td78MoveComparison .td13-comparison-move .td76-move-head .pill{justify-self:end;align-self:start}
+#td78MoveComparison .td13-comparison-score{display:block;font-size:1.1rem}
+#td78MoveComparison .td13-comparison-effect{border-top:1px solid var(--edge);padding-top:5px}
+#td78MoveComparison .td13-comparison-effect small{display:block}
+#td78MoveComparison .td78-comparison-delta.td63-danger{color:var(--danger,#ff6975)}
+#td78MoveComparison .td78-comparison-delta.note{color:var(--muted)}
+#td78MoveComparison .td13-score-info{min-height:26px;padding:0 6px;margin:0}
+#td4TeamPlannerPage #td4Slots .td42-tile-moves > *{align-self:stretch}
+#td4TeamPlannerPage #td4Slots .td43-tile-flow{align-items:stretch}
+#td4TeamPlannerPage #td4Slots .td43-tile-flow > .td42-arrow{align-self:center}

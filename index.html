@@ -14,7 +14,7 @@
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://alexandrestp337.github.io/Tak-Dex/icon-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Tak-Dex","url":"https://alexandrestp337.github.io/Tak-Dex/","softwareVersion":"V78-STABLE","applicationCategory":"GameApplication","operatingSystem":"Web browser","description":"Pokémon team builder, battle planner, move checker, Pokédex and interactive region maps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-<link rel="stylesheet" href="styles.css?v=78.0.0-v13-dev5.1">
+<link rel="stylesheet" href="styles.css?v=78.0.0-v13-rc2">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -220,27 +220,7 @@
   <div id="planResults" hidden aria-hidden="true"></div>
 </section>
 
-<section id="tmPage" hidden aria-label="Machine compatibility">
-  <div class="tool-card">
-    <label>Game<select id="tmGame"></select></label>
-    <label>Saved team<select id="tmTeam"></select></label>
-    <label>Move / TM / HM
-      <div class="search tm-combo">
-        <input id="tmMoveSearch" placeholder="Search or choose TM/HM…" autocomplete="off" aria-label="Search or choose TM or HM" aria-expanded="false" aria-controls="tmMoveResults">
-        <div id="tmMoveResults" class="suggestions" hidden></div>
-      </div>
-      <select id="tmMove" hidden aria-hidden="true" tabindex="-1"></select>
-    </label>
-    <label>Or Pokémon name
-      <div class="search">
-        <input id="tmPokemon" placeholder="Start typing Pokémon…" autocomplete="off">
-        <div id="tmPokemonResults" class="suggestions" hidden></div>
-      </div>
-    </label>
-    <button type="button" id="tmCheck">Check compatibility</button>
-  </div>
-  <div id="tmResults"></div>
-</section>
+
 </main>
 
 <nav class="main-tabs" aria-label="Main navigation">
@@ -359,10 +339,10 @@
 <script src="dev1-storage.js?v=78.0.0-v13-dev1.1"></script>
 <script src="planner-migration.js?v=78.0.0-v13-dev1.1"></script>
 <script src="planner-moves.js?v=78.0.0-v13-dev2.2"></script>
-<script src="dev1-import.js?v=78.0.0-v13-dev1.1"></script>
+<script src="dev1-import.js?v=78.0.0-v13-rc2"></script>
 <script src="map-artwork.js?v=78.0.0-gen6.1"></script>
-<script src="app.js?v=78.0.0-v13-dev5.1"></script>
-<script src="save-sync.js?v=78.0.0-v13-dev4.2"></script>
+<script src="app.js?v=78.0.0-v13-rc2"></script>
+<script src="save-sync.js?v=78.0.0-v13-rc2"></script>
 <script src="unova-v74.js?v=74.5.2.20261124"></script>
 <script src="bw-trainer-moves-v76.js?v=74.5.2.20261124"></script>
 <script src="unova-trainer-reference.js?v=76.0.0"></script>
@@ -371,9 +351,9 @@
 <script src="tutor-locations.js?v=78.0.0-gen6.16"></script>
 <script src="v73-ui.js?v=78.0.0-v13-dev4.2"></script>
 <script src="hoenn-map.js?v=76.0.0"></script>
-<script src="maps.js?v=78.0.0-v13-dev4.2"></script>
+<script src="maps.js?v=78.0.0-v13-rc2"></script>
 <script src="feedback-config.js?v=74.0.0"></script>
 <script src="battle-outcomes.js?v=78.0.0-v13-dev4.1"></script>
-<script src="v74-ux.js?v=78.0.0-v13-dev4.2"></script>
+<script src="v74-ux.js?v=78.0.0-v13-rc2"></script>
 </body>
 </html>

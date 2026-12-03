@@ -628,9 +628,8 @@ async function loadDirectory(){
  display();
 }
 function mapMoveEntries(title,entries,sectionClass='',showCount=true){
- const team=teams.find(row=>row.id===returnFrom?.teamId);
  if(!entries.length)return '';
- return `<details class="${sectionClass}"><summary>${title}${showCount?' ('+entries.length+')':''}</summary><div class="td-map-move-entries">${entries.map(({name,move,detail,machine})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}">${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small>${machine?td78MachineIndicator(game.value,machine,team):''}</article>`).join('')}</div></details>`;
+ return `<details class="${sectionClass}"><summary>${title}${showCount?' ('+entries.length+')':''}</summary><div class="td-map-move-entries">${entries.map(({name,move,detail,machine})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}" ${machine?`data-td13-move-machine="${escape(machine)}"`:''}>${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small></article>`).join('')}</div></details>`;
 }
 function locationExtras(name){
  const atPlace=row=>locKey(row.place)===locKey(name);
@@ -717,8 +716,7 @@ function open(g,place){
  const context=active?.id;
  const team=context==='td4TeamPlannerPage'?selectedTeam('td4Team'):
   context==='plannerPage'?selectedTeam('planTeam'):
-  context==='td68MovePage'&&active.hasAttribute('data-td78-machine-context')?selectedTeam('tmTeam'):
-  context==='td68MovePage'&&$('td5FilterMode')?.value==='team'?selectedTeam('td5FilterTeam'):current;
+  context==='td68MovePage'?window.takDexMoveV68?.teamForMap():current;
  returnFrom={id:context||'morePage',teamId:team?.id,scroll:window.scrollY,tab:document.querySelector('.main-tabs .selected')?.id};
  $('backMaps').textContent=returnFrom.id==='morePage'?'← More':'← Back';
  $('backMaps').setAttribute('aria-label',returnFrom.id==='morePage'?'More':'Back');
@@ -748,7 +746,7 @@ function open(g,place){
 details.addEventListener('click',e=>{
  const mon=e.target.closest('[data-td63-map-mon]');if(mon){window.takDexBattleNavigationV73?.showDex(mon.dataset.td63MapMon,'maps');return;}
  const move=e.target.closest('[data-td73-move-checker]');
- if(move){window.takDexOpenMoveFromMapsV73?.(move.dataset.td73MoveChecker,game.value,returnFrom?.teamId);return;}
+ if(move){window.takDexOpenMoveFromMapsV73?.(move.dataset.td73MoveChecker,game.value,returnFrom?.teamId,move.dataset.td13MoveMachine);return;}
  const gym=e.target.closest('[data-td73-gym-trainer]');
  if(gym){if(window.takDexOpenGymFromMapV73?.(gym.dataset.td73GymTrainer,game.value)){
   gymReturnPending=true;gymReturnScroll=window.scrollY;$('backPlanner').textContent='← Maps';page.hidden=true;

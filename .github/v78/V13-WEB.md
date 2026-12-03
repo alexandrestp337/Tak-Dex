@@ -8,7 +8,7 @@ The development and rollback baseline is Web V78-STABLE `e44d684506d88e9136c1d79
 | DEV2 · Launch, Planner presentation, required resources, defensive coverage and move-swap entries | Informational deadline across search and candidates. Shared move swapping and complete unambiguous actual move permutation. Snapshot resource count, contextual evolution labels/readiness/HMs and independently expandable defense categories. | Focused DEV2 checks passed |
 | DEV3 · Comparison approval and tab geometry clarification | Existing tabs with machine parity inside All Moves, By Type retained and Comparison. Current PP/actual stats and neutral score fixture. Existing app geometry is authoritative. | Verified at `834f942` |
 | DEV4 · Battle forecast, difficulty, persistence and Gym selector entries | Guard unsupported outcomes, verified BW2 mode, persisted opponents and badge context. Use the archived delayed forecast and Gym examples. | Focused DEV4 checks passed |
-| DEV5 · Release procedures and assignment | Integrated automated/Chromium tests, 360/412/desktop and both themes, offline/migration/import/sync, exact private publication and denial check. | Pending |
+| DEV5 · Release procedures and assignment | Integrated automated/Chromium tests, 360/412/desktop and both themes, offline/migration/import/sync, exact private publication and denial check. | RC1 verified in private preview v77 |
 
 ### DEV1 source inventory
 
@@ -104,3 +104,14 @@ All 112 applicable Node tests passed in the 116-case V76/V78 selection, with 4 e
 - Check a delayed move against a known opponent. Per-hit damage should remain available and unsupported estimates should have no crown.
 
 The Web rollback is `e44d684506d88e9136c1d79bb421c790a98a92ac`. An older writer should stay closed after a migrated plan first writes the new schema. Use the v3 export to retain the migrated plan and its original legacy backup before returning to an older Web version.
+
+## RC2 correction checkpoint
+
+Baseline was verified against draft PR #9 at `52e574d5e409c4e94bf0e8db1df9d457f9541f2d`. Production and the separate Gen VI checkpoint were verified before any edits. The 11 owner findings are in progress. No RC2 preview has been published at this checkpoint.
+
+- C01/C02/C11. The same-window save synchronization updates the canonical plan revision. RC1's observer ignored those receipts when a plan write was pending, another Planner team was visible, or the draft differed from the stored row. The RC2 writer can advance only over an exact locally attested synchronization transition and keeps the ordinary revision check for real conflicts. Recovery downloads use a recognized versioned envelope. Older unsaved arrays remain importable, and recovery makes a separate copy. Reload requires confirmation. Downloads use a timestamp and unique suffix.
+- C03/C05/C06. The matched-member evolution choices retain the selected earlier target alongside the live stage and preserve all four planned move slots on explicit advancement. Defensive coverage returns to the stable planned shared-weakness scope, retaining expandable counts for uncovered and partially compensated entries. Tile names fit to a shared readable floor and share row tracks.
+- C04/C07/C09/C10. The old machine form is removed. The existing All Moves field supports full machine browse and numbers, and the shared filter panel moves its Clear control beside the relevant selector. The approved Comparison card hierarchy uses aligned metrics, both score bars, and signed candidate-relative results. Ownership appears only on acquisition disclosure headings with verified ownership.
+- C08. 6v6 keeps trainer and variant preferences and restores verified rosters on reopen. Custom rosters use their existing deliberate Save action. Temporary edits are discarded on reset or reopening.
+
+The existing Node selection passed 112 cases with 4 optional external raw-save fixtures skipped. Focused Chromium verified unified Move Checker and Comparison geometry at the three required widths and both themes. The remaining targeted recovery, evolution and combined regression evidence is pending at this checkpoint. Continue with `v13-migration-browser.cjs`, `dev1-browser.cjs`, `v13-planner-context-browser.cjs`, and the RC2 recovery fixtures before packaging.

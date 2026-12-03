@@ -233,6 +233,30 @@
   }
   return {team,plan,progression,warnings:[...warnings]};
  }
- if(typeof module==='object')module.exports={validate};
- else root.takDexImportV78={validate};
+ function recover(data,teams,plans,games){
+  const legacy=Array.isArray(data);
+  if(!legacy&&(!object(data)||data.format!=='takdex-recovery'||data.version!==1))fail('recovery format');
+  const entries=legacy?data:data.entries;
+  if(!Array.isArray(entries)||!entries.length||entries.length>100)fail('recovery entries');
+  inspect(entries,'recovery');
+  const newest=new Map();
+  for(const item of entries.flat()){
+   if(!object(item))fail('recovery entry');
+   const key=item.key||item.id||item.team?.id;
+   const id=item.key?.slice(item.key.indexOf(':')+1)||key;
+   string(key,'recovery key',230,true);
+   if(item.deleteRequested)continue;
+   const saved=teams.find(team=>team.id===id);
+   const carried=item.team||(Array.isArray(item.pokemon)?item:null);
+   const game=item.plan?.game||carried?.game||saved?.game;
+   const prior=newest.get(id);
+   const team=carried||prior?.team||saved||(item.plan&&{name:'Recovered plan',game,pokemon:[]});
+   const plan=item.plan||prior?.plan||plans[game+':'+id];
+   newest.set(id,{team,plan,progression:team?.saveLink?.progression});
+  }
+  if(!newest.size)throw Error('This recovery file contains no team or plan to import.');
+  return [...newest.values()].map(entry=>validate({format:'takdex-team',version:3,...entry},games));
+ }
+ if(typeof module==='object')module.exports={validate,recover};
+ else root.takDexImportV78={validate,recover};
 })(globalThis);
