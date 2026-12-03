@@ -167,3 +167,18 @@ The work starts at verified RC2 `812cc4d19c48ced4e004af2e6e15c00cd40e414c` on dr
 - Baseline reproductions used the exact RC2 assets at the separate local origin with `TD_RC2_BASELINE=1`. The generated screenshots are 360 CSS px in dark theme. Isolated browser routes used bundled local data and blocked external artwork fetches, so the test tiles show their fallback icons.
 - Owner live-save evolution, physical Android and the four unavailable external raw saves remain unverified. Easy Mode fallback remains as documented above.
 - Roll back the private review to owner-only Sites v78 (source `4565ecfa4493f9397a5145898f745909e8644dd1`, application `812cc4d19c48ced4e004af2e6e15c00cd40e414c`). Publication identity and the exact owner acceptance checkpoint are recorded in the shared Development Ledger.
+
+## RC4 · Planner return and Move Checker follow-up
+
+Owner-authorized baseline is RC3 `39ef1679d0987bb8e08e168e9aeb18f86fbba3ed` / Sites v79. The owner accepted RC3 C06/C08/C09/C10 and reported further work on C04/C07/R01. Production and the separate Gen VI draft remain at their documented checkpoints.
+
+| Finding | Baseline and implementation |
+| --- | --- |
+| RC4-01 | The exact RC3 build reproduced zero tiles and `Cannot set properties of null (setting 'innerHTML')` after opening the inline editor, returning to Builder and selecting another team's plan. Planner put the editor inside the tile grid, then `load()` cleared the grid and destroyed the editor. Park the same editor outside the grid before replacing tiles, restore its saved slot without a write, and keep the committed team visible read-only if there is a failed write awaiting recovery. A normal visit no longer persists derived learnset hydration. |
+| RC4-02 | On RC3 the locked Emboar fixture did not open the swap dialog on touch. The old handler rejected all locked Pokémon, registered only the small edit control and could lose its anchor in a live preview refresh. Reuse the existing Swap dialog for manual move ordering from the planned side, keep the Pokémon lock and protect the held preview during refresh. |
+| RC4-03 | Typing H on RC3 preserved the value but lost focus. The filter layout reattached the ancestor containing the focused input on every keystroke. Keep that DOM mounted and update Clear in place. Dismiss searches on outside taps, keyboard departure or explicit controls, with movement and cancellation disqualifying the gesture. |
+| RC4-04 | RC3 rendered an empty planned Rollout replacement as Rollout → ×. Resolve retained actual moves for both rendering and planning calculations. Explicit replacements take precedence, including when already assigned to another slot. Fallback is applied only to eligible matched Pokémon and never writes a replacement or changes a backup. |
+| RC4-05 | The positive result used an unset dark-mode green variable and fell back to white text. Use the existing positive fallback, red and neutral tokens, and one larger bold style. |
+| RC4-06 | The 360 px RC3 selector was 6 px short of the search field. Match their edges and remove leftover panel spacing while preserving the 44 px controls. |
+
+Initial focused Chromium evidence covers the six width/theme configurations. At 360 px the Builder return shows six tiles in both normal and controlled failed-write states, H remains focused with caret at 1, touch holds open the existing dialog, and the filter edges match with 9 px above and below. Further integration and hosted verification follow.

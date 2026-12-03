@@ -2536,7 +2536,7 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td78MoveComparison .td78-comparison-baselines button{margin:0;min-width:0;padding:5px 2px;white-space:normal}
 #td78MoveComparison .td78-comparison-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #td78MoveComparison .td78-comparison-cards article{display:grid;align-content:start;gap:4px;margin:0;padding:8px;min-width:0}
-#td78MoveComparison .td78-comparison-delta{grid-column:1/-1;text-align:center;color:var(--good)}
+#td78MoveComparison .td78-comparison-delta{grid-column:1/-1;text-align:center;color:var(--good,#65d199);font-size:1.12rem;font-weight:750;line-height:1.3}
 #td78MoveComparison #td78ComparisonSuggest{max-height:min(44vh,260px);overflow-y:auto}
 #td68MovePage #td78MoveSearchClear,#td78MoveComparison [data-td78-comparison-clear]{inset-inline-end:5px}
 
@@ -2554,7 +2554,7 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td68MoveSearchPanel #td68MoveInput{height:44px}
 #td68MoveSearchPanel #td13AllMoveFilters{width:44px;height:44px;min-height:44px}
 #td72MoveFilterPanel .td13-move-filter-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;margin:0}
-#td72MoveFilterPanel .td13-move-filter-row>.td78-filter-header{margin:0}
+#td72MoveFilterPanel .td13-move-filter-row>.td78-filter-header{margin:0;padding:0}
 #td72MoveFilterPanel #td72MoveTypeGame{min-width:0;width:100%}
 #td78MoveComparison .td78-comparison-baselines{grid-template-columns:repeat(2,minmax(0,1fr))}
 #td78MoveComparison .td78-comparison-cards>.td13-comparison-move{grid-row:2/span 8;grid-template-rows:subgrid}
@@ -2583,3 +2583,8 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
  gap:6px;flex:1;min-width:0
 }
 details>summary .td13-machine-title [data-td78-machine]{margin:0;white-space:nowrap}
+
+#td72MoveFilterPanel{margin-block:0}
+#td72MoveFilterPanel #td5FilterStatus:empty{display:none}
+#td72MoveFilterPanel .td13-filter-mode:not(:has(>.td78-filter-header)){grid-template-columns:minmax(0,1fr)}
+#td41MoveSlots .td77-edit-move>.td77-planner-move-info{touch-action:pan-y}

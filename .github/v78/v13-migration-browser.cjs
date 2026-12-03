@@ -133,7 +133,7 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   await page.mouse.down();
   await swap.waitFor();
   await page.mouse.up();
-  await swap.getByRole('button',{name:'2 · Empty',exact:true}).click();
+  await swap.getByRole('button',{name:'2 · Tackle',exact:true}).click();
   await page.waitForFunction(({key,planKey})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0]
    .plannedMoves[1].move==='last-resort',{key,planKey});
   assert.deepEqual((await current(page)).teams[id].value.pokemon[0].saveStats.moves.slice(0,2).map(move=>move.id),[93,33]);

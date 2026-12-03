@@ -63,6 +63,17 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await panel.getByRole('option',{name:'Overheat',exact:true}).click();
   await cards.getByText('Overheat -1.73%',{exact:true}).waitFor();
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[9360,9198]);
+  const negative=cards.locator('.td78-comparison-delta');
+  for(const width of [360,412,1280])for(const light of [false,true]){
+   await page.setViewportSize({width,height:850});
+   await page.evaluate(light=>document.body.classList.toggle('light',light),light);
+   assert.ok(await negative.evaluate(el=>{
+    const style=getComputedStyle(el),probe=document.createElement('span');
+    probe.style.color='var(--danger,#ff6975)';el.append(probe);
+    const expected=getComputedStyle(probe).color;probe.remove();
+    return style.color===expected&&parseFloat(style.fontSize)>=17&&Number(style.fontWeight)>=700;
+   }));
+  }
   if(process.env.TD_RC2_EVIDENCE){
    await page.setViewportSize({width:412,height:850});
    await page.evaluate(()=>{
@@ -83,6 +94,39 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await cards.locator('[data-td78-offensive-score="7800"]').waitFor();
   await panel.getByRole('button',{name:'Thunder Wave',exact:true}).click();
   await cards.getByText('Score unavailable',{exact:true}).first().waitFor();
+  assert.equal(await cards.locator('.td78-comparison-delta').count(),0);
+  // Controlled score fixture for the owner's Shadow Claw → Shadow Ball example.
+  await page.evaluate(()=>{
+   current.pokemon[0]={name:'Emboar',id:500,level:42,types:['fire','fighting'],
+    moves:[{name:'Shadow Claw'}],saveStats:{level:42,stats:{attack:106,'special-attack':116}}};
+  });
+  await panel.getByRole('tab',{name:'All Moves'}).click();
+  await panel.getByRole('tab',{name:'Comparison'}).click();
+  const checkTone=async(candidate,label,tone)=>{
+   await search.fill(candidate);
+   await panel.getByRole('option',{name:candidate,exact:true}).click();
+   const result=cards.getByText(label,{exact:true});
+   await result.waitFor();
+   for(const width of [360,412,1280])for(const light of [false,true]){
+    await page.setViewportSize({width,height:850});
+    await page.evaluate(light=>document.body.classList.toggle('light',light),light);
+    const style=await result.evaluate(el=>{
+     const css=getComputedStyle(el),name=getComputedStyle(el.parentElement.firstElementChild);
+     const probe=document.createElement('span');
+     probe.style.color=el.matches('.td41-good')?'var(--good,#65d199)':el.matches('.td63-danger')?'var(--danger,#ff6975)':'var(--muted)';
+     el.append(probe);
+     const expected=getComputedStyle(probe).color;probe.remove();
+     return [parseFloat(css.fontSize),Number(css.fontWeight),parseFloat(name.fontSize),css.color,expected];
+    });
+    assert.ok(style[0]>style[2]&&style[1]>=700&&style[3]===style[4],JSON.stringify({width,light,style}));
+    assert.ok(await result.evaluate((el,tone)=>el.classList.contains(tone),tone));
+    if(process.env.TD_RC4_EVIDENCE&&width===360&&!light)
+     await cards.screenshot({path:process.env.TD_RC4_EVIDENCE+'/comparison-'+tone+'.png'});
+   }
+  };
+  await checkTone('Shadow Ball','Shadow Ball +25.07%','td41-good');
+  assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[7420,9280]);
+  await checkTone('Shadow Claw','Equal offensive scores','note');
   await panel.getByRole('tab',{name:'All Moves'}).click();
   const query=page.locator('#td68MoveInput');
   await query.fill('HM04');await query.press('Enter');

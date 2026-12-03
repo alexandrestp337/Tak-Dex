@@ -433,6 +433,7 @@ function search(input,results,choose,accept=()=>true,availability){
   if(!row)return;
   ++token;hide();input.value=td41PokemonLabel(row.dataset.value);choose(row.dataset.value);
  });
+ return ()=>{++token;hide();};
 }
 // V71: independent collapsible cards; active editor remains a separate working panel.
 const td71ExpandedTeams=new Set();
@@ -4875,11 +4876,31 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   suggest.hidden=true;
   query.setAttribute('aria-expanded','false');
  }
+ function dismissSearches(target){
+  if(!moveSearch.contains(target))closeSuggestions();
+  if(!$('td5MonWrap').contains(target))closeMonSuggestions();
+  const comparisonInput=$('td78ComparisonSearch'),comparisonList=$('td78ComparisonSuggest');
+  if(comparisonList&&!comparisonInput.closest('.search').contains(target)){
+   ++comparisonQueryRun;comparisonList.hidden=true;comparisonInput.setAttribute('aria-expanded','false');
+  }
+ }
+ let searchTap=null;
  document.addEventListener('pointerdown',event=>{
-  if(!page.hidden&&!moveSearch.contains(event.target))closeSuggestions();
+  searchTap=!page.hidden&&event.isPrimary&&event.button===0?
+   {id:event.pointerId,x:event.clientX,y:event.clientY,target:event.target}:null;
  },true);
- document.addEventListener('focusin',event=>{
-  if(!page.hidden&&!moveSearch.contains(event.target))closeSuggestions();
+ document.addEventListener('pointermove',event=>{
+  if(searchTap?.id===event.pointerId&&Math.hypot(event.clientX-searchTap.x,event.clientY-searchTap.y)>10)searchTap=null;
+ },true);
+ document.addEventListener('pointercancel',()=>{searchTap=null;},true);
+ document.addEventListener('scroll',()=>{searchTap=null;},{capture:true,passive:true});
+ document.addEventListener('pointerup',event=>{
+  if(searchTap?.id!==event.pointerId)return;
+  const {target}=searchTap;searchTap=null;
+  if(!page.hidden&&target===event.target)dismissSearches(target);
+ },true);
+ page.addEventListener('keydown',event=>{
+  if(event.key==='Tab')requestAnimationFrame(()=>{if(!page.hidden)dismissSearches(document.activeElement);});
  });
  function syncMoveSearchClear(){$('td78MoveSearchClear').hidden=!query.value;}
  const machineQuery=value=>value.trim().replace(/[\s-]/g,'').toLowerCase();
@@ -4920,22 +4941,29 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  const gameRow=document.createElement('div');gameRow.className='td13-move-filter-row';
  const modeRow=filter.querySelector('.td13-filter-mode');modeRow.classList.add('td13-move-filter-row');
  filter.prepend(gameRow);
+ filter.insertAdjacentHTML('afterbegin',td78FilterHeader());
  const checkerGame=()=>td72Game.value||td72MoveGameOverride||current?.game||td66SavedGame()||'';
  function filterLayout(){
   const byType=td72TypeMode,button=byType?filterButton:allFilter;
-  if(byType){filterButton.before(td72Game);td72Types.before(filter);}
-  else{gameRow.prepend(td72Game);$('td68MoveSearchPanel').append(filter);}
+  if(byType){
+   if(td72Game.nextElementSibling!==filterButton)filterButton.before(td72Game);
+   if(filter.nextElementSibling!==td72Types)td72Types.before(filter);
+  }else{
+   if(td72Game.parentElement!==gameRow)gameRow.prepend(td72Game);
+   const host=$('td68MoveSearchPanel');
+   if(filter.parentElement!==host)host.append(filter);
+  }
   gameRow.hidden=byType;
   const header=filter.querySelector('.td78-filter-header');
   if(header)(byType?modeRow:gameRow).append(header);
   button.setAttribute('aria-expanded',String(!filter.hidden));
  }
  function clearFilters(){
-  $('td5FilterMode').value='';filterMon='';$('td5MonInput').value='';$('td5MonResults').hidden=true;
+  $('td5FilterMode').value='';filterMon='';$('td5MonInput').value='';closeMonSuggestions();
   $('td61MonClear').hidden=true;$('td5FilterTeam').value='';filterChanged();
  }
  function toggleFilter(){
-  closeSuggestions();
+  closeSuggestions();closeMonSuggestions();
   filter.hidden=!filter.hidden;
   filterLayout();
  }
@@ -4945,7 +4973,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  });
  filter.addEventListener('keydown',event=>{
   if(event.key!=='Escape')return;
-  filter.hidden=true;filterLayout();(td72TypeMode?filterButton:allFilter).focus();
+  closeMonSuggestions();filter.hidden=true;filterLayout();(td72TypeMode?filterButton:allFilter).focus();
  });
  let filterMon='',filterRequest=0;
  function filterMenus(){const g=td72Game.value,sel=$('td5FilterTeam'),old=sel.value;sel.innerHTML='<option value="">Choose team…</option>'+teams.filter(t=>t.game===g).map(t=>`<option value="${safe(t.id)}">${safe(t.name)}</option>`).join('');const matching=teams.filter(t=>t.game===g);if(matching.length===1)sel.value=matching[0].id;else if(old&&matching.some(t=>String(t.id)===old))sel.value=old;else if(current?.game===g&&matching.some(t=>t.id===current.id))sel.value=current.id;}
@@ -4973,7 +5001,9 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   $('td5FilterFields').hidden=!mode;
   $('td5MonWrap').hidden=mode!=='mon';
   $('td5TeamWrap').hidden=mode!=='team';
-  td78FilterState(td72TypeMode?filterButton:allFilter,filter,Number(filterMembers()!==null));
+  const active=filterMembers()!==null;
+  (td72TypeMode?filterButton:allFilter).classList.toggle('selected',active);
+  filter.querySelector('[data-td78-clear-filters]').disabled=!active;
   filterLayout();
  }
  function filterChanged(){
@@ -4992,11 +5022,11 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
    else load(selectedMove.name);
   }
  }
- search($('td5MonInput'),$('td5MonResults'),name=>{filterMon=name;$('td61MonClear').hidden=false;filterChanged();});
+ const closeMonSuggestions=search($('td5MonInput'),$('td5MonResults'),name=>{filterMon=name;$('td61MonClear').hidden=false;filterChanged();});
  $('td5MonInput').addEventListener('focus',event=>event.target.select());
  $('td5MonInput').addEventListener('input',()=>{filterMon='';$('td61MonClear').hidden=!$('td5MonInput').value;filterChanged();});
  $('td61MonClear').onclick=()=>{
-  filterMon='';$('td5MonInput').value='';$('td61MonClear').hidden=true;$('td5MonResults').hidden=true;filterChanged();$('td5MonInput').focus();
+  filterMon='';$('td5MonInput').value='';$('td61MonClear').hidden=true;closeMonSuggestions();filterChanged();$('td5MonInput').focus();
  };
  $('td5FilterMode').onchange=()=>{
   if(!td72Game.value)td72Game.value=current?.game||td66SavedGame()||'';
@@ -5112,7 +5142,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   if(games.includes(gameOverride)||source!=='more')td72Game.value=games.includes(gameOverride)?gameOverride:'';
   if(source!=='more'){
    $('td5FilterMode').value='';$('td5FilterFields').hidden=true;filter.hidden=true;
-   td78FilterState(filterButton,filter,0);filterButton.setAttribute('aria-expanded','false');
+   filterButton.classList.remove('selected');filterButton.setAttribute('aria-expanded','false');
   }
   td72DetailOrigin=null;td72DetailScroll=0;td72TypeToggle.hidden=false;
   closeSuggestions();
@@ -5842,14 +5872,20 @@ document.addEventListener('keydown',event=>{
   let row=td78Store.entry(td78Store.read().state,'plans',key);
   let saved=td78Store.copy(row.value);
   migrationBlocked=true;state=null;
-  $('td4Slots').replaceChildren();$('td4PlanProgress').replaceChildren();
+  const grid=$('td4Slots');
+  grid.after($('td4Edit'));
+  grid.replaceChildren();$('td4PlanProgress').replaceChildren();
   $('td4Seed').disabled=true;$('td72Deadline').disabled=true;
   let problem='';
   if(pending?.pending){
    try{await pending.pending;row=td78Store.entry(td78Store.read().state,'plans',key);saved=td78Store.copy(row.value);}
-   catch{problem='This plan has unsaved changes. Download a recovery copy and reload saved data.';}
+   catch{
+    row=td78Store.entry(td78Store.read().state,'plans',key);saved=td78Store.copy(row.value);
+    problem='This plan has unsaved changes. Download a recovery copy and reload saved data.';
+   }
   }
   if(stamp!==token)return;
+  const readOnly=Boolean(problem&&saved&&takDexPlannerMigration.isCurrent(saved)&&saved.game===game);
   if(!problem&&saved&&!takDexPlannerMigration.isCurrent(saved)){
    say('Opening saved plan…');
    try{
@@ -5859,21 +5895,23 @@ document.addEventListener('keydown',event=>{
    }catch(error){problem=error.message;}
   }
   if(stamp!==token)return;
-  if(problem){say(problem+' Original data retained.');return;}
-  migrationBlocked=false;$('td72Deadline').disabled=false;
-  planWrites.set(key,{row,proposed:td78Store.copy(saved)});
-  syncTransitions.delete(key);
+  if(problem&&!readOnly){say(problem+' Original data retained.');return;}
+  migrationBlocked=readOnly;$('td72Deadline').disabled=readOnly;
+  if(!readOnly){
+   planWrites.set(key,{row,proposed:td78Store.copy(saved)});
+   syncTransitions.delete(key);
+  }
   state=saved?.game===game&&Array.isArray(saved.slots)?saved:
    {planVersion:takDexPlannerMigration.VERSION,game,slots:six(),progress:''};
-  state.approved=false;
+  state.approved=readOnly;
   state.slots=Array.from({length:6},(_,i)=>state.slots[i]??null);
   $('td41MoveSlots').innerHTML='';$('td41TeamTitle').textContent=(actual()?.name||'')+' · '+game;
   setDeadlineOptions(game);updateTypeFilter();
   state.progressId=milestoneOptions(game).find(x=>x[1]===state.progress)?.[0]||'';
-  say('');render();
-  if(Number.isInteger(state.editorSlot)&&state.editorSlot>=0&&state.editorSlot<6)
-   $('td4Slots').querySelector('[data-td4-slot="'+state.editorSlot+'"]')?.click();
-  refreshMoveInfo();if(game)hydrate(!saved);
+  say(problem);render();
+  if(!readOnly&&Number.isInteger(state.editorSlot)&&state.editorSlot>=0&&state.editorSlot<6)
+   openPlanSlot(state.editorSlot);
+  refreshMoveInfo();if(game&&!readOnly)hydrate(!saved);
  }
  let plannerActive=false,plannerScroll=0,plannerDirty=false,checkerEditor=null;
  window.td77RememberPlan=()=>{if(plannerActive&&!page.hidden)plannerScroll=window.scrollY;};
@@ -6494,7 +6532,27 @@ document.addEventListener('keydown',event=>{
   if(from||target)return `<span class="td43-tile-flow${from?'':' td77-missing-actual'}">${from?moveChip(from):empty}<span class="td42-arrow">→</span>${target?moveChip(target):empty}</span>`;
   return moveChip('');
  }
- function displayedMoves(p){return p?moveSlots(p):[];}
+ function actualMoveAt(member,index){
+  const decoded=member?.saveStats?.moves;
+  const entry=Array.isArray(decoded)?member.moves?.find(move=>decoded[index]?.id&&decoded[index].id===move?.id):member?.moves?.[index];
+  return moveKey(entry);
+ }
+ function displayedMoves(p,stored){
+  if(!p)return [];
+  const slots=stored||moveSlots(p),index=state.slots.indexOf(p);
+  if(index<0||slots.every(goal))return slots;
+  const member=ownedFor(p,index);
+  if(!member)return slots;
+  const learner=plannedLearner(p),route=chosenRoute(p,true,index);
+  const used=new Set(slots.map(goal).filter(Boolean));
+  return slots.map((move,i)=>{
+   if(goal(move))return move;
+   const actual=actualMoveAt(member,i);
+   if(!actual||used.has(actual)||!retainsMove(p,learner,actual,index,route))return move;
+   used.add(actual);
+   return {...move,move:actual,purpose:'keep',replacement:''};
+  });
+ }
  function activeMoves(){return state.slots.flatMap(p=>displayedMoves(p).map(goal)).filter(Boolean);}
  function knownMoves(){return activeMoves();}
  function damaging(m){return m?.damageClass&&m.damageClass!=='status'&&m.type&&((Number(m.power)>0)||m.power===null)}
@@ -6916,7 +6974,7 @@ document.addEventListener('keydown',event=>{
   button.setAttribute('aria-expanded',String(open));
   $(id).hidden=!open;
  });
- function render(){if(!state)return;renderActualProgress();$('td4Seed').disabled=!actual();
+ function render(){if(!state)return;renderActualProgress();$('td4Seed').disabled=migrationBlocked||!actual();
  const grid=$('td4Slots');
  const tiles=state.slots.map((p,i)=>{
   const {member:owned,pair,route}=evolutionContext(i);
@@ -6992,13 +7050,11 @@ document.addEventListener('keydown',event=>{
   const planned=displayedMoves(p),learner=plannedLearner(p);
   const route=chosenRoute(p,true,slot),member=ownedFor(p,slot);
   return planned.map((move,index)=>{
-   const decoded=member?.saveStats?.moves;
-   const actual=Array.isArray(decoded)?member.moves?.find(candidate=>decoded[index]?.id&&decoded[index].id===candidate?.id):member?.moves?.[index];
-   const from=moveKey(actual);
+   const from=actualMoveAt(member,index);
    return {from,index,move,retained:from===goal(move)&&retainsMove(p,learner,from,slot,route)};
   });
  }
- function distributeHM(rows,slots){const occupied=slots.map(p=>new Set(displayedMoves(p).map(goal).filter(n=>rows.includes(n))));const pending=rows.filter(h=>!occupied.some(moves=>moves.has(h))).map(h=>({h,eligible:slots.map((p,i)=>p?.hms?.includes(h)?i:-1).filter(i=>i>=0)})).sort((a,b)=>a.eligible.length-b.eligible.length);const loads=occupied.map(x=>Math.min(4,x.size)),memo=new Map();const score=(h,i,load)=>{const p=slots[i],b=p.baseStats||{},type=['surf','waterfall','dive','whirlpool'].includes(h)?'water':h==='fly'||h==='defog'?'flying':h==='rock-smash'?'fighting':'normal',combat=['surf','fly','waterfall','strength'].includes(h);return (combat&&p.types?.includes(type)?75:0)+(h==='surf'?(b['special-attack']||0):(b.attack||0))/10+(p.plannedMoves?.filter(m=>!goal(m)).length>load-loads[i]?12:0)-(load*55);};function solve(j,counts){if(j===pending.length)return {score:0,choices:[]};const key=j+':'+counts.join(',');if(memo.has(key))return memo.get(key);const {h,eligible}=pending[j];let best=solve(j+1,counts);best={score:best.score,choices:[-1,...best.choices]};for(const i of eligible){const already=occupied[i].has(h);if(counts[i]>=4&&!already)continue;const next=counts.slice();if(!already)next[i]++;const r=solve(j+1,next),v=1000+score(h,i,counts[i])+r.score;if(v>best.score)best={score:v,choices:[i,...r.choices]};}memo.set(key,best);return best;}const best=solve(0,loads);return new Map(pending.map((x,j)=>[x.h,best.choices[j]>=0?{p:slots[best.choices[j]],i:best.choices[j]}:null]));}
+ function distributeHM(rows,slots){const occupied=slots.map(p=>new Set(displayedMoves(p).map(goal).filter(n=>rows.includes(n))));const pending=rows.filter(h=>!occupied.some(moves=>moves.has(h))).map(h=>({h,eligible:slots.map((p,i)=>p?.hms?.includes(h)?i:-1).filter(i=>i>=0)})).sort((a,b)=>a.eligible.length-b.eligible.length);const loads=occupied.map(x=>Math.min(4,x.size)),memo=new Map();const score=(h,i,load)=>{const p=slots[i],b=p.baseStats||{},type=['surf','waterfall','dive','whirlpool'].includes(h)?'water':h==='fly'||h==='defog'?'flying':h==='rock-smash'?'fighting':'normal',combat=['surf','fly','waterfall','strength'].includes(h);return (combat&&p.types?.includes(type)?75:0)+(h==='surf'?(b['special-attack']||0):(b.attack||0))/10+(displayedMoves(p).filter(m=>!goal(m)).length>load-loads[i]?12:0)-(load*55);};function solve(j,counts){if(j===pending.length)return {score:0,choices:[]};const key=j+':'+counts.join(',');if(memo.has(key))return memo.get(key);const {h,eligible}=pending[j];let best=solve(j+1,counts);best={score:best.score,choices:[-1,...best.choices]};for(const i of eligible){const already=occupied[i].has(h);if(counts[i]>=4&&!already)continue;const next=counts.slice();if(!already)next[i]++;const r=solve(j+1,next),v=1000+score(h,i,counts[i])+r.score;if(v>best.score)best={score:v,choices:[i,...r.choices]};}memo.set(key,best);return best;}const best=solve(0,loads);return new Map(pending.map((x,j)=>[x.h,best.choices[j]>=0?{p:slots[best.choices[j]],i:best.choices[j]}:null]));}
  // Main-story HM requirement references: https://bulbapedia.bulbagarden.net/wiki/HM and https://pokemondb.net/black-white/hms
  function hmPurpose(g,h){if(!['Black','White','Black 2','White 2'].includes(g))return 'Story requirement not verified';if(h==='fly')return 'Fast travel';if(['Black','White'].includes(g)){if(h==='cut')return 'Story required · Dreamyard';if(h==='surf')return 'Optional · Area access & exploration';if(h==='strength')return 'Optional · Victory Road shortcuts & area access';}else if(['surf','strength'].includes(h))return 'Story required';return 'Optional exploration';}
  function td5HmAdvice(h,p,g){const attackType=['surf','waterfall','dive','whirlpool'].includes(h)?'water':['fly','defog'].includes(h)?'flying':h==='rock-smash'?'fighting':'normal';if(['surf','fly','waterfall','strength'].includes(h)&&p?.types?.includes(attackType)){if(gameGeneration(g)>=4&&h==='surf'&&(p.baseStats?.['special-attack']||0)<(p.baseStats?.attack||0)*0.65)return 'Replace';if(gameGeneration(g)>=4&&['fly','waterfall','strength'].includes(h)&&(p.baseStats?.attack||0)<(p.baseStats?.['special-attack']||0)*0.65)return 'Replace';return 'Keep';}if(['cut','flash','rock-smash','defog','rock-climb','dive','whirlpool'].includes(h))return 'Replace';return 'Replace';}
@@ -7150,7 +7206,7 @@ document.addEventListener('keydown',event=>{
   if(!p)return;
   for(const row of alignedMoves(p,chosenSlot)){
    const el=$('td41MoveSlots').querySelector(`[data-td42-preview="${row.index}"]`);
-   if(el&&!el.contains(document.activeElement)&&!el.querySelector('.suggestions:not([hidden])'))el.innerHTML=movePreview(learner,row)+retainedChoiceNotice(learner,row.move,row.retained);
+   if(el&&!el.contains(td77HoldPress?.element)&&!el.contains(document.activeElement)&&!el.querySelector('.suggestions:not([hidden])'))el.innerHTML=movePreview(learner,row)+retainedChoiceNotice(learner,row.move,row.retained);
   }
  }
  function retainedChoiceNotice(learner,move,retained){
@@ -7205,7 +7261,7 @@ document.addEventListener('keydown',event=>{
   const route=p&&chosenRoute(p,true,slot);
   if(route&&!routeFits(route,deadlineLevel('final'),'final')||!route&&p?.acquisitionRoute)return [];
   const learner=plannedLearner(p,slot),allowed=learner?.legalMoves;
-  return displayedMoves(p,'final',slot).filter(move=>!allowed||allowed.includes(goal(move))||retainsMove(p,learner,goal(move),slot));
+  return displayedMoves(p).filter(move=>!allowed||allowed.includes(goal(move))||retainsMove(p,learner,goal(move),slot));
  }
  function reviseAutomaticMoves(p,generated,stamps=p?.autoMoves){
   const manual=moveSlots(p).map((move,i)=>p?.manualSlots?.[i]||goal(move)&&plannedMoveStamp(move)!==stamps?.[i]?move:null);
@@ -7388,7 +7444,7 @@ document.addEventListener('keydown',event=>{
  $('td77Lock').setAttribute('aria-pressed',String(!!p?.locked));
  $('td72MoveHeading').hidden=!p;
  $('td4Clear').hidden=false;
- $('td4Clear').disabled=!p||state.approved||locked||!displayedMoves(p).some(move=>move?.move||goal(move));
+ $('td4Clear').disabled=!p||state.approved||locked||!moveSlots(p).some(goal);
  refreshAcquisition();
  $('td5TeamOptimize').hidden=!p;
  if(!p){
@@ -7550,18 +7606,22 @@ document.addEventListener('keydown',event=>{
   return retainsMove(p,plannedLearner(p),name,chosenSlot)&&!displayedMoves(p).some((move,i)=>i!==index&&goal(move)===name);
  }
  const moveHost=$('td41MoveSlots');
- td77RegisterHold('#td41MoveSlots [data-td78-open-move]',button=>{
+ td77RegisterHold('#td41MoveSlots .td77-edit-move > .td77-planner-move-info',surface=>{
   const p=state?.slots[chosenSlot],slot=chosenSlot,stamp=token;
-  const source=Number(button.closest('.td77-edit-move').querySelector('[data-td45-move]').dataset.td45Move.split(':')[0]);
-  if(!p||p.locked||state.approved||!goal(displayedMoves(p)[source]))return;
+  const button=surface.querySelector('[data-td78-open-move]');
+  const source=Number(surface.closest('.td77-edit-move').querySelector('[data-td45-move]').dataset.td45Move.split(':')[0]);
+  const displayed=displayedMoves(p);
+  if(!p||state.approved||!goal(displayed[source]))return;
   const select=document.createElement('select');
   select.hidden=true;
-  select.innerHTML=displayedMoves(p).map((move,index)=>
+  select.innerHTML=displayed.map((move,index)=>
    `<option value="${index}" ${index===source?'selected disabled':''}>${index+1} · ${safe(goal(move)?pretty(goal(move)):'Empty')}</option>`).join('');
   select.onchange=()=>{
-   if(stamp!==token||slot!==chosenSlot||p!==state.slots[slot]||p.locked)return;
-   const target=Number(select.value);
-   state.slots[slot]=takDexPlannerMoves.exchange(p,source,target);
+   if(stamp!==token||slot!==chosenSlot||p!==state.slots[slot]||!td78Store.same(displayedMoves(p),displayed))return;
+   const target=Number(select.value),plannedMoves=moveSlots(p);
+   // Capture only the moved effective slots. Other slots keep their original fallback intent.
+   for(const index of [source,target])plannedMoves[index]=displayed[index];
+   state.slots[slot]=takDexPlannerMoves.exchange({...p,plannedMoves},source,target);
    delete state.slots[slot].autoOwnedPending;
    persist();render();renderMoveSlots();refreshMoveInfo();
    moveHost.querySelector(`[data-td42-preview="${target}"] [data-td78-open-move]`)?.focus({preventScroll:true});
@@ -7599,7 +7659,7 @@ document.addEventListener('keydown',event=>{
   const timing=selected&&plannerMoveTiming(learner,selected);
   const action=(name,attributes,path)=>`<button type="button" ${attributes}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${name}</button>`;
   const keep=action('Keep',canKeepActual(p,+index,old)?`data-td45-restore="${safe(old)}"`:'disabled','M3 12a9 9 0 1 1 3 7 M3 5v7h7');
-  const clear=action('Clear',selected?'data-td77-clear-move aria-label="Clear planned move"':'disabled','m6 6 12 12 M18 6 6 18');
+  const clear=action('Clear',goal(moveSlots(p)[+index])?'data-td77-clear-move aria-label="Clear planned move"':'disabled','m6 6 12 12 M18 6 6 18');
   const checker=action('Checker',selected?`data-td77-plan-move="${safe(selected)}" data-td77-reminder="${safe(timing?.text||'')}"`:'disabled','M13 5h6v6 M19 5l-8 8 M19 13v6H5V5h6');
   const close=action('Close','data-td79-close-move','m5 12 4 4L19 6');
   const render=(n,move)=>move?td77MoveResultLines({...move,name:n}):'<strong></strong>';
@@ -7724,12 +7784,14 @@ document.addEventListener('keydown',event=>{
    const field=clear.closest('.search').querySelector('input');
    const [index]=field.dataset.td45Move.split(':');
    const p=state.slots[chosenSlot];
-   const name=goal(displayedMoves(p)[+index]);
-   if(!name)return;
-   if(!await td78Confirmation('Clear '+pretty(name)+'?','This clears the planned move.','Clear',true)){clear.focus({preventScroll:true});return;}
+   const i=Number(index),stored=moveSlots(p),before=goal(stored[i]);
+   if(!before)return;
+   stored[i]={move:'',purpose:'keep',replacement:''};
+   const retained=goal(displayedMoves(p,stored)[i]);
+   const message=retained?'Keep '+pretty(retained)+' from the actual Pokémon.':'Clear the planned replacement.';
+   if(!await td78Confirmation('Clear '+pretty(before)+'?',message,'Clear',true)){clear.focus({preventScroll:true});return;}
    if(!field.isConnected||state.slots[chosenSlot]!==p)return;
-   const i=Number(index);
-   p.plannedMoves[i]={move:'',purpose:'keep',replacement:''};
+   p.plannedMoves[i]=stored[i];
    (p.manualSlots??=[])[i]=true;
    delete p.autoOwnedPending;
    persist();render();renderMoveSlots();refreshMoveInfo();
@@ -7804,7 +7866,7 @@ document.addEventListener('keydown',event=>{
   if(!valid())return;
   const evolved=evolvedBeyondTarget(p,slot);
   const learner=evolved?.moves.some(move=>moveKey(move)===prev)?evolved:plannedLearner(p);
-  const reasons=downgradeReasons(learner,slot,prev,n,moves.filter((_,j)=>j!==index).map(goal).filter(Boolean),g);
+  const reasons=downgradeReasons(learner,slot,prev,n,displayedMoves(p).filter((_,j)=>j!==index).map(goal).filter(Boolean),g);
   if(reasons.length&&!await td78Confirmation(pretty(prev)+' → '+pretty(n),reasons.join('\n'),'Replace'))return;
  }
  if(!valid())return;
@@ -7855,11 +7917,29 @@ document.addEventListener('keydown',event=>{
    if(my===token&&state.slots[i]===p&&d)Object.assign(p,d);
   }));
   if(my!==token)return;
-  persist();render();
-  if(!$('td4Edit').hidden&&!$('td41MoveSlots').querySelector('.suggestions:not([hidden])'))renderMoveSlots();
+  render();
+  if(!$('td4Edit').hidden&&!moveHost.contains(td77HoldPress?.element)&&!moveHost.querySelector('.suggestions:not([hidden])'))renderMoveSlots();
   refreshMoveInfo();if(initialPlan)optimizeOwnedPlans(my).catch(()=>{});
  }
- $('td4Slots').onclick=e=>{const b=e.target.closest('[data-td4-slot]');if(!b||!state.game)return;const next=Number(b.dataset.td4Slot);if(!$('td4Edit').hidden&&next===chosenSlot){delete state.editorSlot;persist();$('td4Edit').hidden=true;++rankRun;placeInlineEditor();return;}++rankRun;improvementType='';chosenSlot=next;state.editorSlot=next;persist();manualCandidate=null;++manualRun;$('td63ManualCandidate').innerHTML='';closeMoveSuggestions();$('td5TeamProposals').innerHTML='';$('td4Edit').querySelector(':scope > .td42-settings').open=!state.slots[next];lookup=state.slots[chosenSlot];ranked=[];$('td4Edit').hidden=false;$('td4Search').value='';$('td4SearchResults').hidden=true;$('td4Candidates').innerHTML='';$('td4CandidateStatus').textContent=state.approved?'Unlock the plan to edit.':'';for(const id of ['td4Search','td4Clear'])$(id).disabled=state.approved;renderMoveSlots();if(!lookup)settings.open=true;placeInlineEditor();if(settings.open)findCandidates();};
+ function openPlanSlot(index){
+  ++rankRun;improvementType='';chosenSlot=index;manualCandidate=null;++manualRun;
+  $('td63ManualCandidate').innerHTML='';closeMoveSuggestions();$('td5TeamProposals').innerHTML='';
+  settings.open=!state.slots[index];
+  lookup=state.slots[index];ranked=[];$('td4Edit').hidden=false;
+  $('td4Search').value='';$('td4SearchResults').hidden=true;$('td4Candidates').innerHTML='';
+  $('td4CandidateStatus').textContent=state.approved?'Unlock the plan to edit.':'';
+  for(const id of ['td4Search','td4Clear'])$(id).disabled=state.approved;
+  renderMoveSlots();placeInlineEditor();if(settings.open)findCandidates();
+ }
+ $('td4Slots').onclick=event=>{
+  const button=event.target.closest('[data-td4-slot]');
+  if(!button||!state?.game||migrationBlocked)return;
+  const next=Number(button.dataset.td4Slot);
+  if(!$('td4Edit').hidden&&next===chosenSlot){
+   delete state.editorSlot;persist();$('td4Edit').hidden=true;++rankRun;placeInlineEditor();return;
+  }
+  state.editorSlot=next;persist();openPlanSlot(next);
+ };
  async function stageCandidate(n,routeId,{scroll=true}={}){const stamp=token,run=++manualRun,i=chosenSlot,g=state.game,host=$('td63ManualCandidate');manualCandidate=null;host.textContent='Loading candidate…';try{const d=await details(n,g);if(stamp!==token||run!==manualRun||i!==chosenSlot)return;if(!td7PokemonAllowed(d.name,d.id,g)){host.textContent='Not a species from this game’s generation.';return;}const priorPlan=state.slots[i],baseline=ownedFor(priorPlan,i);
  const activePlan=priorPlan;
  const selected=sameMon(activePlan,d);
@@ -8036,8 +8116,8 @@ document.addEventListener('keydown',event=>{
  }
  $('td4Clear').onclick=async()=>{
   const i=chosenSlot,p=state.slots[i],stamp=token;
-  if(!p||p.locked||state.approved||!displayedMoves(p).some(move=>move?.move||goal(move)))return;
-  if(!await td78Confirmation('Reset planned moveset?', 'This clears the Pokémon’s planned moves.','Reset',true)||
+  if(!p||p.locked||state.approved||!moveSlots(p).some(goal))return;
+  if(!await td78Confirmation('Reset planned moveset?', 'This clears the planned replacements and keeps actual moves where they can be retained.','Reset',true)||
    stamp!==token||i!==chosenSlot||p!==state.slots[i]||p.locked)return;
   p.plannedMoves=moveSlots({});
   p.manualSlots=[true,true,true,true];
@@ -8694,13 +8774,13 @@ document.addEventListener('keydown',event=>{
  });
  window.addEventListener('td74:team-saved',event=>{
   if(!state||!plannerActive||event.detail?.teamIds&&!event.detail.teamIds.includes($('td4Team').value))return;
-  reconcileOwnership();
+  if(!migrationBlocked)reconcileOwnership();
   if(page.hidden){plannerDirty=true;return;}
   const old=$('td4Team').value;
   teamMenu();
   if(old!==$('td4Team').value){plannerActive=false;page.hidden=true;window.takActivate(0);return;}
   render();
-  if(!$('td4Edit').hidden&&!$('td41MoveSlots').querySelector('.suggestions:not([hidden])')){renderMoveSlots();if(settings.open)findCandidates();}
+  if(!$('td4Edit').hidden&&!moveHost.contains(td77HoldPress?.element)&&!moveHost.querySelector('.suggestions:not([hidden])')){renderMoveSlots();if(settings.open)findCandidates();}
   refreshMoveInfo();
  });
 
