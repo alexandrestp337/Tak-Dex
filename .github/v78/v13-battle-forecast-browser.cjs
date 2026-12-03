@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
+const baseline=process.env.TD_SUPPRESSED_SCORE_BASELINE==='1';
 const origin=process.argv[2]||'http://127.0.0.1:18727/';
 const future={name:'Future Sight',type:'psychic',power:100,accuracy:100,damageClass:'special'};
 const air={name:'Air Slash',type:'flying',power:75,accuracy:95,damageClass:'special'};
@@ -43,17 +44,58 @@ const fixture={
     },{fixture,psychic});
     assert.equal(await page.locator('#td74OwnChips .td74-crowned').count(),1);
     assert.equal(await duel.locator('.td76-move-link').first().textContent(),'Psychic');
-    const regular=await page.evaluate(({fixture,future})=>{
-     const p={...fixture.own[0],baseStats:{'special-attack':130},moves:[future]};
-     const d={...fixture.opp[0],baseStats:{'special-defense':63},moves:[]};
-     const report=analyze(p,d,5);
-     const card=td76QuickMoveCards(p,d,5);
-     return {best:report.best,card};
+    await page.evaluate(async()=>{
+     const moves=await Promise.all(['fly','crunch','hyper-beam','revenge','screech','endeavor'].map(async name=>
+      ({...moveGenerationData(await api('move/'+name),5,'Black 2'),name:pretty(name)})));
+     current={id:'score-test',game:'Black 2',pokemon:[{
+      id:330,name:'Flygon',types:['ground','dragon'],baseStats:{attack:100,'special-attack':80},moves
+     }]};
+     foe={id:640,name:'Virizion',types:['grass','fighting'],heldItem:'Sitrus Berry',
+      baseStats:{defense:72,'special-defense':129},moves:[]};
+     $('plannerPage').hidden=true;$('battlePage').hidden=false;
+     showBattle();
+    });
+    const matchups=page.locator('#matchups'),card=name=>matchups.locator('.td76-move-card').filter({has:page.getByRole('button',{name,exact:true})});
+    const score=async(name,value)=>assert.equal(await card(name).locator('.td76-move-score').innerText(),'Score '+value);
+    const factor=Math.sqrt((100+30)/(72+30));
+    await score('Fly',baseline?'—':Math.round(90*.95*4*factor/2));
+    assert.match(await card('Fly').innerText(),/PWR 90 · ACC 95%.*Charges first/s);
+    await score('Crunch',Math.round(80*.5*factor));
+    await score('Hyper Beam',baseline?'—':Math.round(150*.9*Math.sqrt((80+30)/(129+30))/2));
+    assert.match(await card('Hyper Beam').innerText(),/Recharge after hit/);
+    await score('Revenge',Math.round(60*factor)+'–'+Math.round(120*factor));
+    assert.match(await card('Revenge').innerText(),/damage received/);
+    await score('Endeavor','—');await score('Screech','—');
+    assert.equal(await matchups.locator('.td76-move-link').first().innerText(),'Revenge');
+    assert.equal(await page.locator('#td76BattleStrip .td74-crowned').count(),1);
+    assert.equal(await page.evaluate(()=>analyze(current.pokemon[0],foe,5).best.name),'Revenge');
+    if(process.env.TD_BATTLE_EVIDENCE&&width===360&&!light)
+     await card('Fly').screenshot({path:process.env.TD_BATTLE_EVIDENCE});
+
+    await page.evaluate(()=>{doubleMode=true;foe2={...foe,name:'Second Virizion'};showBattle();});
+    await matchups.locator('.expand-details > summary').click();
+    assert.deepEqual(await card('Fly').locator('.td76-move-score').allTextContents(),
+     Array(2).fill('Score '+(baseline?'—':Math.round(90*.95*4*factor/2))));
+    await page.evaluate(()=>{doubleMode=false;foe2=null;});
+
+    await page.evaluate(async()=>{
+     const fly={...moveGenerationData(await api('move/fly'),3,'Emerald'),name:'Fly'};
+     current.game='Emerald';current.pokemon[0].moves=[fly];
+     showBattle();
+    });
+    await score('Fly',baseline?'—':Math.round(70*.95*4*factor/2));
+    assert.match(await card('Fly').innerText(),/PWR 70 · ACC 95%.*Charges first/s);
+    assert.equal(await page.locator('#td76BattleStrip .td74-crowned').count(),0);
+
+    await page.evaluate(({fixture,future})=>{
+     current={id:'delayed-score',game:'Black 2',pokemon:[{...fixture.own[0],baseStats:{'special-attack':130},moves:[future]}]};
+     foe={...fixture.opp[0],baseStats:{'special-defense':63},moves:[]};
+     showBattle();
     },{fixture,future});
-    assert.equal(regular.best,null);
-    assert.match(regular.card,/Score —/);
-    assert.match(regular.card,/Hits on turn 3/);
-    console.log(width,light?'light':'dark','Future Sight damage-only, Air Slash range, alternate crown and regular Battle score passed');
+    await score('Future Sight',baseline?'—':Math.round(100*1.5*Math.sqrt((130+30)/(63+30))));
+    assert.match(await card('Future Sight').innerText(),/Hits on turn 3/);
+    assert.equal(await page.locator('#td76BattleStrip .td74-crowned').count(),0);
+    console.log(width,light?'light':'dark',baseline?'baseline suppression reproduced':'Battle scores and tactical controls passed');
    }finally{await page.close();}
   }
  }finally{await browser.close();}

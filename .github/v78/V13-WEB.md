@@ -279,3 +279,27 @@ Baseline `92d4e0efdcc6250f0d9d6e832d07aaa76b9b88db` was checked against both Git
 - `v13-web-corrections-browser.cjs` — implicit Black 2 and explicitly selected Sun, keyboard exact search, invalidated result on edition switch, team filter/reset, 101-machine browse and contextual cross-generation reference passed. The 360/412/1280 both-theme run also checked By Type using a small validated type-index fixture and actual bundled move records.
 - Existing Chromium RC5, Move Checker, Planner migration, forecast and linked-save/inventory suites passed. A timing-sensitive custom-opponent stat assertion failed once on both the candidate and exact stable baseline in the separate 6v6 harness. The linked-save forecast and opponent persistence flows were also exercised. No Battle code changed.
 - The exact stable-to-candidate package test passed fresh, cached and offline-upgraded checks. Failed install preserved the old shell. Successful retry kept the existing team, plan, theme and downloaded Black 2 artwork. Simulated live hosted offline navigation remains unresolved. No physical device or original owner-save evidence is claimed.
+
+## Final V13 Battle score correction
+
+Baseline `dfef40ba2e247c597f0f94f410d3c719c706550e` matches production main and the peeled `V13.1-WEB-STABLE` tag. Android draft PR #4 was verified at `59a6423ee08dc35d8e72f3018eb9f3a35a99147d`. The correction branch is `v13-battle-score-final`; the stable Web SHA is the rollback.
+
+Exact stable reproduced `Score —` with `Charges first` for Fly in Single Battle. `moveCard` in `v74-ux.js` computes both score bounds with `expectedPower`, then suppresses the score whenever `forecastNote` is nonempty. Future Sight and Hyper Beam also reproduced the suppression. Recommendation eligibility is independently guarded by `analyze`, `moveValue`, and the card sort. 6v6 uses win forecasts and damage instead. [Stable Fly card](v13-battle-score-evidence/baseline-fly.png)
+
+Run `TD_SUPPRESSED_SCORE_BASELINE=1 node .github/v78/v13-battle-forecast-browser.cjs <exact-stable-origin>` to reproduce. The candidate makes the regular Battle label use the existing score even if the forecast is unavailable. 6v6 win forecasts, card sort, tactical exclusions, crowns, damage ranges and behavior notes use their original paths. Only `v74-ux.js` runtime logic changed. `index.html` and `sw.js` use matching shell and script version keys. The production-ready source has no owner preview stamp.
+
+| Rendered controlled fixture | Stable | Candidate |
+| --- | --- | --- |
+| Black 2 Fly against Flying-weak Grass/Fighting target | — | 193 · Charges first |
+| Emerald Fly, historical 70 base power | — | 150 · Charges first |
+| Black 2 Future Sight | — | 197 · Hits on turn 3 |
+| Black 2 Hyper Beam against a recovery-item target | — | 56 · Recharge after hit |
+| Crunch | 45 | 45 |
+| Revenge, activation unknown | 68–135 | 68–135 |
+| Endeavor and Screech | — | — |
+
+Fly's Black 2 fixture uses `round(90 × 0.95 × 4 × sqrt((100 + 30)/(72 + 30)) / 2)` from the existing formula, including the established charge-turn divisor. These are the app's existing matchup scores. No probability or guaranteed action is implied. [Candidate Fly card](v13-battle-score-evidence/candidate-fly.png)
+
+- The updated existing forecast browser harness passed on the exact stable baseline in reproduction mode and the candidate at 360, 412 and 1280 CSS px in both themes. It uses shared Single and Double Battle rendering, checks the eligible move and crown, verifies no crown for a sole delayed or charging move, and retains the 6v6 forecast and damage assertions.
+- The final Node regression ran 120 cases, with 116 passes, zero failures and four optional external save fixtures skipped. The first candidate run caught two verification setup issues. The fixture oracle had counted the Grass/Fighting target as 2× instead of 4×, and the worker key needed the matching application URL version. Both were corrected and rerun.
+- Existing RC5, Move Checker, A01/A04 and stale-tab recovery browser scripts passed. No data, scoring formula, ranking, Planner or native changes. Rendered evidence is in this draft PR. Production publication and Android reintegration remain separate gates.

@@ -88,7 +88,8 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  const low=modeledHit?outcome.minimum:rolls?.[0]??null;
  const mechanic=outcomes.forecastNote(m,a,d,gen);
  const unavailable=Boolean(mechanic)||!battle&&!incoming&&outcomes.unsupportedReply(a,d,gen);
- const label=unavailable?(battle?'Score —':incoming?'Est. opponent win —':'Est. win —'):battle?'Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):'')):
+ const label=battle?'Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):'')):
+  unavailable?(incoming?'Est. opponent win —':'Est. win —'):
   outcome?.verifiedThreat&&!outcome.uncertain&&!outcome.firstOnly?(incoming?'Est. opponent win ':'Est. win ')+(Math.round(outcome.win*1000)/10)+'%':'';
  const hp=battle?null:estimatedHP(d);
  const percent=n=>Math.round(n*100/hp);
