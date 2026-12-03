@@ -85,10 +85,27 @@ const pref='takdex-v13-opponent:'+JSON.stringify(['Black 2',id]);
     await page.locator('#td4OpponentSave').click();
     await move.fill('Water Gun');
     await move.dispatchEvent('change');
+    const attack=page.locator('#planOpp details.td63-slot').first().locator('[data-td74-stat="attack"]');
+    await attack.waitFor({state:'attached'});
+    const originalAttack=await attack.inputValue();
+    await attack.evaluate(input=>{
+     input.value=String(Number(input.value)+12);
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    assert.equal(await page.evaluate(()=>plannerOpp[0].statAdjustments.attack),12);
     await page.locator('#td74EditorOpp > summary').click();
     await page.locator('#teamsTab').click();await open();
     await page.waitForFunction(()=>document.querySelector('#planOpp [data-i="0"][data-move-index="0"][data-field="move"]')?.value==='Air Slash');
     assert.equal(await move.inputValue(),'Air Slash');
+    assert.equal(await page.evaluate(()=>plannerOpp[0].statAdjustments?.attack),undefined);
+    await attack.waitFor({state:'attached'});
+    assert.equal(await attack.inputValue(),originalAttack);
+    if(!await move.isVisible()){
+     const editor=page.locator('#td74EditorOpp');
+     if(!await editor.evaluate(el=>el.open))await editor.locator(':scope > summary').click();
+     const slot=page.locator('#planOpp details.td63-slot').first();
+     if(!await slot.evaluate(el=>el.open))await slot.locator(':scope > summary').click();
+    }
     await move.fill('Water Gun');
     await move.dispatchEvent('change');
     await page.locator('#planTeam').selectOption('normal');

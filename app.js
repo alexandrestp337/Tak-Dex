@@ -5276,17 +5276,28 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   else list.querySelector('button')?.focus();
  });
  window.addEventListener('td74:team-saved',event=>{
-  if(comparisonMode&&!page.hidden&&event.detail?.teamIds?.includes(comparisonTeam()?.id))renderComparison(true);
+  if(page.hidden)return;
+  const ids=event.detail?.teamIds||[];
+  if(comparisonMode&&ids.includes(comparisonTeam()?.id))renderComparison(true);
+  else if(!suggest.hidden&&$('td5FilterMode').value==='team'&&ids.includes($('td5FilterTeam').value)&&
+   query.value.trim()&&!isMachineQuery(query.value))findSuggestions({preserve:true});
  });
- function renderSuggestions(machines,names,compatible,game){
+ function renderSuggestions(machines,names,compatible,game,preserve=false){
+  const scroll=preserve?suggest.scrollTop:0;
+  const focused=preserve&&suggest.contains(document.activeElement)?document.activeElement.dataset.td68Select:null;
   suggest.hidden=false;
   query.setAttribute('aria-expanded','true');
   suggest.innerHTML=machines.map(row=>`<button type="button" data-td68-select="${safe(row.move)}" data-td68-machine="${safe(row.item)}"><strong>${safe(machineLabel(row))}</strong></button>`).join('')+
    names.map(name=>`<button type="button" class="${td52EvolutionOnly(compatible,name)?'td52-evo-only':''}" data-td68-select="${safe(name)}"><span class="td774-move-lines"><strong>${safe(pretty(name))}</strong></span>${filterLabel(compatible,name)?`<small class="td51-search-members">${td52FilterMarkup(compatible,name)}</small>`:''}</button>`).join('');
   if(!suggest.childElementCount)suggest.innerHTML='<p class="note">No matches. Select a game to browse its machine numbers.</p>';
   td77HydrateMoveRows(suggest,'td68Select',game);
+  if(focused){
+   const button=[...suggest.querySelectorAll('[data-td68-select]')].find(row=>row.dataset.td68Select===focused);
+   (button||query).focus({preventScroll:true});
+  }
+  suggest.scrollTop=scroll;
  }
- async function findSuggestions(){
+ async function findSuggestions({preserve=false}={}){
   const stamp=++searchReq,q=normal(query.value),game=checkerGame(),byMachine=!q||isMachineQuery(query.value);
   syncMoveSearchClear();
   if(q.length===1&&!/^[0-9]$/.test(q)){closeSuggestions();return;}
@@ -5298,7 +5309,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   try{
    const compatible=await filterRecords();
    const names=td78SearchMatches((await moveList()).filter(entry=>(!explicitMoveGame||moveSearchAllowed(entry,game))&&filterNames(compatible,entry.name)).map(entry=>entry.name),q).slice(0,30);
-   if(stamp===searchReq)renderSuggestions([],names,compatible,game);
+   if(stamp===searchReq)renderSuggestions([],names,compatible,game,preserve);
   }catch{if(stamp===searchReq){suggest.hidden=false;query.setAttribute('aria-expanded','true');suggest.textContent='Move list unavailable. Try entering the exact move name.';}}
  }
  function acceptSuggestion(button){
@@ -5306,7 +5317,11 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  }
  $('td78MoveSearchClear').onclick=()=>{query.value='';selectedMove=null;++req;closeSuggestions();syncMoveSearchClear();res.replaceChildren();query.focus();};
  query.addEventListener('click',()=>{if(query.value)query.select();else findSuggestions();});
- query.addEventListener('input',()=>{selectedMove=null;findSuggestions();});
+ query.addEventListener('input',()=>{
+  selectedMove=null;
+  if(query.value.trim())findSuggestions();
+  else{closeSuggestions();syncMoveSearchClear();}
+ });
  suggest.addEventListener('click',event=>{
   const button=event.target.closest('[data-td68-select]');
   if(button)acceptSuggestion(button);
