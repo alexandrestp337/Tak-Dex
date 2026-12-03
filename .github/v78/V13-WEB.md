@@ -197,3 +197,24 @@ Before/after screenshots at 360 CSS px, dark theme: [Rollout RC3](rc4-evidence/r
 Fallback keeps the matched individual's legal inherited move when the slot lacks a replacement. If another planned slot explicitly uses the same move, that slot takes priority. A proposed unrelated Pokémon or unverified acquisition route does not inherit moves from the old member. Stored moves, explicit empty Pokémon slots, locks and original backups keep their existing formats. Physical Android, owner live-save evolution, the exact Easy Mode rosters and four external raw-save references remain unverified. Touch and Chromium focus evidence cannot certify the device keyboard.
 
 Preview rollback is RC3 Sites v79 (source `2fce167393fbf42f4a1f3942164269bf48252eb0`, app `39ef1679d0987bb8e08e168e9aeb18f86fbba3ed`). The preview publication stamp and fingerprints are recorded in the shared ledger. Acceptance remains with the owner.
+
+## RC5 · Comparison scoring and known-move swaps
+
+Baseline is owner-reviewed RC4 `353ab68ac28f37796f5e0ffa170bf3d5ab5167c2` / owner-only Sites v80. Owner passed RC4-01/03/04/06 and the limited normal-use smoke check, with RC4-02 and RC4-05 needing follow-up.
+
+- **RC5-01.** Exact RC4 reproduced Stomp, Pursuit and Fly as unavailable while Thunder scored 9,954. Stomp was rejected because its conditional Minimize multiplier produced a range, Pursuit had a separate exclusion, and Fly was excluded alongside the charge-turn moves. Future Sight was caught by the recommendation exclusion list, independently of the accepted Battle forecast rules. Comparison now rates one unboosted hit using the historical power, accuracy, applicable stat and STAB. The move description explains conditions, extra hits and delays. For example, Pursuit uses its neutral non-switching power and Fly uses its verified hit power without dividing by charge turns. The score expresses offensive potential under equal defenses. Tactical Battle logic and known damage estimates continue to use their existing rules.
+- **RC5-02.** Candidate search uses the shared direct learnset for the exact species/form and edition, including future levels and recorded machine, tutor and other edition routes. It leaves evolution-only and unverified candidates out. Pending searches and scores are checked against the active context. A still-legal candidate is preserved when switching context, and an invalid one is cleared. Recorded actual moves remain visible even when learnability or move metadata cannot be verified. The redundant compatibility footer is gone.
+- **RC5-03.** Exact RC4 reproduced Psychic → Future Sight when moving Calm Mind to slot 3. The swap correctly carried the chosen effective moves, and acquisition/resource checks already recognized that Espeon knew Future Sight. The expanded row and learned-move counter now use that same known-move check. The arrows, move order, plan storage, lock and actual party are preserved.
+
+| Controlled Black 2 fixture | RC4 | RC5 |
+| --- | ---: | ---: |
+| Zebstrika · Stomp | Unavailable | 6,890 |
+| Zebstrika · Pursuit | Unavailable | 4,240 |
+| Zebstrika · Thunder | 9,954 | 9,954 |
+| Flygon · Fly | Unavailable | 10,089 |
+| Espeon · Future Sight | Unavailable by Comparison policy | 17,400 |
+| Emboar · Revenge before a damage-trigger bonus | Unavailable by Comparison policy | 9,540 |
+
+[Baseline scores](rc5-evidence/rc4-stomp-thunder.png) · [RC5 scores](rc5-evidence/rc5-stomp-thunder.png) · [Baseline swap](rc5-evidence/rc4-planner-swap.png) · [RC5 swap](rc5-evidence/rc5-planner-swap.png)
+
+The score audit walked the 661 bundled damaging records across the 34 supported editions using introduction generation and historical metadata. Among 12,411 record/edition evaluations, 10,590 yielded a valid score, and 1,821 lacked the needed context or verified metadata, including derived moves. This is a score-input audit, separate from edition learnset availability. It also identified Tachyon Cutter's zero-valued accuracy field, which is normalized only when the source explicitly states the move never misses. Status, inherently unresolved power/accuracy, and target-dependent attacker stats remain unscored. Hidden Power uses known IVs and edition rules where supplied. No inventory or battle data files changed.

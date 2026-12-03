@@ -99,8 +99,8 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   // Controlled score fixture for the owner's Shadow Claw → Shadow Ball example.
   const comparisonMember=await page.evaluate(()=>current.pokemon[0]);
   await page.evaluate(()=>{
-   current.pokemon[0]={name:'Emboar',id:500,level:42,types:['fire','fighting'],
-    moves:[{name:'Shadow Claw'}],saveStats:{level:42,stats:{attack:106,'special-attack':116}}};
+   current.pokemon[0]={name:'Espeon',id:196,level:42,types:['psychic'],
+    moves:[{name:'Shadow Claw'},{name:'Shadow Ball'}],saveStats:{level:42,stats:{attack:106,'special-attack':116}}};
   });
   await panel.getByRole('tab',{name:'All Moves'}).click();
   await panel.getByRole('tab',{name:'Comparison'}).click();
@@ -132,7 +132,8 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   };
   await checkTone('Shadow Ball','Shadow Ball +25.07%','td41-good');
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[7420,9280]);
-  await checkTone('Shadow Claw','Equal offensive scores','note');
+  await panel.getByRole('button',{name:'Shadow Ball',exact:true}).click();
+  await checkTone('Shadow Ball','Equal offensive scores','note');
   if(rc3)return;
   await page.evaluate(member=>{current.pokemon[0]=member;},comparisonMember);
   await panel.getByRole('tab',{name:'All Moves'}).click();
