@@ -35,7 +35,16 @@ const sync=(page, evolved)=>page.evaluate(({id,bytes})=>takDexSaveSync.synchroni
   assert.equal(await sync(page,false),'updated');
   await page.evaluate(id=>td41OpenTeamPlan(id),id);
   await page.locator('#td4Slots [data-td4-slot="0"]').waitFor();
+  const counter=page.locator('#td4PlanProgress > div:first-of-type > span').first();
+  const finalCount=async value=>{
+   await counter.getByText('Final form',{exact:true}).waitFor();
+   assert.equal(await counter.locator('strong').innerText(),value);
+   assert.deepEqual(await page.locator('#td4PlanProgress small').allTextContents(),
+    ['Final form','Acquired','Moves planned','Planned moves already known']);
+  };
+  if(!baseline)await finalCount('0/6');
   assert.equal(await sync(page,true),'updated');
+  if(!baseline)await finalCount('4/6');
   const before=(await state(page)).plans[planKey].value.slots;
   assert.deepEqual(before.map(slot=>slot?.id||null),[54,522,499,133,null,null]);
   const tile=i=>page.locator('#td4Slots [data-td4-slot="'+i+'"]');
