@@ -56,10 +56,12 @@ function td78WriteWarning(error,draft){
   reload.onclick=async()=>{
    if(await td78Confirmation('Reload saved data?','The last saved state will reopen. Download your unsaved changes first if you want to import them as a separate team.','Reload',true))location.reload();
   };
-  warning.append(message,download,reload);document.querySelector('main').before(warning);
+  const actions=document.createElement('div');actions.className='buttons';
+  actions.append(download,reload);
+  warning.append(message,actions);document.querySelector('main').before(warning);
  }
  warning.firstElementChild.textContent=(error?.message||'Could not save local changes.')+(td78Drafts.size?' Download your unsaved changes to keep a recovery copy, then reload saved data.':'');
- warning.children[1].hidden=!td78Drafts.size;
+ warning.querySelector('.buttons button').hidden=!td78Drafts.size;
 }
 async function td78CreateTeam(team,plan){
  await td70EnsureMigrated();
@@ -4953,6 +4955,10 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   const matching=rows.filter(row=>matchesMachine(row,machineQuery(value)));
   if(matching.length===1)load(matching[0].move,matching[0].item,{scroll});
   else if(openChoices)renderSuggestions(matching,[],null,game);
+  else{
+   ++req;selectedMove=null;
+   res.textContent='This machine number is unavailable in the selected game.';
+  }
  }
  // V72 — same view-toggle pattern as Pokédex By Type, within existing Move Checker.
  const td72TypeToggle=$('td72MoveTypeToggle'),td72TypePanel=$('td72MoveTypePanel'),td72Game=$('td72MoveTypeGame');
@@ -5042,7 +5048,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   if(td72TypeMode)td72LoadType();
   else if(selectedMove){
    if(selectedMove.item)submitMove(selectedMove.item,{openChoices:false,scroll:false});
-   else load(selectedMove.name,undefined,{scroll:false});
+   else load(selectedMove.name,undefined,{scroll:false,reference:selectedMove.reference});
   }
  }
  const closeMonSuggestions=search($('td5MonInput'),$('td5MonResults'),name=>{filterMon=name;$('td61MonClear').hidden=false;filterChanged();});
@@ -5071,7 +5077,6 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  });
  td72Game.insertAdjacentHTML('beforeend',gameOptions);
  td72Types.innerHTML=Object.keys(colors).map(t=>`<button type="button" data-td72-move-type="${safe(t)}" style="--td72-color:${colors[t]}">${safe(pretty(t))}</button>`).join('');
- // The normal Move Checker deliberately searches every generation. Only By Type filters.
  function td72SyncGameTypes(){
   const gen=games.includes(td72Game.value)?gameGeneration(td72Game.value):null;
   let stillValid=false;
@@ -5120,9 +5125,8 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
    if(request!==td72TypeRequest)return;
    const names=[...new Set((response.moves||[]).map(x=>x.name))].filter(n=>filterNames(compatible,n)).sort();
    const collected=[],missing=[];let cursor=0,done=0;
-   const introduced=d=>({ 'generation-i':1,'generation-ii':2,'generation-iii':3,'generation-iv':4,'generation-v':5,'generation-vi':6,'generation-vii':7,'generation-viii':8,'generation-ix':9 })[d.generation?.name]||99;
    async function worker(){while(cursor<names.length&&request===td72TypeRequest){const name=names[cursor++];
-     try{const d=await api('move/'+encodeURIComponent(name));if(introduced(d)<=gen){const h=moveGenerationData(d,gen,game);if(h.type===type)collected.push({name,...h})}}
+     try{const d=await api('move/'+encodeURIComponent(name));if(moveSearchAllowed(d,game)){const h=moveGenerationData(d,gen,game);if(h.type===type)collected.push({name,...h})}}
      catch{missing.push(name)}
      done++;if(done%12===0&&request===td72TypeRequest)td72TypeStatus.textContent=`Checking ${done}/${names.length} moves for ${game}…`;
    }}
@@ -5184,7 +5188,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
 
   if(m){
     query.value=pretty(m);
-    load(m,machine);
+    load(m,machine,{reference:true});
   }else{
     res.innerHTML='<p class="note">Choose or search for a move above.</p>';
   }
@@ -5199,13 +5203,15 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   const link=event.target.closest('[data-td78-move-map]');
   if(link)window.takDexMapsV73?.open(link.dataset.td78MoveGame,link.dataset.td78MoveMap);
  });
- function moveSearchAllowed({name,url},game){
-  const gen=gameGeneration(game);
+ function moveSearchAllowed({name,url,id,generation},game){
+  if(!games.includes(game))return true;
+  const gen=gameGeneration(game),introduced=generationFromName(generation?.name);
+  if(introduced&&introduced>gen)return false;
   if(gen===6&&gen6UnreleasedMoves.has(name))return false;
   if((game==='X'||game==='Y')&&orasIntroducedMoves.has(name))return false;
   const lastMove=[0,165,251,354,467,559,621,728][gen];
-  const id=Number(url?.match(/(\d+)\/?$/)?.[1]);
-  return !lastMove||!Number.isFinite(id)||id<=lastMove;
+  const moveId=id??Number(url?.match(/(\d+)\/?$/)?.[1]);
+  return !lastMove||!Number.isFinite(moveId)||moveId<=lastMove;
  }
  async function moveList(){if(!list){list=api('move?limit=2000').then(x=>x.results||[]).catch(e=>{list=null;throw e});}return list}
  let comparisonSlot=0,comparisonBaseline=0,comparisonCandidate='',comparisonTeamId='',comparisonMember='',comparisonRun=0,comparisonQueryRun=0;
@@ -5389,7 +5395,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   }
   try{
    const compatible=await filterRecords();
-   const names=td78SearchMatches((await moveList()).filter(entry=>(!explicitMoveGame||moveSearchAllowed(entry,game))&&filterNames(compatible,entry.name)).map(entry=>entry.name),q).slice(0,30);
+   const names=td78SearchMatches((await moveList()).filter(entry=>moveSearchAllowed(entry,game)&&filterNames(compatible,entry.name)).map(entry=>entry.name),q).slice(0,30);
    if(stamp===searchReq)renderSuggestions([],names,compatible,game,preserve);
   }catch{if(stamp===searchReq){suggest.hidden=false;query.setAttribute('aria-expanded','true');suggest.textContent='Move list unavailable. Try entering the exact move name.';}}
  }
@@ -5455,10 +5461,15 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   'earthquake':'Damages grounded Pokémon with a Ground-type attack. Flying types and Levitate users are normally immune. It also strikes adjacent allies in most Double Battles.',
   'double-edge':'Deals damage and also inflicts recoil on the user, unless a relevant ability prevents it.'
  };
- async function load(value,requestedMachine,{scroll=true}={}){const name=normal(value),mine=++req;if(!name)return;selectedMove={name,item:requestedMachine};query.value=requestedMachine?machineLabel({move:name,item:requestedMachine}):pretty(name);syncMoveSearchClear();
+ async function load(value,requestedMachine,{scroll=true,reference=false}={}){const name=normal(value),mine=++req;if(!name)return;selectedMove={name,item:requestedMachine,reference};query.value=requestedMachine?machineLabel({move:name,item:requestedMachine}):pretty(name);syncMoveSearchClear();
   page.toggleAttribute('data-td78-machine-context',Boolean(requestedMachine));res.innerHTML='<p class="note">Loading move details…</p>';
   try{const data=await api('move/'+encodeURIComponent(name));if(mine!==req)return;const game=checkerGame()||null,selectedGen=game ? gameGeneration(game) : null,intro=generationFromName(data.generation?.name?.replace('generation-','')||'');
    const introduced=({'generation-i':1,'generation-ii':2,'generation-iii':3,'generation-iv':4,'generation-v':5,'generation-vi':6,'generation-vii':7,'generation-viii':8,'generation-ix':9})[data.generation?.name]||1;
+   if(!reference&&!moveSearchAllowed(data,game)){
+    selectedMove=null;
+    res.textContent=pretty(name)+' is unavailable in '+game+'.';
+    return;
+   }
    const globalLatest=moveGenerationData(data,9);
    const laterInGen6=(game==='X'||game==='Y')&&orasIntroducedMoves.has(name);
    const introducedYet=(!selectedGen||selectedGen>=introduced)&&!laterInGen6;
@@ -7048,10 +7059,14 @@ document.addEventListener('keydown',event=>{
  fitTileMoves();
  const filled=state.slots.filter(Boolean);
  const acquired=filled.filter(p=>progressFor(p)!=='Planned acquisition').length;
+ buildLineageIndex();
+ // Count the actual party using the edition’s species catalog, independently of planned slots.
+ const finalForms=pack?.game===state.game?(actual()?.pokemon||[]).filter(member=>member&&!member.saveStats?.egg&&
+  terminalSpecies.some(([id])=>id===Number(member.saveStats?.species||member.id))).length:0;
  const learned=state.slots.reduce((n,p,i)=>n+(p?alignedMoves(p,i).filter(row=>row.known).length:0),0);
  const plannedMoveCount=activeMoves().length;
  const counter=(label,n,total)=>`<span><strong class="${countTone(n,total)}">${n}/${total}</strong><small>${label}</small></span>`;
- $('td4PlanProgress').innerHTML='<h4>Team Progress</h4><div>'+counter('Planned',filled.length,6)+counter('Acquired',acquired,6)+'</div><div>'+counter('Moves planned',plannedMoveCount,24)+counter('Planned moves already known',learned,plannedMoveCount)+'</div>';
+ $('td4PlanProgress').innerHTML='<h4>Team Progress</h4><div>'+counter('Final form',finalForms,6)+counter('Acquired',acquired,6)+'</div><div>'+counter('Moves planned',plannedMoveCount,24)+counter('Planned moves already known',learned,plannedMoveCount)+'</div>';
  const m=metrics(intendedTeam(),state.game),potentialStab=m.covered;
  const living=actual()?.pokemon||[],actualMetrics=metrics(living,state.game);
  $('td4Coverage').innerHTML=state.game?`${coveragePair('Potential STAB coverage',{types:actualMetrics.covered},{types:potentialStab})}

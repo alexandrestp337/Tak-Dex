@@ -75,6 +75,15 @@ async function getDownload(page,action){
   await deadline(other,'badge-2');
   const conflicted=other.locator('#td78WriteWarning');
   await conflicted.getByText(/plan changed in another operation/).waitFor();
+  if(!rc1)for(const width of [360,412,1280])for(const light of [false,true]){
+   await other.setViewportSize({width,height:850});
+   await other.evaluate(light=>document.body.classList.toggle('light',light),light);
+   const gap=await conflicted.locator('.buttons').evaluate(el=>{
+    const [a,b]=[...el.children].map(button=>button.getBoundingClientRect());
+    return Math.abs(a.top-b.top)<1?b.left-a.right:b.top-a.bottom;
+   });
+   assert.ok(gap>=6,JSON.stringify({width,light,gap}));
+  }
   const backup=await getDownload(other,()=>conflicted.getByRole('button',{name:'Download unsaved changes'}).click());
   assert.equal(JSON.parse(backup.body).format,'takdex-recovery');
   assert.match(backup.filename,/^takdex-unsaved-changes-.*\.json$/);

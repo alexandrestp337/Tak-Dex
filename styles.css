@@ -2588,3 +2588,5 @@ details>summary .td13-machine-title [data-td78-machine]{margin:0;white-space:now
 #td72MoveFilterPanel #td5FilterStatus:empty{display:none}
 #td72MoveFilterPanel .td13-filter-mode:not(:has(>.td78-filter-header)){grid-template-columns:minmax(0,1fr)}
 #td41MoveSlots .td77-edit-move>.td77-planner-move-info{touch-action:pan-y}
+
+#td78WriteWarning>.buttons{flex-wrap:wrap;justify-content:flex-start;gap:6px;margin-top:0}

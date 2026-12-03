@@ -20,7 +20,8 @@ const plan={game,planVersion:1,deadline:'postgame',slots:[
 const state=page=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
 const sync=(page, evolved)=>page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,
  bytes:Uint8Array.from(atob(bytes),char=>char.charCodeAt(0))}),{id,bytes:makeSave(23,evolved?41:40,46,{mask:63},
-  examples.map(({from,to,ability,moves},i)=>({species:evolved?to:from,pid:100+i,ability,item:0,moves}))).toString('base64')});
+  [...examples.map(({from,to,ability,moves},i)=>({species:evolved?to:from,pid:100+i,ability,item:0,moves})),
+   {species:538,pid:200,ability:62,item:0,moves:[233]}]).toString('base64')});
 
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
@@ -35,7 +36,16 @@ const sync=(page, evolved)=>page.evaluate(({id,bytes})=>takDexSaveSync.synchroni
   assert.equal(await sync(page,false),'updated');
   await page.evaluate(id=>td41OpenTeamPlan(id),id);
   await page.locator('#td4Slots [data-td4-slot="0"]').waitFor();
+  const counter=page.locator('#td4PlanProgress > div:first-of-type > span').first();
+  const finalCount=async value=>{
+   await counter.getByText('Final form',{exact:true}).waitFor();
+   assert.equal(await counter.locator('strong').innerText(),value);
+   assert.deepEqual(await page.locator('#td4PlanProgress small').allTextContents(),
+    ['Final form','Acquired','Moves planned','Planned moves already known']);
+  };
+  if(!baseline)await finalCount('1/6');
   assert.equal(await sync(page,true),'updated');
+  if(!baseline)await finalCount('5/6');
   const before=(await state(page)).plans[planKey].value.slots;
   assert.deepEqual(before.map(slot=>slot?.id||null),[54,522,499,133,null,null]);
   const tile=i=>page.locator('#td4Slots [data-td4-slot="'+i+'"]');
@@ -105,7 +115,7 @@ const sync=(page, evolved)=>page.evaluate(({id,bytes})=>takDexSaveSync.synchroni
   }
   const final=await state(page);
   assert.deepEqual(final.plans[planKey].value.slots.map(slot=>slot?.id||null),[55,523,500,196,null,null]);
-  assert.deepEqual(final.teams[id].value.pokemon.filter(Boolean).map(mon=>mon.id),[55,523,500,196]);
+  assert.deepEqual(final.teams[id].value.pokemon.filter(Boolean).map(mon=>mon.id),[55,523,500,196,538]);
   assert.match(await page.locator('#td77CoverageSummary').innerText(),/STAB/);
   assert.ok(await page.locator('#td77Gyms .td-gym-disclosure').count());
   assert.equal(await page.locator('#td78WriteWarning').count(),0);
