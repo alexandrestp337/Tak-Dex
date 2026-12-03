@@ -3,6 +3,7 @@ const {chromium}=require('playwright-core');
 const {makeSave}=require('../v76/fixtures.cjs');
 const origin=process.argv[2]||'http://127.0.0.1:18723/';
 const id='v13-comparison',game='Black 2';
+const rc3=process.env.TD_RC3_BASELINE==='1';
 const moves=[{name:'Spark',id:209,remainingPP:15,ppUps:3},{name:'Thunder Wave',id:86,remainingPP:20,ppUps:0}];
 const pokemon={id:523,name:'Zebstrika',types:['electric'],ability:'Motor Drive',item:'Exp. Share',level:35,shiny:true,moves,
  saveStats:{level:35,pid:523,stats:{hp:100,attack:89,defense:61,'special-attack':67,'special-defense':60,speed:91},moves}};
@@ -64,7 +65,7 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await cards.getByText('Overheat -1.73%',{exact:true}).waitFor();
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[9360,9198]);
   const negative=cards.locator('.td78-comparison-delta');
-  for(const width of [360,412,1280])for(const light of [false,true]){
+  if(!rc3)for(const width of [360,412,1280])for(const light of [false,true]){
    await page.setViewportSize({width,height:850});
    await page.evaluate(light=>document.body.classList.toggle('light',light),light);
    assert.ok(await negative.evaluate(el=>{
@@ -96,6 +97,7 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await cards.getByText('Score unavailable',{exact:true}).first().waitFor();
   assert.equal(await cards.locator('.td78-comparison-delta').count(),0);
   // Controlled score fixture for the owner's Shadow Claw → Shadow Ball example.
+  const comparisonMember=await page.evaluate(()=>current.pokemon[0]);
   await page.evaluate(()=>{
    current.pokemon[0]={name:'Emboar',id:500,level:42,types:['fire','fighting'],
     moves:[{name:'Shadow Claw'}],saveStats:{level:42,stats:{attack:106,'special-attack':116}}};
@@ -107,7 +109,7 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
    await panel.getByRole('option',{name:candidate,exact:true}).click();
    const result=cards.getByText(label,{exact:true});
    await result.waitFor();
-   for(const width of [360,412,1280])for(const light of [false,true]){
+   for(const width of rc3?[360]:[360,412,1280])for(const light of rc3?[false]:[false,true]){
     await page.setViewportSize({width,height:850});
     await page.evaluate(light=>document.body.classList.toggle('light',light),light);
     const style=await result.evaluate(el=>{
@@ -118,15 +120,21 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
      const expected=getComputedStyle(probe).color;probe.remove();
      return [parseFloat(css.fontSize),Number(css.fontWeight),parseFloat(name.fontSize),css.color,expected];
     });
-    assert.ok(style[0]>style[2]&&style[1]>=700&&style[3]===style[4],JSON.stringify({width,light,style}));
+    if(rc3)console.log(JSON.stringify({label,width,light,style}));
+    else assert.ok(style[0]>style[2]&&style[1]>=700&&style[3]===style[4],JSON.stringify({width,light,style}));
     assert.ok(await result.evaluate((el,tone)=>el.classList.contains(tone),tone));
-    if(process.env.TD_RC4_EVIDENCE&&width===360&&!light)
+    if(process.env.TD_RC4_EVIDENCE&&width===360&&!light){
+     await page.setViewportSize({width,height:1200});
      await cards.screenshot({path:process.env.TD_RC4_EVIDENCE+'/comparison-'+tone+'.png'});
+     await page.setViewportSize({width,height:850});
+    }
    }
   };
   await checkTone('Shadow Ball','Shadow Ball +25.07%','td41-good');
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[7420,9280]);
   await checkTone('Shadow Claw','Equal offensive scores','note');
+  if(rc3)return;
+  await page.evaluate(member=>{current.pokemon[0]=member;},comparisonMember);
   await panel.getByRole('tab',{name:'All Moves'}).click();
   const query=page.locator('#td68MoveInput');
   await query.fill('HM04');await query.press('Enter');

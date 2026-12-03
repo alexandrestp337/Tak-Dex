@@ -104,9 +104,16 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   const order={within:0,late:1,unknown:2};
   assert.deepEqual(optionRows,optionRows.slice().sort((a,b)=>order[a[0]]-order[b[0]]||a[1].localeCompare(b[1])));
   await page.locator('#td41MoveSlots [data-td78-deadline-status="unknown"]').getByText('Wish',{exact:true}).first().waitFor();
-  await lastResort.click();
-  await page.waitForFunction(({key,planKey})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0]
-   .plannedMoves.some(move=>move.move==='last-resort'),{key,planKey});
+  async function chooseMove(option,move){
+   await option.click();
+   const confirm=page.locator('#td78Confirmation').getByRole('button',{name:'Replace',exact:true});
+   const wrote=page.waitForFunction(({key,planKey,move})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0]
+    .plannedMoves.some(entry=>entry.move===move),{key,planKey,move});
+   const confirmNeeded=await Promise.race([wrote.then(()=>false),confirm.waitFor().then(()=>true)]);
+   if(confirmNeeded)await confirm.click();
+   await wrote;
+  }
+  await chooseMove(lastResort,'last-resort');
   await page.locator('#td72Deadline').click();
   await page.locator('#td72DeadlineDialog').getByRole('button',{name:'Unrestricted',exact:true}).click();
   const kept=page.locator('#td41MoveSlots [data-td77-planned-move="last-resort"]');
@@ -144,7 +151,7 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   assert.equal(reordered.plans[planKey].value.slots[1].id,240);
   await page.locator('#td41MoveSlots [data-td77-actual-move="tackle"][data-td77-planned-move="last-resort"]').waitFor();
   await page.locator('#td41MoveSlots [data-td42-preview="1"] [data-td78-open-move]').click();
-  await page.locator('#td41MoveSlots').getByRole('button',{name:'Select Hyper Voice',exact:true}).click();
+  await chooseMove(page.locator('#td41MoveSlots').getByRole('button',{name:'Select Hyper Voice',exact:true}),'hyper-voice');
   const resource=page.locator('.td77-resource-summary [data-td77-resource="Blue Shards"]');
   await resource.waitFor({state:'attached'});
   const remaining=()=>resource.locator('dt').filter({hasText:'Remaining'}).locator('+ dd').textContent();

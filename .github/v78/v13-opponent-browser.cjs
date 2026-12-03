@@ -86,7 +86,7 @@ const pref='takdex-v13-opponent:'+JSON.stringify(['Black 2',id]);
     await move.fill('Water Gun');
     await move.dispatchEvent('change');
     const attack=page.locator('#planOpp details.td63-slot').first().locator('[data-td74-stat="attack"]');
-    await attack.waitFor({state:'attached'});
+    await page.waitForFunction(()=>Number(document.querySelector('#planOpp details.td63-slot [data-td74-stat="attack"]')?.value)>0);
     const originalAttack=await attack.inputValue();
     await attack.evaluate(input=>{
      input.value=String(Number(input.value)+12);

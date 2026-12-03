@@ -1,4 +1,6 @@
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const evidence=process.env.TD_RC4_EVIDENCE;
 const {chromium}=require('playwright-core');
 const origin=process.argv[2]||'http://127.0.0.1:18727/';
 const baseline=process.env.TD_RC3_BASELINE==='1';
@@ -30,6 +32,11 @@ const coordinates=async(locator)=>{
     },{id,key,team,plan,planKey,light});
     await page.goto(origin);
     const click=selector=>page.locator(selector).first().click();
+    const capture=async(selector,label)=>{
+     if(!evidence||width!==360||light)return;
+     fs.mkdirSync(evidence,{recursive:true});
+     await page.locator(selector).first().screenshot({path:evidence+'/'+label+'.png'});
+    };
     const cards=page.locator('#td4Slots > [data-td4-slot]');
     const grid=()=>cards.evaluateAll(nodes=>nodes.map(node=>[node.textContent,node.getBoundingClientRect().height]));
     const stored=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
@@ -42,6 +49,7 @@ const coordinates=async(locator)=>{
     await cards.first().waitFor();
     const rollout=cards.first().locator('.td42-tile-moves').locator(':scope > *').first();
     const retained=await rollout.getAttribute('data-td77-retained');
+    await capture('#td4Slots [data-td4-slot="0"]','retained-rollout');
     if(!baseline){
      assert.equal(retained,'true');
      assert.equal(await rollout.innerText(),'Rollout');
@@ -55,9 +63,10 @@ const coordinates=async(locator)=>{
     await page.waitForFunction(()=>!document.querySelector('#td41MoveSlots [data-td78-open-move]:disabled'));
     const cdp=await ctx.newCDPSession(page);
     const touch=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
-    const hold=async(locator)=>{
+    const hold=async(locator,refresh=false)=>{
      const point=await coordinates(locator);
      await touch('touchStart',[point]);
+     if(refresh)await page.evaluate(id=>td78NotifyTeamSaved([id]),id);
      await page.waitForTimeout(610);
      await touch('touchEnd');
     };
@@ -68,12 +77,36 @@ const coordinates=async(locator)=>{
      assert.equal(holdOpened,true);
      await swap.getByRole('button',{name:'Cancel',exact:true}).click();
      assert.equal((await stored()).plans[planKey].value.slots[0].plannedMoves[1].move,'brick-break');
-     await hold(trigger);
+     await hold(rows.nth(1).locator('.td77-edit-move > .td77-planner-move-info'),true);
+     await capture('#td78SwapMove','swap-dialog');
      await swap.getByRole('button',{name:'4 · Empty',exact:true}).click();
      await page.waitForFunction(({key,planKey})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0].plannedMoves[3]?.move==='brick-break',{key,planKey});
      assert.equal(await rows.nth(1).getAttribute('data-td77-planned-move'),'strength');
      assert.match(await page.locator('#td77HmSummary').innerText(),/^1\//);
      assert.equal((await stored()).plans[planKey].value.slots[0].locked,true);
+     if(width===360&&!light){
+      const row=rows.nth(3),edit=row.locator('[data-td78-open-move]');
+      const point=await coordinates(edit);
+      await touch('touchStart',[point]);await touch('touchMove',[{...point,y:point.y-65}]);await touch('touchEnd');
+      assert.equal(await swap.isVisible(),false);
+      await edit.tap();
+      assert.equal(await edit.getAttribute('aria-expanded'),'true');
+      await row.locator('[data-td77-clear-move]').click();
+      await page.locator('#td78Confirmation').getByRole('button',{name:'Cancel',exact:true}).click();
+      assert.equal(await edit.getAttribute('aria-expanded'),'true');
+      await row.locator('[data-td77-clear-move]').click();
+      await page.locator('#td78Confirmation').getByRole('button',{name:'Clear',exact:true}).click();
+      await page.waitForFunction(({key,planKey})=>!JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0].plannedMoves[3]?.move,{key,planKey});
+      assert.equal(await row.getAttribute('data-td77-planned-move'),'');
+      const explicit=rows.nth(2);
+      await explicit.locator('[data-td78-open-move]').click();
+      await explicit.locator('[data-td77-clear-move]').click();
+      await page.locator('#td78Confirmation').getByText(/Keep Flame Charge/).waitFor();
+      await page.locator('#td78Confirmation').getByRole('button',{name:'Clear',exact:true}).click();
+      await page.waitForFunction(({key,planKey})=>!JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[0].plannedMoves[2]?.move,{key,planKey});
+      assert.equal(await explicit.getAttribute('data-td77-planned-move'),'flame-charge');
+      assert.equal(await explicit.getAttribute('data-td77-retained'),'true');
+     }
     }else if(holdOpened)await swap.getByRole('button',{name:'Cancel',exact:true}).click();
     await click('#td4Back');await planButton('other');
     let normalTiles;
@@ -88,6 +121,20 @@ const coordinates=async(locator)=>{
      assert.equal(normalTiles,6);
      assert.match(await page.locator('#td41TeamTitle').innerText(),/Other team/);
      await click('#td4Back');await planButton(id);await cards.first().waitFor();
+     const prior=await stored();
+     assert.deepEqual(prior.plans[planKey].value.slots.slice(1),Array(5).fill(null));
+     assert.deepEqual(prior.teams[id].value.pokemon[0].moves.map(move=>move.name),member.moves.map(move=>move.name));
+     await click('#td4Back');
+     const editTeam=page.locator(`[data-edit-card="${id}"]`);
+     await editTeam.click();await click('#cancelEditTeam');
+     await editTeam.click();await page.locator('#editTeamName').fill('Emboar RC4');
+     await page.getByRole('button',{name:'Save changes',exact:true}).click();
+     await page.waitForFunction(({key,id})=>JSON.parse(localStorage.getItem(key)).teams[id].value.name==='Emboar RC4',{key,id});
+     await planButton(id);await cards.first().waitFor();
+     assert.match(await page.locator('#td41TeamTitle').innerText(),/Emboar RC4/);
+     const after=await stored();
+     assert.deepEqual(after.plans[planKey],prior.plans[planKey],'re-entry must not write the plan');
+     assert.deepEqual(after.teams[id].value.pokemon,prior.teams[id].value.pokemon);
     }
     let failureTiles;
     if(!baseline&&width===360&&!light){
@@ -118,6 +165,7 @@ const coordinates=async(locator)=>{
      const outer=el.getBoundingClientRect(),first=rect('#td72MoveTypeGame'),mode=rect('#td5FilterMode'),search=rect('#td5MonInput');
      return {top:first.top-outer.top,bottom:outer.bottom-search.bottom,left:mode.left-search.left,right:mode.right-search.right};
     });
+    await capture('#td68MoveSearchPanel','filter-panel');
     if(!baseline){
      assert.deepEqual(focus,[true,'H',1]);
      await page.keyboard.type('ax');

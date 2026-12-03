@@ -4921,14 +4921,14 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   if(comparisonMode)renderComparison();
  }
  catalog.addEventListener('click',e=>{const b=e.target.closest('[data-move-catalog]');if(b)showCatalog(b.dataset.moveCatalog);});
- async function submitMove(value,{openChoices=true}={}){
-  if(!isMachineQuery(value)){load(value);return;}
+ async function submitMove(value,{openChoices=true,scroll=true}={}){
+  if(!isMachineQuery(value)){load(value,undefined,{scroll});return;}
   const stamp=++searchReq,game=checkerGame();
   if(!games.includes(game)){res.textContent='Choose a game in Move filters to look up machine numbers.';return;}
   const rows=await td13MachineCatalog(game).catch(()=>[]);
   if(stamp!==searchReq)return;
   const matching=rows.filter(row=>matchesMachine(row,machineQuery(value)));
-  if(matching.length===1)load(matching[0].move,matching[0].item);
+  if(matching.length===1)load(matching[0].move,matching[0].item,{scroll});
   else if(openChoices)renderSuggestions(matching,[],null,game);
  }
  // V72 — same view-toggle pattern as Pokédex By Type, within existing Move Checker.
@@ -5018,13 +5018,17 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   });
   if(td72TypeMode)td72LoadType();
   else if(selectedMove){
-   if(selectedMove.item)submitMove(selectedMove.item,{openChoices:false});
-   else load(selectedMove.name);
+   if(selectedMove.item)submitMove(selectedMove.item,{openChoices:false,scroll:false});
+   else load(selectedMove.name,undefined,{scroll:false});
   }
  }
  const closeMonSuggestions=search($('td5MonInput'),$('td5MonResults'),name=>{filterMon=name;$('td61MonClear').hidden=false;filterChanged();});
  $('td5MonInput').addEventListener('focus',event=>event.target.select());
- $('td5MonInput').addEventListener('input',()=>{filterMon='';$('td61MonClear').hidden=!$('td5MonInput').value;filterChanged();});
+ $('td5MonInput').addEventListener('input',()=>{
+  const hadRestriction=Boolean(filterMon);
+  filterMon='';$('td61MonClear').hidden=!$('td5MonInput').value;
+  if(hadRestriction)filterChanged();
+ });
  $('td61MonClear').onclick=()=>{
   filterMon='';$('td5MonInput').value='';$('td61MonClear').hidden=true;closeMonSuggestions();filterChanged();$('td5MonInput').focus();
  };
@@ -5405,7 +5409,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   'earthquake':'Damages grounded Pokémon with a Ground-type attack. Flying types and Levitate users are normally immune. It also strikes adjacent allies in most Double Battles.',
   'double-edge':'Deals damage and also inflicts recoil on the user, unless a relevant ability prevents it.'
  };
- async function load(value,requestedMachine){const name=normal(value),mine=++req;if(!name)return;selectedMove={name,item:requestedMachine};query.value=requestedMachine?machineLabel({move:name,item:requestedMachine}):pretty(name);syncMoveSearchClear();
+ async function load(value,requestedMachine,{scroll=true}={}){const name=normal(value),mine=++req;if(!name)return;selectedMove={name,item:requestedMachine};query.value=requestedMachine?machineLabel({move:name,item:requestedMachine}):pretty(name);syncMoveSearchClear();
   page.toggleAttribute('data-td78-machine-context',Boolean(requestedMachine));res.innerHTML='<p class="note">Loading move details…</p>';
   try{const data=await api('move/'+encodeURIComponent(name));if(mine!==req)return;const game=checkerGame()||null,selectedGen=game ? gameGeneration(game) : null,intro=generationFromName(data.generation?.name?.replace('generation-','')||'');
    const introduced=({'generation-i':1,'generation-ii':2,'generation-iii':3,'generation-iv':4,'generation-v':5,'generation-vi':6,'generation-vii':7,'generation-viii':8,'generation-ix':9})[data.generation?.name]||1;
@@ -5440,7 +5444,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
       </div>`;
     res.appendChild(locationBox);
     if(td72DetailOrigin||['dex','team','maps','battle','planner','team-planner'].includes(source)){const heading=res.querySelector('article h2');if(heading){const row=document.createElement('div');row.className='td64-move-heading';heading.before(row);row.append(heading);const backButton=document.createElement('button');backButton.type='button';backButton.className='td64-move-back';backButton.textContent='← Back';backButton.onclick=back;row.append(backButton);}}
-    requestAnimationFrame(()=>{if(mine===req&&!page.hidden)res.scrollIntoView({block:'start'})});
+    if(scroll)requestAnimationFrame(()=>{if(mine===req&&!page.hidden)res.scrollIntoView({block:'start'})});
     const mode=$('td5FilterMode').value,team=moveContextTeam();
     const individual=mode==='mon'&&filterMon?{name:filterMon}:null;
     if(game&&(individual||team?.game===game)){
@@ -7054,7 +7058,7 @@ document.addEventListener('keydown',event=>{
    return {from,index,move,retained:from===goal(move)&&retainsMove(p,learner,from,slot,route)};
   });
  }
- function distributeHM(rows,slots){const occupied=slots.map(p=>new Set(displayedMoves(p).map(goal).filter(n=>rows.includes(n))));const pending=rows.filter(h=>!occupied.some(moves=>moves.has(h))).map(h=>({h,eligible:slots.map((p,i)=>p?.hms?.includes(h)?i:-1).filter(i=>i>=0)})).sort((a,b)=>a.eligible.length-b.eligible.length);const loads=occupied.map(x=>Math.min(4,x.size)),memo=new Map();const score=(h,i,load)=>{const p=slots[i],b=p.baseStats||{},type=['surf','waterfall','dive','whirlpool'].includes(h)?'water':h==='fly'||h==='defog'?'flying':h==='rock-smash'?'fighting':'normal',combat=['surf','fly','waterfall','strength'].includes(h);return (combat&&p.types?.includes(type)?75:0)+(h==='surf'?(b['special-attack']||0):(b.attack||0))/10+(displayedMoves(p).filter(m=>!goal(m)).length>load-loads[i]?12:0)-(load*55);};function solve(j,counts){if(j===pending.length)return {score:0,choices:[]};const key=j+':'+counts.join(',');if(memo.has(key))return memo.get(key);const {h,eligible}=pending[j];let best=solve(j+1,counts);best={score:best.score,choices:[-1,...best.choices]};for(const i of eligible){const already=occupied[i].has(h);if(counts[i]>=4&&!already)continue;const next=counts.slice();if(!already)next[i]++;const r=solve(j+1,next),v=1000+score(h,i,counts[i])+r.score;if(v>best.score)best={score:v,choices:[i,...r.choices]};}memo.set(key,best);return best;}const best=solve(0,loads);return new Map(pending.map((x,j)=>[x.h,best.choices[j]>=0?{p:slots[best.choices[j]],i:best.choices[j]}:null]));}
+ function distributeHM(rows,slots){const movesets=slots.map(p=>displayedMoves(p).map(goal));const occupied=movesets.map(moves=>new Set(moves.filter(n=>rows.includes(n))));const pending=rows.filter(h=>!occupied.some(moves=>moves.has(h))).map(h=>({h,eligible:slots.map((p,i)=>p?.hms?.includes(h)?i:-1).filter(i=>i>=0)})).sort((a,b)=>a.eligible.length-b.eligible.length);const loads=occupied.map(x=>Math.min(4,x.size)),memo=new Map();const score=(h,i,load)=>{const p=slots[i],b=p.baseStats||{},type=['surf','waterfall','dive','whirlpool'].includes(h)?'water':h==='fly'||h==='defog'?'flying':h==='rock-smash'?'fighting':'normal',combat=['surf','fly','waterfall','strength'].includes(h);return (combat&&p.types?.includes(type)?75:0)+(h==='surf'?(b['special-attack']||0):(b.attack||0))/10+(movesets[i].filter(name=>!name).length>load-loads[i]?12:0)-(load*55);};function solve(j,counts){if(j===pending.length)return {score:0,choices:[]};const key=j+':'+counts.join(',');if(memo.has(key))return memo.get(key);const {h,eligible}=pending[j];let best=solve(j+1,counts);best={score:best.score,choices:[-1,...best.choices]};for(const i of eligible){const already=occupied[i].has(h);if(counts[i]>=4&&!already)continue;const next=counts.slice();if(!already)next[i]++;const r=solve(j+1,next),v=1000+score(h,i,counts[i])+r.score;if(v>best.score)best={score:v,choices:[i,...r.choices]};}memo.set(key,best);return best;}const best=solve(0,loads);return new Map(pending.map((x,j)=>[x.h,best.choices[j]>=0?{p:slots[best.choices[j]],i:best.choices[j]}:null]));}
  // Main-story HM requirement references: https://bulbapedia.bulbagarden.net/wiki/HM and https://pokemondb.net/black-white/hms
  function hmPurpose(g,h){if(!['Black','White','Black 2','White 2'].includes(g))return 'Story requirement not verified';if(h==='fly')return 'Fast travel';if(['Black','White'].includes(g)){if(h==='cut')return 'Story required · Dreamyard';if(h==='surf')return 'Optional · Area access & exploration';if(h==='strength')return 'Optional · Victory Road shortcuts & area access';}else if(['surf','strength'].includes(h))return 'Story required';return 'Optional exploration';}
  function td5HmAdvice(h,p,g){const attackType=['surf','waterfall','dive','whirlpool'].includes(h)?'water':['fly','defog'].includes(h)?'flying':h==='rock-smash'?'fighting':'normal';if(['surf','fly','waterfall','strength'].includes(h)&&p?.types?.includes(attackType)){if(gameGeneration(g)>=4&&h==='surf'&&(p.baseStats?.['special-attack']||0)<(p.baseStats?.attack||0)*0.65)return 'Replace';if(gameGeneration(g)>=4&&['fly','waterfall','strength'].includes(h)&&(p.baseStats?.attack||0)<(p.baseStats?.['special-attack']||0)*0.65)return 'Replace';return 'Keep';}if(['cut','flash','rock-smash','defog','rock-climb','dive','whirlpool'].includes(h))return 'Replace';return 'Replace';}
@@ -7484,7 +7488,7 @@ document.addEventListener('keydown',event=>{
   if(button)applyMoveImprovement(suggestedMoveProposals[+button.dataset.td64Alt],{fromSlot:true});
  });
  async function applyMoveImprovement(r,{fromSlot=false}={}){
-  if(!r||!state||state.slots[r.i]!==r.p||(fromSlot?r.i!==chosenSlot:r.p.locked))return;
+  if(!r||!state||state.approved||state.slots[r.i]!==r.p||(fromSlot?r.i!==chosenSlot:r.p.locked))return;
   const planned=displayedMoves(r.p),move=planned[r.j],stamp=plannedMoveStamp(move);
   if(goal(move)!==r.prev||!moveRecommendations(fromSlot?r.i:null).proposals.some(p=>p.i===r.i&&p.j===r.j&&p.name===r.name))return;
   const loss=r.lost.length?' Loses coverage against '+r.lost.map(pretty).join(', ')+'.':'';
@@ -7790,7 +7794,8 @@ document.addEventListener('keydown',event=>{
    const retained=goal(displayedMoves(p,stored)[i]);
    const message=retained?'Keep '+pretty(retained)+' from the actual Pokémon.':'Clear the planned replacement.';
    if(!await td78Confirmation('Clear '+pretty(before)+'?',message,'Clear',true)){clear.focus({preventScroll:true});return;}
-   if(!field.isConnected||state.slots[chosenSlot]!==p)return;
+   if(!field.isConnected||state.slots[chosenSlot]!==p||goal(moveSlots(p)[i])!==before||
+    goal(displayedMoves(p,stored)[i])!==retained)return;
    p.plannedMoves[i]=stored[i];
    (p.manualSlots??=[])[i]=true;
    delete p.autoOwnedPending;
