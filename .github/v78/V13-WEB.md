@@ -279,3 +279,11 @@ Baseline `92d4e0efdcc6250f0d9d6e832d07aaa76b9b88db` was checked against both Git
 - `v13-web-corrections-browser.cjs` — implicit Black 2 and explicitly selected Sun, keyboard exact search, invalidated result on edition switch, team filter/reset, 101-machine browse and contextual cross-generation reference passed. The 360/412/1280 both-theme run also checked By Type using a small validated type-index fixture and actual bundled move records.
 - Existing Chromium RC5, Move Checker, Planner migration, forecast and linked-save/inventory suites passed. A timing-sensitive custom-opponent stat assertion failed once on both the candidate and exact stable baseline in the separate 6v6 harness. The linked-save forecast and opponent persistence flows were also exercised. No Battle code changed.
 - The exact stable-to-candidate package test passed fresh, cached and offline-upgraded checks. Failed install preserved the old shell. Successful retry kept the existing team, plan, theme and downloaded Black 2 artwork. Simulated live hosted offline navigation remains unresolved. No physical device or original owner-save evidence is claimed.
+
+## Final V13 Battle score correction
+
+Baseline `dfef40ba2e247c597f0f94f410d3c719c706550e` matches production main and the peeled `V13.1-WEB-STABLE` tag. Android draft PR #4 was verified at `59a6423ee08dc35d8e72f3018eb9f3a35a99147d`. The correction branch is `v13-battle-score-final`; the stable Web SHA is the rollback.
+
+Exact stable reproduced `Score —` with `Charges first` for Fly in Single Battle. `moveCard` in `v74-ux.js` computes both score bounds with `expectedPower`, then suppresses the score whenever `forecastNote` is nonempty. Future Sight and Hyper Beam also reproduced the suppression. Recommendation eligibility is independently guarded by `analyze`, `moveValue`, and the card sort. 6v6 uses win forecasts and damage instead. [Stable Fly card](v13-battle-score-evidence/baseline-fly.png)
+
+Run `TD_SUPPRESSED_SCORE_BASELINE=1 node .github/v78/v13-battle-forecast-browser.cjs <exact-stable-origin>` to reproduce. The next step is to let the regular Battle label use the existing score calculation while keeping the win forecast and ranking guards intact.
