@@ -3475,9 +3475,10 @@ for(const id of ['foeInput','foeInput2']){
  async function findMoveLocation(game,move,data,requestedItem){
   if(!game || !move)return null;
   if(requestedItem){
+   const item=String(requestedItem).trim().toLowerCase();
    const machines=await td13MachineCatalog(game);
-   if(!machines.some(row=>row.item===requestedItem&&row.move===move))return null;
-   return {item:requestedItem,location:label(game,requestedItem),reuse:reuse(game,requestedItem),
+   if(!machines.some(row=>row.item===item&&row.move===move))return null;
+   return {item,location:label(game,item),reuse:reuse(game,item),
     reference:reference[game]||window.takDexMachineLocationsV71?.references[vg[game]]||null};
   }
 
