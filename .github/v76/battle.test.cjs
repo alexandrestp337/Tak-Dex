@@ -92,8 +92,8 @@ test('Two-hit labels require two landed attacks and distinguish charge and recha
  assert.equal(outcomes.koLabel(prediction(move('Fire Punch',50,{effect:2.5,accuracy:75}))),'2HKO chance: 56.3%');
  assert.equal(outcomes.koLabel(prediction(move('Hyper Beam',150,{effect:3,accuracy:90}))),'OHKO chance: 90%');
  const charge=prediction(move('Solar Beam',120,{effect:3}));
- assert.equal(charge.win,1);
- assert.equal(outcomes.koLabel(charge),'');
+ assert.equal(charge,undefined);
+ assert.equal(outcomes.forecastNote(move('Solar Beam',120),mon(120,[]),target,5),'Charges first');
 });
 test('Conditional power contributes to two hits without implying an OHKO',()=>{
  const foe=mon(95,[move('Scratch',20)]);

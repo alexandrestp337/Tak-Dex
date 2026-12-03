@@ -9,15 +9,32 @@ let previousDexScreen=null;
 // openPlanner called syncPlanner() on every return, which rebuilt both sides.
 // Initialize ONCE; only user actions inside 6v6 should rebuild the opponent team.
 const plannerButton=$('openPlanner'),previousOpenPlanner=plannerButton.onclick;
-let plannerOpened=false,plannerScroll=0;
+let plannerOpened=false,plannerScroll=0,coldScroll=null;
+const scrollKey=()=>td13BattleContextKey()?'takdex-v13-battle-scroll:'+td13BattleContextKey():'';
+function savePlannerScroll(){
+ const key=scrollKey();
+ if(!key||coldScroll!==null)return;
+ try{localStorage.setItem(key,String(plannerScroll));}catch{}
+}
+window.addEventListener('pagehide',()=>{if(!plannerPage.hidden)savePlannerScroll();});
+window.addEventListener('td74:plan-results',()=>{
+ if(coldScroll===null||plannerPage.hidden)return;
+ const restore=coldScroll;coldScroll=null;
+ requestAnimationFrame(()=>window.scrollTo({top:restore,behavior:'instant'}));
+});
 const plannerPage=$('plannerPage');
 window.td73Remember6v6Scroll=()=>{
- if(!plannerPage.hidden)plannerScroll=window.scrollY;
+ if(!plannerPage.hidden&&coldScroll===null)plannerScroll=window.scrollY;
 };
 window.addEventListener('scroll',window.td73Remember6v6Scroll,{passive:true});
 plannerButton.onclick=function(e){
  if(!plannerOpened){
   previousOpenPlanner?.call(this,e);
+  const key=scrollKey();
+  if(key){try{
+   const stored=Number(localStorage.getItem(key));
+   if(stored>0&&Number.isFinite(stored)&&plannerOwn.some(p=>p?.name)&&plannerOpp.some(p=>p?.name))coldScroll=stored;
+  }catch{}}
   plannerOpened=true;
   window.td73PlannerPreserveGame=true;
  }else{

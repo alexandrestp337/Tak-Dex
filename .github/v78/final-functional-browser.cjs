@@ -36,18 +36,23 @@ function fixture(sequence,machines,{trainer=31,version=23,damage=false,hp=120}={
    if(await card.getAttribute('aria-expanded')!=='true')await card.click();
    await first('[data-save-file="left"]').setInputFiles({name:'fixture.sav',mimeType:'application/octet-stream',buffer:bytes});
   };
+  const guide='#td68MoveResult .td773-disclosure:has(>summary [data-td78-machine="tm82" i])';
   const checker=async (id,edition=game)=>{
-   await click('#moreTab');await click('#td68OpenMove');await page.getByRole('tab',{name:'TM / HM'}).click();
-   await first('#tmGame').selectOption(edition);await first('#tmTeam').selectOption(id);
-   await first('#tmMoveSearch').fill('tm82');await click('#tmMoveResults button');
-   return first('#td65MachineGuide [data-td78-machine]');
+   await click('#moreTab');await click('#td68OpenMove');
+   if(!await first('#td72MoveFilterPanel').isVisible())await click('#td13AllMoveFilters');
+   await first('#td72MoveTypeGame').selectOption(edition);
+   await first('#td5FilterMode').selectOption('team');await first('#td5FilterTeam').selectOption(id);
+   const query=first('#td68MoveInput');
+   await query.fill('tm82');await query.press('Enter');
+   return first(guide+' > summary [data-td78-machine]');
   };
   const label=async (tag,text)=>{
    await tag.waitFor({state:'attached'});
-   const until=async()=>{for(let i=0;i<40;i++){if(await tag.textContent()===text)return;await page.waitForTimeout(50);}};
+   const expected=text==='Owned'?'Owned':'';
+   const until=async()=>{for(let i=0;i<40;i++){if(await tag.textContent()===expected)return;await page.waitForTimeout(50);}};
    await until();
-   assert.equal(await tag.textContent(),text);
-   assert.equal(await tag.evaluate(el=>el.classList.contains('td41-good')),text==='Owned');
+   assert.equal(await tag.textContent(),expected);
+   assert.equal(await tag.isVisible(),expected==='Owned');
   };
   await page.goto(origin);
   await imported(fixture(10,[[409,1],[618,1]]));
@@ -84,7 +89,7 @@ function fixture(sequence,machines,{trainer=31,version=23,damage=false,hp=120}={
   assert.deepEqual(second.saveLink.machineInventory,['tm01']);
   assert.equal(await bridge(fixture(11,[[328,1]])),'unchanged');
   assert.equal(await bridge(fixture(9,[[409,1]])),'stale');
-  assert.equal(await bridge(fixture(12,[[409,1]],{damage:true})),'unchanged');
+  assert.equal(await bridge(fixture(12,[[409,1]],{damage:true})),'updated');
   assert.deepEqual((await team()).saveLink.machineInventory,['tm01']);
   await label(badge,'Not owned');
   assert.equal(await bridge(fixture(13,[[409,1]],{trainer:99})),'TRAINER');
@@ -94,16 +99,16 @@ function fixture(sequence,machines,{trainer=31,version=23,damage=false,hp=120}={
   await label(await checker('right'),'Inventory unverified');
   await label(await checker('white','White 2'),'Inventory unverified');
   await page.reload();await label(await checker('left'),'Owned');
-  await first('#td65MachineGuide > summary').click();
-  await click('#td65MachineGuide [data-td74-tm-map]');
+  await first(guide+' > summary').click();
+  await click(guide+' [data-td74-machine-location]');
   await page.waitForFunction(()=>document.querySelector('#mapsDetails h3')?.textContent==='Opelucid City');
   await page.getByText('TM / HM (1)',{exact:true}).click();
-  await label(first('#mapsDetails [data-td78-machine]'),'Owned');
+  assert.equal(await page.locator('#mapsDetails [data-td78-machine]').count(),0);
   await page.getByText('Items, NPCs & services',{exact:true}).click();
   const dusk=page.locator('#mapsDetails .td-map-move-entry').filter({hasText:'Dusk Ball'}).first();
   await dusk.waitFor();assert.equal(await dusk.locator('strong').textContent(),'Dusk Ball');
   assert.deepEqual(await dusk.evaluate(el=>[getComputedStyle(el).borderRadius,getComputedStyle(el).padding]),
-   await first('#mapsDetails .td-map-move-entry:has([data-td78-machine])').evaluate(el=>[getComputedStyle(el).borderRadius,getComputedStyle(el).padding]));
+   await first('#mapsDetails .td-map-move-entry:has([data-td73-move-checker])').evaluate(el=>[getComputedStyle(el).borderRadius,getComputedStyle(el).padding]));
   if(width===412){
    await click('#moreTab');await click('#openPlanner');
    await first('#planGame').selectOption(game);await first('#planTeam').selectOption('left');
@@ -138,12 +143,12 @@ function fixture(sequence,machines,{trainer=31,version=23,damage=false,hp=120}={
    assert.equal(await bridge(fixture(17,[[409,1]],{trainer:99}),'right'),'updated');
    await label(await checker('left'),'Inventory unverified');
    await label(await checker('right'),'Owned');
-   if(await first('#td65MachineGuide').getAttribute('open')===null)await first('#td65MachineGuide > summary').click();
-   await click('#td65MachineGuide [data-td74-tm-map]');
+   if(await first(guide).getAttribute('open')===null)await first(guide+' > summary').click();
+   await click(guide+' [data-td74-machine-location]');
    await page.getByText('TM / HM (1)',{exact:true}).click();
-   await label(first('#mapsDetails [data-td78-machine]'),'Owned');
+   assert.equal(await page.locator('#mapsDetails [data-td78-machine]').count(),0);
    await click('#mapsDetails [data-td73-move-checker="dragon-tail"]');
-   await label(first('#td68MoveResult [data-td78-machine="tm82"][data-machine-game="Black 2"]'),'Owned');
+   await label(first('#td68MoveResult [data-td78-machine="tm82" i][data-machine-game="Black 2"]'),'Owned');
    await click('#teamsTab');
    const handle=first('[data-td71-toggle="right"]');
    if(await handle.getAttribute('aria-expanded')!=='true')await handle.click();

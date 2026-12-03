@@ -125,6 +125,16 @@
  function planFor(plan,game,caught,warnings){
   if(plan==null)return null;
   if(!object(plan)||plan.game!==game||!Array.isArray(plan.slots)||plan.slots.length>6)fail('plan');
+  const single=plan.planVersion===1;
+  if(plan.planVersion!=null&&!single)fail('plan.planVersion');
+  if(single&&['mode','stageDeadlines','independentSlots'].some(key=>Object.hasOwn(plan,key)))fail('plan');
+  if(plan.legacyPlanBackup!=null){
+   const backup=plan.legacyPlanBackup;
+   if(!single||!object(backup)||backup.game!==game||!Array.isArray(backup.slots)||
+    backup.slots.length>6||Object.hasOwn(backup,'legacyPlanBackup')||Object.hasOwn(backup,'planVersion'))fail('plan.legacyPlanBackup');
+   // The backup is inert recovery data. The envelope inspection has already
+   // checked it structurally, including prohibited keys and resource URLs.
+  }
   if(plan.mode!=null)enumValue(plan.mode,'plan.mode',['during','final']);
   if(plan.progress!=null)string(plan.progress,'plan.progress',200);
   const validDeadline=value=>typeof value==='string'&&/^(?:|actual|start|badge-[1-8]|pre-league|post-league|postgame|unrestricted)$/.test(value);
@@ -135,7 +145,10 @@
   const validate=(slot,path,fulfilled)=>{
    if(slot===null)return;
    mon(slot,path,true);learnset(slot,path);
+   if(single&&['duringTargetId','duringSpecies','duringMoves','duringManualSlots','duringAutoMoves',
+    'finalTarget','finalLearnset','finalManualSlots','finalAutoMoves'].some(key=>Object.hasOwn(slot,key)))fail(path);
    if(slot.finalLearnset!=null){if(!object(slot.finalLearnset))fail(path+'.finalLearnset');learnset(slot.finalLearnset,path+'.finalLearnset');}
+   if(slot.targetLearnset!=null){if(!object(slot.targetLearnset))fail(path+'.targetLearnset');learnset(slot.targetLearnset,path+'.targetLearnset');}
    if(slot.finalTarget!=null){mon(slot.finalTarget,path+'.finalTarget',true);learnset(slot.finalTarget,path+'.finalTarget');}
    for(const key of ['originPid','fulfilledPid'])optionalInteger(slot,key,path,0,0xffffffff);
    optionalInteger(slot,'originSlot',path,0,5);
@@ -143,8 +156,10 @@
    for(const key of ['originName','duringSpecies'])if(slot[key]!=null)string(slot[key],path+'.'+key,100,true);
    for(const key of ['locked','confirmedCandidate','explicitOwned'])if(slot[key]!=null&&typeof slot[key]!=='boolean')fail(path+'.'+key);
    for(const key of ['plannedMoves','duringMoves'])if(slot[key]!=null)moveset(slot[key],path+'.'+key);
-   for(const key of ['finalManualSlots','duringManualSlots'])if(slot[key]!=null&&
+   for(const key of ['finalManualSlots','duringManualSlots','manualSlots'])if(slot[key]!=null&&
     (!Array.isArray(slot[key])||slot[key].length>4||slot[key].some(v=>v!==null&&typeof v!=='boolean')))fail(path+'.'+key);
+   if(slot.autoMoves!=null&&(!Array.isArray(slot.autoMoves)||slot.autoMoves.length>4||
+    slot.autoMoves.some(value=>typeof value!=='string'||value.length>500)))fail(path+'.autoMoves');
    if(slot.acquisitionRoute!=null){
     const r=slot.acquisitionRoute;
     if(!object(r))fail(path+'.acquisitionRoute');
@@ -189,7 +204,7 @@
   inspect(data,'file');
   const envelope=data.format==='takdex-team';
   if(Object.hasOwn(data,'format')&&!envelope)fail('format');
-  if(envelope)enumValue(data.version??1,'version',[1,2]);
+  if(envelope)enumValue(data.version??1,'version',[1,2,3]);
   const team=envelope?data.team:data;
   if(!object(team)||!games.includes(team.game)||!Array.isArray(team.pokemon)||team.pokemon.length>6)fail('team');
   string(team.name,'team.name',200,true);
@@ -218,6 +233,32 @@
   }
   return {team,plan,progression,warnings:[...warnings]};
  }
- if(typeof module==='object')module.exports={validate};
- else root.takDexImportV78={validate};
+ function recover(data,teams,plans,games){
+  const legacy=Array.isArray(data);
+  if(!legacy&&(!object(data)||data.format!=='takdex-recovery'||data.version!==1))fail('recovery format');
+  const entries=legacy?data:data.entries;
+  if(!Array.isArray(entries)||!entries.length||entries.length>100)fail('recovery entries');
+  inspect(entries,'recovery');
+  const newest=new Map();
+  for(const item of entries.flat()){
+   if(!object(item))fail('recovery entry');
+   const key=item.key||item.id||item.team?.id;
+   string(key,'recovery key',230,true);
+   const id=typeof item.key==='string'?item.key.slice(item.key.indexOf(':')+1):key;
+   if(item.deleteRequested===true)continue;
+   if(!item.plan&&!item.team&&!Array.isArray(item.pokemon))fail('recovery entry');
+   const saved=teams.find(team=>team.id===id);
+   const carried=item.team||(Array.isArray(item.pokemon)?item:null);
+   const game=item.plan?.game||carried?.game||saved?.game;
+   const prior=newest.get(id);
+   const team=carried||prior?.team||saved||(item.plan&&{name:'Recovered plan',game,pokemon:[]});
+   const plan=item.plan||prior?.plan||plans[game+':'+id];
+   const progression=team?.saveLink?.progression;
+   newest.set(id,{team,...(plan&&{plan}),...(progression&&{progression})});
+  }
+  if(!newest.size)throw Error('This recovery file contains no team or plan to import.');
+  return [...newest.values()].map(entry=>validate({format:'takdex-team',version:3,...entry},games));
+ }
+ if(typeof module==='object')module.exports={validate,recover};
+ else root.takDexImportV78={validate,recover};
 })(globalThis);

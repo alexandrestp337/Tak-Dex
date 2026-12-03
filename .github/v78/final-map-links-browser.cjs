@@ -91,12 +91,12 @@ const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
   await checker('draco-meteor','Black 2','#td68MoveResult [data-td73-map-link]','Move Checker original tutor');
   await checker('worry-seed','Omega Ruby','#td68MoveResult .td73-move-tutor [data-td78-move-map]','Move Checker Gen VI tutor');
   await checker('hydro-pump','Y','#td68MoveResult [data-td78-move-map="Lumiose City"]','Move Checker form acquisition');
-  await click('#moreTab');await click('#td68OpenMove');await page.getByRole('tab',{name:'TM / HM'}).click();
-  await first('#tmGame').selectOption('Black 2');await first('#tmMoveSearch').fill('tm82');
-  await click('#tmMoveResults button');
-  const guide=first('#td65MachineGuide');
+  await click('#moreTab');await click('#td68OpenMove');await click('#td13AllMoveFilters');
+  await first('#td72MoveTypeGame').selectOption('Black 2');await first('#td68MoveInput').fill('tm82');
+  await first('#td68MoveInput').press('Enter');
+  const guide=first('#td68MoveResult details');
   if(!await guide.evaluate(el=>el.open))await guide.locator('summary').click();
-  await map('TM/HM map action',first('[data-td74-tm-map]'),{underline:false});
+  await map('Exact machine map action',first('#td68MoveResult [data-td74-machine-location]'));
   }finally{await page.close();}
  }
  }finally{await browser.close();}

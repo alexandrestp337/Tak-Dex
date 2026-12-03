@@ -1,0 +1,75 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const vm=require('node:vm');
+const app=readFileSync(new URL('../../app.js','file://'+__filename),'utf8');
+const records=require('../../db74/moves.json');
+const section=(start,end)=>app.slice(app.indexOf(start),app.indexOf(end,app.indexOf(start)));
+const context=vm.createContext({});
+vm.runInContext([
+ app.split('\n').find(line=>line.startsWith('const $=id')),
+ app.split('\n').find(line=>line.startsWith('const vg=')),
+ app.split('\n').find(line=>line.startsWith('const safe=')),
+ section('function td73MoveKey','function td73MoveSignature'),
+ section('function gameGeneration(','function matchup('),
+ section('const TD72_MOVE_GROUP_TIME','function td77MoveStatsText'),
+ section('function td71HiddenPower','function td71EggDayCareAccess'),
+ section('function td71MoveInstance','// Guard against saved team records'),
+ section('const ALWAYS_HIT_MOVES','function historicalAbilities('),
+ section('function td2AllAbilities(','function td72AbilityMultiplier('),
+ section('const td13ContextDependentPower','function td2OffensiveModifier'),
+ section('function td2Stab','function td2Turns'),
+ section('function td78AlwaysHits','function accuracyLabel'),
+].join('\n'),context);
+const stats={attack:106,'special-attack':79,defense:91};
+const score=(name,game='Black 2',types=['electric'],ivs)=>{
+ const gen=context.gameGeneration(game),move=context.td13ComparisonMoveData(records[name],gen,game,ivs);
+ return context.td13ComparisonScore(move,{types},stats,gen);
+};
+test('Comparison rates the same edition-specific unboosted hit for immediate, conditional, delayed and two-turn moves',()=>{
+ assert.equal(score('stomp'),6890);
+ assert.equal(score('pursuit'),4240);
+ assert.equal(score('thunder'),9954);
+ assert.equal(score('fly'),9063);
+ assert.equal(score('revenge'),6360);
+ assert.equal(score('future-sight'),7900);
+ assert.equal(score('future-sight','Platinum',['psychic']),5688);
+ assert.equal(score('future-sight','Black 2',['psychic']),11850);
+ assert.equal(score('low-kick','Crystal'),4770);
+ assert.equal(score('low-kick'),null);
+ assert.equal(score('rock-blast'),2385); // One neutral hit uses 25 power at 90%.
+ assert.equal(score('psyshock'),6320);
+ assert.equal(score('body-press','Sword'),7280);
+ assert.equal(score('tachyon-cutter','Scarlet'),3950);
+ assert.equal(score('kowtow-cleave','Scarlet'),9010);
+});
+test('Comparison refuses missing offensive inputs and variable power while retaining verified Hidden Power',()=>{
+ for(const name of ['thunder-wave','return','foul-play','seismic-toss','crush-grip','magnitude','punishment','final-gambit'])
+  assert.equal(score(name),null,name);
+ assert.equal(score('hidden-power'),null);
+ const ivs=Object.fromEntries(['hp','attack','defense','speed','special-attack','special-defense'].map(stat=>[stat,31]));
+ assert.equal(score('hidden-power','Black 2',['dark'],ivs),8295);
+ assert.equal(score('swift'),4740);
+});
+test('All bundled damaging records and supported editions preserve calculable neutral power',()=>{
+ const games=vm.runInContext('games',context);
+ const excluded=new Set(['crush-grip','wring-out','hard-press','fling','punishment','spit-up','trump-card','foul-play']);
+ let supported=0,unscored=0;
+ for(const game of games){
+  const gen=context.gameGeneration(game);
+  for(const data of Object.values(records)){
+   if(data.damage_class.name==='status'||context.generationFromName(data.generation.name)>gen)continue;
+   const move=context.td13ComparisonMoveData(data,gen,game);
+   const result=context.td13ComparisonScore(move,{types:[]},stats,gen);
+   if(!(move.power>1)||!move.type||move.type==='variable'||!(move.accuracy>0)&&!context.td78AlwaysHits(move)||excluded.has(move.name)||move.name.startsWith('max-')){
+    assert.equal(result,null,`${game} ${move.name}`);
+    unscored++;
+   }else{
+    assert.ok(Number.isFinite(result)&&result>0,`${game} ${move.name}`);
+    supported++;
+   }
+  }
+ }
+ assert.equal(games.length,34);
+ console.log(`Bundled damaging records by introduced generation across ${games.length} editions: ${supported} calculable, ${unscored} context-dependent or missing metadata.`);
+});

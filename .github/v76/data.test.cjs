@@ -26,7 +26,9 @@ test('Black 2 verified Challenge data retains the underlying level and item',()=
 });
 test('Every local script and stylesheet in the page is available in the offline shell',()=>{
  const shell=new Set();
- vm.runInNewContext(read('sw.js')+'; for (const file of FILES) shell.add(file)',{self:{addEventListener(){}},shell});
+ const shellLiteral=read('sw.js').match(/^const SHELL=(\[.*\]);$/m);
+ assert.ok(shellLiteral,'offline shell manifest');
+ for(const file of JSON.parse(shellLiteral[1]))shell.add(file);
  const html=read('index.html');
  for(const [,source] of html.matchAll(/(?:<script src|<link rel="stylesheet" href)="([^"]+)"/g)){
   if(!source.includes('://'))assert.ok(shell.has('./'+source),source);

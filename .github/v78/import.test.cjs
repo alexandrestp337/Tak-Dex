@@ -20,7 +20,7 @@ test('Legacy, v1 and v2 retain choices and permit absent historical identities w
 });
 test('Malformed nested move, stats, names, resource URLs, role values and unsupported schema are rejected',()=>{
  const invalid=[
-  a=>a.version=3,
+  a=>a.version=4,
   a=>a.team.pokemon[0].moves=[{name:'Scratch',accuracy:101}],
   a=>a.team.pokemon[0].level=101,
   a=>a.team.pokemon[0].saveStats.stats={attack:30},
@@ -60,4 +60,24 @@ test('A reassigned plan exports its optional ownership evidence without requirin
  assert.deepEqual(validate(source,games).plan,source.plan);
  source.plan.slots[0].ownershipProfile.ivs.hp=32;
  assert.throws(()=>validate(source,games),/ownershipProfile\.ivs\.hp/);
+});
+
+test('Versioned and previous unsaved recovery files preserve plan identity, moves, lock and an empty slot',()=>{
+ const {recover}=require('../../dev1-import.js');
+ const {team:original,plan}=file();
+ original.id='legacy';
+ plan.slots.push(null);
+ const pending={...structuredClone(plan),deadline:'badge-6'};
+ const key='Black 2:legacy';
+ const wrapped={format:'takdex-recovery',version:1,entries:[{key,plan:pending,team:original}]};
+ for(const [input,teams] of [[wrapped,[]],[[{key,plan:pending}],[original]]]){
+  const [result]=recover(input,teams,{[key]:plan},games);
+  assert.deepEqual(result.team,original);
+  assert.deepEqual(result.plan,pending);
+ }
+ assert.equal(plan.slots.length,2);
+ assert.equal(plan.deadline,'pre-league');
+ assert.throws(()=>recover([{id:'legacy'}],[original],{},games),/recovery entry/);
+ assert.throws(()=>recover([{id:'legacy',deleteRequested:true}],[original],{},games),/no team or plan/);
+ assert.throws(()=>recover({format:'takdex-recovery',version:2,entries:[{key,plan}]},[],{},games),/recovery format/);
 });

@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,'-');
 const art=(id,name)=>{const num=Number(id)||window.takDexBWCoreV75?.ids?.[clean(name)]||window.takDexSpriteIdsV77?.[clean(name)]||({pidove:519})[clean(name)]||0;return num?`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${num}.png`:name?`https://play.pokemonshowdown.com/sprites/gen5/${clean(name)}.png`:'';};
-let ownSelection=0,oppSelection=0,last=null,analyzeTimer=null,updating=false,analysisError='',userChoseOwn=false,preserveSyncedMatchup=false;
+let ownSelection=0,oppSelection=td13SelectedOpponent,last=null,analyzeTimer=null,updating=false,analysisError='',userChoseOwn=false,preserveSyncedMatchup=false;
 const strip=$('td74TeamStrips'),focus=$('td74Focus');
 if(!strip||!focus)return;
 const orgOwn=$('planOwn'),orgOpp=$('planOpp'),oldEditors=$('td74PlannerEditors');
@@ -21,7 +21,7 @@ function updateOwnEditorLabel(){
 }
 $('planTeam').addEventListener('change',updateOwnEditorLabel);updateOwnEditorLabel();
 // DEV7: team switches in Team Builder can finish while 6v6 is hidden.
-$('openPlanner')?.addEventListener('click',()=>{last=null;analysisError='';updating=false;queueMicrotask(()=>{updateOwnEditorLabel();if(!$('plannerPage').hidden)scheduleAnalyze();});});
+$('openPlanner')?.addEventListener('click',()=>{last=null;analysisError='';updating=false;queueMicrotask(()=>{updateOwnEditorLabel();if(!$('plannerPage').hidden){loadPlannerRoster({force:true,restoredRows:td13SavedCustomOpponent()?.rows});oppSelection=td13SelectedOpponent;scheduleAnalyze();}});});
 
 const roster=side=>side==='own'?plannerOwn:plannerOpp;
 function loaded(side,index){const src=roster(side)[index];if(!src?.name||!last)return null;
@@ -74,8 +74,9 @@ function potentialThreat(a,d,gen){
 function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOrder=null,comparison=null,pinType=true}={}){
  m=td71ContextualMove(m,a,gen);
  const report=td72AbilityReport(m,d,gen,a), status=m.damageClass==='status';
- const stab=status?1:td2Stab(m,a,gen);
- const multiplier=td2Combined(m,a,d,gen);
+ const historicalDelayed=gen<5&&['Future Sight','Doom Desire'].includes(m.name);
+ const stab=status||historicalDelayed?1:td2Stab(m,a,gen);
+ const multiplier=historicalDelayed?1:td2Combined(m,a,d,gen);
  const policy=battle?'base':'context';
  const attacker=battle?a:{...a,currentHP:outcomes.hp(a)},defender=battle?d:{...d,currentHP:outcomes.hp(d)};
  const power=td2Power(m,attacker,defender,gen,policy);
@@ -85,22 +86,24 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  const boosted=outcome?.boost>0&&modeledHit;
  const high=modeledHit?outcome.maximum:rolls?.at(-1)??null;
  const low=modeledHit?outcome.minimum:rolls?.[0]??null;
- const label=battle?'Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):'')):
-  outcome?.verifiedThreat&&!outcome.uncertain?(incoming?'Est. opponent win ':'Est. win ')+(Math.round(outcome.win*1000)/10)+'%':'';
+ const mechanic=outcomes.forecastNote(m,a,d,gen);
+ const unavailable=Boolean(mechanic)||!battle&&!incoming&&outcomes.unsupportedReply(a,d,gen);
+ const label=unavailable?(battle?'Score —':incoming?'Est. opponent win —':'Est. win —'):battle?'Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):'')):
+  outcome?.verifiedThreat&&!outcome.uncertain&&!outcome.firstOnly?(incoming?'Est. opponent win ':'Est. win ')+(Math.round(outcome.win*1000)/10)+'%':'';
  const hp=battle?null:estimatedHP(d);
  const percent=n=>Math.round(n*100/hp);
  const bound=n=>Math.min(100,percent(n));
- const order=comparison?outcomes.orderChance(a,d,m,comparison,gen):null;
- const notes=[];
+ const order=comparison&&!unavailable&&!outcomes.forecastNote(comparison,d,a,gen)?outcomes.orderChance(a,d,m,comparison,gen):null;
+ const notes=mechanic?[mechanic]:[];
+ if(unavailable&&!battle)notes.push('Win forecast unavailable');
  if(!battle){
-  if(TD2_RECHARGE.has(m.name))notes.push('Recharge after hit');
-  else if(td2Turns(m,a,gen)>1)notes.push('Charges first');
+  if(!mechanic&&TD2_RECHARGE.has(m.name))notes.push('Recharge after hit');
   if(boosted)notes.push('Boost '+Math.round(outcome.boost*100)+'%');
   if((m.meta?.max_hits||0)>1)notes.push('One hit modeled');
   if(outcome){
-   const knockout=outcome.verifiedThreat?outcomes.koLabel(outcome):'';
+   const knockout=outcome.verifiedThreat&&(!unavailable||outcome.firstOnly)?outcomes.koLabel(outcome):'';
    if(knockout)notes.push(knockout);
-   else if(high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
+   else if(!unavailable&&high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
     if(!outcome.verifiedThreat)notes.push('OHKO damage · turn order unknown');
     else if(outcome.acts===0)notes.push('OHKO damage · may be KO’d before attacking');
    }
@@ -109,16 +112,16 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
   const ability=td2OffensiveModifier(m,attacker,gen,power?.min);
   if(ability!==1)notes.push(pretty(td2ActualAbility(a))+' ×'+ability);
  }
- if(report.possibleImmune.length)notes.push('Possible immunity: '+report.possibleImmune.map(pretty).join(' / '));
- else if(report.possibleReduced.length)notes.push('Possible damage reduction');
+ if(!historicalDelayed&&report.possibleImmune.length)notes.push('Possible immunity: '+report.possibleImmune.map(pretty).join(' / '));
+ else if(!historicalDelayed&&report.possibleReduced.length)notes.push('Possible damage reduction');
  if(battle&&power?.min!==power?.max&&power?.note)notes.push(power.note);
  const type=m.type?pill(m.type):'';
- return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:report.effective,incoming)}" data-type-effect="${report.base??''}" data-move-type="${escape(m.type||'')}"><div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(m.name)}</button>${pinType?type:''}</div><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}${td3Stab(stab>1)}</span><small class="td76-move-metrics">${pinType?'':type} PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>${label?`<small class="td76-move-score">${label}</small>`:''}${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small>`}</div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}${notes.length?`<small class="td76-move-note">${escape(notes.join(' · '))}</small>`:''}</article>`;
+ return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:historicalDelayed?1:report.effective,incoming)}" data-type-effect="${historicalDelayed?1:report.base??''}" data-move-type="${escape(m.type||'')}"><div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(m.name)}</button>${pinType?type:''}</div><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}${td3Stab(stab>1)}</span><small class="td76-move-metrics">${pinType?'':type} PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>${label?`<small class="td76-move-score">${label}</small>`:''}${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small>`}</div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}${notes.length?`<small class="td76-move-note">${escape(notes.join(' · '))}</small>`:''}</article>`;
 }
 function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],first=null,standardOrder=null,comparison=null,pinType=true}={}){
  if(!a?.moves||!d)return [];
  const moves=battle?a.moves.filter(m=>m?.name):moveSummary(a,d,gen).map(row=>row.m);
- const score=m=>expectedPower(m,a,d,gen,'min','base')??-1;
+ const score=m=>outcomes.forecastNote(m,a,d,gen)?-1:expectedPower(m,a,d,gen,'min','base')??-1;
  if(battle)moves.sort((x,y)=>score(y)-score(x));
  else if(first)moves.sort((x,y)=>Number(y===first)-Number(x===first));
  return [...new Map(moves.map(m=>[td73MoveKey(m.name),m])).values()].map(m=>moveCard(m,a,d,gen,{incoming,battle,outcome:incoming?outcomes.against(a,d,m,comparison,gen):ranked.find(row=>row.m===m),standardOrder,comparison,pinType}));
@@ -145,7 +148,8 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
    ${battle?'':`<small class="td31-duel-level">Lv ${Number(stats?.level||p.level)||50}${shiny?' · ✨':''}</small>`}<small class="td77-duel-item">${escape(item||'')}</small>
   </div>`;
  };
- const order=a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':'For the modeled move pair'}">${indicator}</small></div>`:'';
+ const unavailable=!battle&&a&&d&&!best&&(a.moves?.some(m=>m?.name&&outcomes.forecastNote(m,a,d,gen))||outcomes.unsupportedReply(a,d,gen));
+ const order=unavailable?'<div class="td77-turn-row"><small class="td76-turn-order neutral">Win forecast unavailable</small></div>':a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':'For the modeled move pair'}">${indicator}</small></div>`:'';
 
  const outgoing=moveCards(a,d,gen,{battle,ranked:attacks,first:best?.m,standardOrder:knownOrder,comparison:best?.n?.type?best.n:null});
  const incoming=moveCards(d,a,gen,{incoming:true,first:threat?.m,standardOrder:knownOrder===null?null:1-knownOrder,comparison:best?.m});
@@ -179,7 +183,7 @@ window.td3RenderSingleBattle=function(team,target,ranked,gen){
  if(window.td3HoldActive?.())return;
  const key=team.id+'|'+team.game+'|'+clean(target.name),rows=team.pokemon||[];
  if(key!==battleKey||!rows[battleOwnIndex]){
-  battleKey=key;battleOwnIndex=rows.indexOf(ranked[0]?.p);
+  battleKey=key;battleOwnIndex=ranked[0]?rows.indexOf(ranked[0].p):rows.findIndex(p=>p&&!p.saveStats?.egg);
  }
  window.td76RenderBattleStrip(team,ranked);
  const selected=rows[battleOwnIndex];
@@ -200,13 +204,13 @@ for(const [id,source] of [['matchups','battle'],['td74Focus','planner']]){
 }
 function refresh(){updateOwnEditorLabel();renderChips('own');renderChips('opp');renderFocus();mountBattleStats();}
 function suggestedOwn(){return rankedMatchups()[0]?.i??ownSelection;}
-function select(side,i){if(side==='own'){ownSelection=i;userChoseOwn=true;}else{oppSelection=i;userChoseOwn=false;ownSelection=suggestedOwn();}refresh();}
+function select(side,i){if(side==='own'){ownSelection=i;userChoseOwn=true;}else{oppSelection=i;td13RememberOpponent(i);userChoseOwn=false;ownSelection=suggestedOwn();}refresh();}
 function commitLevel(side,i,value){const row=roster(side)[i];if(!row?.name)return;const n=tdDev1Level(value,row.level||50);row.level=n;const field=$(side==='own'?'planOwn':'planOpp').querySelector(`[data-td2-level="${side}:${i}"]`);if(field&&document.activeElement!==field)field.value=String(n);return n;}
 strip.addEventListener('focusin',e=>{if(e.target.matches('[data-td2-level]'))e.target.select()});
 strip.addEventListener('input',e=>{const input=e.target;if(!input.matches('[data-td2-level]')||!/^\d{1,3}$/.test(input.value)||+input.value<1||+input.value>100)return;const [side,i]=input.dataset.td2Level.split(':');commitLevel(side,+i,input.value);refresh();});
-strip.addEventListener('focusout',e=>{const input=e.target;if(!input.matches('[data-td2-level]'))return;const [side,i]=input.dataset.td2Level.split(':');input.value=String(commitLevel(side,+i,input.value));setTimeout(()=>scheduleAnalyze(),180);});
+strip.addEventListener('focusout',e=>{const input=e.target;if(!input.matches('[data-td2-level]'))return;const [side,i]=input.dataset.td2Level.split(':');input.value=String(commitLevel(side,+i,input.value));if(side==='opp')td13RememberOpponent();setTimeout(()=>scheduleAnalyze(),180);});
 strip.addEventListener('keydown',e=>{if(e.target.matches('[data-td2-level]')&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
-strip.addEventListener('click',e=>{if(e.target.closest('.td3-header-level')&&!e.target.matches('input'))e.preventDefault();const step=e.target.closest('[data-td2-step]');if(step){e.preventDefault();e.stopPropagation();const [side,i,delta]=step.dataset.td2Step.split(':');const row=roster(side)[+i];const n=commitLevel(side,+i,tdDev1Level(row.level,50)+Number(delta));const field=step.parentElement.querySelector('input');if(field)field.value=String(n);scheduleAnalyze();return;}if(e.target.closest('.td3-header-level')){e.stopPropagation();return;}const b=e.target.closest('[data-td74-side]');if(b)select(b.dataset.td74Side,Number(b.dataset.td74I));});
+strip.addEventListener('click',e=>{if(e.target.closest('.td3-header-level')&&!e.target.matches('input'))e.preventDefault();const step=e.target.closest('[data-td2-step]');if(step){e.preventDefault();e.stopPropagation();const [side,i,delta]=step.dataset.td2Step.split(':');const row=roster(side)[+i];const n=commitLevel(side,+i,tdDev1Level(row.level,50)+Number(delta));const field=step.parentElement.querySelector('input');if(field)field.value=String(n);if(side==='opp')td13RememberOpponent();scheduleAnalyze();return;}if(e.target.closest('.td3-header-level')){e.stopPropagation();return;}const b=e.target.closest('[data-td74-side]');if(b&&roster(b.dataset.td74Side)[Number(b.dataset.td74I)]?.name)select(b.dataset.td74Side,Number(b.dataset.td74I));});
 focus.addEventListener('click',e=>{if(e.target.closest('[data-td74-retry]'))$('planAnalyze').click();});
 function scheduleAnalyze(){clearTimeout(analyzeTimer);updating=true;analysisError='';refresh();
  if(!plannerOwn.some(p=>p?.name)||!plannerOpp.some(p=>p?.name)){updating=false;return;}
@@ -219,7 +223,7 @@ window.addEventListener('td74:plan-results',e=>{last=e.detail;updating=false;ana
  refresh();
 });
 window.addEventListener('td74:plan-error',e=>{updating=false;analysisError=e.detail?.message||'Battle data could not load.';refresh();});
-window.addEventListener('td75:active-game',()=>{last=null;analysisError='';updating=false;userChoseOwn=false;ownSelection=0;oppSelection=0;refresh();scheduleAnalyze();});
+window.addEventListener('td75:active-game',()=>{last=null;analysisError='';updating=false;userChoseOwn=false;ownSelection=0;oppSelection=td13SelectedOpponent;refresh();scheduleAnalyze();});
 function syncPlannerTeam(){
  const t=selectedTeam('planTeam');
  if(!t||t.game!==$('planGame').value)return;
@@ -245,7 +249,7 @@ window.addEventListener('td76:save-synced',event=>{
 for(const id of ['planOwn','planOpp']){const node=$(id),obs=new MutationObserver(()=>{refresh();scheduleAnalyze();});obs.observe(node,{childList:true,subtree:false});
  node.addEventListener('input',e=>{if(e.target.matches('[data-field="level"][data-plan]'))scheduleAnalyze();});
  node.addEventListener('change',e=>{if(e.target.closest('[data-plan]'))scheduleAnalyze();});}
-for(const id of ['planTeam','planTrainer','planVersion','planMode','planGame'])$(id)?.addEventListener('change',()=>{last=null;userChoseOwn=false;ownSelection=0;oppSelection=0;scheduleAnalyze();});
+for(const id of ['planTeam','planTrainer','planVersion','planMode','planGame'])$(id)?.addEventListener('change',()=>{last=null;userChoseOwn=false;ownSelection=0;oppSelection=td13SelectedOpponent;scheduleAnalyze();});
 // Visible final battle stats, as on the in-game summary (no IV/EV editing grid).
 const STAT_NAMES={'hp':'HP','attack':'Attack','defense':'Defense','special-attack':'Sp. Atk','special-defense':'Sp. Def','speed':'Speed'};
 function renderStatEditor(host,entry,base){
@@ -310,7 +314,7 @@ for(const side of ['own','opp']){
   const slot=element.closest('.td63-slot');if(!slot)return;
   const i=Number(slot.dataset.i),entry=roster(side)[i];
   return {entry,base:loaded(side,i)?.baseStats||entry?.baseStats};
- },refresh,refresh,(entry)=>{entry.statAdjustments={};scheduleAnalyze();});
+ },()=>{if(side==='opp')td13RememberOpponent();refresh();},refresh,(entry)=>{entry.statAdjustments={};if(side==='opp')td13RememberOpponent();scheduleAnalyze();});
 }
 const builder=$('td77BuilderBattle');
 let draft=null,original=null;
@@ -402,7 +406,7 @@ renderRecent();let lastRecentHero=null;
 new MutationObserver(()=>{const hero=$('dexResult').querySelector('[data-td71-quick-compare]');if(hero&&hero!==lastRecentHero){lastRecentHero=hero;rememberPokemon(hero.dataset.td71QuickCompare,$('dexGame').value);}}).observe($('dexResult'),{childList:true,subtree:true});
 recentPanel.addEventListener('click',e=>{const b=e.target.closest('[data-td74-recent]');if(!b)return;const record=recent()[Number(b.dataset.td74Recent)];if(!record)return;toggleRecent(false);const g=record.game||$('dexGame').value||selectedGame();if(g&&[...$('dexGame').options].some(o=>o.value===g))$('dexGame').value=g;$('dexInput').value=pretty(record.name);td77SearchDex();});
 // Save and restore search strings without forcefully triggering a new data fetch.
-for(const id of ['tmMoveSearch','tmPokemon','dexInput']){
+for(const id of ['dexInput']){
  const field=$(id);if(!field)continue;const key='takdex-v74-input-'+id;
  if(!field.value)try{field.value=sessionStorage.getItem(key)||''}catch{}
  field.addEventListener('input',()=>{try{sessionStorage.setItem(key,field.value)}catch{}});
@@ -415,10 +419,7 @@ function renderDexJumps(){const headings=[...dex.querySelectorAll('h2,h3,h4')].f
 }
 let jumpsScheduled=false;new MutationObserver(()=>{if(jumpsScheduled)return;jumpsScheduled=true;requestAnimationFrame(()=>{jumpsScheduled=false;renderDexJumps()})}).observe(dex,{subtree:true,childList:true});
 jump.addEventListener('click',e=>{const b=e.target.closest('[data-td74-dex-jump]');if(b)jump._sections?.[Number(b.dataset.td74DexJump)]?.scrollIntoView({behavior:'smooth',block:'start'});});
-// Per-team compatibility in TM/HM checker: no extra confirmation to see whose moves are compatible.
-const tmResult=$('tmResults'),teamBar=document.createElement('div');teamBar.id='td74TMTeamBar';tmResult.before(teamBar);
-function renderTMTeam(){const t=selectedTeam('tmTeam');if(!t){teamBar.innerHTML='';return;}teamBar.hidden=!!$('tmPokemon').value.trim();if(teamBar.dataset.team===String(t.id)&&teamBar.dataset.game===$('tmGame').value&&teamBar.querySelector('#td5TMStrip'))return;teamBar.dataset.team=String(t.id);teamBar.dataset.game=$('tmGame').value;teamBar.innerHTML='<div class="td74-strip-heading"><strong>Selected team</strong></div><div id="td5TMStrip" class="td74-mon-row">'+td51CompatTiles(t.pokemon||[],[],'')+'</div>';}
-$('tmTeam')?.addEventListener('change',renderTMTeam);$('tmGame')?.addEventListener('change',()=>setTimeout(renderTMTeam,0));renderTMTeam();
+
 refresh();
 
 // All Pokédex encounter locations for Platinum link to the active Sinnoh map.
@@ -442,11 +443,11 @@ function linkDexActions(){const hero=dexRecords.querySelector('.td71-dex-hero'),
 const debouncedDex=new MutationObserver(()=>{linkDexEncounters();linkDexActions();});debouncedDex.observe(dexRecords,{childList:true,subtree:true});
 // Capture early so Pokédex navigation wrappers cannot swallow a map or battle action.
 document.addEventListener('click',e=>{
- const loc=e.target.closest('#dexResult [data-td74-dex-map],#tmPage [data-td74-tm-map],#dexResult [data-td74-dex-map-search],#dexResult [data-td74-dex-battle]');
+ const loc=e.target.closest('#dexResult [data-td74-dex-map],#dexResult [data-td74-dex-map-search],#dexResult [data-td74-dex-battle]');
  if(!loc)return;
  e.preventDefault();e.stopImmediatePropagation();
  const name=loc.dataset.td74DexMap||loc.dataset.td74TmMap;
- if(name){window.takDexMapsV73?.open(loc.dataset.td74TmGame||$('dexGame').value||$('tmGame').value||'Platinum',name);return;}
+ if(name){window.takDexMapsV73?.open(loc.dataset.td74TmGame||$('dexGame').value||'Platinum',name);return;}
  if(loc.hasAttribute('data-td74-dex-map-search')){
   if(loc.hasAttribute('data-td76-species-map')){
    window.takDexMapsV73?.openSpecies($('dexGame').value,loc.dataset.td74DexMapSearch);
@@ -461,7 +462,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-td74-machine-location],[data-td74-tm-map]');if(!b)return;
  e.preventDefault();e.stopImmediatePropagation();
- const chosenGame=b.dataset.td74MachineGame||b.dataset.td74TmGame||$('tmGame').value||td66SavedGame()||'Platinum';
+ const chosenGame=b.dataset.td74MachineGame||b.dataset.td74TmGame||td66SavedGame()||'Platinum';
  const raw=b.dataset.td74MachineLocation||b.dataset.td74TmMap||'';
  // Resolve the location INSIDE the requested game, atomically. Never reuse
  // whatever region was rendered before this button was clicked.
@@ -492,7 +493,7 @@ function decorate(input){
   // reset controls are preserved; do not insert a second conflicting action.
   button=document.createElement('button');button.type='button';button.className='battle-clear td7-generated-clear';button.textContent='×';button.setAttribute('aria-label','Clear '+(input.getAttribute('aria-label')||input.placeholder||'text'));
   button.addEventListener('pointerdown',e=>e.preventDefault());
-  button.addEventListener('click',()=>{input.value='';if(input.id==='tmMoveSearch'){$('tmMove').selectedIndex=-1;$('tmResults').replaceChildren();window.takDexMachineGuideV65?.update();}input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.focus();});
+  button.addEventListener('click',()=>{input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.focus();});
   shell.append(button);
  }
  button.classList.add('td7-circle-clear');
@@ -514,7 +515,7 @@ function retryArt(){for(const img of document.images){if(img.dataset.td71Retry&&
 window.addEventListener('online',retryArt);window.addEventListener('pageshow',retryArt);
 })();
 
-(function(){const result=document.getElementById('tmResults');if(!result)return;let armed=0;const request=()=>{armed=Date.now()+15000};document.getElementById('tmCheck')?.addEventListener('click',request);document.getElementById('tmMoveResults')?.addEventListener('click',e=>{if(e.target.closest('button'))request()});new MutationObserver(()=>{if(armed>Date.now()&&!document.getElementById('tmPage')?.hidden&&result.querySelector('table,.card,.td74-mon-row')){armed=0;requestAnimationFrame(()=>result.scrollIntoView({block:'start'}));}}).observe(result,{childList:true,subtree:true});})();
+
 
 /* DEV7 feedback: private recipient remains in Formspree account. No mailto. */
 (function(){

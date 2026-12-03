@@ -29,8 +29,10 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
   mon[0x14]=200;
   mon[0x15]=record.ability??91;
   mon[0x18]=252;
-  mon.writeUInt16LE(record.move??401,0x28);
-  mon[0x30]=9;
+  (record.moves??[record.move??401]).forEach((move,slot)=>{
+   mon.writeUInt16LE(move,0x28+2*slot);
+   mon[0x30+slot]=move?9:0;
+  });
   mon[0x34]=1;
   mon.writeUInt32LE(0x3fffffff,0x38);
   mon[0x40]=(record.form??1)<<3;
@@ -60,10 +62,22 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
   bytes[misc+4]=progress.mask||0;
   if(progress.clear)bytes[event+(sequel?0x35e:0x27c)+(2400>>3)]|=1<<(2400&7);
   const machines=[...(progress.machines||[]),...(progress.surf?[[422,1]]:[])];
+  (progress.resources||[]).forEach(([id,count],i)=>{
+   bytes.writeUInt16LE(id,bag+4*i);
+   bytes.writeUInt16LE(count,bag+4*i+2);
+  });
   machines.forEach(([id,count],i)=>{
    bytes.writeUInt16LE(id,bag+0x624+4*i);
    bytes.writeUInt16LE(count,bag+0x626+4*i);
   });
+  if(sequel&&Object.hasOwn(progress,'difficulty')){
+   const block=offset+0x25800,key=0xffeeddcc;
+   bytes.writeUInt32LE(key,block+0x5c);
+   const selection={Easy:0x31239,Normal:0x15657,Challenge:0x49589,Unknown:0x12345}[progress.difficulty];
+   const encoded=selection==null?0:(selection^key)>>>0;
+   bytes.writeUInt32LE(encoded,block+0x50);
+   blocks.push([block,0x60,69]);
+  }
   blocks.push([misc,sequel?0xf0:0xec,52],[event,sequel?0x4e0:0x3ec,45],[bag,sequel?0x9ec:0x9c0,25]);
  }
  for(const [start,length,index] of blocks){

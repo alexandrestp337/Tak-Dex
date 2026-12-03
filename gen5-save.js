@@ -6,6 +6,12 @@
   {size:0x26000, footer:0x94, trainer:0xb0,misc:[0x21100,0xf0],events:[0x1ff00,0x4e0,0x35e],inventory:0x9ec,hof:0x7c, versions:[22,23]}
  ];
  const games = {20:'White',21:'Black',22:'White 2',23:'Black 2'};
+ const resourceIds = {72:'red-shard',73:'blue-shard',74:'yellow-shard',75:'green-shard',
+  80:'sun-stone',81:'moon-stone',82:'fire-stone',83:'thunder-stone',84:'water-stone',85:'leaf-stone',
+  93:'heart-scale',107:'shiny-stone',108:'dusk-stone',109:'dawn-stone',110:'oval-stone',
+  221:'kings-rock',226:'deep-sea-tooth',227:'deep-sea-scale',233:'metal-coat',235:'dragon-scale',252:'upgrade',
+  321:'protector',322:'electirizer',323:'magmarizer',324:'dubious-disc',325:'reaper-cloth',
+  326:'razor-claw',327:'razor-fang',537:'prism-scale'};
  const keys = ['hp','attack','defense','speed','special-attack','special-defense'];
  const orders = ['0123','0132','0213','0312','0231','0321','1023','1032',
   '2013','3012','2031','3021','1203','1302','2103','3102','2301','3201',
@@ -91,6 +97,32 @@
   }
   return [...owned].sort();
  }
+ function resourceInventory(data,offset){
+  // The General Items pocket starts at block 25 and has 261 item/count words.
+  const start=offset+0x18400,inventory={};
+  for(let i=0;i<261;i++){
+   const record=start+4*i,name=resourceIds[data.getUint16(record,true)];
+   if(!name)continue;
+   const count=data.getUint16(record+2,true);
+   if(!count)continue;
+   if(count>999||Object.hasOwn(inventory,name))return undefined;
+   inventory[name]=count;
+  }
+  return Object.fromEntries(Object.values(resourceIds).filter(name=>inventory[name]!=null).map(name=>[name,inventory[name]]));
+ }
+ function resourceCount(inventory,label){
+  if(!inventory||typeof inventory!=='object'||Array.isArray(inventory))return null;
+  const name=String(label).trim().toLowerCase().replace(/['’]/g,'').replace(/\s+/g,'-').replace(/-shards$/,'-shard');
+  const key=name==='up-grade'?'upgrade':name;
+  if(!Object.values(resourceIds).includes(key))return null;
+  const count=inventory[key]??0;
+  return Number.isInteger(count)&&count>=0&&count<=999?count:null;
+ }
+ // BW2 Key System block 69. Zero means Normal. Unknown nonzero keys are invalid evidence.
+ function activeDifficulty(data,start){
+  const code=data.getUint32(start+0x50,true);
+  return code===0?'Normal':({0x31239:'Easy',0x15657:'Normal',0x49589:'Challenge'})[(code^data.getUint32(start+0x5c,true))>>>0];
+ }
  function parse(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.length!==0x80000) throw Error('Choose a 512 KiB raw Black, White, Black 2 or White 2 save.');
@@ -109,8 +141,14 @@
     const pokemon=Array.from({length:count},(_,i)=>record(bytes.subarray(party+8+i*220,party+8+(i+1)*220)));
     const progress=progression(bytes,offset,layout,validBlock);
     const candidate={game:games[version],trainerKey:data.getUint32(trainer+0x14,true),sequence:u16(footer+layout.footer),pokemon,progression:progress};
+    if(version>=22&&validBlock(offset+0x25800,0x60,69)){
+     const difficulty=activeDifficulty(data,offset+0x25800);
+     if(difficulty)candidate.difficulty=difficulty;
+    }
     if(validBlock(offset+0x18400,layout.inventory,25)){
      candidate.machineInventory=machineInventory(data,offset);
+     const resources=resourceInventory(data,offset);
+     if(resources)candidate.resourceInventory=resources;
      const hms=['cut','fly','surf','strength','waterfall','dive'];
      progress.hms=hms.filter((_,i)=>candidate.machineInventory.includes('hm0'+(i+1)));
     }
@@ -124,7 +162,7 @@
    return distance && distance<0x8000 ? next : active;
   });
  }
- const parser={parse};
+ const parser={parse,resourceCount};
  if (typeof module==='object') module.exports=parser;
  else root.takDexGen5Save=parser;
 })(globalThis);

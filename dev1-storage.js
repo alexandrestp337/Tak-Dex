@@ -14,7 +14,7 @@
    const raw=storage.getItem(KEY);
    if(raw!==null){
     const state=JSON.parse(raw);
-    if(state?.schema!==1||!Number.isSafeInteger(state.revision)||state.revision<0||
+    if(![1,2].includes(state?.schema)||!Number.isSafeInteger(state.revision)||state.revision<0||
      tables.some(name=>!state[name]||typeof state[name]!=='object'||Array.isArray(state[name])||
       Object.values(state[name]).some(row=>!row||!Number.isSafeInteger(row.revision)||row.revision<0||
        row.revision>state.revision||!Object.hasOwn(row,'value'))))throw Error('Invalid state envelope');
@@ -48,7 +48,12 @@
   if(!tables.includes(table)||typeof id!=='string'||!id)throw Error('Invalid state key');
   const old=entry(state,table,id);
   if(same(old.value,value))return old;
+  if(table==='plans'&&old.value?.planVersion===1&&value!==null&&value?.planVersion!==1)
+   throw fault('PLAN_VERSION','An older operation cannot overwrite a migrated plan.');
   const row={revision:++state.revision,value:copy(value)};
+  // V78 readers accept schema 1 only. The same atomic write that first commits
+  // a single-stage plan closes the coordinated write lane to those readers.
+  if(table==='plans'&&row.value?.planVersion===1)state.schema=2;
   Object.defineProperty(state[table],id,{value:row,writable:true,enumerable:true,configurable:true});
   return row;
  }
@@ -71,7 +76,12 @@
   // The authoritative envelope always wins if projecting or recovering is interrupted.
   try{
    storage.setItem(TEAM_KEY,JSON.stringify(Object.values(values(state,'teams'))));
-   storage.setItem(PLAN_KEY,JSON.stringify(values(state,'plans')));
+   const compatible=Object.fromEntries(Object.entries(values(state,'plans')).map(([id,plan])=>{
+    if(plan.planVersion!==1)return [id,plan];
+    const {legacyPlanBackup,...active}=plan;
+    return [id,active];
+   }));
+   storage.setItem(PLAN_KEY,JSON.stringify(compatible));
   }catch(error){return error;}
   return null;
  }

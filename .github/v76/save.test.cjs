@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {parse}=require('../../gen5-save.js');
+const {parse,resourceCount}=require('../../gen5-save.js');
 const {makeSave,keys}=require('./fixtures.cjs');
 for(const [version,game] of [[20,'White'],[21,'Black'],[22,'White 2'],[23,'Black 2']]){
  test(game+' party, stats, form, PP and immutable source',()=>{
@@ -31,6 +31,25 @@ test('Corrupt current bank falls back to intact backup',()=>{
  bytes[0x18e10]^=1;
  assert.throws(()=>parse(bytes),/No valid/);
 });
+
+test('Gen V resource inventory follows the checked General Items pocket and distinguishes zero from unavailable',()=>{
+ for(const version of [20,21,22,23]){
+  const size=version>=22?0x26000:0x24000;
+  const bytes=makeSave(version,15,30,{resources:[[93,1],[72,7],[82,2],[221,1],[252,1]],machines:[[75,99]]});
+  const {resourceInventory}=parse(bytes);
+  assert.deepEqual(resourceInventory,{'red-shard':7,'fire-stone':2,'heart-scale':1,'kings-rock':1,upgrade:1});
+  assert.equal(resourceCount(resourceInventory,'Red Shards'),7);
+  assert.equal(resourceCount(resourceInventory,'Green Shard'),0);
+  assert.equal(resourceCount(resourceInventory,'King’s Rock'),1);
+  assert.equal(resourceCount(resourceInventory,'Up-Grade'),1);
+  assert.equal(resourceCount(resourceInventory,'unrecognized item'),null);
+  assert.equal(resourceCount(parse(makeSave(version,16,31,{resources:[]})).resourceInventory,'Heart Scale'),0);
+  bytes[size+0x18401]^=1;
+  assert.equal(parse(bytes).sequence,15);
+  assert.equal(resourceCount(parse(bytes).resourceInventory,'Heart Scale'),null);
+  assert.equal(parse(makeSave(version,15,30,{resources:[[72,2],[72,1]]})).resourceInventory,undefined);
+ }
+});
 test('Malformed lengths and blank saves rejected',()=>{
  assert.throws(()=>parse(new Uint8Array(4)),/512 KiB/);
  assert.throws(()=>parse(new Uint8Array(0x80000)),/No valid/);
@@ -55,4 +74,17 @@ test('Gen V machine pouch distinguishes empty, full, invalid, and active-bank ev
   const zeroCount=makeSave(version,12,38,{machines:[[328,0],[426,1],[620,1],[425,1]]});
   assert.deepEqual(parse(zeroCount).machineInventory,['hm06','tm95']);
  }
+});
+
+test('BW2 active Key System difficulty is checksum validated and edition scoped',()=>{
+ for(const version of [22,23]){
+  for(const [stored,expected] of [[null,'Normal'],['Easy','Easy'],['Normal','Normal'],['Challenge','Challenge'],['Unknown',undefined]]){
+   assert.equal(parse(makeSave(version,14,34,{difficulty:stored})).difficulty,expected);
+  }
+  const corrupted=makeSave(version,14,34,{difficulty:'Challenge'});
+  corrupted[0x26000+0x25850]^=1;
+  assert.equal(parse(corrupted).sequence,14);
+  assert.equal(parse(corrupted).difficulty,undefined);
+ }
+ for(const version of [20,21])assert.equal(parse(makeSave(version,14,34,{difficulty:'Challenge'})).difficulty,undefined);
 });

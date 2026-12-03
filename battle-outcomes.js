@@ -9,6 +9,17 @@
  const conditionalUncertainty=(a,d,move,gen)=>['sleep','freeze','frozen'].includes(a.status)||
   (move.meta?.max_hits||0)>1||Boolean(td72AbilityReport(move,d,gen,a).possibleReduced?.length);
  const charging=(move,mon,gen)=>TD2_CHARGE.has(move.name)&&td2Turns(move,mon,gen)>1;
+ const chargeEffects=new Set(['Dig','Fly','Dive','Bounce','Shadow Force','Phantom Force','Sky Drop','Skull Bash','Meteor Beam','Electro Shot','Razor Wind','Sky Attack','Freeze Shock','Ice Burn']);
+ const recoveryItems=new Set(['leftovers','black-sludge','berry','gold-berry','berry-juice','oran-berry','sitrus-berry','figy-berry','wiki-berry','mago-berry','aguav-berry','iapapa-berry','enigma-berry']);
+ const recovers=mon=>recoveryItems.has(td73MoveKey(mon?.heldItem))||['poison-heal','rain-dish','ice-body','dry-skin'].includes(td2ActualAbility(mon));
+ function forecastNote(move,mon,foe,gen){
+  if(move.name==='Future Sight'||move.name==='Doom Desire')return 'Delayed damage · Hits on turn 3';
+  if(charging(move,mon,gen))return 'Charges first';
+  if(TD2_CHARGE.has(move.name)&&gen>=4&&td73MoveKey(mon?.heldItem)==='power-herb')return 'Power Herb skips the first charge';
+  if(chargeEffects.has(move.name))return 'Two-turn move effects';
+  if(TD2_RECHARGE.has(move.name)&&(gen===1||recovers(mon)||recovers(foe)))return 'Recharge after hit';
+  return '';
+ }
  const miss=[{damage:0,weight:1}];
  function damageOptions(actor,target,move,gen,range){
   const rolls=td78DamageRolls(actor,target,move,gen,'min',range);
@@ -22,14 +33,14 @@
  }
  const hp=estimatedHP;
  const atFullHP=mon=>({...mon,currentHP:hp(mon)});
- function compare(a,d,m,n,gen) {
+ function compare(a,d,m,n,gen,turns=2) {
   const mons=[a,d],moves=[m,n],maxHP=mons.map(hp),distributions=[new Map(),new Map()];
   const abilities=mons.map(td2ActualAbility),items=mons.map(mon=>td73MoveKey(mon.heldItem));
   const fixedOrder=orderChance(a,d,m,n,gen);
   const result={win:0,firstKo:0,incomingFirstKo:0,preemptiveKo:0,twoHitKo:0,survive:0,acts:0,progress:0,boost:0,damage:0,minimum:Infinity,maximum:0};
   function simulate(turn,state,weight) {
    if (!weight) return;
-   if (turn>2 || state.hp.some(value=>value===0)) {
+   if (turn>turns || state.hp.some(value=>value===0)) {
     result.win+=state.hp[0]>0&&state.hp[1]===0?weight:0;
     result.firstKo+=state.hp[1]===0&&turn===2?weight:0;
     result.incomingFirstKo+=state.hp[0]===0&&turn===2?weight:0;
@@ -138,9 +149,15 @@
   if (!a || !d || !hp(d)) return null;
   a=atFullHP(a);d=atFullHP(d);
   return candidates(a,d,g).map(m=>{
-   const result=compare(a,d,m,reply||idle,g);
+    const limit=forecastNote(m,a,d,g);
+   if(limit&&!TD2_RECHARGE.has(m.name))return null;
+   if(reply&&forecastNote(reply,d,a,g)&&!TD2_RECHARGE.has(reply.name))return null;
+   const result=compare(a,d,m,reply||idle,g,limit?1:2);
    return {m,damage:estimateDamage(a,d,m,g),...result};
-  }).sort((x,y)=>(reply?y.preemptiveKo-x.preemptiveKo:0)||y.firstKo-x.firstKo||y.damage/td2Turns(y.m,a,g)-x.damage/td2Turns(x.m,a,g))[0]||null;
+  }).filter(Boolean).sort((x,y)=>(reply?y.preemptiveKo-x.preemptiveKo:0)||y.firstKo-x.firstKo||y.damage/td2Turns(y.m,a,g)-x.damage/td2Turns(x.m,a,g))[0]||null;
+ }
+ function unsupportedReply(a,d,g){
+  return (d.moves||[]).some(m=>m?.remainingPP!==0&&m?.name&&forecastNote(m,d,a,g));
  }
  function attackScore(result) {
   return 5*result.win+result.survive+result.acts+result.progress;
@@ -154,7 +171,8 @@
   if (!a || !d || !hp(a) || !hp(d)) return [];
   a=atFullHP(a);d=atFullHP(d);
   const threats=candidates(d,a,g);
-  return candidates(a,d,g).map(m=>{
+  if(unsupportedReply(a,d,g))return [];
+  return candidates(a,d,g).filter(m=>!forecastNote(m,a,d,g)).map(m=>{
    const results=(threats.length?threats:[idle]).map(n=>{
     const result=compare(a,d,m,n,g);
     return {n,...result,score:attackScore(result)};
@@ -184,8 +202,11 @@
  function against(a,d,move,reply,gen){
   if(!a||!d)return null;
   a=atFullHP(a);d=atFullHP(d);
-  return reply&&hp(a)>0&&hp(d)>0&&td2Accuracy(move)>0&&estimateDamage(a,d,move,gen)>0
-   ? {...compare(a,d,move,reply,gen),verifiedThreat:true,uncertain:conditionalUncertainty(a,d,move,gen)}:null;
+  if(!reply||hp(a)<=0||hp(d)<=0||td2Accuracy(move)<=0||estimateDamage(a,d,move,gen)<=0)return null;
+  const limit=forecastNote(move,a,d,gen),replyLimit=forecastNote(reply,d,a,gen);
+  if((limit&&!TD2_RECHARGE.has(move.name))||(replyLimit&&!TD2_RECHARGE.has(reply.name)))return null;
+  const firstOnly=Boolean(limit||replyLimit);
+  return {...compare(a,d,move,reply,gen,firstOnly?1:2),verifiedThreat:true,firstOnly,uncertain:conditionalUncertainty(a,d,move,gen)};
  }
- window.takDexBattleOutcomes={attacks,compareAttacks,threat,orderChance,hp,koLabel,against};
+ window.takDexBattleOutcomes={attacks,compareAttacks,threat,orderChance,hp,koLabel,against,forecastNote,unsupportedReply};
 })();

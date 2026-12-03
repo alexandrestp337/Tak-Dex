@@ -19,6 +19,10 @@ async function plan(page,id){
  await openTeam(page,id);
  await page.locator('[data-td41-team-plan="'+id+'"]').click();
 }
+async function deadline(page,value){
+ await page.locator('#td72Deadline').click();
+ await page.locator('#td72DeadlineDialog [data-value="'+value+'"]').click();
+}
 async function create(page,name){
  await page.locator('#addTeam').click();
  await page.locator('#teamName').fill(name);
@@ -52,8 +56,8 @@ async function teamsAndPlans(browser){
   await waitState(a,()=>JSON.parse(localStorage.getItem('poketact-teams')).filter(t=>t.name.startsWith('Edited')).length===2);
   await Promise.all([plan(a,'left'),plan(b,'right')]);
   await waitState(a,key=>{const p=JSON.parse(localStorage.getItem(key)).plans;return !!p['Black 2:left']&&!!p['Black 2:right'];},key);
-  await a.locator('#td77Availability').selectOption('badge-3');
-  await b.locator('#td77Availability').selectOption('badge-5');
+  await deadline(a,'badge-3');
+  await deadline(b,'badge-5');
   await waitState(a,()=>{const p=JSON.parse(localStorage.getItem('takdex-v74-playthrough-plans')||'{}');return p['Black 2:left']?.deadline==='badge-3'&&p['Black 2:right']?.deadline==='badge-5';});
   await Promise.all([a.reload(),b.reload()]);
   await Promise.all([rename(a,'left','Conflict A'),rename(b,'left','Conflict B')]);
@@ -65,9 +69,9 @@ async function teamsAndPlans(browser){
   assert.equal(await recovery.evaluate(()=>document.documentElement.scrollWidth),360);
   await Promise.all([a.reload(),b.reload()]);
   await Promise.all([plan(a,'left'),plan(b,'left')]);
-  await a.locator('#td77Availability').selectOption('badge-6');
+  await deadline(a,'badge-6');
   await waitState(a,()=>JSON.parse(localStorage.getItem('takdex-v74-playthrough-plans'))['Black 2:left'].deadline==='badge-6');
-  await b.locator('#td77Availability').selectOption('badge-7');
+  await deadline(b,'badge-7');
   await b.getByRole('alert').filter({hasText:'plan changed in another operation'}).waitFor();
   assert.equal((await State(a)).plans['Black 2:left'].value.deadline,'badge-6');
   await Promise.all([a.reload(),b.reload()]);
