@@ -58,7 +58,7 @@ const fixture={
     const matchups=page.locator('#matchups'),card=name=>matchups.locator('.td76-move-card').filter({has:page.getByRole('button',{name,exact:true})});
     const score=async(name,value)=>assert.equal(await card(name).locator('.td76-move-score').innerText(),'Score '+value);
     const factor=Math.sqrt((100+30)/(72+30));
-    await score('Fly',baseline?'—':Math.round(90*.95*2*factor/2));
+    await score('Fly',baseline?'—':Math.round(90*.95*4*factor/2));
     assert.match(await card('Fly').innerText(),/PWR 90 · ACC 95%.*Charges first/s);
     await score('Crunch',Math.round(80*.5*factor));
     await score('Hyper Beam',baseline?'—':Math.round(150*.9*Math.sqrt((80+30)/(129+30))/2));
@@ -75,7 +75,7 @@ const fixture={
     await page.evaluate(()=>{doubleMode=true;foe2={...foe,name:'Second Virizion'};showBattle();});
     await matchups.locator('.expand-details > summary').click();
     assert.deepEqual(await card('Fly').locator('.td76-move-score').allTextContents(),
-     Array(2).fill('Score '+(baseline?'—':Math.round(90*.95*2*factor/2))));
+     Array(2).fill('Score '+(baseline?'—':Math.round(90*.95*4*factor/2))));
     await page.evaluate(()=>{doubleMode=false;foe2=null;});
 
     await page.evaluate(async()=>{
@@ -83,7 +83,7 @@ const fixture={
      current.game='Emerald';current.pokemon[0].moves=[fly];
      showBattle();
     });
-    await score('Fly',baseline?'—':Math.round(70*.95*2*factor/2));
+    await score('Fly',baseline?'—':Math.round(70*.95*4*factor/2));
     assert.match(await card('Fly').innerText(),/PWR 70 · ACC 95%.*Charges first/s);
     assert.equal(await page.locator('#td76BattleStrip .td74-crowned').count(),0);
 
