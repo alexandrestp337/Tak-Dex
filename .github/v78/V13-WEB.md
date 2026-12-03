@@ -229,3 +229,35 @@ The score audit walked the 661 bundled damaging records across the 34 supported 
 The original owner save, physical Android behavior, exact Easy Mode rosters and four optional external saves remain unverified. The local learnset represents recorded legal routes and can be incomplete. No missing route is inferred as legal. This assignment makes no new claims about acquisition timing or future evolutions.
 
 Preview rollback is RC4 Sites v80 (source `8d219655df355deef9e118894f3699e916254555`, app `353ab68ac28f37796f5e0ffa170bf3d5ab5167c2`). Exact hosted build identity and fingerprints are recorded in the shared ledger.
+
+## V13 Web STABLE production packaging gate
+
+The owner accepted RC5 `35d8c7a5bedc764e4323af1b50f40ccb2df6b869` through draft PR #9 and authorized a stable release after the mandatory packaging gate. The candidate updates only the public version metadata, the application's About version and the shell cache and application URL keys. The public shell displays **V13 Web STABLE** in About. The owner-preview banner still requires explicit owner-shell metadata, which is absent from the production candidate. No preview artifact was copied into the Pages source.
+
+### Production package evidence
+
+- The existing Chromium package test used the actual previous production sources at `e44d684506d88e9136c1d79bb421c790a98a92ac` and the exact candidate application assets. It rendered the candidate in a fresh context, after service-worker-controlled reload and after upgrading an existing profile and reloading offline. Each About view preserved the version and WHOASP credit and omitted the preview header and preview metadata. `/preview-build.json` returned 404. The independent simulated private shell still rendered its preview header.
+- The injected asset failure left the old worker in control, with its offline shell usable. A successful retry retained the team, complete plan, theme and downloaded Black 2 artwork. [Fresh rendering](v13-stable-evidence/fresh.png) · [Cached reload](v13-stable-evidence/reloaded.png) · [Offline rendering after upgrade](v13-stable-evidence/offline-upgraded.png)
+- Pages is configured to publish the repository root of `main`. The candidate report and screenshots live under `.github/`, outside the served application. The current public index, application and worker bytes still match the rollback SHA.
+
+| Candidate asset | SHA-256 |
+| --- | --- |
+| `index.html` | `760c1331ea13bb972be5d8389c8ce45940c723ad1947ebbfc34ce9e6310d47de` |
+| `app.js` | `da94521a7ed22265670e8e2fc239a03f558212f6118f67f21e3ccb19b445e4f0` |
+| `sw.js` | `dff30f7427e4a703ab78e2856ae04297c9523fe8364eb0d32025c1d5e71f53e3` |
+| `styles.css` | `cb352c0869a0d20794b04592bb600dac7e084a0ad64b6c729170f5a979057e79` |
+| `manifest.webmanifest` | `03d58b4fc5edddcd27f9ae8b1720c6b03ffb9bab58866103ca9344130fc49ff6` |
+
+### Release regression results
+
+- `node --test .github/v76/*.test.cjs .github/v78/*.test.cjs` passed 116 cases, failed zero and skipped four optional external raw-save fixtures.
+- `TD_UPGRADE_BASELINE=e44d684506d88e9136c1d79bb421c790a98a92ac node .github/v78/final-functional-package.cjs` passed fresh, cached/reloaded, failed upgrade and successful offline upgrade checks.
+- Existing Chromium suites `v13-rc5-browser.cjs`, `v13-rc4-browser.cjs`, `v13-move-checker-browser.cjs`, and `v13-battle-forecast-browser.cjs` passed on candidate assets. Coverage included the RC5 swap and Comparison behavior, Planner re-entry, hold/focus, machine and map navigation and regular/delayed Battle forecasts.
+- `v13-rc2-recovery-browser.cjs` and `v13-migration-browser.cjs` passed coordinated writes, genuine stale-tab conflict protection, recovery exports and imports, During-only migration and offline editing.
+- `TD_MAP_URL=http://127.0.0.1:18727/ node .github/v78/final-functional-browser.cjs` passed manual save import, linked-save updates including pouch-only changes, trainer/game/team isolation, stale/invalid reads and ownership across a Maps round trip. Browser checks used bundled data and controlled save fixtures. Physical Android and owner live-save evolution remain outside this evidence.
+
+### Publication and rollback
+
+Owner acceptance of this production packaging evidence is pending. After acceptance, verify both PR head and main again, merge the exact reviewed patch, verify the merge tree and publish tag `V13-WEB-STABLE` on that production commit. Verify the matching GitHub Pages build and live asset hashes at the public URL, then exercise fresh and worker-controlled browser sessions. Record the resulting commit and hosted evidence in the shared ledger.
+
+Production rollback anchor is `e44d684506d88e9136c1d79bb421c790a98a92ac`. If needed after release, restore that tree through a reviewed revert of the eventual PR merge, with no history rewrite. Confirm Pages reports the revert's build SHA and then verify the restored public assets and service-worker behavior. The upgrade test checks rollback on a failed install. It does not certify a downgrade of plans users have edited after a successful release. Retain the migration backups and browser storage.
