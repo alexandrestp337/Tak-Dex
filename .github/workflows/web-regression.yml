@@ -1,0 +1,107 @@
+# Inert review copy. Move into .github/workflows/ only after activation approval.
+name: Web regression
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: Additional regression coverage
+        type: choice
+        options: [focused, full-browser, package]
+        default: focused
+      candidate_sha:
+        description: Exact selected candidate commit (required for package)
+        type: string
+      previous_web_sha:
+        description: Exact previously deployed Web commit (required for package)
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-regression-${{ github.event.pull_request.number || github.ref }}-${{ inputs.lane || 'pr' }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    name: ${{ github.event_name == 'pull_request' && 'Web / Node' || 'Web / Node (manual)' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Run canonical Node tests
+        id: regression
+        env:
+          TD_CI_FAILURE_FILE: ${{ runner.temp }}/takdex-node-failure.txt
+        run: bash .github/ci/web/run-regression.sh quick
+      - name: Keep first-failure summary
+        if: failure() && steps.regression.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-node-failure-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/takdex-node-failure.txt
+          retention-days: 3
+          if-no-files-found: error
+
+  browser:
+    name: ${{ github.event_name == 'pull_request' && 'Web / Chromium' || format('Web / Chromium ({0})', inputs.lane) }}
+    needs: quick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TD_CI_LANE: ${{ inputs.lane || 'focused' }}
+      TD_CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+      TD_PREVIOUS_WEB_SHA: ${{ inputs.previous_web_sha }}
+      NODE_PATH: ${{ github.workspace }}/.github/ci/web/node_modules
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify package inputs
+        if: inputs.lane == 'package'
+        run: |
+          set -euo pipefail
+          if [[ ! $TD_CANDIDATE_SHA =~ ^[0-9a-f]{40}$ ||
+                ! $TD_PREVIOUS_WEB_SHA =~ ^[0-9a-f]{40}$ ||
+                $(git rev-parse HEAD) != "$TD_CANDIDATE_SHA" ]]; then
+            printf '%s\n' 'Package requires the exact checked-out candidate and prior deployed Web SHA.' >&2
+            exit 1
+          fi
+          git merge-base --is-ancestor "$TD_PREVIOUS_WEB_SHA" "$TD_CANDIDATE_SHA"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install locked Playwright and Chromium
+        run: |
+          set -euo pipefail
+          npm ci --prefix .github/ci/web --ignore-scripts --no-audit --no-fund
+          .github/ci/web/node_modules/.bin/playwright-core install chromium --no-shell
+          binary=$(node -p "require('playwright-core').chromium.executablePath()")
+          test -x "$binary"
+          sudo ln -sfT -- "$binary" /usr/bin/chromium
+          /usr/bin/chromium --version
+      - name: Run canonical Chromium tests
+        id: regression
+        env:
+          TD_CI_FAILURE_FILE: ${{ runner.temp }}/takdex-browser-failure.txt
+        run: bash .github/ci/web/run-regression.sh "$TD_CI_LANE"
+      - name: Keep first-failure summary
+        if: failure() && steps.regression.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-browser-failure-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/takdex-browser-failure.txt
+          retention-days: 3
+          if-no-files-found: error

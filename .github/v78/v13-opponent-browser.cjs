@@ -15,6 +15,9 @@ const pref='takdex-v13-opponent:'+JSON.stringify(['Black 2',id]);
    try{
     await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
     await page.addInitScript(({key,teams,id,light})=>{
+     window.addEventListener('td74:plan-results',({detail})=>{
+      window.opponentAnalysis=detail;
+     });
      if(!localStorage.getItem(key)){
       localStorage.setItem(key,JSON.stringify({schema:2,revision:1,teams:Object.fromEntries(teams.map(value=>[value.id,{value,revision:1}])),plans:{},links:{}}));
       localStorage.setItem('takdex-v71-active-team',id);
@@ -85,9 +88,23 @@ const pref='takdex-v13-opponent:'+JSON.stringify(['Black 2',id]);
     await page.locator('#td4OpponentSave').click();
     await move.fill('Water Gun');
     await move.dispatchEvent('change');
-    const attack=page.locator('#planOpp details.td63-slot').first().locator('[data-td74-stat="attack"]');
-    await page.waitForFunction(()=>Number(document.querySelector('#planOpp details.td63-slot [data-td74-stat="attack"]')?.value)>0);
-    const originalAttack=await attack.inputValue();
+    const attackSelector='#planOpp details.td63-slot[data-i="0"] [data-td74-stat="attack"]';
+    const attack=page.locator(attackSelector);
+    async function settledAttack(moveKey){
+     // The stat pane can still exist while a different move set is being analyzed.
+     const settled=await page.waitForFunction(({moveKey,attackSelector})=>{
+      const analysis=window.opponentAnalysis,opponent=analysis?.opp[0],row=plannerOpp[0];
+      const field=document.querySelector(attackSelector),signature=JSON.stringify([moveKey]);
+      return analysis?.game==='Black 2'&&opponent?.id===581&&opponent.level===39&&!opponent.dataMissing&&
+       opponent.sourceMoves===signature&&td73MoveSignature(row.moves)===signature&&
+       opponent.statAdjustments.attack===row.statAdjustments?.attack&&
+       Number(opponent.battleStats.attack)>0&&field?.value===String(opponent.battleStats.attack)&&
+       field.closest('label').querySelector('.td76-base-stat').textContent==='Base '+opponent.baseStats.attack
+       ? field.value : false;
+     },{moveKey,attackSelector});
+     return settled.jsonValue();
+    }
+    const originalAttack=await settledAttack('water-gun');
     await attack.evaluate(input=>{
      input.value=String(Number(input.value)+12);
      input.dispatchEvent(new Event('input',{bubbles:true}));
@@ -98,7 +115,7 @@ const pref='takdex-v13-opponent:'+JSON.stringify(['Black 2',id]);
     await page.waitForFunction(()=>document.querySelector('#planOpp [data-i="0"][data-move-index="0"][data-field="move"]')?.value==='Air Slash');
     assert.equal(await move.inputValue(),'Air Slash');
     assert.equal(await page.evaluate(()=>plannerOpp[0].statAdjustments?.attack),undefined);
-    await attack.waitFor({state:'attached'});
+    assert.equal(await settledAttack('air-slash'),originalAttack);
     assert.equal(await attack.inputValue(),originalAttack);
     if(!await move.isVisible()){
      const editor=page.locator('#td74EditorOpp');
