@@ -96,3 +96,22 @@ test('Improvement BST headings use signed positive, negative and neutral differe
  assert.match(c.improvementBaseStats(pignite,tepig),/BST <span class="td63-danger">-\d+/);
  assert.match(c.improvementBaseStats(tepig,tepig),/BST <span class="">0/);
 });
+
+test('Planner BP chooses a usable verified route in the applicable deadline bucket',()=>{
+ const c=vm.createContext({});
+ vm.runInContext(part(' function tdPlnBattlePointRoute(', ' function plannerResourceSummary('),c);
+ const route=rows=>c.tdPlnBattlePointRoute(rows,{deadline:5,cap:43,projected:false,owned:item=>item==='TM64'});
+ const tutor={label:'Tutor',rank:4,resource:'12 BP'};
+ const resort={label:'Tutor',rank:10,place:'Battle Resort',resource:'8 BP'};
+ const maison={label:'TM05',rank:10,place:'Battle Maison · 24 BP · postgame'};
+ assert.equal(route([tutor,resort]).cost,12);
+ assert.equal(route([resort]).projected,true);
+ assert.equal(route([maison]).cost,24);
+ assert.equal(route([tutor,{label:'Level up',level:43}]).cost,0);
+ assert.equal(route([tutor,{label:'Level up',level:44}]).cost,12);
+ assert.equal(route([resort,{label:'Tutor',rank:10,resource:'Free'}]).cost,0);
+ assert.equal(route([maison,{label:'TM64',rank:10,place:'Battle Maison · 48 BP'}]).cost,0);
+ assert.equal(route([{label:'Tutor',resource:'8 BP',uncertain:true}]),undefined);
+ assert.equal(route([{label:'Tutor',rank:7,resource:'Battle Points'}]),undefined);
+ assert.equal(route([{label:'Tutor',rank:4,resource:'4 Red Shards'}]),undefined);
+});

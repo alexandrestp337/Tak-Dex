@@ -30,6 +30,7 @@ const browserSuites = {
  'map-links': 'final-map-links',
  'battle-layout': 'final-visual-battle',
  'battle-navigation': 'ux001',
+ 'planner-refinements': 'pln001',
 };
 
 function run(command, args, options = {}) {

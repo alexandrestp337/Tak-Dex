@@ -2672,7 +2672,7 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* Planner improvements and readiness retain the approved card and tab tokens. */
 #td4TeamPlannerPage #td77Improvements>.td-pln-improvement-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:stretch;align-items:stretch;gap:0;margin:0 0 4px}
 #td4TeamPlannerPage .td-pln-improvement-tabs button{font-size:.78rem;padding-inline:2px;white-space:nowrap;min-height:36px}
-#td4TeamPlannerPage #td77Improvements>.td-pln-improvement-panel{display:block;min-width:0}
+#td4TeamPlannerPage #td77Improvements>.td-pln-improvement-panel{display:block;min-width:0;justify-self:stretch;justify-items:stretch}
 #td4TeamPlannerPage #td77Improvements>.td-pln-improvement-panel[hidden]{display:none!important}
 #td4TeamPlannerPage .td-pln-improvement-panel>details,#td4TeamPlannerPage .td-pln-suggestion{background:var(--bg);border:1px solid var(--edge);border-radius:8px;margin:4px 0;padding:3px 7px}
 #td4TeamPlannerPage .td-pln-improvement-panel>details>summary{font-size:.8rem;padding:7px 21px 7px 0}

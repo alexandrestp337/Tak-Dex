@@ -6784,11 +6784,15 @@ document.addEventListener('keydown',event=>{
   host.innerHTML=`<label class="td-pln-readiness-select">${label}<select data-td-pln-trainer>${trainersOptions}</select></label>${rematch?`<label class="td-pln-readiness-select">Battle version<select data-td-pln-rematch><option value="first">First challenge</option><option value="rematch" ${version?'selected':''}>Rematch</option></select></label>`:''}
    <div class="td42-league-group" ${readinessAttributes(readinessStatus(tiles.map(t=>t.status)))}>${gym?gymReadinessHeader(chosen.name,game):`<div class="bar"><b>${safe(chosen.name)}</b></div>`}<div class="td74-mon-row">${tiles.map(t=>t.button).join('')}</div>${tiles.map(t=>t.detail).join('')}</div>`;
   host.querySelector('[data-td-pln-trainer]').onchange=event=>{
-   view[type]=event.target.value;renderReadiness(host,gym);host.querySelector('[data-td-pln-trainer]').focus({preventScroll:true});
+   const focused=event.target===document.activeElement;
+   view[type]=event.target.value;renderReadiness(host,gym);
+   if(focused)host.querySelector('[data-td-pln-trainer]').focus({preventScroll:true});
   };
   const rematchSelect=host.querySelector('[data-td-pln-rematch]');
   if(rematchSelect)rematchSelect.onchange=event=>{
-   view.rematch=event.target.value==='rematch';renderReadiness(host,gym);host.querySelector('[data-td-pln-rematch]').focus({preventScroll:true});
+   const focused=event.target===document.activeElement;
+   view.rematch=event.target.value==='rematch';renderReadiness(host,gym);
+   if(focused)host.querySelector('[data-td-pln-rematch]').focus({preventScroll:true});
   };
   host.querySelector('.td74-mon-row').onclick=event=>{
    const button=event.target.closest('[data-td43-league]');
@@ -6825,7 +6829,7 @@ document.addEventListener('keydown',event=>{
  let improvementIndex=null,improvementMove=[];
  const suggestionViews=new Map();
  function suggestionView(){
-  const key=JSON.stringify([state.game,actual()?.id||'',state.progress,deadlineRank(),state.slots]);
+  const key=JSON.stringify([state.game,actual()?.id||'',state.progress,effectiveProgress(),deadlineRank(),state.slots]);
   const basis=JSON.stringify((actual()?.pokemon||[]).map(mon=>mon&&[mon.id,mon.name,mon.level,mon.ability,mon.saveStats?.pid,(mon.moves||[]).map(moveKey)]));
   const context=JSON.stringify([state.game,actual()?.id||'']);
   const previous=suggestionViews.get(context);
