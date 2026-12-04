@@ -138,6 +138,11 @@ async function geometry(browser,width,light){
 
   await dragNavigation(page,'up');
   assert.equal(await one('moreTab').isVisible(),true);
+  const indicator=await nav.evaluate(bar=>{
+   const active=bar.querySelector('button.selected');
+   return active.getBoundingClientRect().top+parseFloat(getComputedStyle(active,'::before').top)-bar.getBoundingClientRect().top;
+  });
+  assert.equal(indicator,72);
   await evidence(page,'nav-expanded',width,light);
   await dragNavigation(page,'down');
   assert.equal(await one('moreTab').isVisible(),false);
