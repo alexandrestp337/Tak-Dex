@@ -2601,7 +2601,7 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #battleGameTeam label:first-of-type{margin-top:8px}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-move-summary{display:flex;align-items:center;flex-wrap:wrap;gap:1px 4px;position:relative;padding-inline-end:21px}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-move-summary :is(.td76-move-score,.td3-stab){color:var(--text)}
-:is(#battlePage,#plannerPage) .td76-move-expand{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;width:25px;min-height:24px;position:absolute;right:-3px;top:50%;transform:translateY(-50%);z-index:1}
+:is(#battlePage,#plannerPage) .td76-move-expand{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;width:25px;min-height:24px;position:absolute!important;right:-3px;top:50%;transform:translateY(-50%);z-index:1}
 :is(#battlePage,#plannerPage) .td76-move-expand>.td71-chevron{right:7px!important;width:6px!important;height:6px!important}
 :is(#battlePage,#plannerPage) .td76-move-spec:not([hidden]){display:grid;gap:0}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-move-note{border:0}
@@ -2623,7 +2623,7 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .td-ux-double-identity .pill{margin:0;font-size:.59rem;padding:1px 3px}
 .td-ux-double-identity>small{font-size:.59rem;color:var(--muted);padding-top:3px}
 .td-ux-move-row{position:relative;margin-top:3px}
-#battlePage .td-ux-move-row .td76-move-expand{top:auto;bottom:0;transform:none;right:0}
+#battlePage .td-ux-move-row .td76-move-expand{top:15px;transform:none;right:0}
 #battlePage .td-ux-move-row>.td76-move-card:first-child .td76-move-summary{padding-inline-end:0}
 #battlePage .td-ux-assignment details{margin:2px 0 0;border:0;padding:0}
 #battlePage .td-ux-assignment summary{text-align:center;color:var(--muted);font-size:.7rem;font-weight:650;padding:3px 21px;min-height:20px;list-style:none}

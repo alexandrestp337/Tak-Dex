@@ -96,6 +96,9 @@ async function geometry(browser,width,light){
   const firstRows=await row.locator('.td76-move-card').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
   assert.equal(firstRows[0].y,firstRows[1].y);
   assert.equal(firstRows[0].height,firstRows[1].height);
+  const chevronBox=await row.locator('.td71-chevron').boundingBox();
+  assert.ok(chevronBox.x>=firstRows[1].right-18&&chevronBox.x+chevronBox.width<=firstRows[1].right);
+  assert.ok(chevronBox.y<=firstRows[1].bottom&&chevronBox.y>=firstRows[1].y+15);
   assert.equal(await row.locator('.td76-move-spec:visible').count(),0);
   await pair.evaluate(el=>el.scrollIntoView({block:'center'}));await evidence(page,'double',width,light);
   await row.locator('.td76-move-expand').click();
