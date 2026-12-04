@@ -1,3 +1,4 @@
+const {openSix}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const baseline=process.env.TD_SUPPRESSED_SCORE_BASELINE==='1';
@@ -28,8 +29,7 @@ async function marlon(browser){
    localStorage.setItem('takdex-v71-active-team',id);
   },{id,value});
   await page.goto(origin);
-  await page.locator('#moreTab').click();
-  await page.locator('#openPlanner').click();
+  await openSix(page);
   await page.locator('#planMode').selectOption('gym');
   await page.locator('#planTrainer').selectOption('Marlon');
   const duel=page.locator('#td74Focus'), strip=page.locator('#td74OwnChips'), cards=duel.locator('.td76-move-card');
@@ -86,8 +86,7 @@ async function marlon(browser){
     await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
     await page.addInitScript(light=>localStorage.setItem('poketact-light',String(light)),light);
     await page.goto(origin);
-    await page.locator('#moreTab').click();
-    await page.locator('#openPlanner').click();
+    await openSix(page);
     await page.evaluate(fixture=>{
      document.getElementById('planGame').value=fixture.game;
      plannerOwn=fixture.own;
@@ -95,6 +94,7 @@ async function marlon(browser){
      window.dispatchEvent(new CustomEvent('td74:plan-results',{detail:fixture}));
     },fixture);
     const duel=page.locator('#td74Focus'), delayed=duel.locator('article.td76-move-card').filter({hasText:'Future Sight'});
+    if(!baseline)await delayed.locator('.td76-move-expand').click();
     assert.match(await delayed.innerText(),/PWR 100 · ACC 100%/);
     assert.match(await delayed.innerText(),/70–84 HP · 62–74%/);
     assert.match(await delayed.innerText(),/Hits on turn 3/);
@@ -126,6 +126,7 @@ async function marlon(browser){
     const score=async(name,value)=>assert.equal(await card(name).locator('.td76-move-score').innerText(),'Score '+value);
     const factor=Math.sqrt((100+30)/(72+30));
     await score('Fly',baseline?'—':Math.round(90*.95*4*factor/2));
+    if(!baseline)await card('Fly').locator('.td76-move-expand').click();
     assert.match(await card('Fly').innerText(),/PWR 90 · ACC 95%.*Charges first/s);
     await score('Crunch',Math.round(80*.5*factor));
     await score('Hyper Beam',baseline?'—':Math.round(150*.9*Math.sqrt((80+30)/(129+30))/2));
@@ -140,12 +141,16 @@ async function marlon(browser){
     if(process.env.TD_BATTLE_EVIDENCE&&width===360&&!light)
      await card('Fly').screenshot({path:process.env.TD_BATTLE_EVIDENCE});
 
-    await page.evaluate(()=>{doubleMode=true;foe2={...foe,name:'Second Virizion'};showBattle();});
-    await matchups.locator('.expand-details > summary').click();
+    await page.evaluate(baseline=>{
+     if(!baseline)current.pokemon.push({...current.pokemon[0],id:445,name:'Garchomp'});
+     doubleMode=true;foe2={...foe,name:'Second Virizion'};showBattle();
+    },baseline);
+    if(baseline)await matchups.locator('.expand-details > summary').click();
+    else for(const summary of await matchups.locator('.td-ux-assignment summary').all())await summary.click();
     assert.deepEqual(await card('Fly').locator('.td76-move-score').allTextContents(),
-     Array(2).fill('Score '+(baseline?'—':Math.round(90*.95*4*factor/2))));
+     Array(baseline?2:4).fill('Score '+(baseline?'—':Math.round(90*.95*4*factor/2))));
     assert.doesNotMatch(await matchups.innerText(),winText);
-    await page.evaluate(()=>{doubleMode=false;foe2=null;});
+    await page.evaluate(baseline=>{doubleMode=false;foe2=null;if(!baseline)current.pokemon.pop();},baseline);
 
     await page.evaluate(async()=>{
      const fly={...moveGenerationData(await api('move/fly'),3,'Emerald'),name:'Fly'};
@@ -153,6 +158,7 @@ async function marlon(browser){
      showBattle();
     });
     await score('Fly',baseline?'—':Math.round(70*.95*4*factor/2));
+    if(!baseline&&!await card('Fly').locator('.td76-move-spec').isVisible())await card('Fly').locator('.td76-move-expand').click();
     assert.match(await card('Fly').innerText(),/PWR 70 · ACC 95%.*Charges first/s);
     assert.equal(await page.locator('#td76BattleStrip .td74-crowned').count(),0);
 

@@ -2590,3 +2590,68 @@ details>summary .td13-machine-title [data-td78-machine]{margin:0;white-space:now
 #td41MoveSlots .td77-edit-move>.td77-planner-move-info{touch-action:pan-y}
 
 #td78WriteWarning>.buttons{flex-wrap:wrap;justify-content:flex-start;gap:6px;margin-top:0}
+
+/* Battle modes use the same tabs as Team Planner. */
+main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
+#battleModes button{white-space:nowrap;padding-inline:4px}
+#battleOpponents.td-ux-double-search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#battleOpponents label,#secondFoe{min-width:0}
+#battleGameTeam>summary,#customization>summary{margin:0;padding:4px 22px 4px 0;font-weight:750}
+#battleGameTeam:not([open]){margin-bottom:2px}
+#battleGameTeam label:first-of-type{margin-top:8px}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-summary{display:flex;align-items:center;flex-wrap:wrap;gap:1px 4px;position:relative;padding-inline-end:21px}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-summary :is(.td76-move-score,.td3-stab){color:var(--text)}
+:is(#battlePage,#plannerPage) .td76-move-expand{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;width:25px;min-height:24px;position:absolute;right:-3px;top:50%;transform:translateY(-50%);z-index:1}
+:is(#battlePage,#plannerPage) .td76-move-expand>.td71-chevron{right:7px!important;width:6px!important;height:6px!important}
+:is(#battlePage,#plannerPage) .td76-move-spec:not([hidden]){display:grid;gap:0}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-note{border:0}
+#battlePage .td-ux-recommended,#battlePage .td-ux-assignment{margin:7px 0;padding:8px;min-width:0}
+.td-ux-recommended h4{margin:0 0 5px;font-size:.9rem}
+.td-ux-recommended>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.td-ux-pair-choice{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 1px 3px;min-height:52px;min-width:0;gap:2px;text-align:center}
+.td-ux-pair-choice:not(.td74-crowned).active{outline:1px solid var(--accent);outline-offset:-1px}
+.td-ux-pair-choice.td74-crowned{border-color:#d6af62!important;box-shadow:0 0 8px #d6af6266!important}
+.td-ux-pair-choice>small{position:absolute;top:1px;left:50%;transform:translateX(-50%);font-size:.62rem}
+.td-ux-pair-choice>span{min-width:0;font-size:.59rem;overflow-wrap:anywhere}
+.td-ux-pair-choice img{display:block;object-fit:contain;width:24px;height:24px;margin:auto}
+.td-ux-matchup-pair,.td-ux-move-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;min-width:0}
+.td-ux-double-identity{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3px;align-items:start;margin-bottom:3px}
+.td-ux-double-identity>div:last-child{text-align:right}
+.td-ux-double-identity .td76-move-link{display:inline;font-size:.73rem;text-align:inherit;min-height:0;overflow-wrap:break-word}
+.td-ux-double-identity .td75-types{display:flex;flex-wrap:wrap;gap:2px}
+.td-ux-double-identity>div:last-child .td75-types{justify-content:end}
+.td-ux-double-identity .pill{margin:0;font-size:.59rem;padding:1px 3px}
+.td-ux-double-identity>small{font-size:.59rem;color:var(--muted);padding-top:3px}
+.td-ux-move-row{position:relative;margin-top:3px}
+#battlePage .td-ux-move-row .td76-move-expand{top:auto;bottom:0;transform:none;right:0}
+#battlePage .td-ux-move-row>.td76-move-card:first-child .td76-move-summary{padding-inline-end:0}
+#battlePage .td-ux-assignment details{margin:2px 0 0;border:0;padding:0}
+#battlePage .td-ux-assignment summary{text-align:center;color:var(--muted);font-size:.7rem;font-weight:650;padding:3px 21px;min-height:20px;list-style:none}
+#battlePage .td-ux-assignment summary::-webkit-details-marker{display:none}
+
+.main-tabs.td-ux-nav{display:flex;flex-direction:column;touch-action:pan-x}
+.td-ux-nav-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:100%;position:relative}
+.main-tabs .td-ux-nav-secondary{padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid var(--edge)}
+.main-tabs .td-ux-nav-row[hidden]{display:none!important}
+.td-ux-nav-hint{position:absolute;left:50%;top:2px;transform:translateX(-50%);height:2px;width:24px;border-radius:2px;background:var(--muted);opacity:.75;pointer-events:none}
+.main-tabs.td-ux-nav button{min-height:60px;touch-action:pan-x}
+.main-tabs.td-ux-nav .td-ux-nav-secondary button.selected::before{top:61px!important}
+.td-ux-nav-icon{display:block;width:34px;height:34px;flex:0 0 34px;background:currentColor;mask:var(--shortcut-icon) center/contain no-repeat;transform:translateY(-3px);margin:0 auto -10px}
+#morePage #customization #moreTheme{filter:none!important;background:var(--surface)!important;border:1px solid var(--edge)!important;color:var(--text)!important}
+#customization{margin-top:8px;display:block}
+#navigationSettings{margin-top:8px}
+#navigationSettings>summary{min-height:44px;padding:10px 16px;border-radius:10px;font:750 13.3333px/1.25 Arial,sans-serif;box-sizing:border-box;cursor:pointer;list-style:none;display:flex;align-items:center}
+#navigationSettings>summary::-webkit-details-marker{display:none}
+#navigationEditor{padding:6px 5px 0}
+#navigationEditor small{font-size:.72rem;color:var(--muted)}
+.td-ux-nav-editor{border:1px solid var(--edge);border-radius:16px;overflow:hidden;margin:6px 0;background:var(--card)}
+.td-ux-nav-editor .td-ux-nav-primary{border-top:1px solid var(--edge)}
+.td-ux-nav-editor button,.td-ux-nav-choices button{min-height:74px;width:100%;min-width:0;padding:8px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:.7rem;text-align:center;position:relative;color:var(--muted);background:transparent;border:0;box-shadow:none;user-select:none;-webkit-touch-callout:none}
+.td-ux-nav-editor .td-ux-nav-icon[data-icon=team],.td-ux-nav-choices .td-ux-nav-icon[data-icon=team]{transform:translateY(-3px) scale(1.35)}
+.td-ux-nav-editor .td-ux-nav-icon[data-icon=dex],.td-ux-nav-choices .td-ux-nav-icon[data-icon=dex]{transform:translateY(-3px) scale(1.1)}
+.td-ux-nav-editor button.selected{outline:2px solid var(--accent);outline-offset:-4px;color:var(--accent)}
+.td-ux-nav-lock{position:absolute;right:5px;top:4px}
+.td-ux-nav-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-block:4px}
+.td-ux-nav-choices:empty{display:none}
+.td-ux-nav-choices button{border:1px solid var(--edge)}
+#navigationEditor>.tool-link{min-height:44px;padding:10px 16px}

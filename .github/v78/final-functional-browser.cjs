@@ -1,3 +1,4 @@
+const {openMore,openSix,openGameTeam}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const {makeSave}=require('../v76/fixtures.cjs');
@@ -38,7 +39,7 @@ function fixture(sequence,machines,{trainer=31,version=23,damage=false,hp=120}={
   };
   const guide='#td68MoveResult .td773-disclosure:has(>summary [data-td78-machine="tm82" i])';
   const checker=async (id,edition=game)=>{
-   await click('#moreTab');await click('#td68OpenMove');
+   await openMore(page);await click('#td68OpenMove');
    if(!await first('#td72MoveFilterPanel').isVisible())await click('#td13AllMoveFilters');
    await first('#td72MoveTypeGame').selectOption(edition);
    await first('#td5FilterMode').selectOption('team');await first('#td5FilterTeam').selectOption(id);
@@ -110,8 +111,8 @@ function fixture(sequence,machines,{trainer=31,version=23,damage=false,hp=120}={
   assert.deepEqual(await dusk.evaluate(el=>[getComputedStyle(el).borderRadius,getComputedStyle(el).padding]),
    await first('#mapsDetails .td-map-move-entry:has([data-td73-move-checker])').evaluate(el=>[getComputedStyle(el).borderRadius,getComputedStyle(el).padding]));
   if(width===412){
-   await click('#moreTab');await click('#openPlanner');
-   await first('#planGame').selectOption(game);await first('#planTeam').selectOption('left');
+   await openSix(page);
+   await openGameTeam(page);await first('#planGame').selectOption(game);await first('#planTeam').selectOption('left');
    await first('#planMode').selectOption('gym');await first('#planTrainer').selectOption('Clay');
    await first('#td74Focus .td76-move-card').waitFor();
    await click('#td74OwnChips [data-td74-i="0"]');

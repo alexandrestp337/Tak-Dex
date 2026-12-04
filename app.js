@@ -928,8 +928,13 @@ async function td76ChooseQuickOpponent(name,index,game){
  const team=current,g=team?.game||game||td66SavedGame();
  if(!g)return;
  try{
+  const mode=doubleMode,key=quickBattleContextKey(team),slot=mode?'double':'single';
   const pokemon=await td76QuickOpponent(name,g);
-  if(current!==team)return;
+  if(current!==team||doubleMode!==mode){
+   const stored=quickBattleContexts.get(key)?.[slot];
+   if(stored)stored[index===1?'foe':'foe2']=pokemon;
+   return;
+  }
   if(index===1)foe=pokemon;else foe2=pokemon;
   showBattle();
  }catch(error){
@@ -938,18 +943,49 @@ async function td76ChooseQuickOpponent(name,index,game){
  }
 }
 search($('foeInput2'),$('foeResults2'),name=>td76ChooseQuickOpponent(name,2));
+let quickBattleTeamKey=null;
+const quickBattleContexts=new Map();
+function quickBattleContextKey(team=current){return JSON.stringify([team?.id||'',team?.game||'']);}
+function rememberQuickBattle(key=quickBattleTeamKey){
+ if(key===null)return;
+ const context=quickBattleContexts.get(key)||{};
+ context[doubleMode?'double':'single']={foe,foe2,search:$('foeInput').value,secondSearch:$('foeInput2').value};
+ quickBattleContexts.set(key,context);
+}
+function restoreQuickBattle(){
+ quickBattleTeamKey=quickBattleContextKey();
+ const context=quickBattleContexts.get(quickBattleTeamKey)?.[doubleMode?'double':'single'];
+ foe=context?.foe||null;foe2=context?.foe2||null;
+ $('foeInput').value=context?.search||'';$('foeInput2').value=context?.secondSearch||'';
+ for(const id of ['foeResults','foeResults2'])$(id).hidden=true;
+ for(const id of ['foeInput','foeInput2']){
+  const clear=document.querySelector('[data-clear-opponent="'+id+'"]');
+  if(clear)clear.hidden=!$(id).value;
+ }
+}
+function reconcileQuickBattleTeam(){
+ if(quickBattleTeamKey===quickBattleContextKey())return;
+ if(quickBattleTeamKey!==null)rememberQuickBattle();
+ restoreQuickBattle();
+}
 window.td74OpenBattleOpponent=function(name,game){
  if(!name)return;
- window.takActivate(1);
+ selectBattleMode(false);
  $('foeInput').value=pretty(name);$('foeResults').hidden=true;
  return td76ChooseQuickOpponent(name,1,game);
 };
 function selectBattleMode(isDouble){
- doubleMode=isDouble;
- $('secondFoe').hidden=!isDouble;
- $('singleMode').setAttribute('aria-selected',String(!isDouble));
- $('doubleMode').setAttribute('aria-selected',String(isDouble));
+ window.tdUxRememberBattleView?.();
+ reconcileQuickBattleTeam();
+ if(isDouble!==doubleMode){
+  rememberQuickBattle();
+  doubleMode=isDouble;
+  restoreQuickBattle();
+ }
+ activateMainPage(1);
+ window.tdUxRefreshBattleTeam?.();
  showBattle();
+ window.tdUxRestoreBattleView?.();
 }
 $('singleMode').onclick=()=>selectBattleMode(false);
 $('doubleMode').onclick=()=>selectBattleMode(true);
@@ -1523,12 +1559,6 @@ function pairPlan(a,b,opponents,gen){
  const speed=actors.reduce((s,p)=>s+(p.baseSpeed||0),0)/2;
  return {...best,actors,risks,rank:best.score-defense+Math.min(speed/200,0.5)};
 }
-function pairCard(plan,index,opponents){
- const [a,b]=plan.actors;
- const who=p=>`<div class="identity td73-poke-link" role="button" tabindex="0" data-td73-mon="${safe(p.name)}" data-td73-context="battle" title="Tap for Pokédex"><img src="${safe(td71StoredArt(p))}" alt=""><div><strong>${safe(td41PokemonLabel(p.name))}</strong><div class="pills">${p.types.map(pill).join('')}</div></div></div>`;
- const actions=plan.actions.map((act,i)=>`<div class="pair-action">${safe(plan.actors[i].name)}: <strong>${safe(act.move.name)}</strong> → ${act.targets.map(t=>safe(opponents[t].name)).join(' + ')}${act.spread?' <span class="note">(spread)</span>':''}${act.allyRisk>0?` <span class="bad">May hit ally (${effectText(act.allyRisk)})</span>`:''}</div>`).join('');
- return `<article class="card rank-card"><div class="rank-header"><span class="rank-number">#${index+1}</span><div class="pair-identities">${who(a)}${who(b)}</div></div>${actions}<p class="note">Potential incoming STAB risk: ${safe(a.name)} ${effectText(plan.risks[0])} · ${safe(b.name)} ${effectText(plan.risks[1])}. Speed tie-breaker uses base Speed only, not actual turn order.</p></article>`;
-}
 // DEV3.3: regular Battle uses species base stats, never level-derived stats or HP.
 function td33BaseBattleMon(p){
  if(!p)return null;
@@ -1536,6 +1566,9 @@ function td33BaseBattleMon(p){
  return {...base,heldItem:p.item??p.heldItem??''};
 }
 function showBattle(){
+ $('secondFoe').hidden=!doubleMode;
+ $('battleOpponents').classList.toggle('td-ux-double-search',doubleMode);
+ $('battleOpponentLabel').textContent=doubleMode?'Opponent 1':'Opponent Pokémon';
  if(!foe||doubleMode)window.td76RenderBattleStrip?.(current);
  if(!current){$('matchups').innerHTML='<p>Open a team first.</p>';return}
  if(!foe){$('matchups').innerHTML='<p>Select an opponent above.</p>';return}
@@ -1546,29 +1579,11 @@ function showBattle(){
   const score=reports.reduce((s,r)=>s+r.score,0)/reports.length;
   return {p,reports,score,worst:Math.max(...reports.map(r=>r.worst))};
  }).filter(row=>row.reports.some(report=>report.best)).sort((a,b)=>b.score-a.score);
- let pairSection='';
- if(doubleMode){
-  window.td76RenderBattleStrip?.(current,ranked);
-  const members=current.pokemon.map((p,i)=>p?.saveStats?.egg?null:td33BaseBattleMon(p)).filter(Boolean),plans=[];
-  for(let i=0;i<members.length;i++)for(let k=i+1;k<members.length;k++){
-   const plan=pairPlan(members[i],members[k],opponents,gen);if(plan)plans.push(plan);
-  }
-  plans.sort((a,b)=>b.rank-a.rank);
-  pairSection='<h3 class="subheading">RECOMMENDED PAIRS</h3>'+(plans.length?plans.slice(0,5).map((p,i)=>pairCard(p,i,opponents)).join(''):'<p>Add two Pokémon with damaging attacks to see pair recommendations.</p>')+'';
- }
- if(!doubleMode&&window.td3RenderSingleBattle){window.td3RenderSingleBattle(current,foe,ranked,gen);return;}
- $('matchups').innerHTML=pairSection+
- ranked.map((r,i)=>{
-
-
- const defense=r.worst>=4?'HIGH RISK':r.worst>=2?'WEAK DEFENSE':r.worst<1?'RESISTS ATTACKS':'NEUTRAL DEFENSE';
- const rows=r.reports.map((rep,k)=>`<div class="matchup-details"><h4>VS ${safe(opponents[k].name)}</h4><div class="threat-row">Potential incoming STAB: ${rep.threats.map(t=>`${pretty(t.type)} ${effectText(t.multiplier)}`).join(' · ')}</div>${window.td76QuickMoveCards?.(td33BaseBattleMon(r.p),opponents[k],gen)||'<p>No attacks saved</p>'}</div>`).join('');
- return `<article data-td76-battle-card="${current.pokemon.indexOf(r.p)}" class="card rank-card ${i===0?'rank-winner':''}"><div class="recommendation-head"><div class="ranking-medal">${i===0?'♛':i+1}</div><div class="identity rank-identity td73-poke-link" role="button" tabindex="0" data-td73-mon="${safe(r.p.name)}" data-td73-context="battle" title="Tap for Pokédex"><div class="rank-portrait"><img src="${safe(r.p.image||'')}" alt=""></div><div class="rank-info"><strong>${safe(td41PokemonLabel(r.p.name))}</strong>${td3AbilityText(r.p)}<div class="pills">${r.p.types.map(pill).join('')}</div></div></div><div class="rank-risk ${r.worst>=2?'bad':r.worst<1?'good':''}">${defense}</div></div><details class="expand-details"><summary>View all attacks & defensive matchups <span>⌄</span></summary>${rows}</details></article>`;
- }).join('')||'<p>Add Pokémon to your team to see recommendations.</p>';
+ if(doubleMode){window.tdUxRenderDouble?.(current,opponents,gen);return;}
+ window.td3RenderSingleBattle?.(current,foe,ranked,gen);
 
 }
-$('teamsTab').onclick=()=>{$('teamsPage').hidden=false;$('battlePage').hidden=true;$('teamsTab').classList.add('selected');$('battleTab').classList.remove('selected')};
-$('battleTab').onclick=()=>{$('teamsPage').hidden=true;$('battlePage').hidden=false;$('battleTab').classList.add('selected');$('teamsTab').classList.remove('selected');showBattle();enrichTeamMoves()};function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('poketact-light',document.body.classList.contains('light'))};if(localStorage.getItem('poketact-light')==='true')document.body.classList.add('light');showTeams();if('serviceWorker' in navigator){
+function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('poketact-light',document.body.classList.contains('light'))};if(localStorage.getItem('poketact-light')==='true')document.body.classList.add('light');showTeams();if('serviceWorker' in navigator){
   const tdAndroid=(window.Capacitor?.isNativePlatform?.()===true) || (location.hostname==='localhost'&&location.protocol==='https:');
   if(tdAndroid){
     // Android V4: native assets are bundled; remove historical service workers to protect Capacitor plugins.
@@ -1583,27 +1598,27 @@ $('battleTab').onclick=()=>{$('teamsPage').hidden=true;$('battlePage').hidden=fa
 }
 
 // V9 navigation: four real tabs, with the existing battle/team logic retained.
-(function(){
- const tabs=['teamsTab','battleTab','dexTab','moreTab'];
- const pages=['teamsPage','battlePage','dexPage','morePage','plannerPage'];
- const oldTeam=$('teamsTab').onclick,oldBattle=$('battleTab').onclick;
- function activate(index){
+function activateMainPage(index){
+  if(index!==1)window.tdUxRememberBattleView?.();
+  const tabs=['teamsTab','battleTab','dexTab','moreTab'];
+  const pages=['teamsPage','battlePage','dexPage','morePage','plannerPage'];
   window.td73Remember6v6Scroll?.();
   window.td4RememberExplorer?.(index);
   window.td77RememberPlan?.();
   tdDev1RememberDexScroll();
-  pages.forEach((id,i)=>$(id).hidden=i!==index);if($('td4TeamPlannerPage'))$('td4TeamPlannerPage').hidden=true;
+  const page=$(pages[index]);
+  for(const node of document.querySelectorAll('main > section'))node.hidden=node!==page;
   tabs.forEach((id,i)=>{$(id).classList.toggle('selected',i===index);$(id).setAttribute('aria-current',i===index?'page':'false')});
   window.scrollTo({top:0,behavior:'instant'});
   if(index===0)window.td77RestorePlan?.();
  }
- $('teamsTab').onclick=()=>{oldTeam?.();activate(0)};
- $('battleTab').onclick=()=>{oldBattle?.();activate(1)};
- $('dexTab').onclick=()=>{activate(2);refreshTeamMenus();tdDev1RestoreDexScroll();window.td4RestoreExplorer?.()};
- $('moreTab').onclick=()=>activate(3);window.takActivate=activate;
- $('moreTheme').onclick=toggleTheme;
- $('dexInput').addEventListener('keydown',e=>{if(e.key==='Enter')td77SearchDex()});
-})();
+$('teamsTab').onclick=()=>activateMainPage(0);
+$('battleTab').onclick=()=>{window.tdUxEnterBattle?.();enrichTeamMoves()};
+$('dexTab').onclick=()=>{activateMainPage(2);refreshTeamMenus();tdDev1RestoreDexScroll();window.td4RestoreExplorer?.()};
+$('moreTab').onclick=()=>activateMainPage(3);
+window.takActivate=index=>index===1?window.tdUxEnterBattle?.():activateMainPage(index);
+$('moreTheme').onclick=toggleTheme;
+$('dexInput').addEventListener('keydown',e=>{if(e.key==='Enter')td77SearchDex()});
 
 
 // V16 tools: separate 6v6 planning, Pokédex learnsets/evolutions, TM/HM compatibility.
@@ -2125,9 +2140,9 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
  }catch(e){if(requestId===takDexDexRequestV56)result.textContent='Could not load data. Check your connection or Pokémon name.'}
 });
 $('dexGame').onchange=()=>{refreshTeamMenus()};
-function openTool(page,nav){if(page!=='plannerPage')window.td73Remember6v6Scroll?.();if($('td4TeamPlannerPage'))$('td4TeamPlannerPage').hidden=true;window.td4RememberExplorer?.(page==='dexPage'?2:nav);tdDev1RememberDexScroll();['teamsPage','battlePage','dexPage','morePage','plannerPage'].forEach(id=>$(id).hidden=id!==page);['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===nav));window.scrollTo(0,0)}
-$('openPlanner').onclick=()=>{refreshTeamMenus();openTool('plannerPage',3);syncPlanner()};
-$('backPlanner').onclick=()=>window.takActivate(3);
+function openTool(page,nav){window.tdUxRememberBattleView?.();if(page!=='plannerPage')window.td73Remember6v6Scroll?.();if($('td4TeamPlannerPage'))$('td4TeamPlannerPage').hidden=true;window.td4RememberExplorer?.(page==='dexPage'?2:nav);tdDev1RememberDexScroll();for(const node of document.querySelectorAll('main > section'))node.hidden=node.id!==page;['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===nav));window.scrollTo(0,0)}
+$('openPlanner').onclick=()=>{refreshTeamMenus();openTool('plannerPage',1);syncPlanner()};
+$('backPlanner').onclick=()=>selectBattleMode(false);
 // Verified Emerald League data (standard game, NOT ROM hacks). Five or six Pokémon per trainer.
 const emeraldLeague={
  Sidney:[['mightyena',46,'roar','double-edge','sand-attack','crunch'],['shiftry',48,'torment','double-team','swagger','extrasensory'],['cacturne',46,'leech-seed','feint-attack','needle-arm','cotton-spore'],['crawdaunt',48,'surf','swords-dance','strength','facade'],['absol',49,'aerial-ace','rock-slide','swords-dance','slash']],
@@ -2966,7 +2981,7 @@ window.takDexOpenGymFromMapV73=function(trainer,mapGame='Platinum'){
  loadPlannerRoster({defaultVersion:true,force:true});td13RememberOpponent();
  if(owned){plannerOwn=owned;renderPlannerSlots('planOwn',plannerOwn,true);}
  $('planResults').innerHTML='';
- openTool('plannerPage',3);
+ openTool('plannerPage',1);
  // Existing stored 6v6 Pokémon are enough to run matchup calculations.
  if(plannerOwn.some(p=>p?.name))$('planAnalyze').click();
  return true;
@@ -3373,11 +3388,13 @@ for(const id of ['foeInput','foeInput2']){
  });
  function hide(){page.hidden=true}
  ['teamsTab','battleTab','dexTab','moreTab','openPlanner','backPlanner'].forEach(id=>document.getElementById(id)?.addEventListener('click',hide,true));
- trigger.addEventListener('click',()=>{
+ function openTypeChecker(){
   document.querySelectorAll('main > section').forEach(el=>el.hidden=el!==page);
   document.querySelectorAll('.main-tabs button').forEach(b=>b.classList.toggle('selected',b.id==='moreTab'));
   selected=[];page.hidden=false;render();window.scrollTo(0,0);
- });
+ }
+ window.tdUxOpenTypeChecker=openTypeChecker;
+ trigger.addEventListener('click',openTypeChecker);
  document.getElementById('backTypeChecker').addEventListener('click',()=>{hide();window.takActivate(3)});
  render();
 })();
@@ -4078,7 +4095,7 @@ function td772BindFilter(button,panel,clear){
   window.takActivate(2);
   if(back.origin==='dex-type')window.td4RestoreExplorer?.();
   requestAnimationFrame(()=>window.scrollTo(0,back.scroll));
- }else if(back?.origin==='planner'){openTool('plannerPage',3);requestAnimationFrame(()=>window.scrollTo(0,back.scroll));}else if(back?.origin==='battle'){window.takActivate(1);requestAnimationFrame(()=>window.scrollTo(0,back.scroll));}else if(window.td4HasExplorer?.()){window.takActivate(2);window.td4RestoreExplorer?.();}else window.takActivate(3)};
+ }else if(back?.origin==='planner'){openTool('plannerPage',1);requestAnimationFrame(()=>window.scrollTo(0,back.scroll));}else if(back?.origin==='battle'){window.takActivate(1);requestAnimationFrame(()=>window.scrollTo(0,back.scroll));}else if(window.td4HasExplorer?.()){window.takActivate(2);window.td4RestoreExplorer?.();}else window.takActivate(3)};
  for(const tab of ['teamsTab','battleTab','dexTab','moreTab'])$(tab).addEventListener('click',()=>{page.hidden=true;open=false;td73CompareReturn=null;revision++;run++;closeSuggestions()});
 })();
 // V60 — one game pack now includes artwork for offline Pokédex and battles.
@@ -4788,17 +4805,10 @@ function td772BindFilter(button,panel,clear){
   // Opening through Battle must persist to Pokédex, Planner and Team Builder too.
   openTeam(chosenTeam.id);
   refresh();
-  // Preserve the opponent while recalculating its historical typing for this game.
-  try{
-   const [first,second]=await Promise.all([foe,foe2].map(p=>p?td76QuickOpponent(p,chosenTeam.game):null));
-   if(current!==chosenTeam)return;
-   foe=first;foe2=second;
-  }catch{
-   if(current!==chosenTeam)return;
-   foe=null;foe2=null;$('foeInput').value='';$('foeInput2').value='';
-  }
+  reconcileQuickBattleTeam();
   showBattle();enrichTeamMoves();
  });
+ window.tdUxRefreshBattleTeam=refresh;
  $('battleTab').addEventListener('click',refresh);
  $('teams').addEventListener('click',()=>{if(!$('battlePage').hidden)refresh()});
  refresh();
@@ -5138,7 +5148,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   }catch(e){if(request===td72TypeRequest)td72TypeStatus.textContent='Could not load this type. Download its data or reconnect.'}
  }
  function normal(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,'-')}
- function openPage(which){['teamsPage','battlePage','dexPage','morePage','plannerPage','mapsPage'].forEach(id=>$(id).hidden=true);aboutPage.hidden=true;page.hidden=which!=='move';report.hidden=which!=='coverage';['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===(source==='dex'?2:source==='team'?0:source==='battle'?1:3)));window.scrollTo(0,0)}
+ function openPage(which){['teamsPage','battlePage','dexPage','morePage','plannerPage','mapsPage'].forEach(id=>$(id).hidden=true);aboutPage.hidden=true;page.hidden=which!=='move';report.hidden=which!=='coverage';['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===(source==='dex'?2:source==='team'?0:['battle','planner'].includes(source)?1:3)));window.scrollTo(0,0)}
  function back(){
   closeSuggestions();
   if(td72DetailOrigin==='type'){
@@ -5153,7 +5163,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   else if(source==='team'){$('teamsPage').hidden=false;['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===0));requestAnimationFrame(()=>window.scrollTo(0,savedScroll))}
   else if(source==='battle'||source==='planner'){
    $(source==='battle'?'battlePage':'plannerPage').hidden=false;
-   ['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===(source==='battle'?1:3)));
+   ['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===1));
    requestAnimationFrame(()=>window.scrollTo(0,savedScroll));
   }else if(source==='team-planner'){window.td5ReturnTeamPlanner?.(savedScroll);}
   else if(source==='maps'){
@@ -5193,8 +5203,9 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     res.innerHTML='<p class="note">Choose or search for a move above.</p>';
   }
 }
+ window.tdUxOpenMoveChecker=()=>launch('', 'more');
  window.takDexOpenMoveFromMapsV73=(move,game,teamId,machine)=>launch(move,'maps',game,'','',teamId,machine);
- button.addEventListener('click',()=>launch('', 'more'));
+ button.addEventListener('click',window.tdUxOpenMoveChecker);
  $('td68MoveBack').addEventListener('click',()=>{++req;closeSuggestions();page.hidden=true;window.takActivate(3);});
  ['teamsTab','battleTab','dexTab','moreTab'].forEach(id=>$(id).addEventListener('click',()=>{closeSuggestions();page.hidden=true;report.hidden=true},true));
  $('dexResult').addEventListener('click',e=>{const b=e.target.closest('[data-td68-move]');if(!b)return;e.preventDefault();tak67CaptureDexSections();launch(b.dataset.td68Move,'dex',$('dexGame').value,b.dataset.td77Reminder,$('dexInput').value)});

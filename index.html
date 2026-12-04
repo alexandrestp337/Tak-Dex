@@ -106,13 +106,14 @@
   </section>
 </section>
 
-<section id="battlePage" hidden>
-  <div class="bar td77-planning-tabs" role="tablist" aria-label="Battle mode">
+  <div id="battleModes" class="bar td77-planning-tabs" role="tablist" aria-label="Battle mode" hidden>
     <button type="button" role="tab" id="singleMode" aria-selected="true">Single battle</button>
     <button type="button" role="tab" id="doubleMode" aria-selected="false">Double battle</button>
+    <button type="button" role="tab" id="openPlanner" aria-selected="false">6v6 battle</button>
   </div>
+<section id="battlePage" hidden>
   <section id="td76BattleStrip" class="td74-team-strip" hidden></section>
-  <label>Opponent Pokémon
+  <div id="battleOpponents"><label><span id="battleOpponentLabel">Opponent Pokémon</span>
     <div class="search battle-search">
       <input id="foeInput" autocomplete="off" placeholder="Start typing…">
       <button type="button" class="battle-clear" data-clear-opponent="foeInput" aria-label="Clear opponent" hidden>×</button>
@@ -120,13 +121,14 @@
     </div>
   </label>
   <div id="secondFoe" hidden>
-    <label>Second opponent
+    <label>Opponent 2
       <div class="search battle-search">
         <input id="foeInput2" autocomplete="off" placeholder="Start typing…">
         <button type="button" class="battle-clear" data-clear-opponent="foeInput2" aria-label="Clear opponent" hidden>×</button>
         <div id="foeResults2" class="suggestions" hidden></div>
       </div>
     </label>
+  </div>
   </div>
   <div id="matchups"></div>
 </section>
@@ -151,7 +153,6 @@
 
 <section id="morePage" hidden>
   <div class="tool-card">
-    <button type="button" id="openPlanner" class="tool-link">⚔ 6v6 Battle Planner ›</button>
     <button type="button" id="openMaps" class="tool-link">⌖ Interactive Maps ›</button>
     <button type="button" id="td7FeedbackOpen" class="tool-link">✉ Send feedback ›</button>
   </div>
@@ -161,9 +162,12 @@
     <button type="button" id="offlineDownload">Download offline data</button>
     <p class="note">Keep the app open until the download finishes.</p>
   </div>
-  <div class="td71-theme-control">
-    <button type="button" id="moreTheme">Toggle light / dark mode</button>
-  </div>
+  <details id="customization" class="tool-card"><summary>Customization</summary>
+    <button type="button" class="tool-link" id="moreTheme">Toggle light / dark mode</button>
+    <details id="navigationSettings"><summary class="tool-link">Navigation settings</summary>
+      <div id="navigationEditor"></div>
+    </details>
+  </details>
 </section>
 
 <section id="mapsPage" hidden>
@@ -182,20 +186,20 @@
 </section>
 
 <section id="plannerPage" hidden>
-  <div class="bar">
-    <h2>6v6 Battle Planner</h2>
-    <button type="button" id="backPlanner">← More</button>
-  </div>
+  <button type="button" id="backPlanner" hidden>← Battle</button>
   <div class="tool-card td73-compact-stack">
-    <label>Game<select id="planGame"></select></label>
-    <label>Battle type
+    <details id="battleGameTeam"><summary>Game &amp; team</summary>
+      <label>Game<select id="planGame"></select></label>
+      <label>Import your team<select id="planTeam"></select></label>
+    </details>
+    <label>Opponent category
       <select id="planMode">
         <option value="elite">Elite Four / Champion</option>
         <option value="custom">Custom opponent</option>
       </select>
     </label>
     <div id="eliteOptions">
-      <label>League version
+      <label>Battle version
         <select id="planVersion">
           <option value="v1">First challenge</option>
           <option value="v2">Rematch / second challenge</option><option value="v3" hidden>Challenge Mode</option><option value="v4" hidden>Challenge Mode rematch</option>
@@ -204,7 +208,6 @@
       <label>Trainer<select id="planTrainer"></select></label>
       <p id="eliteNote" class="note"></p>
     </div>
-    <label>Import your team<select id="planTeam"></select></label>
   </div>
   <div id="td74TeamStrips" class="td74-strips" aria-label="Select a matchup"></div>
   <div id="td74Focus" class="td74-matchup-focus" aria-live="polite"><p class="note">Choose a team and opponent to see your matchup.</p></div>

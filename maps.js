@@ -722,7 +722,7 @@ function open(g,place){
  $('backMaps').setAttribute('aria-label',returnFrom.id==='morePage'?'More':'Back');
  placeMapBack();
  for(const el of document.querySelectorAll('main > section'))el.hidden=el!==page;
- document.querySelectorAll('.main-tabs button').forEach((el,i)=>el.classList.toggle('selected',i===3));
+ document.querySelectorAll('.main-tabs button').forEach((el,i)=>el.classList.toggle('selected',el.dataset.shortcut==='map'));
  if(target&&!mapGames.includes(target)){
   game.value='';loadDirectory();if(layout)layout.hidden=true;
   details.innerHTML=`<h3>Interactive map not yet available</h3><p class="note">${escape(target)} map is not enabled yet.</p>`;
@@ -748,18 +748,18 @@ details.addEventListener('click',e=>{
  const move=e.target.closest('[data-td73-move-checker]');
  if(move){window.takDexOpenMoveFromMapsV73?.(move.dataset.td73MoveChecker,game.value,returnFrom?.teamId,move.dataset.td13MoveMachine);return;}
  const gym=e.target.closest('[data-td73-gym-trainer]');
- if(gym){if(window.takDexOpenGymFromMapV73?.(gym.dataset.td73GymTrainer,game.value)){
-  gymReturnPending=true;gymReturnScroll=window.scrollY;$('backPlanner').textContent='← Maps';page.hidden=true;
+ if(gym){const scroll=window.scrollY;if(window.takDexOpenGymFromMapV73?.(gym.dataset.td73GymTrainer,game.value)){
+  gymReturnPending=true;gymReturnScroll=scroll;$('backPlanner').hidden=false;$('backPlanner').textContent='← Maps';page.hidden=true;
  }}
 });
 let gymReturnPending=false,gymReturnScroll=0;
 $('backPlanner').addEventListener('click',e=>{
  if(!gymReturnPending)return;
- e.preventDefault();e.stopImmediatePropagation();gymReturnPending=false;$('backPlanner').textContent='← More';
+ e.preventDefault();e.stopImmediatePropagation();gymReturnPending=false;$('backPlanner').hidden=true;$('backPlanner').textContent='← Battle';
  $('plannerPage').hidden=true;page.hidden=false;
  requestAnimationFrame(()=>window.scrollTo(0,gymReturnScroll));
 },true);
-for(const tabId of ['teamsTab','battleTab','dexTab','moreTab'])$(tabId).addEventListener('click',()=>{if(gymReturnPending){gymReturnPending=false;$('backPlanner').textContent='← More';}},true);
+for(const tabId of ['teamsTab','battleTab','dexTab','moreTab'])$(tabId).addEventListener('click',()=>{if(gymReturnPending){gymReturnPending=false;$('backPlanner').hidden=true;$('backPlanner').textContent='← Battle';}},true);
 // Keep Maps immediately above Offline Data after all More tools initialize.
 const offlineMenuButton=$('td59OpenOffline');
 if(offlineMenuButton?.parentElement)offlineMenuButton.before($('openMaps'));

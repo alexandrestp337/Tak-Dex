@@ -1,3 +1,4 @@
+const {openMore}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
 const {mkdirSync,readFileSync}=require('node:fs');
 const {createServer}=require('node:http');
@@ -44,7 +45,7 @@ const server=createServer((req,res)=>{
    assert.equal(await page.locator('#td78Build,meta[name="takdex-preview"],meta[name="takdex-map-artwork"]').count(),0);
    assert.equal(await page.locator('meta[name="takdex-version"]').getAttribute('content'),targetVersion);
    assert.equal(await page.locator('footer').innerText(),'Tak-Dex\nDeveloped by WHOASP');
-   await page.locator('#moreTab').click();
+   await openMore(page);
    await page.locator('#td70OpenAbout').click();
    await page.locator('#td70AboutPage').getByText('Web version: '+targetVersion,{exact:true}).waitFor();
    if(evidence){
