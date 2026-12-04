@@ -5,11 +5,77 @@ const origin=process.argv[2]||'http://127.0.0.1:18727/';
 const future={name:'Future Sight',type:'psychic',power:100,accuracy:100,damageClass:'special'};
 const air={name:'Air Slash',type:'flying',power:75,accuracy:95,damageClass:'special'};
 const psychic={...future,name:'Psychic',power:90};
+const winText=/Est\. (?:opponent )?win|Win forecast unavailable/i;
 const fixture={
  own:[{name:'Espeon',id:196,level:35,types:['psychic'],battleStats:{hp:109,speed:95,'special-attack':111,'special-defense':100},moves:[future]}],
  opp:[{name:'Swanna',id:581,level:39,types:['water','flying'],battleStats:{hp:113,speed:86,'special-attack':98,'special-defense':65},heldItem:'Sitrus Berry',moves:[air]}],
  gen:5,game:'Black 2'
 };
+
+async function marlon(browser){
+ const game='Black 2';
+ // Synthetic stat offsets match the owner's damage observations. Let the app
+ // load the actual Marlon preset, move metadata and stat/damage logic.
+ const flygon={id:330,name:'flygon',level:61,shiny:true,ability:'levitate',item:'Lucky Egg',
+  statAdjustments:{attack:25,'special-attack':28},
+  moves:['dragon-pulse','earth-power','crunch','fly'].map(name=>({name}))};
+ const id='marlon-fixture',value={id,name:id,game,pokemon:[flygon]};
+ const page=await browser.newPage({viewport:{width:412,height:850},isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
+ try{
+  await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+  await page.addInitScript(({id,value})=>{
+   localStorage.setItem('takdex-v78-state-v1',JSON.stringify({schema:2,revision:1,teams:{[id]:{value,revision:1}},plans:{},links:{}}));
+   localStorage.setItem('takdex-v71-active-team',id);
+  },{id,value});
+  await page.goto(origin);
+  await page.locator('#moreTab').click();
+  await page.locator('#openPlanner').click();
+  await page.locator('#planMode').selectOption('gym');
+  await page.locator('#planTrainer').selectOption('Marlon');
+  const duel=page.locator('#td74Focus'), strip=page.locator('#td74OwnChips'), cards=duel.locator('.td76-move-card');
+  const select=name=>page.locator('#td74OppChips').getByRole('button',{name,exact:true}).click();
+  const waitMove=name=>duel.getByRole('button',{name,exact:true}).first().waitFor();
+  const rows=async()=>cards.locator('.td76-move-link').allTextContents();
+  await select('Carracosta');
+  await waitMove('Earth Power');
+  assert.match(await duel.innerText(),/Flygon[\s\S]*Levitate[\s\S]*Lv 61 · ✨[\s\S]*Lucky Egg[\s\S]*Carracosta[\s\S]*Sturdy[\s\S]*Lv 49/);
+  assert.deepEqual(await rows(),['Earth Power','Scald','Dragon Pulse','Crunch','Crunch','Smack Down','Fly','Shell Smash']);
+  for(const [i,damage,ko] of [[0,'218–260 HP · 158–188%',true],[2,'109–130 HP · 79–94%',true],
+   [4,'41–49 HP · 30–36%',false],[6,'23–27 HP · 17–20%',false]]){
+   const text=await cards.nth(i).innerText();
+   assert.ok(text.includes(damage),text);
+   assert.equal(text.includes('Guaranteed 2HKO'),ko);
+  }
+  assert.match(await cards.nth(0).getAttribute('class'),/td74-effect-safe/);
+  assert.match(await cards.nth(6).getAttribute('class'),/td74-effect-danger/);
+  assert.match(await cards.nth(6).innerText(),/Charges first/);
+  assert.equal(await duel.locator('.td76-turn-order').innerText(),'Strikes first');
+  assert.equal(await strip.locator('.td74-crowned').count(),1);
+  assert.doesNotMatch(await duel.innerText(),winText);
+
+  await select('Wailord');
+  await waitMove('Bounce');
+  assert.match(await duel.innerText(),/Wailord[\s\S]*Water Veil[\s\S]*Lv 49/);
+  assert.deepEqual(await rows(),['Dragon Pulse','Scald','Earth Power','Rollout','Crunch','Bounce','Fly','Amnesia']);
+  assert.equal(await duel.locator('.td76-turn-order').innerText(),'Faster at equal priority');
+  assert.equal(await duel.locator('.td76-turn-order').getAttribute('data-side'),'own');
+  assert.match(await strip.locator('.td74-crowned').getAttribute('title'),/Modeled replies only/);
+  assert.match(await cards.nth(5).innerText(),/Est\. \d+–\d+ HP[\s\S]*Charges first/);
+  assert.doesNotMatch(await duel.innerText(),winText);
+
+  await select('Jellicent');
+  await waitMove('Ominous Wind');
+  assert.deepEqual(await rows(),['Crunch','Scald','Dragon Pulse','Brine','Earth Power','Ominous Wind','Fly','Recover']);
+  assert.equal(await strip.locator('.td74-corner-rank').count(),1);
+  assert.doesNotMatch(await strip.locator('.td74-crowned').getAttribute('title'),/Modeled replies only/);
+  assert.doesNotMatch(await duel.innerText(),winText);
+  await select('Carracosta');
+  await waitMove('Smack Down');
+  assert.equal((await rows())[0],'Earth Power');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),412);
+  console.log('Black 2 Marlon preset · exact damage and Sturdy 2HKO, both move lists, Wailord partial rank/Speed, Jellicent and switch-back passed');
+ }finally{await page.close();}
+}
 
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
@@ -32,7 +98,8 @@ const fixture={
     assert.match(await delayed.innerText(),/PWR 100 · ACC 100%/);
     assert.match(await delayed.innerText(),/70–84 HP · 62–74%/);
     assert.match(await delayed.innerText(),/Hits on turn 3/);
-    assert.match(await delayed.innerText(),/Est. win —/);
+    assert.doesNotMatch(await duel.innerText(),winText);
+    assert.equal(await duel.locator('.td76-turn-order').innerText(),'Faster at equal priority');
     assert.doesNotMatch(await delayed.innerText(),/Guaranteed|2HKO|100% win/);
     assert.equal(await page.locator('#td74OwnChips .td74-crowned').count(),0);
     assert.match(await duel.locator('article.td76-move-card').filter({hasText:'Air Slash'}).innerText(),/30–36%/);
@@ -67,6 +134,7 @@ const fixture={
     assert.match(await card('Revenge').innerText(),/damage received/);
     await score('Endeavor','—');await score('Screech','—');
     assert.equal(await matchups.locator('.td76-move-link').first().innerText(),'Revenge');
+    assert.doesNotMatch(await matchups.innerText(),winText);
     assert.equal(await page.locator('#td76BattleStrip .td74-crowned').count(),1);
     assert.equal(await page.evaluate(()=>analyze(current.pokemon[0],foe,5).best.name),'Revenge');
     if(process.env.TD_BATTLE_EVIDENCE&&width===360&&!light)
@@ -76,6 +144,7 @@ const fixture={
     await matchups.locator('.expand-details > summary').click();
     assert.deepEqual(await card('Fly').locator('.td76-move-score').allTextContents(),
      Array(2).fill('Score '+(baseline?'—':Math.round(90*.95*4*factor/2))));
+    assert.doesNotMatch(await matchups.innerText(),winText);
     await page.evaluate(()=>{doubleMode=false;foe2=null;});
 
     await page.evaluate(async()=>{
@@ -98,5 +167,6 @@ const fixture={
     console.log(width,light?'light':'dark',baseline?'baseline suppression reproduced':'Battle scores and tactical controls passed');
    }finally{await page.close();}
   }
+  if(!baseline)await marlon(browser);
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

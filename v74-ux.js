@@ -34,7 +34,6 @@ function loaded(side,index){const src=roster(side)[index];if(!src?.name||!last)r
 }
 const outcomes=window.takDexBattleOutcomes;
 function bestMove(a,d,gen){return outcomes.attacks(a,d,gen)[0]||null;}
-function moveSummary(attack,defend,gen){return (attack?.moves||[]).filter(m=>m?.name).map(m=>({m,damage:estimateDamage(attack,defend,m,gen)})).sort((a,b)=>(Number.isFinite(b.damage)?b.damage:-1)-(Number.isFinite(a.damage)?a.damage:-1));}
 function effectivenessClass(mult,incoming){
  if(!Number.isFinite(mult)||mult===1)return 'neutral';
  return (incoming?mult<1:mult>1)?'safe':'danger';
@@ -45,12 +44,12 @@ function rankedMatchups(){
  return roster('own').map((_,i)=>({i,attack:bestMove(loaded('own',i),defender,gen)}))
   .filter(row=>row.attack).sort((a,b)=>outcomes.compareAttacks(a.attack,b.attack)||a.i-b.i);
 }
-function matchupRanks(){return new Map(rankedMatchups().map((row,i)=>[row.i,i+1]));}
-function teamChip(p,i,rank,active,attrs,disabled=false,level=null,showLevel=true){const name=p?.name?(p.nickname||td41PokemonLabel(p.name)):'Empty',best=rank===1,src=p?.name?art(p.id,p.name):'';return `<button type="button" class="td74-mon-chip ${active?'active':''} ${best?'td74-crowned':''}" ${attrs} ${disabled?'disabled':''} aria-pressed="${active}" aria-label="${escape(name)}" title="${escape(name)}${rank?' · matchup #'+rank:''}">${rank?`<span class="td74-corner-rank" aria-label="${best?'Best matchup':'Rank '+rank}">${best?'👑':'#'+rank}</span>`:''}<span class="td74-mon-art">${src?`<img src="${escape(src)}" alt="" loading="eager" decoding="async" data-td62-sprite="${escape(clean(p.name))}" draggable="false">`:'+'}</span><span class="td74-mon-name">${escape(name)}${p?.shiny||p?.saveStats?.shiny?' <span aria-label="Shiny">✨</span>':''}</span>${showLevel||!p?.name?`<small>${p?.name?(level?'Lv '+level:'Lv —'):'Slot '+(i+1)}</small>`:''}</button>`;}
+function matchupRanks(){return new Map(rankedMatchups().map((row,i)=>[row.i,{rank:i+1,partial:row.attack.partial}]));}
+function teamChip(p,i,rank,active,attrs,disabled=false,level=null,showLevel=true,partial=false){const name=p?.name?(p.nickname||td41PokemonLabel(p.name)):'Empty',best=rank===1,src=p?.name?art(p.id,p.name):'';return `<button type="button" class="td74-mon-chip ${active?'active':''} ${best?'td74-crowned':''}" ${attrs} ${disabled?'disabled':''} aria-pressed="${active}" aria-label="${escape(name)}" title="${escape(name)}${rank?' · matchup #'+rank+(partial?' · Modeled replies only':''):''}">${rank?`<span class="td74-corner-rank" aria-label="${(best?'Best matchup':'Rank '+rank)+(partial?' among modeled replies':'')}">${best?'👑':'#'+rank}</span>`:''}<span class="td74-mon-art">${src?`<img src="${escape(src)}" alt="" loading="eager" decoding="async" data-td62-sprite="${escape(clean(p.name))}" draggable="false">`:'+'}</span><span class="td74-mon-name">${escape(name)}${p?.shiny||p?.saveStats?.shiny?' <span aria-label="Shiny">✨</span>':''}</span>${showLevel||!p?.name?`<small>${p?.name?(level?'Lv '+level:'Lv —'):'Slot '+(i+1)}</small>`:''}</button>`;}
 function renderChips(side){
  const rows=roster(side),chosen=side==='own'?ownSelection:oppSelection,ranks=side==='own'?matchupRanks():new Map();
  const host=$(side==='own'?'td74OwnChips':'td74OppChips');if(window.td3HoldActive?.()||host.contains(document.activeElement)&&document.activeElement.matches('[data-td2-level]'))return;const html=Array.from({length:6},(_,i)=>{
- const p=rows[i]||{};return teamChip(p,i,ranks.get(i),i===chosen,`data-td74-side="${side}" data-td74-i="${i}"`,false,p.name?Number(p.level)||50:null);
+ const p=rows[i]||{};return teamChip(p,i,ranks.get(i)?.rank,i===chosen,`data-td74-side="${side}" data-td74-i="${i}"`,false,p.name?Number(p.level)||50:null,true,ranks.get(i)?.partial);
  }).join('');
  if(host.dataset.td62Markup!==html){host.dataset.td62Markup=html;host.innerHTML=html;}
 }
@@ -80,31 +79,30 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  const policy=battle?'base':'context';
  const attacker=battle?a:{...a,currentHP:outcomes.hp(a)},defender=battle?d:{...d,currentHP:outcomes.hp(d)};
  const power=td2Power(m,attacker,defender,gen,policy);
- const score=expectedPower(m,attacker,defender,gen,'min',policy),highScore=expectedPower(m,attacker,defender,gen,'max',policy);
  const rolls=battle||status?null:td78DamageRolls(attacker,defender,m,gen,'min',power);
  const modeledHit=Number.isFinite(outcome?.minimum);
  const boosted=outcome?.boost>0&&modeledHit;
  const high=modeledHit?outcome.maximum:rolls?.at(-1)??null;
  const low=modeledHit?outcome.minimum:rolls?.[0]??null;
  const mechanic=outcomes.forecastNote(m,a,d,gen);
- const unavailable=Boolean(mechanic)||!battle&&!incoming&&outcomes.unsupportedReply(a,d,gen);
- const label=battle?'Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):'')):
-  unavailable?(incoming?'Est. opponent win —':'Est. win —'):
-  outcome?.verifiedThreat&&!outcome.uncertain&&!outcome.firstOnly?(incoming?'Est. opponent win ':'Est. win ')+(Math.round(outcome.win*1000)/10)+'%':'';
+ let label='';
+ if(battle){
+  const score=expectedPower(m,attacker,defender,gen,'min',policy),highScore=expectedPower(m,attacker,defender,gen,'max',policy);
+  label='Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):''));
+ }
  const hp=battle?null:estimatedHP(d);
  const percent=n=>Math.round(n*100/hp);
  const bound=n=>Math.min(100,percent(n));
- const order=comparison&&!unavailable&&!outcomes.forecastNote(comparison,d,a,gen)?outcomes.orderChance(a,d,m,comparison,gen):null;
+ const order=comparison?outcomes.orderChance(a,d,m,comparison,gen):null;
  const notes=mechanic?[mechanic]:[];
- if(unavailable&&!battle)notes.push('Win forecast unavailable');
  if(!battle){
   if(!mechanic&&TD2_RECHARGE.has(m.name))notes.push('Recharge after hit');
   if(boosted)notes.push('Boost '+Math.round(outcome.boost*100)+'%');
   if((m.meta?.max_hits||0)>1)notes.push('One hit modeled');
   if(outcome){
-   const knockout=outcome.verifiedThreat&&(!unavailable||outcome.firstOnly)?outcomes.koLabel(outcome):'';
+   const knockout=outcome.verifiedThreat&&!outcome.partial?outcomes.koLabel(outcome):'';
    if(knockout)notes.push(knockout);
-   else if(!unavailable&&high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
+   else if(!outcome.partial&&high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
     if(!outcome.verifiedThreat)notes.push('OHKO damage · turn order unknown');
     else if(outcome.acts===0)notes.push('OHKO damage · may be KO’d before attacking');
    }
@@ -119,23 +117,39 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  const type=m.type?pill(m.type):'';
  return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:historicalDelayed?1:report.effective,incoming)}" data-type-effect="${historicalDelayed?1:report.base??''}" data-move-type="${escape(m.type||'')}"><div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(m.name)}</button>${pinType?type:''}</div><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}${td3Stab(stab>1)}</span><small class="td76-move-metrics">${pinType?'':type} PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>${label?`<small class="td76-move-score">${label}</small>`:''}${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small>`}</div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}${notes.length?`<small class="td76-move-note">${escape(notes.join(' · '))}</small>`:''}</article>`;
 }
-function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],first=null,standardOrder=null,comparison=null,pinType=true}={}){
+function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=null,comparison=null,pinType=true}={}){
  if(!a?.moves||!d)return [];
- const moves=battle?a.moves.filter(m=>m?.name):moveSummary(a,d,gen).map(row=>row.m);
- const score=m=>outcomes.forecastNote(m,a,d,gen)?-1:expectedPower(m,a,d,gen,'min','base')??-1;
- if(battle)moves.sort((x,y)=>score(y)-score(x));
- else if(first)moves.sort((x,y)=>Number(y===first)-Number(x===first));
- return [...new Map(moves.map(m=>[td73MoveKey(m.name),m])).values()].map(m=>moveCard(m,a,d,gen,{incoming,battle,outcome:incoming?outcomes.against(a,d,m,comparison,gen):ranked.find(row=>row.m===m),standardOrder,comparison,pinType}));
+ let moves=a.moves.filter(m=>m?.name);
+ if(battle){
+  const score=m=>outcomes.forecastNote(m,a,d,gen)?-1:expectedPower(m,a,d,gen,'min','base')??-1;
+  moves.sort((x,y)=>score(y)-score(x));
+ }else{
+  const preferred=new Set(ranked.map(row=>td73MoveKey(row.m)));
+  const fallback=m=>m.remainingPP===0?-1:td2PerTurn(a,d,m,gen)??-1;
+  const rest=moves.filter(m=>!preferred.has(td73MoveKey(m))).map(m=>({m,value:fallback(m)}));
+  rest.sort((x,y)=>y.value-x.value);
+  moves=[...ranked.map(row=>row.m),...rest.map(row=>row.m)];
+ }
+ const seen=new Set();
+ return moves.flatMap(m=>{
+  const key=td73MoveKey(m);
+  if(seen.has(key))return [];
+  seen.add(key);
+  const outcome=incoming?outcomes.against(a,d,m,comparison,gen):ranked.find(row=>row.m===m);
+  return [moveCard(m,a,d,gen,{incoming,battle,outcome,standardOrder,comparison,pinType})];
+ });
 }
 window.td76QuickMoveCards=(a,d,gen)=>moveCards(a,d,gen,{battle:true,pinType:false}).join('');
 function duelCard(own,foe,a,d,gen,status,context='planner'){
  const battle=context==='battle';
  const attacks=battle?[]:outcomes.attacks(a,d,gen);
- const best=attacks[0], threat=battle?null:outcomes.threat(d,a,gen);
- const knownOrder=best?.n?.type?outcomes.orderChance(a,d,best.m,best.n,gen):null;
- const first=battle?quickOrder(a,d,gen):knownOrder===null||knownOrder===.5?0:knownOrder?1:-1;
- const indicator=first?(battle?'Should strike first':'Strikes first'):
-  battle&&first===0?'Speed too close to call':knownOrder===.5?'Speed tie':'Turn order uncertain';
+ const best=attacks[0], threats=battle?[]:outcomes.threats(d,a,gen);
+ const knownOrder=best?.n?.type&&!best.partial?outcomes.orderChance(a,d,best.m,best.n,gen):null;
+ const ownSpeed=td2Speed(a,gen),opponentSpeed=td2Speed(d,gen);
+ const speedOrder=ownSpeed&&opponentSpeed?Math.sign(ownSpeed-opponentSpeed):null;
+ const first=battle?quickOrder(a,d,gen):knownOrder===null?speedOrder:Math.sign(knownOrder-.5);
+ const indicator=first?(battle?'Should strike first':knownOrder===null?'Faster at equal priority':'Strikes first'):
+  battle&&first===0?'Speed too close to call':first===0?'Speed tie':'Turn order uncertain';
  const orderSide=first||1;
  const orderClass=first>0?'player':first<0?'opponent':'neutral';
  const mon=(p,stats,side)=>{
@@ -149,11 +163,11 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
    ${battle?'':`<small class="td31-duel-level">Lv ${Number(stats?.level||p.level)||50}${shiny?' · ✨':''}</small>`}<small class="td77-duel-item">${escape(item||'')}</small>
   </div>`;
  };
- const unavailable=!battle&&a&&d&&!best&&(a.moves?.some(m=>m?.name&&outcomes.forecastNote(m,a,d,gen))||outcomes.unsupportedReply(a,d,gen));
- const order=unavailable?'<div class="td77-turn-row"><small class="td76-turn-order neutral">Win forecast unavailable</small></div>':a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':'For the modeled move pair'}">${indicator}</small></div>`:'';
+ const order=a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':knownOrder===null?'Based on effective Speed':'For the modeled move pair'}">${indicator}</small></div>`:'';
 
- const outgoing=moveCards(a,d,gen,{battle,ranked:attacks,first:best?.m,standardOrder:knownOrder,comparison:best?.n?.type?best.n:null});
- const incoming=moveCards(d,a,gen,{incoming:true,first:threat?.m,standardOrder:knownOrder===null?null:1-knownOrder,comparison:best?.m});
+ const standardOrder=knownOrder??(speedOrder===null?null:(speedOrder+1)/2);
+ const outgoing=moveCards(a,d,gen,{battle,ranked:attacks,standardOrder,comparison:best?.n?.type?best.n:null});
+ const incoming=moveCards(d,a,gen,{incoming:true,ranked:threats,standardOrder:standardOrder===null?null:1-standardOrder,comparison:best?.m});
  const danger=best?.m&&outcomes.threat(d,a,gen,best.m);
  const warning=danger?.preemptiveKo>0?danger.m.name+(danger.preemptiveKo>=1-1e-10?' is predicted to KO before you attack':' can KO before you attack'):'';
  const opportunity=best?.beforeReplyKo>0?best.m.name+
