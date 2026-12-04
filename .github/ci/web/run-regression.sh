@@ -4,12 +4,7 @@ set -euo pipefail
 lane=${1:?Choose quick, focused, full-browser or package}
 case "$lane" in quick|focused|full-browser|package) ;; *) exit 2 ;; esac
 work=$(mktemp -d "${RUNNER_TEMP:-/tmp}/takdex-web.XXXXXX")
-server_pid=
 cleanup() {
-  if [[ -n $server_pid ]]; then
-    kill "$server_pid" 2>/dev/null || true
-    wait "$server_pid" 2>/dev/null || true
-  fi
   rm -rf -- "$work"
 }
 trap cleanup EXIT
@@ -19,22 +14,8 @@ run_lane() {
   case "$lane" in
     quick) node .github/regression.cjs ;;
     package) node .github/regression.cjs package "${TD_PREVIOUS_WEB_SHA:-}" ;;
-    focused|full-browser)
-      local origin=http://127.0.0.1:18776/
-      python3 -m http.server 18776 --bind 127.0.0.1 >"$work/http.log" 2>&1 &
-      server_pid=$!
-      if ! curl --silent --fail --retry 8 --retry-connrefused --max-time 2 "$origin" -o /dev/null ||
-         ! kill -0 "$server_pid" 2>/dev/null; then
-        printf '%s\n' 'Loopback server failed to start.' >&2
-        cat "$work/http.log" >&2
-        return 1
-      fi
-      if [[ $lane == focused ]]; then
-        node .github/regression.cjs browser "$origin" migration battle-layout
-      else
-        node .github/regression.cjs browser "$origin"
-      fi
-      ;;
+    focused) python3 .github/ci/web/run-browser.py migration battle-layout ;;
+    full-browser) python3 .github/ci/web/run-browser.py ;;
   esac
 }
 

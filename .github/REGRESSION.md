@@ -64,7 +64,7 @@ Add regressions by contract. Extend an existing maintained suite where the fixtu
 
 ## Web CI policy and staged rollout
 
-The [workflow review copy](ci/web-regression.yml) is inert under `.github/ci/`. Its [wrapper](ci/web/run-regression.sh) calls the same canonical runner used locally. Browser tests install lockfile-pinned Playwright and its matching Chromium build only after the Node job passes. Both jobs use a standard Ubuntu runner, an exact Node version, full Git history, pinned official Actions and a contents-read token. Checkout credentials are not persisted. CI uses synthetic fixtures and reports the four named optional retail skips.
+The [workflow review copy](ci/web-regression.yml) is inert under `.github/ci/`. Its [wrapper](ci/web/run-regression.sh) calls the same canonical runner used locally. Browser tests install lockfile-pinned Playwright and its matching Chromium build only after the Node job passes. Both jobs use a standard Ubuntu runner, an exact Node version, full Git history, pinned official Actions and a contents-read token. Checkout credentials are not persisted. CI uses synthetic fixtures and reports the four named optional retail skips. The browser wrapper binds its own loopback socket on port 18776 and verifies the checkout shell before starting Chromium. An occupied port fails the wrapper before any suite runs.
 
 | Trigger after separate activation | Jobs |
 | --- | --- |
