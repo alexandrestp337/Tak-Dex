@@ -7,7 +7,7 @@ const {parse}=require('../../gen5-save.js');
 const fixtures=require('./reference.json');
 
 for(const {file,game,sha256,rows} of fixtures){
- test('Public '+game+' save against PKTool', {skip:!process.env.TAKDEX_REFERENCE_SAVES},()=>{
+ test('Public '+game+' save against PKTool', {skip:process.env.TAKDEX_REFERENCE_SAVES?false:'TAKDEX_REFERENCE_SAVES not configured'},()=>{
   const input=fs.readFileSync(path.join(process.env.TAKDEX_REFERENCE_SAVES,file));
   const digest=()=>crypto.createHash('sha256').update(input).digest('hex');
   assert.equal(digest(),sha256);
