@@ -33,7 +33,7 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
-  const context=await browser.newContext({viewport:{width:412,height:850}});
+  const context=await browser.newContext({viewport:{width:412,height:850},reducedMotion:'reduce'});
   await context.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
   const page=await context.newPage();
   page.setDefaultTimeout(10000);
@@ -93,8 +93,24 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   assert.deepEqual(synchronized.plans[planKey].value.legacyPlanBackup,plan);
   assert.equal(synchronized.plans[planKey].value.slots[0].id,133);
   assert.equal(synchronized.plans[planKey].value.slots[0].plannedMoves[0].move,'');
-  await page.locator('#td72Deadline').click();
-  await page.locator('#td72DeadlineDialog').getByRole('button',{name:'Start of game',exact:true}).click();
+  const deadlineDialog=page.locator('#td72DeadlineDialog');
+  async function setDeadline(label,deadline){
+   await page.locator('#td72Deadline').click();
+   await deadlineDialog.getByRole('button',{name:label,exact:true}).click();
+   await deadlineDialog.waitFor({state:'hidden'});
+   await page.waitForFunction(({key,planKey,deadline})=>
+    document.querySelector('#td77Availability')?.value===deadline&&
+    JSON.parse(localStorage.getItem(key)).plans[planKey].value.deadline===deadline,{key,planKey,deadline});
+  }
+  async function selectSlot(slot){
+   const tile=page.locator(`#td4Slots [data-td4-slot="${slot}"]`);
+   await tile.and(page.locator('[aria-expanded="false"]')).click();
+   await tile.and(page.locator('[aria-expanded="true"]')).waitFor();
+   await page.waitForFunction(({key,planKey,slot})=>
+    !document.querySelector('#td4Edit').hidden&&
+    JSON.parse(localStorage.getItem(key)).plans[planKey].value.editorSlot===slot,{key,planKey,slot});
+  }
+  await setDeadline('Start of game','start');
   const startEditor=page.locator('#td41MoveSlots [data-td78-open-move]').first();
   await startEditor.click();
   const lastResort=page.locator('#td41MoveSlots [data-td78-deadline-status="late"]').getByRole('button',{name:'Select Last Resort',exact:true});
@@ -114,13 +130,12 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
    await wrote;
   }
   await chooseMove(lastResort,'last-resort');
-  await page.locator('#td72Deadline').click();
-  await page.locator('#td72DeadlineDialog').getByRole('button',{name:'Unrestricted',exact:true}).click();
+  await setDeadline('Unrestricted','unrestricted');
   const kept=page.locator('#td41MoveSlots [data-td77-planned-move="last-resort"]');
   await kept.locator('[data-td78-deadline-status="within"]').first().waitFor({state:'attached'});
-  await page.locator('#td72Deadline').click();
-  await page.locator('#td72DeadlineDialog').getByRole('button',{name:'Start of game',exact:true}).click();
-  await page.locator('#td4Slots [data-td4-slot="1"]').click();
+  await setDeadline('Start of game','start');
+  await kept.locator('[data-td78-deadline-status="late"]').first().waitFor({state:'attached'});
+  await selectSlot(1);
   await page.locator('#td4Search').fill('magby');
   const magby=page.locator('#td4SearchResults [data-value="magby"]');
   await magby.waitFor();
@@ -130,7 +145,7 @@ async function open(page){await page.evaluate(id=>td41OpenTeamPlan(id),id);}
   await add.click();
   await page.waitForFunction(({key,planKey})=>JSON.parse(localStorage.getItem(key)).plans[planKey].value.slots[1]?.id===240,{key,planKey});
   assert.equal((await current(page)).plans[planKey].value.slots[0].plannedMoves[0].move,'last-resort');
-  await page.locator('#td4Slots [data-td4-slot="0"]').click();
+  await selectSlot(0);
   const trigger=page.locator('#td41MoveSlots [data-td77-planned-move="last-resort"] [data-td78-open-move]');
   await trigger.press('Shift+Enter');
   const swap=page.locator('#td78SwapMove');

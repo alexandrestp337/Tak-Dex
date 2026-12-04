@@ -3,12 +3,22 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const app=fs.readFileSync(new URL('../../app.js','file://'+__filename),'utf8');
-const part=(from,to)=>app.slice(app.indexOf(from),app.indexOf(to,app.indexOf(from)));
+const part=(from,to)=>{
+ const start=app.indexOf(from),end=app.indexOf(to,start);
+ assert.ok(start>=0&&end>start, `Missing test source boundary: ${from} → ${to}`);
+ return app.slice(start,end);
+};
 const context=vm.createContext({games:[...Array(18).fill(''), 'Black 2']});
-vm.runInContext(part('const chart=','\nconst safe=')+part('function gameGeneration(','\nfunction historicalTypes(').split('\nfunction historicalTypes(')[0].split('\nfunction ')[0]+
- 'function matchup(t,types){return types.reduce((n,d)=>n*(chart[t]?.[d]??1),1)}\n'+
- 'const typesFor=()=>Object.keys(chart);function defensiveEffect(move,p){return matchup(move.type,p.types)};\n'+part(' function matchupDefense(', ' function leagueTargets(')+'\n'+
- part(' function statValue(',' async function suggestedMoves(')+part(' function compositionValue(',' function setDeadlineOptions('),context);
+vm.runInContext([
+ part('const colors=', '\nconst safe='),
+ part('function gameGeneration(', '\nfunction effectText('),
+ part('const TD72_ABILITY_IMMUNITY=', '\nfunction historicalAbilities('),
+ part('function td2AllAbilities(', '\nfunction td2AbilityOptions('),
+ part('function td72AbilityMultiplier(', '\nfunction td72RiskLabel('),
+ part(' const typesFor=', ' function leagueTargets('),
+ part(' function statValue(', ' function unovaResourceSummary('),
+ part(' function compositionValue(', ' const deadlineSelect=')
+].join('\n'),context);
 const index=require('../../db74/planner-v77.json');
 const pokemon=(id,types)=>({types,baseStats:Object.fromEntries(['hp','attack','defense','special-attack','special-defense','speed'].map((k,i)=>[k,index[id][1][i]]))});
 const score=context.compositionValue;
@@ -67,9 +77,11 @@ test('Only the chosen individual can carry known moves across a planned evolutio
  const context=vm.createContext({
   ownedFor:(_,slot)=>slot===0?actual:null,
   lineage:id=>new Set(id===55?[55,54]:[id]),
+  sameMon:(a,b)=>a?.id===b?.id,
   moveKey:move=>move.name.toLowerCase().replaceAll(' ','-')
  });
- vm.runInContext(part(' function retainsMove(', ' function alignedMoves('),context);
+ vm.runInContext(part(' function evolvedBeyondTarget(', ' function ownershipPlans(')+
+  part(' function retainsMove(', ' function alignedMoves('),context);
  assert.equal(context.retainsMove({}, {id:55},'scratch',0,owned),true);
  assert.equal(context.retainsMove({}, {id:55},'scratch',0,wild),false);
  assert.equal(context.retainsMove({}, {id:55},'scratch',1,owned),false);
