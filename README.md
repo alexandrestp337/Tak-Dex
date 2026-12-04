@@ -4,58 +4,46 @@
 
 [Open Tak-Dex](https://alexandrestp337.github.io/Tak-Dex/)
 
-Tak-Dex is a free, unofficial Pokémon team builder, battle calculator and playthrough companion. It combines team planning, generation-specific matchup analysis, move and evolution reference information, and interactive region maps in one mobile-friendly web app. Saved teams and plans stay on the device.
+Tak-Dex is a free, unofficial Pokémon team builder, battle calculator and playthrough companion. It combines generation-specific reference data, team planning and interactive maps in a mobile-friendly Web app.
 
-> **Production · V78-STABLE.** Final Web release. [Release notes](.github/v78/FINAL-FUNCTIONAL.md#v78-stable-web-release)
+**Current Web release:** [V13.2-WEB-STABLE](https://github.com/alexandrestp337/Tak-Dex/tree/V13.2-WEB-STABLE). More → About Tak-Dex displays **V13 Web STABLE**. [Battle score correction and verification](.github/v78/V13-WEB.md#final-v13-battle-score-correction)
 
-## Tools
+## Find your way around
 
-| Tool | Features |
+| Open | What you can do |
 | --- | --- |
-| Team Builder | Save up to six Pokémon per team, select game, moves, nickname and actual ability; evolve Pokémon, inline single-Pokémon editor with unsaved roster preview, move PWR/ACC and explicit Save, import/export team JSON. |
-| Team Planner | Separate current and planned teams, game-specific goal moves, coverage-preserving recommendations and legal alternatives, replacement candidates, acquisition timing where verified, HM planning, actual/planned League coverage. |
-| Battle | Base-stat matchup and attack scoring, type effectiveness, STAB, known abilities, conditional power and move reliability. |
-| 6v6 Battle Planner | Saved or custom teams, trainer presets, save/rename custom opponents with one Save action, manual levels, held items, abilities and final stat adjustments, estimated damage, attack ranking and turn order. |
-| Pokédex | Search Pokémon, view types, abilities, base stats, evolution paths, learnsets, encounters and suggested moves. |
-| Comparison | Compare two Pokémon and their evolution branches side by side. |
-| Move Checker | Move details, historical stats, game-specific learning methods, By Type filters and evolution compatibility. |
-| TM/HM Compatibility | Team compatibility indicators for current species and eligible evolutions, machine locations where indexed. |
-| Interactive Maps | Emerald, Platinum, Black, White, Black 2 and White 2. Search indexed locations, Pokémon, items, TM/HMs, tutors, NPCs, services and story events. Zoom, fullscreen and linked reference tools. |
-| Offline Data | Download and manage game reference and artwork packs. The essential app shell installs first. Regional assets load separately, and incomplete packs can be resumed. |
+| Team | Build and save six-Pokémon teams, update party details, import/export team JSON, and import supported Generation V saves. Open Team Planner from your team to plan moves and evolutions, check acquisition requirements, and review type, HM and League coverage. |
+| Battle | Compare matchups in Single or Double Battle. Check type effectiveness, STAB, move scores and tactical warnings. |
+| Pokédex | Look up species, abilities, base stats, evolutions, learnsets and encounters. |
+| More → 6v6 Battle Planner | Use a saved team or custom roster against trainer presets or saved opponents. Review damage, turn order and attack rankings with configurable opponent and battle stats. |
+| More → Move Checker | Search moves by name or browse by type, TM or HM. Check game-specific stats, acquisition, machine locations and compatibility for current Pokémon and eligible evolutions. |
+| More → Pokémon Comparison | Compare two Pokémon and their evolution branches. |
+| More → Interactive Maps | Browse Emerald, Platinum, Black, White, Black 2 and White 2. Search indexed Pokémon, locations, items, machines, tutors and services. |
+| More → Offline Data | Manage downloaded game reference and artwork packs. The app shell and optional packs are stored separately. |
 
-## Bundled database
+The game selector spans 34 editions from Red and Blue through Scarlet and Violet. Trainer, encounter and acquisition coverage varies by edition. Battle damage and forecasts are estimates. See the in-app More → About Tak-Dex → Database Coverage for details.
 
-Version-pinned PokéAPI CSV data supplies core Pokémon, move, learnset, machine and encounter records. The source snapshot contains 88,755 encounter rows, 574,073 learnset rows and 1,841 machine assignments across supported game groups. The published catalog excludes the unobtainable FireRed/LeafGreen HM08 Dive assignment and its 76 machine-learnset rows (573,997 learnset rows and 1,840 machine assignments remain). BDSP and Scarlet/Violet have no encounter rows in this snapshot; lack of records is not evidence of unavailability. Species/evolution details, artwork, and trainer data still use existing sources and offline downloads. See `db74/LICENSE-PokeAPI.md` for the data source license.
+## Local development
 
-## Supported game selections
+Tak-Dex uses HTML, CSS and JavaScript. From the root of the branch or exact release you intend to inspect, serve the complete checkout locally. There is no application build step.
 
-34 game selections: Red, Blue, Yellow; Gold, Silver, Crystal; Ruby, Sapphire, Emerald, FireRed, LeafGreen; Diamond, Pearl, Platinum, HeartGold, SoulSilver; Black, White, Black 2, White 2; X, Y, Omega Ruby, Alpha Sapphire; Sun, Moon, Ultra Sun, Ultra Moon; Sword, Shield, Brilliant Diamond, Shining Pearl; Scarlet, Violet.
+```sh
+python3 -m http.server 18776 --bind 127.0.0.1
+```
 
-Maps are available for Emerald, Platinum and the four Unova versions. Normal and Challenge Mode first-challenge and League rematch presets for Black 2 / White 2 are included. Challenge presets estimate stats using the underlying Normal Mode level and 30 IVs; nature and EVs remain estimates. Other trainer rematches, progression prerequisites and encounter/search coverage are not exhaustive. Battle scores and damage are estimates, not a complete battle simulator. Pokémon form availability is generation-filtered; game-specific exceptions remain subject to verification.
+Open `http://127.0.0.1:18776/` instead of opening `index.html` as a local file. Service-worker testing needs localhost or HTTPS. Use a dedicated branch for changes and the [local regression guide](.github/REGRESSION.md) for maintained test commands, prerequisites and coverage. Android is released separately.
 
-## Getting started
+## Storage, feedback and privacy
 
-1. Open the website and create a Team Builder team with the game you are playing.
-2. Add Pokémon, moves and actual abilities; open Team Planner for goals, acquisition, HM and League coverage.
-3. Use Battle for fast type matchups or More → 6v6 for detailed opponent presets and level-based estimates.
-4. Use Pokédex, Move Checker and Maps for in-game reference. Tap linked entries to open the corresponding tool. Contextual Back in Pokédex restores the originating screen.
-5. Export your team JSON before clearing browser storage or changing devices. Offline data and teams are stored locally; deleting browser storage can remove both.
+Teams, plans, preferences and downloaded packs stay in browser storage. Linked or imported save files are read locally. Export team JSON before changing devices or clearing browser data, which can remove teams, plans and downloads. Some reference data and artwork can be requested from external sources when they are not available locally.
 
-## Development and installation
+More → Send feedback requires a configured public Formspree form ID in `feedback-config.js`. When configured, pressing **Send** sends the category, message, optional reply email and app version to the delivery service. Keep credentials and sensitive information out of feedback and repository files.
 
-Vanilla HTML, CSS and JavaScript, served from GitHub Pages. Keep all existing assets when applying replacement archives. Test the Development branch via Live Server or `python -m http.server 8000`; do not run the app directly as a `file://` page if testing service workers. Use a secure origin (HTTPS or localhost) for offline functionality.
+## Sources, licenses and credits
 
-Android lives in a separate Capacitor project. Its released native baseline is V9. The V10.2 source audit informs the later native integration stage, including save permissions and a physical-device check. Preserve package ID `io.github.alexandrestp337.takdex` and the original signing key.
-
-## Feedback and privacy
-
-More → Send feedback is designed to submit bug reports, feature requests and suggestions directly in the app without exposing the developer's recipient email. It requires a configured Formspree form identifier in `feedback-config.js` (configure the public form ID locally; never commit private credentials). Until configured, sending is disabled. The category, message, optional reply email and app version go to the external delivery service only when Send is pressed. Do not include private credentials or sensitive information.
-
-## Sources and credits
-
-- [PokéAPI](https://pokeapi.co/) — Pokémon, moves, sprites and version-specific reference data.
-- [Pokémon Database](https://pokemondb.net/), [Bulbapedia](https://bulbapedia.bulbagarden.net/) and [Serebii](https://www.serebii.net/) — game-specific mechanics, trainer, move and location reference checks.
-- [MewMaps](https://www.mewmaps.org/) — approved original Unova region map artwork for Black, White, Black 2 and White 2. Preserve source attribution and original image resolution.
-- Pokémon and associated names, images and trademarks belong to their respective owners. This is an unofficial fan project, not affiliated with Nintendo, Game Freak or The Pokémon Company.
+- [PokéAPI](https://pokeapi.co/) supplies core Pokémon, move, machine, encounter and artwork data. See the [bundled PokéAPI license](db74/LICENSE-PokeAPI.md).
+- [Pokémon Database](https://pokemondb.net/), [Bulbapedia](https://bulbapedia.bulbagarden.net/) and [Serebii](https://www.serebii.net/) are references for mechanics, trainers, moves and locations.
+- [MewMaps](https://www.mewmaps.org/) supplies the original Unova map artwork for Black, White, Black 2 and White 2. Preserve the source attribution and original image resolution.
+- Pokémon and associated names, images and trademarks belong to their respective owners. Tak-Dex is an unofficial fan project independent of Nintendo, Game Freak and The Pokémon Company.
 
 **Developed by WHOASP**
