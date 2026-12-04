@@ -6716,8 +6716,8 @@ document.addEventListener('keydown',event=>{
   return `data-readiness-status="${status}" title="${readinessLabels[status]}"`;
  }
  const readinessViews=new Map();
- function readinessView(){
-  const key=JSON.stringify([state.game,actual()?.id||'']);
+ function readinessView(game=state.game,teamId=actual()?.id||''){
+  const key=JSON.stringify([game,teamId]);
   if(!readinessViews.has(key))readinessViews.set(key,{gym:'',league:'',rematch:false,open:new Map()});
   return readinessViews.get(key);
  }
@@ -6804,16 +6804,16 @@ document.addEventListener('keydown',event=>{
   };
  }
  window.addEventListener('td77:progression',event=>{
-  if(!state||actual()?.id!==event.detail?.teamId)return;
-  const step=window.tdUxVerifiedBadgeAdvance?.(state.game,event.detail.badgeTransition);
-  if(!step)return;
-  const gym=step.gyms[step.after];
-  if(gym){
-   const trainers=leagueTargets(state.game).filter(t=>t.gym);
-   const name=gym.trainer.split(' / ').find(n=>trainers.some(t=>t.name===n));
-   if(name)readinessView().gym=name;
-  }
-  if(!page.hidden)renderReadiness($('td77Gyms'),true);
+  const team=teams.find(t=>t.id===event.detail?.teamId);
+  if(!team)return;
+  const step=window.tdUxVerifiedBadgeAdvance?.(team.game,event.detail.badgeTransition);
+  const upcoming=step?.gyms[step.after];
+  if(!upcoming)return;
+  const presets=trainerPresetSet(team.game,'gym');
+  const name=upcoming.trainer.split(' / ').find(n=>presets?.[n]);
+  if(!name)return;
+  readinessView(team.game,team.id).gym=name;
+  if(state?.game===team.game&&actual()?.id===team.id&&!page.hidden)renderReadiness($('td77Gyms'),true);
  });
  function placeInlineEditor(){
   const grid=$('td4Slots'),edit=$('td4Edit'),tiles=[...grid.querySelectorAll(':scope > [data-td4-slot]')];
