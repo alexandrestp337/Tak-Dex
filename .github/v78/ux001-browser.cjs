@@ -215,8 +215,12 @@ async function touchRoute(browser){
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await page.locator('#moreTab').waitFor();
   assert.equal(await page.locator('#teamsPage').isVisible(),true);
-  await page.locator('#moreTab').tap();
-  assert.equal(await page.locator('#morePage').isVisible(),true);
+  await page.waitForTimeout(350);
+  const more=await page.locator('#moreTab').boundingBox();
+  const touchPoints=[{x:Math.round(more.x+more.width/2),y:Math.round(more.y+more.height/2)}];
+  await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints});
+  await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.locator('#morePage').waitFor();
   assert.equal(await page.locator('#moreTab').isVisible(),false);
   assert.deepEqual(errors,[]);
   console.log('Chromium emulated touch opens the shortcut row by drag without navigating, then collapses after actual activation');

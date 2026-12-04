@@ -2630,12 +2630,12 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #battlePage .td-ux-assignment summary::-webkit-details-marker{display:none}
 #battlePage .td-ux-assignment :is(details:not([open]) .td-ux-fewer-label,details[open] .td-ux-more-label){display:none}
 
-.main-tabs.td-ux-nav{display:flex;flex-direction:column;touch-action:pan-x}
+.main-tabs.td-ux-nav{display:flex;flex-direction:column;touch-action:none}
 .td-ux-nav-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:100%;position:relative}
 .main-tabs .td-ux-nav-secondary{padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid var(--edge)}
 .main-tabs .td-ux-nav-row[hidden]{display:none!important}
 .td-ux-nav-hint{position:absolute;left:50%;top:2px;transform:translateX(-50%);height:2px;width:24px;border-radius:2px;background:var(--muted);opacity:.75;pointer-events:none}
-.main-tabs.td-ux-nav button{min-height:60px;touch-action:pan-x}
+.main-tabs.td-ux-nav button{min-height:60px;touch-action:none}
 .main-tabs.td-ux-nav .td-ux-nav-secondary button.selected::before{top:61px!important}
 .td-ux-nav-icon{display:block;width:34px;height:34px;flex:0 0 34px;background:currentColor;mask:var(--shortcut-icon) center/contain no-repeat;transform:translateY(-3px);margin:0 auto -10px}
 #morePage #customization #moreTheme{filter:none!important;background:var(--surface)!important;border:1px solid var(--edge)!important;color:var(--text)!important}
@@ -2656,3 +2656,14 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .td-ux-nav-choices:empty{display:none}
 .td-ux-nav-choices button{border:1px solid var(--edge)}
 #navigationEditor>.tool-link{min-height:44px;padding:10px 16px}
+/* Shared disclosure proportions from the approved compact Battle cards. */
+:is(#battlePage,#plannerPage) .td76-move-card{row-gap:2px;padding-block:5px}
+:is(#battlePage,#plannerPage) .td76-move-meta{gap:2px}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-summary{min-height:19px}
+:is(#battlePage,#plannerPage) .td76-move-expand>.td71-chevron{width:7px!important;height:7px!important;border-width:0 1.5px 1.5px 0!important;right:8px!important}
+:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-note){line-height:1.18}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-note{font-size:.69rem}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-damage-track{height:6px}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-head .pill{font-size:.67rem}
+#battlePage .td-ux-assignment{padding-bottom:2px}
+#battlePage .td-ux-assignment summary{min-height:18px;line-height:18px;padding-block:0}
