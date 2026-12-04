@@ -116,7 +116,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  const type=m.type?pill(m.type):'';
  const disclosure=paired?'':`<button type="button" class="td76-move-expand td71-disclosure" aria-label="Details for ${escape(m.name)}" aria-expanded="false" data-td-ux-disclosure="${escape(disclosureKey)}"><span class="td71-chevron" aria-hidden="true"></span></button>`;
  return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:historicalDelayed?1:report.effective,incoming)}" data-type-effect="${historicalDelayed?1:report.base??''}" data-move-type="${escape(m.type||'')}">
-  <div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(m.name)}</button>${type}</div>
+  <div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(pretty(m.name))}</button>${type}</div>
    <div class="td76-move-summary"><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}</span>${label?`<small class="td76-move-score">${label}</small>`:''}${td3Stab(stab>1)}${disclosure}</div>
    <div class="td76-move-spec" hidden><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><small class="td76-move-metrics">PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small></div>
    ${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small>`}
@@ -216,7 +216,6 @@ window.td3RenderSingleBattle=function(team,target,ranked,gen){
  if(!rows[battleOwnIndex]||rows[battleOwnIndex].saveStats?.egg){
   battleOwnIndex=ranked[0]?rows.indexOf(ranked[0].p):rows.findIndex(p=>p&&!p.saveStats?.egg);
  }
- singleSelections.set(key,battleOwnIndex);
  window.td76RenderBattleStrip(team,ranked);
  const selected=rows[battleOwnIndex];
  host.innerHTML=selected?duelCard(selected,target,td33BaseBattleMon(selected),td33BaseBattleMon(target),gen,'','battle'):'<p>Add Pokémon to your team.</p>';
@@ -231,7 +230,7 @@ battleStrip.addEventListener('click',e=>{
   if(currentPair.includes(index))return;
   const anchor=doubleSelections.get(key)?.anchor;
   const keep=currentPair.includes(anchor)?anchor:currentPair[0];
-  doubleSelections.set(key,{pair:Number.isInteger(keep)?[keep,index]:[index],anchor:index});
+  doubleSelections.set(key,{pair:Number.isInteger(keep)?[keep,index]:[index],anchor:index,manual:true});
  }else singleSelections.set(key,index);
  showBattle();
  battleStrip.querySelector(`[data-td3-battle-slot="${index}"]`)?.focus({preventScroll:true});
@@ -242,7 +241,7 @@ for(const [id,source] of [['matchups','battle'],['td74Focus','planner']]){
   if(disclosure){toggleMoveDisclosure(disclosure);return;}
   const pair=event.target.closest('[data-td-ux-pair]');
   if(pair){
-   doubleSelections.set(quickBattleContextKey(),{pair:pair.dataset.tdUxPair.split(',').map(Number)});
+   doubleSelections.set(quickBattleContextKey(),{pair:pair.dataset.tdUxPair.split(',').map(Number),manual:true});
    showBattle();return;
   }
   const button=event.target.closest('[data-td76-move]');
@@ -278,7 +277,7 @@ function doubleAssignment(actors,opponents,assignment,gen,key){
  const row=i=>`<div class="td-ux-move-row">${lists.map(list=>list[i]||'<div></div>').join('')}<button type="button" class="td76-move-expand td71-disclosure" aria-label="Details for paired moves ${i+1}" aria-expanded="false" data-td-ux-disclosure="${escape(key+'|'+i)}"><span class="td71-chevron" aria-hidden="true"></span></button></div>`;
  const count=Math.max(...lists.map(list=>list.length));
  return `<article class="card td-ux-assignment"><div class="td-ux-matchup-pair">${actors.map((a,i)=>`<div class="td-ux-double-identity">${doubleIdentity(a)}<small>VS</small>${doubleIdentity(opponents[assignment[i]])}</div>`).join('')}</div>
- ${count?row(0):''}${count>1?`<details data-td-ux-more="${escape(key+'|more')}"><summary>More moves</summary>${Array.from({length:count-1},(_,i)=>row(i+1)).join('')}</details>`:''}</article>`;
+ ${count?row(0):''}${count>1?`<details data-td-ux-more="${escape(key+'|more')}"><summary><span class="td-ux-more-label">More moves</span><span class="td-ux-fewer-label">Fewer moves</span></summary>${Array.from({length:count-1},(_,i)=>row(i+1)).join('')}</details>`:''}</article>`;
 }
 window.tdUxRenderDouble=function(team,opponents,gen){
  const key=quickBattleContextKey(team), mons=team.pokemon.map(p=>p&&!p.saveStats?.egg?td33BaseBattleMon(p):null),plans=[];
@@ -290,7 +289,7 @@ window.tdUxRenderDouble=function(team,opponents,gen){
  plans.sort((a,b)=>b.rank-a.rank);
  const selection=doubleSelections.get(key);
  let pair=selection?.pair;
- if(pair?.length!==2||pair.some(i=>!mons[i])){
+ if(!selection?.manual||pair?.length!==2||pair.some(i=>!mons[i])){
   pair=plans[0]?.pair||mons.flatMap((p,i)=>p?[i]:[]).slice(0,2);
   doubleSelections.set(key,{pair});
  }
@@ -672,7 +671,10 @@ window.tdUxRememberBattleView=()=>{
 function reflectBattle(){
  const value=mode();
  tabs.hidden=value===null;
- if(value===null)return;
+ if(value===null){
+  $('foeResults').hidden=true;$('foeResults2').hidden=true;
+  return;
+ }
  lastMode=value;
  renderedKey=key(value);
  modeButtons.forEach((button,index)=>button.setAttribute('aria-selected',String(index===value)));
@@ -777,7 +779,7 @@ const actions={
  map:()=>window.takDexMapsV73?.open(),
  move:()=>window.tdUxOpenMoveChecker?.(),
  type:()=>window.tdUxOpenTypeChecker?.(),
- planner:()=>{if(current)window.td41OpenTeamPlan?.(current.id);else activateMainPage(0);}
+ planner:()=>window.tdUxOpenTeamPlanner?.()
 };
 const buttons=new Map(Object.keys(labels).map(name=>[name,buttonFor(name,true)]));
 const hint=document.createElement('span');hint.className='td-ux-nav-hint';hint.setAttribute('aria-hidden','true');
@@ -812,7 +814,7 @@ bar.addEventListener('click',event=>{
 },true);
 function reflectNavigation(){
  const page=[...document.querySelectorAll('main > section')].find(el=>!el.hidden)?.id;
- const names={teamsPage:'team',battlePage:'battle',plannerPage:'battle',dexPage:'dex',morePage:'more',td4TeamPlannerPage:'planner',mapsPage:'map',td68MovePage:'move',typeCheckerPage:'type'};
+ const names={teamsPage:'team',battlePage:'battle',plannerPage:'battle',dexPage:'dex',typeExplorerPage:'dex',morePage:'more',td4TeamPlannerPage:'planner',mapsPage:'map',td68MovePage:'move',typeCheckerPage:'type'};
  const destination=names[page]||'more';
  for(const [name,button] of buttons){
   button.classList.toggle('selected',name===destination);

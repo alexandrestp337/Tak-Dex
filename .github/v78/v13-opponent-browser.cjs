@@ -135,7 +135,7 @@ const pref='takdex-v13-opponent:'+JSON.stringify(['Black 2',id]);
     assert.equal(await level.inputValue(),'39');
     await page.waitForFunction(()=>document.querySelector('#planOpp [data-i="0"][data-move-index="0"][data-field="move"]')?.value==='Air Slash');
     assert.equal(await move.inputValue(),'Air Slash');
-    await page.locator('#planGame').selectOption('White 2');
+    await openGameTeam(page);await page.locator('#planGame').selectOption('White 2');
     await page.locator('#planTeam').selectOption('white');
     await page.locator('#planMode').selectOption('gym');
     await page.locator('#planTrainer').selectOption('Clay');

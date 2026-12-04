@@ -214,7 +214,8 @@
      manualRevision:(link.manualRevision||0)+Number(manual||relink),publishedRevision:saved.revision});
     return {code:actualChanged||progressChanged||inventoryChanged||resourcesChanged||difficultyChanged||!previous?'updated':'unchanged',
      actualChanged,progressChanged,inventoryChanged,resourcesChanged,difficultyChanged,published:true,
-     badgeTransition:!relink&&previous?.trainerKey===next.trainerKey?
+     badgeTransition:!relink&&previous?.trainerKey===next.trainerKey&&Number.isInteger(previous.sequence)&&
+      ((next.sequence-previous.sequence)&0xffff)<0x8000?
       {before:previous?.progression,after:next.progression}:null,
      ...(planChanged&&{planKey,priorPlan,previousParty:team.pokemon})};
    });

@@ -1574,12 +1574,12 @@ function showBattle(){
  if(!foe){$('matchups').innerHTML='<p>Select an opponent above.</p>';return}
  if(doubleMode&&!foe2){$('matchups').innerHTML='<p>Select the second opponent to compare both threats.</p>';return}
  const gen=gameGeneration(current.game),opponents=(doubleMode?[foe,foe2]:[foe]).map(p=>td33BaseBattleMon(p));
+ if(doubleMode){window.tdUxRenderDouble?.(current,opponents,gen);return;}
  const ranked=current.pokemon.filter(p=>p&&!p.saveStats?.egg).map(p=>{
   const reports=opponents.map(o=>analyze(td33BaseBattleMon(p),o,gen));
   const score=reports.reduce((s,r)=>s+r.score,0)/reports.length;
   return {p,reports,score,worst:Math.max(...reports.map(r=>r.worst))};
  }).filter(row=>row.reports.some(report=>report.best)).sort((a,b)=>b.score-a.score);
- if(doubleMode){window.tdUxRenderDouble?.(current,opponents,gen);return;}
  window.td3RenderSingleBattle?.(current,foe,ranked,gen);
 
 }
@@ -1598,7 +1598,7 @@ function toggleTheme(){document.body.classList.toggle('light');localStorage.setI
 }
 
 // V9 navigation: four real tabs, with the existing battle/team logic retained.
-function activateMainPage(index){
+function activateMainPage(index,{restorePlan=true}={}){
   if(index!==1)window.tdUxRememberBattleView?.();
   const tabs=['teamsTab','battleTab','dexTab','moreTab'];
   const pages=['teamsPage','battlePage','dexPage','morePage','plannerPage'];
@@ -1610,9 +1610,9 @@ function activateMainPage(index){
   for(const node of document.querySelectorAll('main > section'))node.hidden=node!==page;
   tabs.forEach((id,i)=>{$(id).classList.toggle('selected',i===index);$(id).setAttribute('aria-current',i===index?'page':'false')});
   window.scrollTo({top:0,behavior:'instant'});
-  if(index===0)window.td77RestorePlan?.();
+  if(index===0&&restorePlan)window.td77RestorePlan?.();
  }
-$('teamsTab').onclick=()=>activateMainPage(0);
+$('teamsTab').onclick=()=>activateMainPage(0,{restorePlan:false});
 $('battleTab').onclick=()=>{window.tdUxEnterBattle?.();enrichTeamMoves()};
 $('dexTab').onclick=()=>{activateMainPage(2);refreshTeamMenus();tdDev1RestoreDexScroll();window.td4RestoreExplorer?.()};
 $('moreTab').onclick=()=>activateMainPage(3);
@@ -3021,10 +3021,10 @@ async function loadPlannerPokemon(e,gen,game){
   const known=bw?.moves?.[key];
   const saved=(e.savedMoveMeta||[]).find(m=>td73MoveKey(m)===key&&m.metaGeneration===gen&&m.historicalGame===game);
   if(saved?.historicalRevision===4&&saved.type&&saved.damageClass&&saved.power!==undefined&&saved.accuracy!==undefined){
-   const next={...saved};td72MainlineCorrection(next,gen);return td71MoveInstance(next,gen,game,e.saveStats?.ivs);
+   const next={...saved,name:pretty(key)};td72MainlineCorrection(next,gen);return td71MoveInstance(next,gen,game,e.saveStats?.ivs);
   }
   try{const m=await api('move/'+encodeURIComponent(key));return td71MoveInstance({...saved,name:pretty(m.name),...moveGenerationData(m,gen,game)},gen,game,e.saveStats?.ivs);}
-  catch{return known?{...known,priority:['quick-attack','aqua-jet'].includes(key)?1:0}:{name:pretty(key),type:null,power:null,damageClass:null,unresolved:true};}
+  catch{return known?{...known,name:pretty(key),priority:['quick-attack','aqua-jet'].includes(key)?1:0}:{name:pretty(key),type:null,power:null,damageClass:null,unresolved:true};}
  }));
  const baseStats=Object.fromEntries(td76HistoricalStats(p,game).map(s=>[s.stat.name,s.base_stat]));
  const abilities=historicalAbilities(p,game);
@@ -6017,6 +6017,15 @@ document.addEventListener('keydown',event=>{
   plannerActive=true;window.takActivate(0);plannerScroll=scroll;window.td77RestorePlan();
  };
  window.td41OpenTeamPlan=open;
+ window.tdUxOpenTeamPlanner=()=>{
+  if(plannerActive&&state&&$('td4Team').value===current?.id){activateMainPage(0);return;}
+  const team=current||teams[0];
+  if(team){open(team.id);return;}
+  activateMainPage(0,{restorePlan:false});
+  $('teamsPage').hidden=true;page.hidden=false;
+  teamMenu();load();
+ };
+
  $('td4Back').onclick=()=>{plannerActive=false;page.hidden=true;window.takActivate(0);showTeams();};
  $('td4Game').onchange=()=>{teamMenu();load()};$('td4Team').onchange=load;// DEV5.2: bounded milestone vocabulary. Location-specific availability is DEV6.
  function milestoneOptions(g){const out=[['start','Start of game']];if(g==='Black'||g==='White'||g==='Black 2'||g==='White 2'){const gyms=g==='Black'||g==='White'?['Striaton City','Nacrene City','Castelia City','Nimbasa City','Driftveil City','Mistralton City','Icirrus City','Opelucid City']:['Aspertia City','Virbank City','Castelia City','Nimbasa City','Driftveil City','Mistralton City','Opelucid City','Humilau City'];gyms.forEach((city,i)=>out.push(['badge-'+(i+1),(i+1)+' badge'+(i?'s':'')+' · After '+city+' Gym']));}else if(!['Sun','Moon','Ultra Sun','Ultra Moon'].includes(g)){for(let i=1;i<=8;i++)out.push(['badge-'+i,i+' badge'+(i===1?'':'s')]);}out.push(['pre-league','Before Elite Four'],['post-league','After first Pokémon League'],['postgame','Postgame']);return out;}
