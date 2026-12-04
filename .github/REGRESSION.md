@@ -62,4 +62,17 @@ For native build and JVM checks, follow the Android repository's V13 build docum
 
 Add regressions by contract. Extend an existing maintained suite where the fixture and oracle fit. Register additions in the explicit runner and update the contract matrix with changed coverage and prerequisites. Use synthetic or checksum-pinned fixtures. Require observed settled state and stable identities in browser waits. When investigating timing, record the first attempt and repeat separately, never silently retry in the harness. Keep previous reports and rollback evidence intact.
 
-For a future separately authorized CI rollout, make the quick lane a first gate. Provision browser dependencies in a separate job with loopback serving and preserve first-failure logs as artifacts. Keep optional fixtures and Android signing/device gates separate. Do not move production or release operations into the regression runner.
+## Web CI policy and staged rollout
+
+The [workflow review copy](ci/web-regression.yml) is inert under `.github/ci/`. Its [wrapper](ci/web/run-regression.sh) calls the same canonical runner used locally. Browser tests install lockfile-pinned Playwright and its matching Chromium build only after the Node job passes. Both jobs use a standard Ubuntu runner, an exact Node version, full Git history, pinned official Actions and a contents-read token. Checkout credentials are not persisted. CI uses synthetic fixtures and reports the four named optional retail skips.
+
+| Trigger after separate activation | Jobs |
+| --- | --- |
+| PR targeting `main`, opened, updated or reopened | Node then focused Chromium, covering `migration` and `battle-layout`. Every path is eligible so data, assets, runtime and test changes cannot bypass the checks. |
+| Manual `focused` | Node then the same focused Chromium. |
+| Manual `full-browser` | Node then all maintained Chromium suites, sequentially. |
+| Manual `package` | Node then the local package upgrade simulation. Provide the exact selected candidate SHA and immediately preceding deployed Web SHA. The latter must be an ancestor with a different cache version. Confirm the prior SHA from release evidence. |
+
+A newer run cancels the older run for the same PR or manual ref/mode. Each test lane runs once. A test failure keeps the first output in the job log and uploads a fixed-format summary for three days. This contains the lane, commit, exit status and, when available, numeric test counts or the ordinal of the first failed suite. Setup failures remain in the job log. Artifacts exclude raw logs, screenshots, downloads and save files. Release, Pages and Android signing stay separate from this workflow.
+
+With explicit activation approval, move only `.github/ci/web-regression.yml` to `.github/workflows/web-regression.yml` on the activation branch. Review the exact diff and repository Actions policy, then open the separately approved canary PR to `main`. Verify the two PR checks, cancellation, permissions and first-failure reporting before proposing required checks. The workflow must be on the default branch for manual dispatch to be available. A main merge can separately trigger the existing Pages deployment and requires its own authorization. After a successful canary, consider requiring the exact PR checks reported for `Web / Node` and `Web / Chromium`, from GitHub Actions, on main. Manual checks use different names. Apply branch protection only after confirming these contexts are emitted on every intended PR. To roll back an activated workflow, remove any required-check rules naming it before disabling or reverting it in a separately approved change. Keep previous evidence and the canonical local runner.
