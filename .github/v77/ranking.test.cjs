@@ -16,7 +16,7 @@ vm.runInContext([
  part('function td2AllAbilities(', '\nfunction td2AbilityOptions('),
  part('function td72AbilityMultiplier(', '\nfunction td72RiskLabel('),
  part(' const typesFor=', ' function leagueTargets('),
- part(' function statValue(', ' function unovaResourceSummary('),
+ part(' function statValue(', ' function tdPlnBattlePointRoute('),
  part(' function compositionValue(', ' const deadlineSelect=')
 ].join('\n'),context);
 const index=require('../../db74/planner-v77.json');

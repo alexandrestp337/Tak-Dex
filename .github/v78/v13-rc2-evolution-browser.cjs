@@ -117,7 +117,7 @@ const sync=(page, evolved)=>page.evaluate(({id,bytes})=>takDexSaveSync.synchroni
   assert.deepEqual(final.plans[planKey].value.slots.map(slot=>slot?.id||null),[55,523,500,196,null,null]);
   assert.deepEqual(final.teams[id].value.pokemon.filter(Boolean).map(mon=>mon.id),[55,523,500,196,538]);
   assert.match(await page.locator('#td77CoverageSummary').innerText(),/STAB/);
-  assert.ok(await page.locator('#td77Gyms .td-gym-disclosure').count());
+  assert.ok(await page.locator('#td77Gyms .td42-league-group').count());
   assert.equal(await page.locator('#td78WriteWarning').count(),0);
   console.log('Four raw-save evolutions preserved explicit targets until accepted; paired, retained and empty move rows aligned in both themes.');
  }finally{await browser.close();}

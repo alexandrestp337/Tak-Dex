@@ -65,7 +65,8 @@ const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
   const gyms=first('details:has(>#td77Gyms)');
   if(!await gyms.evaluate(el=>el.open))await gyms.locator(':scope > summary').click();
   for(const trainer of ['Roxie','Burgh','Elesa','Clay']){
-   const link=first('#td77Gyms [data-gym-name="'+trainer+'"] .td74-dex-map-link');
+   await first('#td77Gyms [data-td-pln-trainer]').selectOption(trainer);
+   const link=first('#td77Gyms .td775-gym-header .td74-dex-map-link');
    await map('Gym readiness city · '+trainer,link);
   }
   const slot=first('#td4Slots [data-td4-slot="1"]');

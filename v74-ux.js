@@ -725,15 +725,21 @@ function verifiedBadgePrefix(progress,gyms){
  const unique=new Set(progress.badges);
  return unique.size===progress.badgeCount&&gyms.slice(0,progress.badgeCount).every(g=>unique.has(g.badge.replace(/ Badge$/,'')))?progress.badgeCount:null;
 }
+window.tdUxVerifiedBadgeAdvance=(game,transition)=>{
+ if(!transition||!['Black','White','Black 2','White 2'].includes(game))return null;
+ const gyms=window.takDexMapsV73?.gymBadges(game)||[];
+ if(!gyms.length)return null;
+ const before=verifiedBadgePrefix(transition.before,gyms),after=verifiedBadgePrefix(transition.after,gyms);
+ return before!==null&&after!==null&&after>before?{gyms,after}:null;
+};
 window.addEventListener('td77:progression',event=>{
  const {teamId,badgeTransition}=event.detail||{};
- if(!badgeTransition||$('planTeam').value!==teamId)return;
+ if($('planTeam').value!==teamId)return;
  const team=teams.find(t=>t.id===teamId),game=$('planGame').value;
- if(!team||team.game!==game||!['Black','White','Black 2','White 2'].includes(game))return;
- const gyms=window.takDexMapsV73?.gymBadges(game)||[];
- if(!gyms.length)return;
- const before=verifiedBadgePrefix(badgeTransition.before,gyms),after=verifiedBadgePrefix(badgeTransition.after,gyms);
- if(before===null||after===null||after<=before)return;
+ if(!team||team.game!==game)return;
+ const step=window.tdUxVerifiedBadgeAdvance(game,badgeTransition);
+ if(!step)return;
+ const {gyms,after}=step;
  const category=after===gyms.length?'elite':'gym';
  const presets=trainerPresetSet(game,category);
  const leader=category==='elite'?Object.keys(presets||{})[0]:gyms[after].trainer.split(' / ').find(name=>presets?.[name]);

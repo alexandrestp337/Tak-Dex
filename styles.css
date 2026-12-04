@@ -2668,3 +2668,40 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-move-head .pill{font-size:.67rem}
 #battlePage .td-ux-assignment{padding-bottom:2px}
 #battlePage .td-ux-assignment summary{min-height:18px;line-height:18px;padding-block:0}
+
+/* Planner improvements and readiness retain the approved card and tab tokens. */
+#td4TeamPlannerPage #td77Improvements>.td-pln-improvement-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:stretch;align-items:stretch;gap:0;margin:0 0 4px}
+#td4TeamPlannerPage .td-pln-improvement-tabs button{font-size:.78rem;padding-inline:2px;white-space:nowrap;min-height:36px}
+#td4TeamPlannerPage #td77Improvements>.td-pln-improvement-panel{display:block;min-width:0}
+#td4TeamPlannerPage #td77Improvements>.td-pln-improvement-panel[hidden]{display:none!important}
+#td4TeamPlannerPage .td-pln-improvement-panel>details,#td4TeamPlannerPage .td-pln-suggestion{background:var(--bg);border:1px solid var(--edge);border-radius:8px;margin:4px 0;padding:3px 7px}
+#td4TeamPlannerPage .td-pln-improvement-panel>details>summary{font-size:.8rem;padding:7px 21px 7px 0}
+#td4TeamPlannerPage .td-pln-suggestion-controls{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0}
+#td4TeamPlannerPage .td-pln-suggestion-controls>small{color:var(--muted);font-size:.75rem}
+#td4TeamPlannerPage .td-pln-suggestion-controls button{min-height:28px;padding:3px 8px;margin:0;font-size:.75rem;display:flex;align-items:center;gap:4px}
+#td4TeamPlannerPage .td-pln-suggestion{position:relative;padding:0 32px 0 8px}
+#td4TeamPlannerPage .td-pln-suggestion>details{margin:0;padding:0;border:0}
+#td4TeamPlannerPage .td-pln-suggestion>details>summary{display:grid;gap:2px;padding:6px 18px 6px 0;font-size:.8rem;line-height:1.18}
+#td4TeamPlannerPage .td-pln-suggestion>details>summary small{font-size:.75rem;color:var(--text)}
+#td4TeamPlannerPage .td-pln-suggestion>details>button{min-height:32px;padding:4px 8px;width:100%;font-size:.75rem;margin:4px 0}
+#td4TeamPlannerPage .td-pln-dismiss{position:absolute!important;top:11px;right:7px;width:22px!important;height:22px!important;min-width:22px!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;color:var(--muted);border:1px solid var(--edge);background:var(--surface);font-size:16px;line-height:1;box-shadow:none;transform:none}
+
+#td4TeamPlannerPage .td-pln-offense-grid{display:grid;grid-template-columns:minmax(0,.86fr) repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+#td4TeamPlannerPage .td-pln-offense-heading{align-items:center;font-weight:700;font-size:.8rem;padding:3px 0 5px;border-bottom:1px solid var(--edge)}
+#td4TeamPlannerPage .td-pln-offense-heading>small{font-size:.72rem;text-align:center;color:var(--muted)}
+#td4TeamPlannerPage .td-pln-offense-row{padding:6px 0;border-bottom:1px solid var(--edge)}
+#td4TeamPlannerPage .td-pln-offense-row>strong{font-size:.78rem;line-height:1.25;padding-top:2px}
+#td4TeamPlannerPage .td-pln-offense-cell{display:grid;justify-items:center;min-width:0;gap:3px;text-align:center}
+#td4TeamPlannerPage .td-pln-offense-cell>strong{font-size:1rem;line-height:1.1}
+#td4TeamPlannerPage .td-pln-offense-cell>small{font-size:.66rem;color:var(--muted)}
+#td4TeamPlannerPage .td-pln-offense-cell .td44-cover-track{height:4px;width:100%}
+#td4TeamPlannerPage .td-pln-offense-cell .pills{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;margin:0}
+#td4TeamPlannerPage .td-pln-offense-cell .pill{font-size:.64rem;padding:1px 4px;margin:0}
+#td4TeamPlannerPage .td-pln-offense-cell.td45-complete .td44-cover-track span{background:#26965c}
+#td4TeamPlannerPage .td-pln-offense-cell.td45-complete>strong{color:#26965c}
+
+#td4TeamPlannerPage .td-pln-readiness-select{margin:8px 0;display:block}
+#td4TeamPlannerPage :is(#td77Gyms,#td4League) .td42-league-group{padding:6px 0 0}
+#td4TeamPlannerPage #td77Gyms .td775-gym-header{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;padding:0!important}
+#td4TeamPlannerPage #td77Gyms .td775-gym-header>span{display:flex;flex-direction:column;gap:2px}
+#td4TeamPlannerPage #td77Gyms .td775-gym-header>span:last-child{text-align:right}
