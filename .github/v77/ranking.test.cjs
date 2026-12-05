@@ -11,12 +11,14 @@ const part=(from,to)=>{
 const context=vm.createContext({games:[...Array(18).fill(''), 'Black 2']});
 vm.runInContext([
  part('const colors=', '\nconst safe='),
+ part('const safe=', '\n// V74 DEV4.1'),
+ part('function td73MoveKey(', '\nfunction td73MoveSignature('),
  part('function gameGeneration(', '\nfunction effectText('),
  part('const TD72_ABILITY_IMMUNITY=', '\nfunction historicalAbilities('),
  part('function td2AllAbilities(', '\nfunction td2AbilityOptions('),
  part('function td72AbilityMultiplier(', '\nfunction td72RiskLabel('),
  part(' const typesFor=', ' function leagueTargets('),
- part(' function statValue(', ' function unovaResourceSummary('),
+ part(' function statValue(', ' function tdPlnBattlePointRoute('),
  part(' function compositionValue(', ' const deadlineSelect=')
 ].join('\n'),context);
 const index=require('../../db74/planner-v77.json');
@@ -95,4 +97,23 @@ test('Improvement BST headings use signed positive, negative and neutral differe
  assert.match(c.improvementBaseStats(tepig,pignite),/BST <span class="td41-good">\+\d+/);
  assert.match(c.improvementBaseStats(pignite,tepig),/BST <span class="td63-danger">-\d+/);
  assert.match(c.improvementBaseStats(tepig,tepig),/BST <span class="">0/);
+});
+
+test('Planner BP chooses a usable verified route in the applicable deadline bucket',()=>{
+ const c=vm.createContext({});
+ vm.runInContext(part(' function tdPlnBattlePointRoute(', ' function plannerResourceSummary('),c);
+ const route=rows=>c.tdPlnBattlePointRoute(rows,{deadline:5,cap:43,projected:false,owned:item=>item==='TM64'});
+ const tutor={label:'Tutor',rank:4,resource:'12 BP'};
+ const resort={label:'Tutor',rank:10,place:'Battle Resort',resource:'8 BP'};
+ const maison={label:'TM05',rank:10,place:'Battle Maison · 24 BP · postgame'};
+ assert.equal(route([tutor,resort]).cost,12);
+ assert.equal(route([resort]).projected,true);
+ assert.equal(route([maison]).cost,24);
+ assert.equal(route([tutor,{label:'Level up',level:43}]).cost,0);
+ assert.equal(route([tutor,{label:'Level up',level:44}]).cost,12);
+ assert.equal(route([resort,{label:'Tutor',rank:10,resource:'Free'}]).cost,0);
+ assert.equal(route([maison,{label:'TM64',rank:10,place:'Battle Maison · 48 BP'}]).cost,0);
+ assert.equal(route([{label:'Tutor',resource:'8 BP',uncertain:true}]),undefined);
+ assert.equal(route([{label:'Tutor',rank:7,resource:'Battle Points'}]),undefined);
+ assert.equal(route([{label:'Tutor',rank:4,resource:'4 Red Shards'}]),undefined);
 });

@@ -73,3 +73,16 @@ test('All bundled damaging records and supported editions preserve calculable ne
  assert.equal(games.length,34);
  console.log(`Bundled damaging records by introduced generation across ${games.length} editions: ${supported} calculable, ${unscored} context-dependent or missing metadata.`);
 });
+
+test('On-hit comparison omits accuracy without changing category stats or supported inputs',()=>{
+ const member={types:['electric']},stats={attack:127,'special-attack':94};
+ const options={onHit:true};
+ const move=name=>context.td13ComparisonMoveData(records[name],5,'Black 2');
+ const hit=(name,inputs=stats)=>context.td13ComparisonScore(move(name),member,inputs,5,options);
+ assert.equal(hit('wild-charge'),17145);
+ assert.equal(hit('thunder'),16920);
+ assert.equal(context.td13ComparisonScore(move('thunder'),member,stats,5),11844);
+ assert.equal(hit('thunder-wave'),null);
+ assert.equal(hit('return'),null);
+ assert.equal(hit('wild-charge',{attack:0}),null);
+});

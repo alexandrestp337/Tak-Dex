@@ -1,3 +1,4 @@
+const {openSix,openGameTeam}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
@@ -39,8 +40,8 @@ const team={id,game:'Black 2',name:'Regression Team',pokemon:[{id:499,name:'pign
     assert.equal((await icon.boundingBox()).width,36);
     assert.equal((await move.locator('input').boundingBox()).height,36);
     assert.equal(await icon.locator('svg circle').count(),1);
-    await page.locator('#moreTab').click();await page.locator('#openPlanner').click();
-    await page.locator('#planGame').selectOption('Black 2');await page.locator('#planTeam').selectOption(id);await page.locator('#planMode').selectOption('gym');
+    await openSix(page);
+    await openGameTeam(page);await page.locator('#planGame').selectOption('Black 2');await page.locator('#planTeam').selectOption(id);await page.locator('#planMode').selectOption('gym');
     await page.locator('#planTrainer').selectOption('Clay');
     const pair=page.locator('#td74Focus .td76-duel-grid');
     await pair.locator('.td76-damage-track').first().waitFor();

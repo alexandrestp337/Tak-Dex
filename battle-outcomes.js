@@ -2,9 +2,13 @@
 (function () {
  'use strict';
  function orderChance(a,d,m,n,gen) {
+  if(m.unresolved||n.unresolved)return null;
   const priority=(mon,move)=> Number(move.priority??0)+(gen>=5&&move.damageClass==='status'&&td2ActualAbility(mon)==='prankster'?1:0);
-  const delta=priority(a,m)-priority(d,n)||(td2Speed(a,gen)??0)-(td2Speed(d,gen)??0);
-  return delta>0?1:delta<0?0:.5;
+  const difference=priority(a,m)-priority(d,n);
+  if(difference)return Number(difference>0);
+  const own=td2Speed(a,gen),opponent=td2Speed(d,gen);
+  if(own===null||opponent===null)return null;
+  return own===opponent ? .5 : Number(own>opponent);
  }
  const conditionalUncertainty=(a,d,move,gen)=>['sleep','freeze','frozen'].includes(a.status)||
   (move.meta?.max_hits||0)>1||Boolean(td72AbilityReport(move,d,gen,a).possibleReduced?.length);
@@ -37,7 +41,8 @@
   const mons=[a,d],moves=[m,n],maxHP=mons.map(hp),distributions=[new Map(),new Map()];
   const abilities=mons.map(td2ActualAbility),items=mons.map(mon=>td73MoveKey(mon.heldItem));
   const fixedOrder=orderChance(a,d,m,n,gen);
-  const result={win:0,firstKo:0,incomingFirstKo:0,preemptiveKo:0,twoHitKo:0,survive:0,acts:0,progress:0,boost:0,damage:0,minimum:Infinity,maximum:0};
+  if(fixedOrder===null)return null;
+  const result={win:0,firstKo:0,incomingFirstKo:0,preemptiveKo:0,twoHitKo:0,survive:0,acts:0,progress:0,openingProgress:0,boost:0,damage:0,minimum:Infinity,maximum:0};
   function simulate(turn,state,weight) {
    if (!weight) return;
    if (turn>turns || state.hp.some(value=>value===0)) {
@@ -85,6 +90,7 @@
     nextMode[i]=null;
     const attacker={...mons[i],currentHP:current.hp[i],hitByTargetThisTurn:hits[i],damagedThisTurn:hits[i]};
     const defender={...mons[j],currentHP:current.hp[j],actedThisTurn:acted[j],damagedThisTurn:hits[j]};
+    if(items[j]==='air-balloon'&&current.usedItems[j])defender.heldItem='';
     const context=td2Power(move,attacker,defender,gen);
     const base=td2Power(move,mons[i],mons[j],gen);
     const available=!(Number.isFinite(move.remainingPP)&&move.remainingPP<=current.usedPP[i])||mode==='charged';
@@ -97,7 +103,7 @@
     }
     const fullHP=current.hp[j]===maxHP[j]&&defender.currentHP===maxHP[j];
     const hpDamage=td71CurrentHPDamage(move);
-    const key=JSON.stringify([context?.min,attacker.currentHP<=maxHP[i]/3,fullHP,
+    const key=JSON.stringify([context?.min,attacker.currentHP<=maxHP[i]/3,fullHP,defender.heldItem,
      hpDamage?defender.currentHP:null,hpDamage==='difference'?attacker.currentHP:null]);
     const cache=distributions[i];
     if(canHit&&!cache.has(key))cache.set(key,damageOptions(attacker,defender,move,gen,context));
@@ -110,6 +116,7 @@
      }
      const remaining=current.hp.slice(), newActed=acted.slice(), newHits=hits.slice(), modes=nextMode.slice();
      const usedItems=current.usedItems.slice();
+     if(gen>=5&&items[j]==='air-balloon'&&outcome.damage>0)usedItems[j]=true;
      const ability=abilities[j],attackerAbility=abilities[i];
      const sturdy=gen>=5&&ability==='sturdy'&&!['mold-breaker','turboblaze','teravolt'].includes(attackerAbility);
      const sash=gen>=4&&!usedItems[j]&&items[j]==='focus-sash';
@@ -128,58 +135,74 @@
       const saved=remaining.slice();
       saved[j]=1;
       const survive=gen===2?30/256:.1;
+      if(i===0&&turn===1)result.openingProgress+=branchWeight*survive*(current.hp[j]-1)/maxHP[j];
       next({hp:saved,mode:modes,usedItems,landed,usedPP},newActed,newHits,branchWeight*survive);
       branchWeight*=1-survive;
      }
-     if(i===0&&turn===1&&!acted[j]&&remaining[j]===0)result.preemptiveKo+=branchWeight;
+     if(i===0&&turn===1){
+      result.openingProgress+=branchWeight*(current.hp[j]-remaining[j])/maxHP[j];
+      if(!acted[j]&&remaining[j]===0)result.preemptiveKo+=branchWeight;
+     }
      next({hp:remaining,mode:modes,usedItems,landed,usedPP},newActed,newHits,branchWeight);
     }
    }
   }
   simulate(1,{hp:maxHP,mode:[null,null],usedItems:[false,false],landed:0,usedPP:[0,0]},1);
-  for(const key of ['win','firstKo','incomingFirstKo','preemptiveKo','twoHitKo','survive','acts','progress','boost'])
+  for(const key of ['win','firstKo','incomingFirstKo','preemptiveKo','twoHitKo','survive','acts','progress','openingProgress','boost'])
    result[key]=Math.round(result[key]*1e12)/1e12;
   return result;
  }
  const idle={name:'No entered attack',priority:0};
  function candidates(a,d,g) {
-  return (a?.moves||[]).filter(m=>m?.name&&m.remainingPP!==0&&td2Accuracy(m)>0&&estimateDamage(a,d,m,g)>0);
+  return (a?.moves||[]).filter(m=>m?.name&&!m.unresolved&&m.remainingPP!==0&&td2Accuracy(m)>0&&estimateDamage(a,d,m,g)>0);
  }
- function threat(a,d,g,reply) {
-  if (!a || !d || !hp(d)) return null;
+ function threats(a,d,g,reply) {
+  if (!a || !d || a.dataMissing || d.dataMissing || !hp(a) || !hp(d)) return [];
   a=atFullHP(a);d=atFullHP(d);
   return candidates(a,d,g).map(m=>{
     const limit=forecastNote(m,a,d,g);
    if(limit&&!TD2_RECHARGE.has(m.name))return null;
    if(reply&&forecastNote(reply,d,a,g)&&!TD2_RECHARGE.has(reply.name))return null;
    const result=compare(a,d,m,reply||idle,g,limit?1:2);
-   return {m,damage:estimateDamage(a,d,m,g),...result};
-  }).filter(Boolean).sort((x,y)=>(reply?y.preemptiveKo-x.preemptiveKo:0)||y.firstKo-x.firstKo||y.damage/td2Turns(y.m,a,g)-x.damage/td2Turns(x.m,a,g))[0]||null;
+   return result?{m,damage:estimateDamage(a,d,m,g),...result}:null;
+  }).filter(Boolean).sort((x,y)=>(reply?y.preemptiveKo-x.preemptiveKo:0)||y.firstKo-x.firstKo||y.damage/td2Turns(y.m,a,g)-x.damage/td2Turns(x.m,a,g));
+ }
+ function threat(a,d,g,reply){
+  return threats(a,d,g,reply)[0]||null;
  }
  function unsupportedReply(a,d,g){
-  return (d.moves||[]).some(m=>m?.remainingPP!==0&&m?.name&&forecastNote(m,d,a,g));
+  return (d.moves||[]).some(m=>m?.remainingPP!==0&&m?.name&&
+   (m.unresolved||!m.damageClass||forecastNote(m,d,a,g)));
  }
  function attackScore(result) {
   return 5*result.win+result.survive+result.acts+result.progress;
  }
- // The same ordering applies to moves, team members and the adversarial reply.
- function compareAttacks(a,b){
+ function compareTactics(a,b){
   const winDelta=b.win-a.win;
   return Math.abs(winDelta)>1e-10?winDelta:b.score-a.score;
  }
+ function compareAttacks(a,b){
+  const tactical=compareTactics(a,b);
+  // Compare first-turn HP actually removed only when the modeled tactics tie.
+  return Math.abs(tactical)>1e-10?tactical:b.openingProgress-a.openingProgress;
+ }
  function attacks(a,d,g) {
-  if (!a || !d || !hp(a) || !hp(d)) return [];
+  if (!a || !d || a.dataMissing || d.dataMissing || !hp(a) || !hp(d)) return [];
   a=atFullHP(a);d=atFullHP(d);
-  const threats=candidates(d,a,g);
-  if(unsupportedReply(a,d,g))return [];
+  const supported=candidates(d,a,g).filter(n=>!forecastNote(n,d,a,g));
+  const incomplete=unsupportedReply(a,d,g);
+  if(!supported.length&&incomplete)return [];
   return candidates(a,d,g).filter(m=>!forecastNote(m,a,d,g)).map(m=>{
-   const results=(threats.length?threats:[idle]).map(n=>{
+   const replies=supported.length?supported:[idle];
+   const results=replies.flatMap(n=>{
     const result=compare(a,d,m,n,g);
-    return {n,...result,score:attackScore(result)};
+    return result?[{n,...result,score:attackScore(result)}]:[];
    });
-   const worst=results.reduce((x,y)=>compareAttacks(x,y)>=0?x:y);
+   if(!results.length)return null;
+   const partial=incomplete||results.length!==replies.length;
+   const worst=results.reduce((x,y)=>compareTactics(x,y)>=0?x:y);
    // Require a preemptive KO chance against every modeled damaging reply.
-   let beforeReplyKo=threats.length?Math.min(...results.map(result=>result.preemptiveKo)):0;
+   let beforeReplyKo=!partial&&supported.length?Math.min(...results.map(result=>result.preemptiveKo)):0;
    if(beforeReplyKo>0){
     const bypass=['mold-breaker','turboblaze','teravolt'].includes(td2ActualAbility(a));
     const ability=td2ActualAbility(d);
@@ -190,8 +213,8 @@
     const guards=['Protect','Detect','Endure','King’s Shield',"King's Shield",'Spiky Shield','Baneful Bunker','Obstruct','Silk Trap','Burning Bulwark'];
     if(conditionalUncertainty(a,d,m,g)||d.moves?.some(reply=>guards.includes(reply?.name)&&reply.remainingPP!==0&&orderChance(d,a,reply,m,g)>0))beforeReplyKo=0;
    }
-   return {m,...worst,beforeReplyKo,verifiedThreat:!!threats.length,uncertain:conditionalUncertainty(a,d,m,g)};
-  }).sort(compareAttacks);
+   return {m,...worst,beforeReplyKo,partial,verifiedThreat:!!supported.length,uncertain:conditionalUncertainty(a,d,m,g)};
+  }).filter(Boolean).sort(compareAttacks);
  }
  function koLabel({firstKo,twoHitKo,uncertain}){
   if(uncertain)return '';
@@ -200,13 +223,14 @@
   return firstKo>0?label(firstKo,'OHKO'):twoHitKo>0?label(twoHitKo,'2HKO'):'';
  }
  function against(a,d,move,reply,gen){
-  if(!a||!d)return null;
+  if(!a||!d||a.dataMissing||d.dataMissing)return null;
   a=atFullHP(a);d=atFullHP(d);
   if(!reply||hp(a)<=0||hp(d)<=0||td2Accuracy(move)<=0||estimateDamage(a,d,move,gen)<=0)return null;
   const limit=forecastNote(move,a,d,gen),replyLimit=forecastNote(reply,d,a,gen);
   if((limit&&!TD2_RECHARGE.has(move.name))||(replyLimit&&!TD2_RECHARGE.has(reply.name)))return null;
   const firstOnly=Boolean(limit||replyLimit);
-  return {...compare(a,d,move,reply,gen,firstOnly?1:2),verifiedThreat:true,firstOnly,uncertain:conditionalUncertainty(a,d,move,gen)};
+  const result=compare(a,d,move,reply,gen,firstOnly?1:2);
+  return result?{...result,verifiedThreat:true,firstOnly,uncertain:conditionalUncertainty(a,d,move,gen)}:null;
  }
- window.takDexBattleOutcomes={attacks,compareAttacks,threat,orderChance,hp,koLabel,against,forecastNote,unsupportedReply};
+ window.takDexBattleOutcomes={attacks,compareAttacks,threat,threats,orderChance,hp,koLabel,against,forecastNote};
 })();

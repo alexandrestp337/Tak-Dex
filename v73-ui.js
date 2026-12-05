@@ -39,7 +39,7 @@ plannerButton.onclick=function(e){
   window.td73PlannerPreserveGame=true;
  }else{
   const restore=plannerScroll;
-  openTool('plannerPage',3);
+  openTool('plannerPage',1);
   window.scrollTo({top:restore,behavior:'instant'});
  }
 };

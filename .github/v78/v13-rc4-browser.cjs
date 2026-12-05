@@ -1,3 +1,4 @@
+const {openMore}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const evidence=process.env.TD_RC4_EVIDENCE;
@@ -155,7 +156,7 @@ const coordinates=async(locator)=>{
       assert.equal(await page.locator('#td72Deadline').isDisabled(),true);
      }
     }
-    await click('#moreTab');await click('#td68OpenMove');await click('#td13AllMoveFilters');
+    await openMore(page);await click('#td68OpenMove');await click('#td13AllMoveFilters');
     await page.locator('#td5FilterMode').selectOption('mon');
     const filter=page.locator('#td72MoveFilterPanel'),input=page.locator('#td5MonInput');
     await input.focus();await page.keyboard.type('H');

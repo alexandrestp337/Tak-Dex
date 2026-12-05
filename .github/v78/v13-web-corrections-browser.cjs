@@ -1,3 +1,4 @@
+const {openMore}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const url=process.argv[2]||'http://127.0.0.1:18755/';
@@ -16,7 +17,7 @@ const url=process.argv[2]||'http://127.0.0.1:18755/';
    localStorage.setItem('takdex-v71-active-team','b2');
   });
   await page.goto(url);
-  await page.locator('#moreTab').click();
+  await openMore(page);
   await page.locator('#td68OpenMove').click();
   const query=page.locator('#td68MoveInput'),suggest=page.locator('#td68MoveSuggest');
   const result=page.locator('#td68MoveResult'),filter=page.locator('#td13AllMoveFilters'),game=page.locator('#td72MoveTypeGame');

@@ -6,7 +6,7 @@
 
 Tak-Dex is a free, unofficial Pokémon team builder, battle calculator and playthrough companion. It combines generation-specific reference data, team planning and interactive maps in a mobile-friendly Web app.
 
-**Current Web release:** [V13.2-WEB-STABLE](https://github.com/alexandrestp337/Tak-Dex/tree/V13.2-WEB-STABLE). More → About Tak-Dex displays **V13 Web STABLE**. [Battle score correction and verification](.github/v78/V13-WEB.md#final-v13-battle-score-correction)
+**Web build:** **V13.3-WEB STABLE**, shown under More → About Tak-Dex. [Web release notes](.github/v78/V13-WEB.md#v133-web-release-candidate)
 
 ## Find your way around
 

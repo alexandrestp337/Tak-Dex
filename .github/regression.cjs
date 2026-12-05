@@ -26,9 +26,16 @@ const browserSuites = {
  'web-corrections': 'v13-web-corrections',
  forecast: 'v13-battle-forecast',
  'move-checker': 'v13-move-checker',
+ 'battle-artwork-touch': 'bat002-r2',
  'functional': 'final-functional',
  'map-links': 'final-map-links',
  'battle-layout': 'final-visual-battle',
+ 'battle-navigation': 'ux001',
+ 'planner-refinements': 'pln001',
+ 'planner-owner-corrections': 'pln001-r2',
+ 'navigation-origins': 'pln001-r3-navigation',
+ 'release-indicator': 'pln001-release-indicator',
+ 'release-visual': 'pln001-release-visual',
 };
 
 function run(command, args, options = {}) {

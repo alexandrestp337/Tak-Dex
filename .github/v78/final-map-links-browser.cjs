@@ -1,3 +1,4 @@
+const {openMore}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
@@ -46,7 +47,7 @@ const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
    if(source)assert.equal(await first('#'+source).isVisible(),true,name);
   };
   const checker=async(move,game,sel,name,opts)=>{
-   await click("#moreTab");
+   await openMore(page);
    await page.evaluate(([move,game])=>takDexMoveV68.open(move,'more',game),[move,game]);
    const link=first(sel);
    await link.waitFor({state:'attached'});
@@ -55,7 +56,7 @@ const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
    await map(name,link,opts);
   };
   await page.goto(origin);
-  await click('#moreTab');
+  await openMore(page);
   await map('More Maps launcher',first('#openMaps'),{underline:false});
   const planner=first('[data-td41-team-plan="map-links"]');
   await click('#teamsTab');
@@ -64,7 +65,8 @@ const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
   const gyms=first('details:has(>#td77Gyms)');
   if(!await gyms.evaluate(el=>el.open))await gyms.locator(':scope > summary').click();
   for(const trainer of ['Roxie','Burgh','Elesa','Clay']){
-   const link=first('#td77Gyms [data-gym-name="'+trainer+'"] .td74-dex-map-link');
+   await first('#td77Gyms [data-td-pln-trainer]').selectOption(trainer);
+   const link=first('#td77Gyms .td775-gym-header .td74-dex-map-link');
    await map('Gym readiness city · '+trainer,link);
   }
   const slot=first('#td4Slots [data-td4-slot="1"]');
@@ -91,7 +93,7 @@ const origin=process.env.TD_MAP_URL||'http://127.0.0.1:8961/';
   await checker('draco-meteor','Black 2','#td68MoveResult [data-td73-map-link]','Move Checker original tutor');
   await checker('worry-seed','Omega Ruby','#td68MoveResult .td73-move-tutor [data-td78-move-map]','Move Checker Gen VI tutor');
   await checker('hydro-pump','Y','#td68MoveResult [data-td78-move-map="Lumiose City"]','Move Checker form acquisition');
-  await click('#moreTab');await click('#td68OpenMove');await click('#td13AllMoveFilters');
+  await openMore(page);await click('#td68OpenMove');await click('#td13AllMoveFilters');
   await first('#td72MoveTypeGame').selectOption('Black 2');await first('#td68MoveInput').fill('tm82');
   await first('#td68MoveInput').press('Enter');
   const guide=first('#td68MoveResult details');

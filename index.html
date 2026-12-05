@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="takdex-version" content="V13 Web STABLE">
+<meta name="takdex-version" content="V13.3-WEB STABLE">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tak-Dex | Pokémon Team Builder, Battle Calculator & Pokédex</title>
 <meta name="description" content="Free Pokémon team builder and battle planner with type effectiveness, damage estimates, moveset planning, Pokédex, TM/HM compatibility, and interactive Sinnoh and Unova maps.">
@@ -13,8 +13,8 @@
 <meta property="og:url" content="https://alexandrestp337.github.io/Tak-Dex/">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://alexandrestp337.github.io/Tak-Dex/icon-512.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Tak-Dex","url":"https://alexandrestp337.github.io/Tak-Dex/","softwareVersion":"V13 Web STABLE","applicationCategory":"GameApplication","operatingSystem":"Web browser","description":"Pokémon team builder, battle planner, move checker, Pokédex and interactive region maps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
-<link rel="stylesheet" href="styles.css?v=78.0.0-v13-corrections.1">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Tak-Dex","url":"https://alexandrestp337.github.io/Tak-Dex/","softwareVersion":"V13.3-WEB STABLE","applicationCategory":"GameApplication","operatingSystem":"Web browser","description":"Pokémon team builder, battle planner, move checker, Pokédex and interactive region maps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<link rel="stylesheet" href="styles.css?v=78.0.0-v13.3-web.bat002">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -106,13 +106,14 @@
   </section>
 </section>
 
-<section id="battlePage" hidden>
-  <div class="bar td77-planning-tabs" role="tablist" aria-label="Battle mode">
+  <div id="battleModes" class="bar td77-planning-tabs" role="tablist" aria-label="Battle mode" hidden>
     <button type="button" role="tab" id="singleMode" aria-selected="true">Single battle</button>
     <button type="button" role="tab" id="doubleMode" aria-selected="false">Double battle</button>
+    <button type="button" role="tab" id="openPlanner" aria-selected="false">6v6 battle</button>
   </div>
+<section id="battlePage" hidden>
   <section id="td76BattleStrip" class="td74-team-strip" hidden></section>
-  <label>Opponent Pokémon
+  <div id="battleOpponents"><label><span id="battleOpponentLabel">Opponent Pokémon</span>
     <div class="search battle-search">
       <input id="foeInput" autocomplete="off" placeholder="Start typing…">
       <button type="button" class="battle-clear" data-clear-opponent="foeInput" aria-label="Clear opponent" hidden>×</button>
@@ -120,13 +121,14 @@
     </div>
   </label>
   <div id="secondFoe" hidden>
-    <label>Second opponent
+    <label>Opponent 2
       <div class="search battle-search">
         <input id="foeInput2" autocomplete="off" placeholder="Start typing…">
         <button type="button" class="battle-clear" data-clear-opponent="foeInput2" aria-label="Clear opponent" hidden>×</button>
         <div id="foeResults2" class="suggestions" hidden></div>
       </div>
     </label>
+  </div>
   </div>
   <div id="matchups"></div>
 </section>
@@ -151,7 +153,6 @@
 
 <section id="morePage" hidden>
   <div class="tool-card">
-    <button type="button" id="openPlanner" class="tool-link">⚔ 6v6 Battle Planner ›</button>
     <button type="button" id="openMaps" class="tool-link">⌖ Interactive Maps ›</button>
     <button type="button" id="td7FeedbackOpen" class="tool-link">✉ Send feedback ›</button>
   </div>
@@ -161,9 +162,12 @@
     <button type="button" id="offlineDownload">Download offline data</button>
     <p class="note">Keep the app open until the download finishes.</p>
   </div>
-  <div class="td71-theme-control">
-    <button type="button" id="moreTheme">Toggle light / dark mode</button>
-  </div>
+  <details id="customization" class="tool-card"><summary>Customization</summary>
+    <button type="button" class="tool-link" id="moreTheme">Toggle light / dark mode</button>
+    <details id="navigationSettings"><summary class="tool-link">Navigation settings</summary>
+      <div id="navigationEditor"></div>
+    </details>
+  </details>
 </section>
 
 <section id="mapsPage" hidden>
@@ -182,20 +186,20 @@
 </section>
 
 <section id="plannerPage" hidden>
-  <div class="bar">
-    <h2>6v6 Battle Planner</h2>
-    <button type="button" id="backPlanner">← More</button>
-  </div>
+  <button type="button" id="backPlanner" hidden>← Battle</button>
   <div class="tool-card td73-compact-stack">
-    <label>Game<select id="planGame"></select></label>
-    <label>Battle type
+    <details id="battleGameTeam"><summary>Game &amp; team</summary>
+      <label>Game<select id="planGame"></select></label>
+      <label>Import your team<select id="planTeam"></select></label>
+    </details>
+    <label>Opponent category
       <select id="planMode">
         <option value="elite">Elite Four / Champion</option>
         <option value="custom">Custom opponent</option>
       </select>
     </label>
     <div id="eliteOptions">
-      <label>League version
+      <label>Battle version
         <select id="planVersion">
           <option value="v1">First challenge</option>
           <option value="v2">Rematch / second challenge</option><option value="v3" hidden>Challenge Mode</option><option value="v4" hidden>Challenge Mode rematch</option>
@@ -204,7 +208,6 @@
       <label>Trainer<select id="planTrainer"></select></label>
       <p id="eliteNote" class="note"></p>
     </div>
-    <label>Import your team<select id="planTeam"></select></label>
   </div>
   <div id="td74TeamStrips" class="td74-strips" aria-label="Select a matchup"></div>
   <div id="td74Focus" class="td74-matchup-focus" aria-live="polite"><p class="note">Choose a team and opponent to see your matchup.</p></div>
@@ -341,11 +344,11 @@
 <script src="planner-moves.js?v=78.0.0-v13-dev2.2"></script>
 <script src="dev1-import.js?v=78.0.0-v13-rc2"></script>
 <script src="map-artwork.js?v=78.0.0-gen6.1"></script>
-<script src="app.js?v=78.0.0-v13-battle-score.1"></script>
+<script src="app.js?v=78.0.0-v13.3-web.bat002-r2"></script>
 <script src="save-sync.js?v=78.0.0-v13-rc2"></script>
 <script src="unova-v74.js?v=74.5.2.20261124"></script>
 <script src="bw-trainer-moves-v76.js?v=74.5.2.20261124"></script>
-<script src="unova-trainer-reference.js?v=76.0.0"></script>
+<script src="unova-trainer-reference.js?v=78.0.0-v13.3-web.bat002"></script>
 <script src="trainer-abilities-v76.js?v=76.0.3"></script>
 <script src="platinum-league-v77.js?v=74.5.2.20261124"></script>
 <script src="tutor-locations.js?v=78.0.0-gen6.16"></script>
@@ -353,7 +356,7 @@
 <script src="hoenn-map.js?v=76.0.0"></script>
 <script src="maps.js?v=78.0.0-v13-rc2"></script>
 <script src="feedback-config.js?v=74.0.0"></script>
-<script src="battle-outcomes.js?v=78.0.0-v13-dev4.1"></script>
-<script src="v74-ux.js?v=78.0.0-v13-battle-score.1"></script>
+<script src="battle-outcomes.js?v=78.0.0-v13.3-web.bat002"></script>
+<script src="v74-ux.js?v=78.0.0-v13.3-web.bat002-r2"></script>
 </body>
 </html>

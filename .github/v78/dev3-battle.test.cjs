@@ -17,6 +17,8 @@ vm.runInContext([
  app.split('\n').find(line=>line.startsWith('const td74TypeItems=')),
  between(app,'function td78ImportedStatus(','let td70PlannerRequest=0;'),
  between(read('v74-ux.js'),'function quickOrder(','function potentialThreat('),
+ between(app,'const TD74_STAT_KEYS','const TD72_LEVELS_KEY'),
+ read('unova-trainer-reference.js'),
  'const tdDev1Level=(value,fallback)=>value||fallback;',
  'const td73MoveKey=value=>String(value||"").toLowerCase().replaceAll(" ","-");',
  read('battle-outcomes.js')
@@ -165,4 +167,92 @@ test('Charge gates honor sun and preserve verified immediate recharge KO odds',(
   assert.equal(engine.threat(source,target,5,scratch).preemptiveKo,.9);
   assert.equal(engine.attacks(source,target,5).length,0);
  }
+});
+
+test('Marlon’s Sturdy tie prefers actual opening progress without rewarding overkill',()=>{
+ const special=(name,type,power,accuracy=100)=>({name,type,power,accuracy,damageClass:'special'});
+ const dragon=special('Dragon Pulse','dragon',90),earth=special('Earth Power','ground',90);
+ const scald=special('Scald','water',80);
+ // Same synthetic offensive stats and app-estimated opponent stats as the rendered Marlon case.
+ const flygon={name:'Flygon',level:61,types:['ground','dragon'],abilities:['levitate'],heldItem:'Lucky Egg',
+  battleStats:{hp:177,speed:136,'special-attack':139,'special-defense':111},
+  moves:[dragon,earth]};
+ const carracosta={name:'Carracosta',level:49,types:['water','rock'],abilities:['sturdy'],
+  battleStats:{hp:138,speed:43,'special-attack':93,'special-defense':76},moves:[scald]};
+ const [best,other]=engine.attacks(flygon,carracosta,5);
+ assert.equal(best.m,earth);
+ assert.equal(other.m,dragon);
+ assert.equal(best.win,other.win);
+ assert.equal(best.score,other.score);
+ assert.deepEqual([best.minimum,best.maximum,other.minimum,other.maximum],[218,260,109,130]);
+ assert.equal(engine.koLabel(best),'Guaranteed 2HKO');
+ assert.equal(engine.koLabel(other),'Guaranteed 2HKO');
+ assert.equal(best.beforeReplyKo,0);
+ assert.ok(Math.abs(best.openingProgress-137/138)<1e-10);
+ assert.ok(best.openingProgress>other.openingProgress);
+ const overkill=special('Earth Power stronger fixture','ground',120);
+ const tied=engine.attacks({...flygon,moves:[earth,overkill]},carracosta,5);
+ assert.equal(engine.compareAttacks(tied[0],tied[1]),0);
+ assert.equal(tied[0].m,earth);
+ const inaccurate={...earth,accuracy:75};
+ assert.equal(engine.attacks({...flygon,moves:[inaccurate,dragon]},carracosta,5)[0].m,dragon);
+});
+
+test('An unsupported reply limits confidence without discarding valid moves or inventing turn order',()=>{
+ const {a,d,m}=fixtures[0];
+ const scald={name:'Scald',type:'water',power:80,accuracy:100,damageClass:'special',priority:0};
+ const bounce={name:'Bounce',type:'flying',power:85,accuracy:85,damageClass:'physical',priority:0};
+ const unknown={name:'Unresolved',unresolved:true};
+ const mon={...a,moves:[m]};
+ const foe={...d,battleStats:{...d.battleStats,hp:70},moves:[scald,bounce,unknown]};
+ const [partial]=engine.attacks(mon,foe,5);
+ assert.equal(partial.m,m);
+ assert.equal(partial.n,scald);
+ assert.equal(partial.partial,true);
+ assert.equal(partial.beforeReplyKo,0);
+ assert.ok(partial.maximum>0);
+ assert.equal(engine.attacks(mon,{...foe,moves:[bounce,unknown]},5).length,0);
+ assert.equal(engine.attacks(mon,{...foe,dataMissing:true},5).length,0);
+ const speedUnknown={...mon,battleStats:{...mon.battleStats,speed:undefined}};
+ assert.equal(engine.orderChance(mon,foe,m,unknown,5),null);
+ assert.equal(engine.orderChance(speedUnknown,foe,m,scald,5),null);
+ assert.equal(engine.against(speedUnknown,foe,m,scald,5),null);
+ assert.equal(engine.orderChance(speedUnknown,foe,{...m,priority:1},scald,5),1);
+});
+
+test('Black 2 trainer profiles use matched nature and IVs at the stat level and retain adjustments',()=>{
+ const reference=context.window.takDexUnovaTrainerReference;
+ const ghetsis=reference('Black 2','Ghetsis','v1','hydreigon',52,5);
+ assert.equal(ghetsis.profile.iv,30);
+ assert.equal(ghetsis.profile.nature,1); // Lonely boosts Attack and reduces Defense.
+ const base={hp:92,attack:105,defense:90,'special-attack':125,'special-defense':90,speed:98};
+ const entry={level:52,trainerProfile:ghetsis.profile};
+ assert.deepEqual({...context.td74EntryStats(base,entry)},{
+  hp:173,attack:141,defense:102,'special-attack':150,'special-defense':114,speed:122
+ });
+ assert.equal(context.td74EntryStats(base,{...entry,level:55,challengeOffset:3,statAdjustments:{speed:4}}).speed,126);
+ assert.equal(reference('Black 2','Ghetsis','v1','hydreigon',50,5),null);
+ const league=['Shauntal','Grimsley','Caitlin','Marshal','Iris'];
+ assert.ok(league.every(trainer=>context.window.takDexUnovaTrainerReference('Black 2',trainer,'v1',
+  {Shauntal:'cofagrigus',Grimsley:'liepard',Caitlin:'musharna',Marshal:'throh',Iris:'hydreigon'}[trainer],
+  trainer==='Iris'?57:56)?.profile));
+});
+
+test('Known Colress Air Balloon is a Ground immunity and generic Klinklang stays type-based',()=>{
+ const row=context.window.takDexUnovaTrainerReference('Black 2','Colress (Plasma Frigate)','v1','klinklang',52,4);
+ assert.equal(row.item,'Air Balloon');
+ assert.deepEqual(array(row.moves),['gear-grind','thunderbolt','giga-impact','shift-gear']);
+ const mon={types:['steel'],heldItem:row.item};
+ const earth={name:'Earth Power',type:'ground',damageClass:'special'};
+ assert.equal(context.td72AbilityReport(earth,mon,5).effective,0);
+ assert.equal(context.td72AbilityReport(earth,{...mon,heldItem:''},5).effective,2);
+ assert.equal(context.td72AbilityReport(earth,mon,5,{ability:'mold-breaker'}).effective,0);
+ assert.equal(context.td72AbilityReport({name:'Thousand Arrows',type:'ground',damageClass:'physical'},mon,6).effective,2);
+});
+
+test('Imported remaining HP cannot change full-HP forecast order or survival',()=>{
+ const {a,d,m}=fixtures[0];
+ const reply={name:'Scratch',type:'normal',damageClass:'physical',power:40,accuracy:100};
+ const full=engine.against(a,d,m,reply,5);
+ assert.deepEqual(engine.against({...a,currentHP:1},{...d,currentHP:1},m,reply,5),full);
 });
