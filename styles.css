@@ -2618,9 +2618,9 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .td-ux-double-identity{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3px;align-items:start;margin-bottom:3px}
 .td-ux-double-identity>div:last-child{text-align:right}
 .td-ux-double-identity strong{font-size:.73rem;overflow-wrap:break-word}
-.td-ux-double-identity .td75-types{display:flex;flex-wrap:wrap;gap:2px}
+#battlePage .td-ux-double-identity .td75-types{gap:2px}
 .td-ux-double-identity>div:last-child .td75-types{justify-content:end}
-.td-ux-double-identity .pill{margin:0;font-size:.59rem;padding:1px 3px}
+.td-ux-double-identity .pill{margin:0;font-size:.54rem;padding:1px 2px}
 .td-ux-double-identity>small{font-size:.59rem;color:var(--muted);padding-top:3px}
 .td-ux-move-row{position:relative;margin-top:3px}
 #battlePage .td-ux-move-row .td76-move-card{position:relative;cursor:pointer}
@@ -2717,7 +2717,7 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #battleOpponents.td-ux-double-search>label,#battleOpponents.td-ux-double-search #secondFoe>label{margin-block-start:0}
 .td-ux-opponent-controls{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:stretch}
 .td-ux-opponent-controls:has(>.td772-filter-button[hidden]){grid-template-columns:minmax(0,1fr)}
-.td-ux-opponent-controls .td772-filter-button{width:44px;height:100%;margin:0}
+.td-ux-opponent-controls .td772-filter-button{width:44px;height:calc(100% - 6px);align-self:end;margin:0}
 .td-ux-opponent-controls .td772-filter-button svg{width:20px;height:20px}
 .td-ux-history-panel:not([hidden]){display:flex;flex-wrap:wrap;gap:5px;padding:6px;margin:5px 0 0;background:var(--bg);border:1px solid var(--edge);border-radius:8px}
 .td-ux-history-panel button{min-height:32px;margin:0;padding:4px 8px;font-size:.78rem}

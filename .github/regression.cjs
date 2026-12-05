@@ -31,6 +31,7 @@ const browserSuites = {
  'battle-layout': 'final-visual-battle',
  'battle-navigation': 'ux001',
  'planner-refinements': 'pln001',
+ 'planner-owner-corrections': 'pln001-r2',
 };
 
 function run(command, args, options = {}) {

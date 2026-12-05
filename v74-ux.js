@@ -272,7 +272,7 @@ $('matchups').addEventListener('toggle',event=>{
 },true);
 function doubleArt(p){
  const source=td71StoredArt(p);
- return p.shiny||p.saveStats?.shiny?source.replace(/(\/official-artwork\/)(\d+\.png)$/, '$1shiny/$2'):source;
+ return p.shiny?source.replace(/(\/official-artwork\/)(\d+\.png)$/, '$1shiny/$2'):source;
 }
 function doubleIdentity(p){
  const name=td41PokemonLabel(p.name);
@@ -301,7 +301,8 @@ function reflectDoubleAssignment(assignment,open){
  for(const spec of assignment.querySelectorAll('.td76-move-spec'))spec.hidden=!open;
 }
 window.tdUxRenderDouble=function(team,opponents,gen){
- const key=quickBattleContextKey(team), mons=team.pokemon.map(p=>p&&!p.saveStats?.egg?td33BaseBattleMon(p):null),plans=[];
+ const key=quickBattleContextKey(team), mons=team.pokemon.map(p=>p&&!p.saveStats?.egg?
+  {...td33BaseBattleMon(p),shiny:p.shiny??p.saveStats?.shiny}:null),plans=[];
  for(let i=0;i<mons.length;i++)for(let j=i+1;j<mons.length;j++){
   if(!mons[i]||!mons[j])continue;
   const plan=pairPlan(mons[i],mons[j],opponents,gen);

@@ -5536,6 +5536,15 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     }
 
 
+    const context=moveAcquisitionContext;
+    const hasContext=context?.name===name&&context.game===game;
+    if(hasContext&&context.species&&!alternateLevels.some(route=>normal(route.name)===normal(context.species))){
+     const check=await td51CompatCheck({name:context.species},game,false,false);
+     if(mine!==req)return;
+     const levels=check.methods?.get(name)?.split(' · ').filter(method=>/^LVL \d+$|^Start \/ evolution$/.test(method));
+     if(levels?.length)alternateLevels.push({name:td41PokemonLabel(context.species),levels});
+    }
+
     // A loaded team limits the guide to its game. Without one, show every
     // game for which the existing acquisition guide has a verified location.
     const locationGames = game
@@ -5594,12 +5603,11 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
      ${lines.map(line=>`<p class="note">${line}</p>`).join('')}</div>`;
     const breeding=window.takDexAcquisitionV77?.breedingMove(game,'pichu',name);
     if(breeding)contextual.push(method(breeding.label,[breeding.place,...breeding.details].map(line=>links(line,game))));
-    const context=moveAcquisitionContext;
-    const formSpecies=context?.name===name&&context.game===game?normal(context.species||''):'';
+    const formSpecies=hasContext?normal(context.species||''):'';
     for(const source of window.takDexAcquisitionV77?.formMoveAcquisition(game,name,formSpecies)||[]){
      contextual.push(method(source.label,[links(source.place,game),links(source.detail,game)]));
     }
-    if(context?.name===name&&context.game===game){
+    if(hasContext){
      const text=context.text||'';
      const reminder=/(?:Move Reminder|Relearner)\s*·\s*/i.exec(text);
      const alternative=reminder?text.slice(0,reminder.index).replace(/ · $/,''):text;

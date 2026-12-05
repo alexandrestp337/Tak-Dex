@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright-core');
 const {makeSave}=require('../v76/fixtures.cjs');
 const {dragNavigation,openMore,openSix}=require('./battle-navigation-fixture.cjs');
@@ -10,11 +11,20 @@ const masks=[['Black 2',23,'Roxie'],['White 2',22,'Roxie'],['Black',21,'Lenora']
 const stats={hp:70,attack:90,defense:110,'special-attack':60,'special-defense':75,speed:95};
 const team=(name,game)=>({id:name,name,game,pokemon:[{id:330,name:'Flygon',types:['ground','dragon'],level:61,baseStats:stats,ability:'levitate',moves:['Earth Power','Dragon Pulse','Crunch','Fly'].map(name=>({name}))},null,null,null,null,null]});
 
+const sprites=new Map();
 async function fixture(browser,width=412,light=false,order=null,game='Black 2'){
  const page=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500,reducedMotion:'reduce',serviceWorkers:'block'});
  page.setDefaultTimeout(9000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.route('**/*',r=>(r.request().url().startsWith(origin)||r.request().url().startsWith('https://raw.githubusercontent.com/PokeAPI/sprites/'))?r.continue():r.abort());
+ await page.route('**/*',async route=>{
+  const url=route.request().url();
+  if(url.startsWith(origin))return route.continue();
+  if(!process.env.TD_UX_EVIDENCE||!/^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/.*\.png$/.test(url))return route.abort();
+  try{
+   if(!sprites.has(url))sprites.set(url,execFileSync('curl',['-fsSL','--max-time','7',url],{maxBuffer:1024*1024}));
+   await route.fulfill({contentType:'image/png',body:sprites.get(url)});
+  }catch{await route.abort();}
+ });
  await page.addInitScript(({teams,id,light,order})=>{
   if(!localStorage.getItem('takdex-v78-state-v1')){
    localStorage.setItem('takdex-v78-state-v1',JSON.stringify({schema:2,revision:1,teams:Object.fromEntries(teams.map(value=>[value.id,{value,revision:1}])),plans:{},links:{}}));
@@ -103,6 +113,8 @@ async function geometry(browser,width,light){
   assert.ok(chevronBox.x>=firstRows[1].right-18&&chevronBox.x+chevronBox.width<=firstRows[1].right);
   assert.ok(chevronBox.y<=firstRows[1].bottom&&chevronBox.y>=firstRows[1].y+15);
   assert.equal(await row.locator('.td76-move-spec:visible').count(),0);
+  if(process.env.TD_UX_EVIDENCE&&width===412)await page.waitForFunction(()=>
+   [...document.querySelectorAll('.td-ux-recommended img,.td-ux-combatant-art img')].every(img=>img.naturalWidth>0&&img.src.includes('/official-artwork/')));
   await pair.evaluate(el=>el.scrollIntoView({block:'center'}));await evidence(page,'double',width,light);
   await row.locator('.td76-move-expand').first().click();
   assert.equal(await row.locator('.td76-move-spec:visible').count(),2);
