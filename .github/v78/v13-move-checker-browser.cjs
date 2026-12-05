@@ -230,9 +230,15 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
       r.setStart(text,offset);r.setEnd(text,offset+word.length);offset+=word.length+1;
       const rects=[...r.getClientRects()];
       const badge=el.nextElementSibling?.getBoundingClientRect();
-      if(rects.length!==1||badge&&rects[0].right>badge.left)return false;
+      if(rects.length!==1)return false;
+      const wordRect=rects[0],header=el.parentElement.getBoundingClientRect();
+      if(wordRect.left<header.left-.5||wordRect.right>header.right+.5)return false;
+      if(badge&&wordRect.right>badge.left&&wordRect.bottom>badge.top&&wordRect.top<badge.bottom)return false;
      }
-     return parseFloat(getComputedStyle(el).fontSize)>=12;
+     const badge=el.nextElementSibling?.getBoundingClientRect();
+     const header=el.parentElement.getBoundingClientRect();
+     return badge&&Math.abs(badge.right-header.right)<1&&Math.abs(badge.top-header.top)<1
+      &&parseFloat(getComputedStyle(el).fontSize)>=12;
     },name),`Title wrapped within a word or overlapped its badge: ${name} at ${width}px`);
     if(process.env.TD_BAT2_EVIDENCE&&name==='Thunderbolt')await cards.locator('.td76-move-head').last().screenshot({path:process.env.TD_BAT2_EVIDENCE+`/thunderbolt-${width}-${light?'light':'dark'}.jpg`,quality:75,type:'jpeg'});
    }

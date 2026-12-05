@@ -2558,9 +2558,9 @@ body.light .td76-damage-track{--td-damage-track:var(--edge)}
 #td72MoveFilterPanel #td72MoveTypeGame{min-width:0;width:100%}
 #td78MoveComparison .td78-comparison-baselines{grid-template-columns:repeat(2,minmax(0,1fr))}
 #td78MoveComparison .td78-comparison-cards>.td13-comparison-move{grid-row:2/span 8;grid-template-rows:subgrid}
-#td78MoveComparison .td13-comparison-move .td76-move-head{align-items:start}
-#td78MoveComparison .td13-comparison-move .td76-move-head strong{min-width:0;overflow-wrap:normal;word-break:normal;font-size:clamp(.75rem,3.2vw,.92rem);line-height:1.15}
-#td78MoveComparison .td13-comparison-move .td76-move-head .pill{justify-self:end;align-self:start}
+#td78MoveComparison .td13-comparison-move .td76-move-head{align-items:start;flex-flow:row-reverse wrap;row-gap:1px}
+#td78MoveComparison .td13-comparison-move .td76-move-head strong{min-width:min-content;margin-inline-end:auto;overflow-wrap:normal;word-break:normal;font-size:clamp(.75rem,3.2vw,.92rem);line-height:1.15}
+#td78MoveComparison .td13-comparison-move .td76-move-head .pill{order:-1;align-self:start;margin-inline-start:auto}
 #td78MoveComparison .td13-comparison-score{display:block;font-size:1.1rem}
 #td78MoveComparison .td13-comparison-effect{border-top:1px solid var(--edge);padding-top:5px}
 #td78MoveComparison .td13-comparison-effect small{display:block}
