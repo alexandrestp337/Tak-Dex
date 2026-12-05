@@ -29,7 +29,8 @@ function loaded(side,index){const src=roster(side)[index];if(!src?.name||!last)r
  if(src.saveStats?.egg)return null;
  if(!td73SamePokemon(match,src)||last.game&&last.game!==$('planGame').value||match.sourceMoves!==undefined&&match.sourceMoves!==td73MoveSignature(src.moves))return null;
  if(match.dataMissing||!match.baseStats)return match;
- return {...match,level:Number(src.level)||50,heldItem:src.item||'',statAdjustments:{...(src.statAdjustments||{})},battleStats:td74EntryStats(match.baseStats,src),currentHP:src.saveStats?.level===Number(src.level)?src.saveStats?.currentHP:undefined,friendship:src.saveStats?.friendship,ivs:src.saveStats?.ivs,selectedAbility:td2ResolveAbility(match,src.ability)||null};
+ const battleStats=td74EntryStats(match.baseStats,src);
+ return {...match,level:Number(src.level)||50,heldItem:src.item||'',statAdjustments:{...(src.statAdjustments||{})},battleStats,currentHP:battleStats.hp,friendship:src.saveStats?.friendship,ivs:src.saveStats?.ivs,selectedAbility:td2ResolveAbility(match,src.ability)||null};
 }
 const outcomes=window.takDexBattleOutcomes;
 function bestMove(a,d,gen){return outcomes.attacks(a,d,gen)[0]||null;}
@@ -94,6 +95,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  const bound=n=>Math.min(100,percent(n));
  const order=comparison?outcomes.orderChance(a,d,m,comparison,gen):null;
  const notes=mechanic?[mechanic]:[];
+ if(report.reason==='Air Balloon')notes.push('Air Balloon');
  if(!battle){
   if(!mechanic&&TD2_RECHARGE.has(m.name))notes.push('Recharge after hit');
   if(boosted)notes.push('Boost '+Math.round(outcome.boost*100)+'%');
@@ -398,7 +400,7 @@ function renderStatEditor(host,entry,base){
  if(!pane.querySelector('.td74-stat-fields')){
   pane.insertAdjacentHTML('beforeend',`<div class="td74-stat-fields">${Object.entries(STAT_NAMES).map(([key,name])=>`<label class="td74-stat-field"><span class="td76-stat-name">${name}<small class="td76-base-stat"></small></span><span class="td3-header-level td76-stat-stepper"><button type="button" data-td76-stat-step="-1" aria-label="Decrease ${name}">−</button><input type="text" maxlength="3" inputmode="numeric" data-td74-stat="${key}" aria-label="${name} battle stat"><button type="button" data-td76-stat-step="1" aria-label="Increase ${name}">+</button></span></label>`).join('')}</div><div class="td75-stat-footer"><small data-td76-stat-source></small><button type="button" data-td74-stat-reset aria-label="Reset manual battle stat adjustments" title="Reset manual battle stat adjustments"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 7M3 5v7h7"/></svg></button></div>`);
  }
- const provenance=entry.saveStats&&!entry.saveStats.egg?(entry.level===entry.saveStats.level?'Imported from save':'Calculated from imported IVs, EVs and nature'):entry.challengeOffset?'Challenge Mode stat level · estimated':'Estimated · 15 IV / 0 EV / neutral';
+ const provenance=entry.saveStats&&!entry.saveStats.egg?(entry.level===entry.saveStats.level?'Imported from save':'Calculated from imported IVs, EVs and nature'):entry.trainerProfile?'Reconstructed trainer stats · '+entry.trainerProfile.iv+' IV · 0 EV assumed':entry.challengeOffset?'Challenge Mode stat level · estimated':'Estimated · 15 IV / 0 EV / neutral';
  pane.querySelector('[data-td76-stat-source]').textContent=provenance+(Object.values(entry.statAdjustments||{}).some(Boolean)?' · Manually adjusted':'');
  const values=td74EntryStats(base,entry);
  for(const field of pane.querySelectorAll('[data-td74-stat]')){

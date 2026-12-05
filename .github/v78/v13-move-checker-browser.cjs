@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
+const {dragNavigation}=require('./battle-navigation-fixture.cjs');
 const {makeSave}=require('../v76/fixtures.cjs');
 const origin=process.argv[2]||'http://127.0.0.1:18723/';
 const id='v13-comparison',game='Black 2';
@@ -64,6 +65,21 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await search.fill('Overheat');
   await panel.getByRole('option',{name:'Overheat',exact:true}).click();
   await cards.getByText('Overheat -1.73%',{exact:true}).waitFor();
+  if(!rc3){
+   await search.fill('Thunderb');
+   await page.evaluate(()=>window.scrollTo({top:160,behavior:'instant'}));
+   const scroll=await page.evaluate(()=>scrollY);
+   await page.locator('#teamsTab').click();
+   await page.locator('#teamsPage').waitFor();
+   await dragNavigation(page,'up');
+   await page.locator('.main-tabs [data-shortcut="move"]').click();
+   await panel.getByRole('tab',{name:'Comparison',selected:true}).waitFor({timeout:3500});
+   assert.equal(await search.inputValue(),'Thunderb');
+   assert.equal(await panel.locator('[data-td78-comparison-slot][aria-pressed="true"]').getAttribute('data-td78-comparison-slot'),'0');
+   assert.match(await panel.locator('[data-td78-comparison-baseline][aria-pressed="true"]').innerText(),/Spark/);
+   assert.ok(await cards.getByText('Overheat -1.73%',{exact:true}).isVisible());
+   await page.waitForFunction(scroll=>scrollY===scroll,scroll);
+  }
   if(!rc3)await cards.getByText('Power on hit: +9.19%',{exact:true}).waitFor();
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[9360,9198]);
   const negative=cards.locator('.td78-comparison-delta');
@@ -196,9 +212,34 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await known.getByText('Where to get Swords Dance',{exact:true}).click();
   await known.locator('[data-td13-machine-label]').filter({hasText:'TR00'}).waitFor();
   assert.equal(await known.getByText('Owned',{exact:true}).count(),0);
+  await panel.getByRole('tab',{name:'Comparison'}).click();
+  for(const width of [360,412])for(const light of [false,true]){
+   await page.setViewportSize({width,height:850});
+   await page.evaluate(light=>document.body.classList.toggle('light',light),light);
+   for(const name of ['Thunderbolt','Wild Charge','Hidden Power']){
+    await search.fill(name);
+    await panel.getByRole('option',{name,exact:true}).click();
+    const title=cards.locator('.td76-move-head strong').last();
+    await title.getByText(name,{exact:true}).waitFor();
+    assert.ok(await title.evaluate((el,name)=>{
+     const text=el.firstChild;
+     const words=name.split(' ');
+     const r=document.createRange();
+     let offset=0;
+     for(const word of words){
+      r.setStart(text,offset);r.setEnd(text,offset+word.length);offset+=word.length+1;
+      const rects=[...r.getClientRects()];
+      const badge=el.nextElementSibling?.getBoundingClientRect();
+      if(rects.length!==1||badge&&rects[0].right>badge.left)return false;
+     }
+     return parseFloat(getComputedStyle(el).fontSize)>=12;
+    },name),`Title wrapped within a word or overlapped its badge: ${name} at ${width}px`);
+    if(process.env.TD_BAT2_EVIDENCE&&name==='Thunderbolt')await cards.locator('.td76-move-head').last().screenshot({path:process.env.TD_BAT2_EVIDENCE+`/thunderbolt-${width}-${light?'light':'dark'}.jpg`,quality:75,type:'jpeg'});
+   }
+  }
   const state=await page.evaluate(()=>takDexStorageV78.read().state.teams);
   assert.equal(state[id].value.pokemon[0].moves[0].id,209);
   assert.deepEqual(errors,[]);
-  console.log('Comparison scores and PP, live save refresh, HM/TR lookup, full browse, map return and By Type passed');
+  console.log('Comparison scores and PP, live save refresh, HM/TR lookup, contextual comparison return, title geometry, full browse, map return and By Type passed');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

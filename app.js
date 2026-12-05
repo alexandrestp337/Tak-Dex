@@ -1273,6 +1273,8 @@ function td72AbilityMultiplier(move,ability,gen,base){
 }
 function td72AbilityReport(move,defender,gen,attacker){
  const base=matchup(move.type,defender.types||[],gen);
+ if(gen>=5&&move.type==='ground'&&td73MoveKey(defender.heldItem)==='air-balloon'&&td73MoveKey(move.name)!=='thousand-arrows')
+  return {base,effective:0,possibleImmune:[],possibleReduced:[],knownAbility:null,reason:'Air Balloon'};
  if(move.name==='Synchronoise'&&attacker?.types?.length&&defender.types?.length&&!attacker.types.some(t=>defender.types.includes(t)))return {base,effective:0,possibleImmune:[],possibleReduced:[],knownAbility:null,reason:'Requires a shared type'};
  if(gen>=4&&['mold-breaker','teravolt','turboblaze'].includes(td2ActualAbility(attacker)))return {base,effective:base,possibleImmune:[],possibleReduced:[],knownAbility:null,reason:'Ability bypass'};
  if(base===null||base===0)return {base,effective:base,possibleImmune:[],possibleReduced:[],knownAbility:null};
@@ -2544,6 +2546,17 @@ function td74EntryStats(base,entry,adjustments=entry?.statAdjustments){
    (level===imported.level||!base?.[key]?0:at(key,level)-at(key,imported.level))+Number(adjustments?.[key]||0))]));
  }
  const offset=Number(entry?.challengeOffset),challenge=Number.isInteger(offset)&&offset>=1&&offset<=5;
+ if(entry?.trainerProfile){
+  const {iv,nature}=entry.trainerProfile;
+  const level=Math.max(1,tdDev1Level(entry.level,50)-(challenge?offset:0));
+  const order=['attack','defense','speed','special-attack','special-defense'];
+  return Object.fromEntries(TD74_STAT_KEYS.map(key=>{
+   const hp=key==='hp',index=order.indexOf(key),up=Math.floor(nature/5),down=nature%5;
+   const stat=hp&&entry.id===292?1:td74StatEstimate(base?.[key],level,hp,iv);
+   const modifier=hp||up===down?100:index===up?110:index===down?90:100;
+   return [key,Math.max(1,Math.floor(stat*modifier/100)+Number(adjustments?.[key]||0))];
+  }));
+ }
  if(!challenge)return td74StatsAt(base,entry?.level,adjustments);
  const level=Math.max(1,Math.min(100,tdDev1Level(entry?.level,50)-offset));
  return Object.fromEntries(TD74_STAT_KEYS.map(k=>[k,Math.max(1,td74StatEstimate(base?.[k],level,k==='hp',30)+Number(adjustments?.[k]||0))]));
@@ -2584,6 +2597,7 @@ function td77PlannerTeamRows(team){
 function tdDev1Level(value,fallback=50){const v=String(value??'').trim();return /^\d+$/.test(v)?Math.max(1,Math.min(100,Number(v))):fallback;}
 function trainerPresetSet(game,cat){
  if(cat==='custom')return null;
+ if(cat==='story'&&['Black 2','White 2'].includes(game)&&window.takDexUnovaStoryRosters)return {...trainerRostersV57[game]?.story,...window.takDexUnovaStoryRosters};
  if(cat==='elite'&&game==='Emerald')return Object.fromEntries(Object.entries(emeraldLeague).map(([n,rows])=>[n,{v1:rows,v2:rows}]));
  return trainerRostersV57[game]?.[cat]||null;
 }
@@ -2744,10 +2758,10 @@ function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
    td62OrasTrainers[mode]?.[trainer]?.[version]?.[i]):null;
   const gen6=kalos||oras||route;
   const exact=sequel?window.takDexB2W2?.rosters?.[mode]?.[trainer]?.[version]?.[i]:(game==='Platinum'&&mode==='elite')?window.takDexPlatinumLeagueV77?.get(trainer,version,name):gen6?{name:gen6[0],ability:gen6[2],item:gen6[3],moves:gen6[4]}:null;
-  const verified=window.takDexUnovaTrainerReference?.(game,trainer,version,td51NameKey(name),level);
+  const verified=window.takDexUnovaTrainerReference?.(game,trainer,version,td51NameKey(name),level,i);
   const canonical=td51NameKey(name);
   const ability=window.takDexVerifiedTrainerAbility?.(game,trainer,version,canonical,level)||
-   (exact&&(!exact.name||td51NameKey(exact.name)===canonical)?exact.ability:'')||'';
+   verified?.ability||(exact&&(!exact.name||td51NameKey(exact.name)===canonical)?exact.ability:'')||'';
   const challenge=exact&&!gen6?td74ChallengeProfile(game,version,window.takDexB2W2?.rosters?.[mode]?.[trainer]):{};
   if(challenge.challengeOffset&&verified&&level>verified.statLevel&&level-verified.statLevel<=5)challenge.challengeOffset=level-verified.statLevel;
   const [movesSource,attacks]=[
@@ -2757,7 +2771,7 @@ function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
    ['Bundled preset',moves]
   ].find(([,value])=>value!=null);
   const item=verified?.item??exact?.item;
-  return {record:{name,level,...challenge,id:gen6?.[5]||window.takDexBWCoreV75?.ids?.[name]||null,
+  return {record:{name,level,...challenge,...(verified?.profile&&{trainerProfile:verified.profile}),id:gen6?.[5]||window.takDexBWCoreV75?.ids?.[name]||null,
    ...(gen6?.[5]?{trainerForm:name}:{}),moves:attacks,item:item??'',ability,verifiedTrainerMoves:!!verified},
    fields:{moves:attacks.some(Boolean)?movesSource:null,ability:ability?'Bundled ability evidence':null,
     item:typeof item==='string'?(verified?'Verified Unova table':'Bundled trainer variant'):null}};
@@ -2828,7 +2842,7 @@ function loadPlannerRoster({defaultVersion=false,restoredRows=null,force=false}=
  plannerOpp=restoredRows?restoredRows.map((saved,i)=>saved.name===defaults[i]?.name?{...defaults[i],...saved}:saved):defaults;
  renderPlannerSlots('planOpp',plannerOpp,false);
  if(mode!=='custom')$('planResults').innerHTML='';
- if(['Black 2','White 2'].includes(game)&&['v3','v4'].includes(version)&&mode!=='custom')$('eliteNote').textContent='Challenge Mode: stats use Normal Mode levels and 30 IVs; displayed levels are used for damage. Nature and EVs remain estimates.';else if(mode!=='custom')$('eliteNote').textContent='';
+ if(['Black 2','White 2'].includes(game)&&['v3','v4'].includes(version)&&mode!=='custom')$('eliteNote').textContent='Challenge Mode: stats use underlying levels. Displayed levels are used for damage. Slots without a reconstructed profile use estimated stats.';else if(mode!=='custom')$('eliteNote').textContent='';
  td13EasyRosterNote(sel,mode,game,version);
  if(mode==='story'){
   const route=td63RouteTrainersByGame[game]?.[trainer];
@@ -2905,7 +2919,7 @@ function plannerEdit(e){const x=e.target;if(!x.dataset.plan)return;const arr=x.d
  if(field==='level'&&e.type==='input'&&!/^\d{1,3}$/.test(x.value))return;
  if(field==='level'&&e.type==='input'&&(Number(x.value)<1||Number(x.value)>100))return;
  if(field==='move') {arr[i].moves=plannerMovesFour(arr[i]);arr[i].moves[Number(x.dataset.moveIndex)]=x.value.trim().toLowerCase().replace(/\s+/g,'-');}
- else {if(field==='name'&&arr[i].name!==x.value.trim().toLowerCase().replace(/\s+/g,'-')){delete arr[i].challengeOffset;arr[i].ability='';arr[i].abilities=[];arr[i].weight=null;arr[i].baseStats=null;arr[i].types=[];arr[i].id=null;arr[i].savedMoveMeta=[];const sel=x.closest('details')?.querySelector('select[data-field="ability"]');if(sel)sel.innerHTML=td2AbilityOptions(arr[i],'');}arr[i][field]=field==='level'?tdDev1Level(x.value,arr[i].level||50):field==='item'?x.value:x.value.trim().toLowerCase().replace(/\s+/g,'-');}
+ else {if(field==='name'&&arr[i].name!==x.value.trim().toLowerCase().replace(/\s+/g,'-')){delete arr[i].challengeOffset;delete arr[i].trainerProfile;arr[i].ability='';arr[i].abilities=[];arr[i].weight=null;arr[i].baseStats=null;arr[i].types=[];arr[i].id=null;arr[i].savedMoveMeta=[];const sel=x.closest('details')?.querySelector('select[data-field="ability"]');if(sel)sel.innerHTML=td2AbilityOptions(arr[i],'');}arr[i][field]=field==='level'?tdDev1Level(x.value,arr[i].level||50):field==='item'?x.value:x.value.trim().toLowerCase().replace(/\s+/g,'-');}
  if(field==='name'&&e.type==='change'){const sel=x.closest('details')?.querySelector('select[data-field="ability"]');if(sel)td2HydrateAbilitySelect(sel);}
  if(x.dataset.plan==='opp'&&e.type!=='input')td13RememberOpponent();
  const slot=x.closest('.td63-slot'),summary=slot?.querySelector('.td63-slot-summary');
@@ -4906,7 +4920,15 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
  const query=$('td68MoveInput'),suggest=$('td68MoveSuggest'),res=$('td68MoveResult');let source='more',savedScroll=0,req=0,searchReq=0,list=null,moveAcquisitionContext=null,mapOwnershipTeamId=null;
  const catalog=page.querySelector('.td76-move-filters');
  const comparisonPage=$('td78MoveComparison');
- let comparisonMode=false,selectedMove=null,explicitMoveGame=false;
+ let comparisonMode=false,selectedMove=null,explicitMoveGame=false,comparisonReturn=null;
+ function rememberComparison(){
+  if(page.hidden||!comparisonMode)return;
+  comparisonReturn={context:comparisonContext(),scroll:window.scrollY};
+ }
+ window.addEventListener('scroll',rememberComparison,{passive:true});
+ document.addEventListener('click',event=>{
+  if(event.target.closest('.main-tabs,#td68MoveBack'))rememberComparison();
+ },true);
  const moveSearch=query.closest('.td68-search');
  function closeSuggestions(){
   ++searchReq;
@@ -4957,7 +4979,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   td72SwitchMoveView(false);
   if(comparisonMode)renderComparison();
  }
- catalog.addEventListener('click',e=>{const b=e.target.closest('[data-move-catalog]');if(b)showCatalog(b.dataset.moveCatalog);});
+ catalog.addEventListener('click',e=>{const b=e.target.closest('[data-move-catalog]');if(b){comparisonReturn=null;showCatalog(b.dataset.moveCatalog);}});
  async function submitMove(value,{openChoices=true,scroll=true}={}){
   if(!isMachineQuery(value)){load(value,undefined,{scroll});return;}
   const stamp=++searchReq,game=checkerGame();
@@ -5210,7 +5232,17 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     res.innerHTML='<p class="note">Choose or search for a move above.</p>';
   }
 }
- window.tdUxOpenMoveChecker=()=>launch('', 'more');
+ window.tdUxOpenMoveChecker=()=>{
+  if(!comparisonReturn||comparisonReturn.context!==comparisonContext()||!$('td78ComparisonCards')){
+   comparisonReturn=null;launch('', 'more');return;
+  }
+  const scroll=comparisonReturn.scroll;
+  source='more';$('td68MoveBack').hidden=false;
+  comparisonMode=true;
+  for(const tab of catalog.querySelectorAll('button'))tab.setAttribute('aria-selected',String(tab.dataset.moveCatalog==='comparison'));
+  openPage('move');td72SwitchMoveView(false);
+  requestAnimationFrame(()=>{if(!page.hidden&&comparisonMode)window.scrollTo({top:scroll,behavior:'instant'});});
+ };
  window.takDexOpenMoveFromMapsV73=(move,game,teamId,machine)=>launch(move,'maps',game,'','',teamId,machine);
  button.addEventListener('click',window.tdUxOpenMoveChecker);
  $('td68MoveBack').addEventListener('click',()=>{++req;closeSuggestions();page.hidden=true;window.takActivate(3);});

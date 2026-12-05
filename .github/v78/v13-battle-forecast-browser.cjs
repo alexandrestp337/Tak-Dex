@@ -40,8 +40,8 @@ async function marlon(browser){
   await waitMove('Earth Power');
   assert.match(await duel.innerText(),/Flygon[\s\S]*Levitate[\s\S]*Lv 61 · ✨[\s\S]*Lucky Egg[\s\S]*Carracosta[\s\S]*Sturdy[\s\S]*Lv 49/);
   assert.deepEqual(await rows(),['Earth Power','Scald','Dragon Pulse','Crunch','Crunch','Smack Down','Fly','Shell Smash']);
-  for(const [i,damage,ko] of [[0,'218–260 HP · 158–188%',true],[2,'109–130 HP · 79–94%',true],
-   [4,'41–49 HP · 30–36%',false],[6,'23–27 HP · 17–20%',false]]){
+  for(const [i,damage,ko] of [[0,'210–248 HP · 147–173%',true],[2,'105–124 HP · 73–87%',true],
+   [4,'39–47 HP · 27–33%',false],[6,'22–26 HP · 15–18%',false]]){
    const text=await cards.nth(i).innerText();
    assert.ok(text.includes(damage),text);
    assert.equal(text.includes('Guaranteed 2HKO'),ko);
@@ -73,7 +73,23 @@ async function marlon(browser){
   await waitMove('Smack Down');
   assert.equal((await rows())[0],'Earth Power');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),412);
-  console.log('Black 2 Marlon preset · exact damage and Sturdy 2HKO, both move lists, Wailord partial rank/Speed, Jellicent and switch-back passed');
+  await page.locator('#planMode').selectOption('story');
+  await page.locator('#planTrainer').selectOption('Ghetsis');
+  await select('Hydreigon');
+  await waitMove('Dragon Rush');
+  assert.match(await duel.innerText(),/Hydreigon[\s\S]*Levitate[\s\S]*Lv 52[\s\S]*Life Orb/);
+  assert.equal(await page.locator('#planOpp [data-td74-stat="speed"]').nth(5).inputValue(),'122');
+  if(process.env.TD_BAT2_EVIDENCE)await duel.locator('.td75-duel-title').screenshot({path:process.env.TD_BAT2_EVIDENCE+'/ghetsis.jpg',quality:70,type:'jpeg'});
+  await page.locator('#planTrainer').selectOption('Colress (Plasma Frigate)');
+  await select('Klinklang');
+  await waitMove('Gear Grind');
+  assert.match(await duel.innerText(),/Klinklang[\s\S]*Plus[\s\S]*Lv 52[\s\S]*Air Balloon/);
+  const earth=cards.filter({has:page.getByRole('button',{name:'Earth Power',exact:true})});
+  assert.match(await earth.innerText(),/Immune[\s\S]*Air Balloon/);
+  if(process.env.TD_BAT2_EVIDENCE)await earth.screenshot({path:process.env.TD_BAT2_EVIDENCE+'/colress.jpg',quality:70,type:'jpeg'});
+  assert.equal(await page.locator('#planTrainer option[value="Colress (Route 4)"]').count(),1);
+  assert.equal(await page.locator('#planTrainer option[value="Colress (P2 Laboratory)"]').count(),1);
+  console.log('Black 2 Marlon damage, Ghetsis Hydreigon Speed 122, and Colress level/item/move/Ground immunity passed');
  }finally{await page.close();}
 }
 

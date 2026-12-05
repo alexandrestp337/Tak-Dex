@@ -90,6 +90,7 @@
     nextMode[i]=null;
     const attacker={...mons[i],currentHP:current.hp[i],hitByTargetThisTurn:hits[i],damagedThisTurn:hits[i]};
     const defender={...mons[j],currentHP:current.hp[j],actedThisTurn:acted[j],damagedThisTurn:hits[j]};
+    if(items[j]==='air-balloon'&&current.usedItems[j])defender.heldItem='';
     const context=td2Power(move,attacker,defender,gen);
     const base=td2Power(move,mons[i],mons[j],gen);
     const available=!(Number.isFinite(move.remainingPP)&&move.remainingPP<=current.usedPP[i])||mode==='charged';
@@ -102,7 +103,7 @@
     }
     const fullHP=current.hp[j]===maxHP[j]&&defender.currentHP===maxHP[j];
     const hpDamage=td71CurrentHPDamage(move);
-    const key=JSON.stringify([context?.min,attacker.currentHP<=maxHP[i]/3,fullHP,
+    const key=JSON.stringify([context?.min,attacker.currentHP<=maxHP[i]/3,fullHP,defender.heldItem,
      hpDamage?defender.currentHP:null,hpDamage==='difference'?attacker.currentHP:null]);
     const cache=distributions[i];
     if(canHit&&!cache.has(key))cache.set(key,damageOptions(attacker,defender,move,gen,context));
@@ -115,6 +116,7 @@
      }
      const remaining=current.hp.slice(), newActed=acted.slice(), newHits=hits.slice(), modes=nextMode.slice();
      const usedItems=current.usedItems.slice();
+     if(gen>=5&&items[j]==='air-balloon'&&outcome.damage>0)usedItems[j]=true;
      const ability=abilities[j],attackerAbility=abilities[i];
      const sturdy=gen>=5&&ability==='sturdy'&&!['mold-breaker','turboblaze','teravolt'].includes(attackerAbility);
      const sash=gen>=4&&!usedItems[j]&&items[j]==='focus-sash';
