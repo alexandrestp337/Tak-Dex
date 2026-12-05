@@ -93,9 +93,60 @@ async function marlon(browser){
  }finally{await page.close();}
 }
 
+async function trainerCatalog(browser){
+ for(const [game,width,light] of [['Black',360,false],['White',412,true],['Black 2',412,false],['White 2',360,true]]){
+  const id='trainer-audit',value={id,name:id,game,pokemon:[{id:330,name:'flygon',level:61,moves:[{name:'earth-power'}]}]};
+  const page=await browser.newPage({viewport:{width,height:850},isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
+  try{
+   await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+   await page.addInitScript(({id,value,light})=>{
+    localStorage.setItem('takdex-v78-state-v1',JSON.stringify({schema:2,revision:1,teams:{[id]:{value,revision:1}},plans:{},links:{}}));
+    localStorage.setItem('takdex-v71-active-team',id);
+    localStorage.setItem('poketact-light',String(light));
+   },{id,value,light});
+   await page.goto(origin);
+   await openSix(page);
+   const trainer=page.locator('#planTrainer'),mode=page.locator('#planMode');
+   const focus=page.locator('#td74Focus'),chips=page.locator('#td74OppChips');
+   const speed=page.locator('#planOpp [data-td74-stat="speed"]').first();
+   const sequel=game.endsWith('2');
+   await mode.selectOption('story');
+   if(!sequel){
+    await trainer.selectOption('N (N’s Castle — '+game+')');
+    const legend=game==='Black'?'Zekrom':'Reshiram';
+    await chips.getByRole('button',{name:legend,exact:true}).click();
+    await focus.getByRole('button',{name:game==='Black'?'Fusion Bolt':'Fusion Flare',exact:true}).waitFor();
+    assert.equal(await speed.inputValue(),game==='Black'?'125':'114');
+   }else{
+    await mode.selectOption('elite');
+    await trainer.selectOption('Iris');
+    await page.locator('#planVersion').selectOption('v4');
+    await chips.getByRole('button',{name:'Hydreigon',exact:true}).waitFor();
+    assert.match(await page.locator('#eliteNote').innerText(),/stats use underlying levels/);
+   }
+   await mode.selectOption('story');
+   const ordinary=sequel?'Youngster Terrell (Route 20)':'Youngster Jimmy (Route 2)';
+   assert.equal(await trainer.locator('option').filter({hasText:ordinary}).count(),1);
+   await trainer.selectOption(ordinary);
+   await chips.getByRole('button',{name:'Patrat',exact:true}).click();
+   await focus.getByRole('button',{name:'Tackle',exact:true}).waitFor();
+   assert.equal(await speed.inputValue(),sequel?'8':'10');
+   assert.match(await page.locator('#eliteNote').innerText(),/reconstructed from level-up/);
+   assert.doesNotMatch(await focus.innerText(),winText);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+   await page.reload();
+   await openSix(page);
+   assert.equal(await mode.inputValue(),'story');
+   assert.equal(await trainer.inputValue(),ordinary);
+   console.log(game+' trainer identities, rendered stats, and persisted ordinary preset passed');
+  }finally{await page.close();}
+ }
+}
+
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
+  if(process.env.TD_GEN502_ONLY==='1'){await trainerCatalog(browser);return;}
   for(const width of [360,412,1280])for(const light of [false,true]){
    const page=await browser.newPage({viewport:{width,height:850},isMobile:width<500,reducedMotion:'reduce',serviceWorkers:'block'});
    try{
@@ -189,6 +240,6 @@ async function marlon(browser){
     console.log(width,light?'light':'dark',baseline?'baseline suppression reproduced':'Battle scores and tactical controls passed');
    }finally{await page.close();}
   }
-  if(!baseline)await marlon(browser);
+  if(!baseline){await marlon(browser);await trainerCatalog(browser);}
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

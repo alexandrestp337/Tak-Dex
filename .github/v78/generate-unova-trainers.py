@@ -1,4 +1,5 @@
 """Normalize pinned public trainer exports. Run with the export directory as argv[1].
+Optionally pass the independently extracted guide directory as argv[2].
 Stdout is the deployable asset; stderr records all source, selected and excluded counts.
 """
 import hashlib
@@ -55,7 +56,30 @@ def addition(trainer, member):
             ITEMS[member['heldItemId']], ABILITIES[ability[0]] if len(ability)==1 else '',
             member['movesSource'], [MOVE_NAMES[str(m)] for m in member['movesetIds']]]
 
-def publish(directory):
+GUIDES = {
+    'Black': ('Black','e0ad937ddce05173a82b1c4f3eeed630240d4aa476514c212d29cb57c536c32a'),
+    'White': ('White','cb58bc12444dfdd5a42a0eea8d3b9a2fa56d95cba7c6e78d26007d9815f670a8'),
+    'Black 2': ('Black2','fb87c92eea9a879f91cd42d433dddfcdc17ddc3c8cd60b2e3b6a2dee73200d41'),
+}
+
+def compare_guides(directory, game, ids, by_id):
+    guide, sha = GUIDES['Black 2' if game.endswith('2') else game]
+    raw = (directory / f'guide-{guide}.kt').read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == sha
+    rows = raw.decode().split('_BOSSES_RAW:',1)[1].split('"""',2)[1].strip().splitlines()
+    slots = 0
+    for line in rows:
+        key, identity, team = line.split('|')
+        assert ids[key] == int(identity)
+        for mon, reference in zip(by_id[int(identity)]['party'], team.split(';'), strict=True):
+            level, species, item, moves = reference.split()
+            assert (mon['level'],mon['speciesId'],mon['heldItemId'],mon['movesetIds']) == (
+                int(level),int(species),int(item),[int(move) for move in moves.split(',')])
+            slots += 1
+    print(f'{game}: {len(rows)} trainer IDs/{slots} slots agree with independent guide tuple and slot order.',
+          file=sys.stderr)
+
+def publish(directory, guides=None):
     result = {}
     for game,(color,fingerprint,count) in SOURCES.items():
         sequel = game.endswith('2')
@@ -67,12 +91,23 @@ def publish(directory):
         assert len(rows) == len(by_id) == count
         bosses = BW2 if sequel else {**BW, 'N':587 if color=='black' else 586,
                     **({'DRAYDEN':133} if color=='black' else {'IRIS':132})}
+        if guides is not None:
+            compare_guides(guides, game, bosses, by_id)
         additions = dict(EARLY_BW2 if sequel else EARLY_BW)
-        # The first rival encounter is deterministic for a given player starter.
-        for first, trainer in ((161,'Hugh'),) if sequel else ((53,'Cheren'),(59,'Bianca')):
-            starts = ['Snivy','Tepig','Oshawott']
-            for offset, player in enumerate(starts):
-                additions[first+offset] = f'{trainer} (first battle · your starter: {player})'
+        # Each group is ordered by the player's starter, as checked against
+        # the encounter pages linked in GEN5-002.md. Rematches have separate IDs.
+        encounters = {'Hugh': [(161,'first battle'),(166,'second battle')]} if sequel else {
+            'Cheren': list(zip((53,287,56,403,90,539,588,591),
+                   ('first battle','second battle','third battle','fourth battle',
+                    'fifth battle','sixth battle','seventh battle','postgame rematch'),strict=True)),
+            'Bianca': list(zip((59,498,507,491,494,594),
+                   ('first battle','second battle','third battle','fourth battle',
+                    'fifth battle','postgame rematch'),strict=True)),
+        }
+        for trainer, battles in encounters.items():
+            for first, encounter in battles:
+                for offset, player in enumerate(('Snivy','Tepig','Oshawott')):
+                    additions[first+offset] = f'{trainer} ({encounter} · your starter: {player})'
         teams = {}
         for key, i in bosses.items():
             t = by_id[i]
@@ -94,4 +129,4 @@ def publish(directory):
     print('window.takDexUnovaTrainerCatalog='+json.dumps(result,separators=(',',':'),ensure_ascii=False)+';')
 
 if __name__ == '__main__':
-    publish(Path(sys.argv[1]))
+    publish(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv)>2 else None)

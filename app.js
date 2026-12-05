@@ -2797,7 +2797,8 @@ function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
   ].find(([,value])=>value!=null);
   const item=verified?.item??exact?.item;
   return {record:{name,level,...challenge,...(verified?.profile&&{trainerProfile:verified.profile}),id:gen6?.[5]||window.takDexBWCoreV75?.ids?.[name]||null,
-   ...(gen6?.[5]?{trainerForm:name}:{}),moves:attacks,item:item??'',ability,verifiedTrainerMoves:!!verified},
+   ...(gen6?.[5]?{trainerForm:name}:{}),moves:attacks,item:item??'',ability,verifiedTrainerMoves:!!verified&&verified.moveSource!=='learnset',
+   ...(verified?.moveSource==='learnset'?{trainerMovesInferred:true}:{})},
    fields:{moves:attacks.some(Boolean)?movesSource:null,ability:ability?'Bundled ability evidence':null,
     item:typeof item==='string'?(verified?'Verified Unova table':'Bundled trainer variant'):null}};
 
@@ -2871,6 +2872,7 @@ function loadPlannerRoster({defaultVersion=false,restoredRows=null,force=false}=
  td13EasyRosterNote(sel,mode,game,version);
  if(mode==='story'){
   const route=td63RouteTrainersByGame[game]?.[trainer];
+  if(plannerOpp.some(mon=>mon.trainerMovesInferred))$('eliteNote').textContent='Some opponent moves are reconstructed from level-up records.';
   if(route)$('eliteNote').textContent=[route.condition,route.party.some(row=>!row[4].length)&&'Some opponent moves unverified.',
    route.party.some(row=>!row[2])&&'Some opponent abilities unverified.'].filter(Boolean).join(' · ');
  }
