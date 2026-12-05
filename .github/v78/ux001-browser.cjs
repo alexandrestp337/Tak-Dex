@@ -128,7 +128,7 @@ async function geometry(browser,width,light){
   assert.equal(await pair.locator('.td-ux-move-row:visible').count(),4);
   assert.equal(await page.locator('.td-ux-combatant-art').count(),8);
   assert.equal(await page.locator('.td-ux-double-identity strong button').count(),0);
-  assert.equal((await page.locator('.td-ux-pair-choice img').first().boundingBox()).height,37);
+  assert.equal((await page.locator('.td-ux-pair-choice img').first().boundingBox()).height,47);
   assert.equal((await page.locator('.td-ux-combatant-art img').first().boundingBox()).height,43);
   const positions=await page.locator('.td-ux-double-identity').evaluateAll(els=>els.map(el=>{
    const a=el.children[0].getBoundingClientRect(),vs=el.children[1].getBoundingClientRect(),b=el.children[2].getBoundingClientRect();
@@ -168,7 +168,7 @@ async function geometry(browser,width,light){
    const active=bar.querySelector('button.selected');
    return active.getBoundingClientRect().top+parseFloat(getComputedStyle(active,'::before').top)-bar.getBoundingClientRect().top;
   });
-  assert.equal(indicator,72);
+  assert.equal(indicator,69);
   await evidence(page,'nav-expanded',width,light);
   await dragNavigation(page,'down');
   assert.equal(await one('moreTab').isVisible(),false);

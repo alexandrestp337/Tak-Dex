@@ -5150,7 +5150,12 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   }catch(e){if(request===td72TypeRequest)td72TypeStatus.textContent='Could not load this type. Download its data or reconnect.'}
  }
  function normal(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,'-')}
- function openPage(which){['teamsPage','battlePage','dexPage','morePage','plannerPage','mapsPage'].forEach(id=>$(id).hidden=true);aboutPage.hidden=true;page.hidden=which!=='move';report.hidden=which!=='coverage';['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===(source==='dex'?2:source==='team'?0:['battle','planner'].includes(source)?1:3)));window.scrollTo(0,0)}
+ function openPage(which){
+  const destination=which==='coverage'?report:page;
+  for(const section of document.querySelectorAll('main > section'))section.hidden=section!==destination;
+  ['teamsTab','battleTab','dexTab','moreTab'].forEach((id,i)=>$(id).classList.toggle('selected',i===(source==='dex'?2:source==='team'?0:['battle','planner'].includes(source)?1:3)));
+  window.scrollTo(0,0);
+ }
  function back(){
   closeSuggestions();
   if(td72DetailOrigin==='type'){
