@@ -26,6 +26,7 @@ const browserSuites = {
  'web-corrections': 'v13-web-corrections',
  forecast: 'v13-battle-forecast',
  'move-checker': 'v13-move-checker',
+ 'battle-artwork-touch': 'bat002-r2',
  'functional': 'final-functional',
  'map-links': 'final-map-links',
  'battle-layout': 'final-visual-battle',

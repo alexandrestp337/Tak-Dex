@@ -14,7 +14,7 @@ run_lane() {
   case "$lane" in
     quick) node .github/regression.cjs ;;
     package) node .github/regression.cjs package "${TD_PREVIOUS_WEB_SHA:-}" ;;
-    focused) python3 .github/ci/web/run-browser.py migration battle-layout forecast move-checker ;;
+    focused) python3 .github/ci/web/run-browser.py migration battle-layout forecast move-checker battle-artwork-touch ;;
     full-browser) python3 .github/ci/web/run-browser.py ;;
   esac
 }

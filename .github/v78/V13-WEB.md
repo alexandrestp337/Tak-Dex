@@ -319,3 +319,7 @@ The Unova presets now use reconstructed trainer IVs and natures only where a ver
 - Reconstructed coverage per game is 76/84 Black and White slots and 143/179 Black 2 and White 2 slots, including all 13 Colress slots per sequel. Sequel Elite Four and Iris normal/Challenge first battles and rematches are covered 108/108. Easy Mode variants, unresolved roster profiles and owner-specific Golduck Speed comparison remain outside the verified coverage.
 - 6v6 moves and threats use full HP for forecasts. The Colress battle fixtures verify the known held Air Balloon's Ground immunity. Move Checker now restores the comparison on contextual return and allows titles to wrap at spaces.
 - Preview rollback is accepted v88, Web `fcb62852732c983071e1ef6d444513b227a8e098` and Site source `45b0db4a210c8bd1f575afb99b1bf01c7ff0cffd`. The private issue contains the exact-head test and publication evidence.
+
+### BAT-002 R2
+
+Owned form and shiny artwork use the same resolver in saved teams, Builder, Battle and 6v6, Planner, and Move Checker. Cached shiny art remains usable offline. A missing shiny asset falls back to the normal artwork for the same form. Artwork uses the existing runtime cache and adds no bulk package download. Move Checker restores comparison state without requesting search focus. Touch-release cancellation is limited to shortcuts already activated through the bottom navigation's pointer handler.

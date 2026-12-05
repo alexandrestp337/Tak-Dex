@@ -4,7 +4,7 @@
 const $=id=>document.getElementById(id);
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clean=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,'-');
-const art=(id,name)=>{const num=Number(id)||window.takDexBWCoreV75?.ids?.[clean(name)]||window.takDexSpriteIdsV77?.[clean(name)]||({pidove:519})[clean(name)]||0;return num?`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${num}.png`:name?`https://play.pokemonshowdown.com/sprites/gen5/${clean(name)}.png`:'';};
+const art=p=>td71StoredArt(p)||(p?.name?'https://play.pokemonshowdown.com/sprites/gen5/'+encodeURIComponent(clean(p.name))+'.png':'');
 let ownSelection=0,oppSelection=td13SelectedOpponent,last=null,analyzeTimer=null,updating=false,analysisError='',userChoseOwn=false,preserveSyncedMatchup=false;
 const strip=$('td74TeamStrips'),focus=$('td74Focus');
 if(!strip||!focus)return;
@@ -45,7 +45,7 @@ function rankedMatchups(){
   .filter(row=>row.attack).sort((a,b)=>outcomes.compareAttacks(a.attack,b.attack)||a.i-b.i);
 }
 function matchupRanks(){return new Map(rankedMatchups().map((row,i)=>[row.i,{rank:i+1,partial:row.attack.partial}]));}
-function teamChip(p,i,rank,active,attrs,disabled=false,level=null,showLevel=true,partial=false,preferred=false){const name=p?.name?(p.nickname||td41PokemonLabel(p.name)):'Empty',best=rank===1||preferred,src=p?.name?art(p.id,p.name):'';return `<button type="button" class="td74-mon-chip ${active?'active':''} ${best?'td74-crowned':''}" ${attrs} ${disabled?'disabled':''} aria-pressed="${active}" aria-label="${escape(name)}" title="${escape(name)}${rank?' · matchup #'+rank+(partial?' · Modeled replies only':''):''}">${rank?`<span class="td74-corner-rank" aria-label="${(best?'Best matchup':'Rank '+rank)+(partial?' among modeled replies':'')}">${best?'👑':'#'+rank}</span>`:''}<span class="td74-mon-art">${src?`<img src="${escape(src)}" alt="" loading="eager" decoding="async" data-td62-sprite="${escape(clean(p.name))}" draggable="false">`:'+'}</span><span class="td74-mon-name">${escape(name)}${p?.shiny||p?.saveStats?.shiny?' <span aria-label="Shiny">✨</span>':''}</span>${showLevel||!p?.name?`<small>${p?.name?(level?'Lv '+level:'Lv —'):'Slot '+(i+1)}</small>`:''}</button>`;}
+function teamChip(p,i,rank,active,attrs,disabled=false,level=null,showLevel=true,partial=false,preferred=false){const name=p?.name?(p.nickname||td41PokemonLabel(p.name)):'Empty',best=rank===1||preferred,src=p?.name?art(p):'';return `<button type="button" class="td74-mon-chip ${active?'active':''} ${best?'td74-crowned':''}" ${attrs} ${disabled?'disabled':''} aria-pressed="${active}" aria-label="${escape(name)}" title="${escape(name)}${rank?' · matchup #'+rank+(partial?' · Modeled replies only':''):''}">${rank?`<span class="td74-corner-rank" aria-label="${(best?'Best matchup':'Rank '+rank)+(partial?' among modeled replies':'')}">${best?'👑':'#'+rank}</span>`:''}<span class="td74-mon-art">${src?`<img src="${escape(src)}" alt="" loading="eager" decoding="async" draggable="false">`:'+'}</span><span class="td74-mon-name">${escape(name)}${td71Shiny(p)?' <span aria-label="Shiny">✨</span>':''}</span>${showLevel||!p?.name?`<small>${p?.name?(level?'Lv '+level:'Lv —'):'Slot '+(i+1)}</small>`:''}</button>`;}
 function renderChips(side){
  const rows=roster(side),chosen=side==='own'?ownSelection:oppSelection,ranks=side==='own'?matchupRanks():new Map();
  const host=$(side==='own'?'td74OwnChips':'td74OppChips');if(window.td3HoldActive?.()||host.contains(document.activeElement)&&document.activeElement.matches('[data-td2-level]'))return;const html=Array.from({length:6},(_,i)=>{
@@ -53,7 +53,6 @@ function renderChips(side){
  }).join('');
  if(host.dataset.td62Markup!==html){host.dataset.td62Markup=html;host.innerHTML=html;}
 }
-strip.addEventListener('error',e=>{const img=e.target;if(!img.matches?.('img[data-td62-sprite]')||img.dataset.td62Fallback)return;img.dataset.td62Fallback='1';const fallback='https://play.pokemonshowdown.com/sprites/gen5/'+encodeURIComponent(img.dataset.td62Sprite)+'.png';if(img.src!==fallback)img.src=fallback;},true);
 function typeBadges(p){const raw=p?.types||[];return raw.length?`<span class="td75-types">${raw.map(t=>pill(t)).join('')}</span>`:'<span class="td75-type-unknown">Types unavailable</span>';}
 function quickOrder(a,d,gen){
  const first=td2Speed(a,gen,'base'),second=td2Speed(d,gen,'base');
@@ -166,10 +165,10 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
  const orderClass=first>0?'player':first<0?'opponent':'neutral';
  const mon=(p,stats,side)=>{
   const profile=stats||p;
-  const shiny=p.shiny||p.saveStats?.shiny;
+  const shiny=td71Shiny(p);
   const item=stats?.heldItem||p.item;
   return `<div class="td75-duel-mon td77-duel-mon td77-duel-side-${side} td73-poke-link" role="button" tabindex="0" data-td73-mon="${escape(p.name)}" data-td73-context="${context}">
-   <img class="td77-duel-art" src="${escape(p.image||art(p.id,p.name))}" alt="" draggable="false" onerror="if(!this.dataset.td7Fallback)this.hidden=true">
+   <img class="td77-duel-art" src="${escape(art(p))}" alt="" draggable="false">
    <strong>${escape(td41PokemonLabel(p.name))}</strong><div class="td77-duel-types">${typeBadges(profile)}</div>
    <div class="td77-duel-ability">${td3AbilityText(profile)}</div>
    ${battle?'':`<small class="td31-duel-level">Lv ${Number(stats?.level||p.level)||50}${shiny?' · ✨':''}</small>`}<small class="td77-duel-item">${escape(item||'')}</small>
@@ -272,13 +271,9 @@ $('matchups').addEventListener('toggle',event=>{
  if(!el.matches('details[data-td-ux-more]'))return;
  if(el.open)expandedMoves.add(el.dataset.tdUxMore);else expandedMoves.delete(el.dataset.tdUxMore);
 },true);
-function doubleArt(p){
- const source=td71StoredArt(p);
- return p.shiny?source.replace(/(\/official-artwork\/)(\d+\.png)$/, '$1shiny/$2'):source;
-}
 function doubleIdentity(p){
  const name=td41PokemonLabel(p.name);
- return `<div><strong>${escape(name)}</strong><div>${typeBadges(p)}</div><button type="button" class="td-ux-combatant-art td73-poke-link" data-td73-mon="${escape(td73IdentityKey(p))}" data-td73-context="battle" aria-label="Open ${escape(name)} in Pokédex"><img src="${escape(doubleArt(p))}" alt=""></button></div>`;
+ return `<div><strong>${escape(name)}</strong><div>${typeBadges(p)}</div><button type="button" class="td-ux-combatant-art td73-poke-link" data-td73-mon="${escape(td73IdentityKey(p))}" data-td73-context="battle" aria-label="Open ${escape(name)} in Pokédex"><img src="${escape(art(p))}" alt=""></button></div>`;
 }
 function doubleAssignment(actors,opponents,assignment,gen,key){
  const lists=actors.map((a,i)=>{
@@ -304,7 +299,7 @@ function reflectDoubleAssignment(assignment,open){
 }
 window.tdUxRenderDouble=function(team,opponents,gen){
  const key=quickBattleContextKey(team), mons=team.pokemon.map(p=>p&&!p.saveStats?.egg?
-  {...td33BaseBattleMon(p),shiny:p.shiny??p.saveStats?.shiny}:null),plans=[];
+  {...td33BaseBattleMon(p),shiny:td71Shiny(p)}:null),plans=[];
  for(let i=0;i<mons.length;i++)for(let j=i+1;j<mons.length;j++){
   if(!mons[i]||!mons[j])continue;
   const plan=pairPlan(mons[i],mons[j],opponents,gen);
@@ -321,7 +316,7 @@ window.tdUxRenderDouble=function(team,opponents,gen){
  const host=$('matchups');
  if(pair.length!==2){host.innerHTML='<p>Add two Pokémon to compare a pair.</p>';return;}
  const samePair=(a,b)=>a.length===b.length&&a.every(i=>b.includes(i));
- const recommended=plans.slice(0,3).map((plan,i)=>`<button type="button" class="td-ux-pair-choice ${i===0?'td74-crowned':''} ${samePair(pair,plan.pair)?'active':''}" data-td-ux-pair="${plan.pair}" aria-pressed="${samePair(pair,plan.pair)}" aria-label="Pair ${i+1}: ${escape(plan.actors.map(a=>a.name).join(' and '))}"><small>${i===0?'👑':'#'+(i+1)}</small>${plan.actors.map(a=>`<span><img src="${escape(doubleArt(a))}" alt=""><span>${escape(td41PokemonLabel(a.name))}</span></span>`).join('')}</button>`).join('');
+ const recommended=plans.slice(0,3).map((plan,i)=>`<button type="button" class="td-ux-pair-choice ${i===0?'td74-crowned':''} ${samePair(pair,plan.pair)?'active':''}" data-td-ux-pair="${plan.pair}" aria-pressed="${samePair(pair,plan.pair)}" aria-label="Pair ${i+1}: ${escape(plan.actors.map(a=>a.name).join(' and '))}"><small>${i===0?'👑':'#'+(i+1)}</small>${plan.actors.map(a=>`<span><img src="${escape(art(a))}" alt=""><span>${escape(td41PokemonLabel(a.name))}</span></span>`).join('')}</button>`).join('');
  const actors=pair.map(i=>mons[i]),plan=pairPlan(...actors,opponents,gen);
  const assignmentScore=assignment=>actors.reduce((sum,a,i)=>{
   const choices=(a.moves||[]).map(m=>moveValue(m,a,opponents[assignment[i]],gen,actors[1-i])).filter(Boolean).filter(m=>!m.spread);
@@ -508,9 +503,10 @@ window.td77BuilderProfile={
  summary(){
   if(!draft||!chosen)return;
   const ability=td2ResolveAbility(chosen,$('td2TeamAbility')?.value);
-  const shiny=td73SamePokemon(chosen,original)&&(original?.shiny||original?.saveStats?.shiny);
-  const source=td71StoredArt(chosen);
-  $('pokePreview').innerHTML=`${source?`<img class="td77-builder-art" src="${escape(source)}" alt="" onerror="this.hidden=true">`:''}<div><div class="pills">${typeBadges(chosen)}</div><div class="td77-builder-summary"><strong>Lv ${draft.level}</strong>${shiny?'<span aria-label="Shiny">✨</span>':''}${ability?`<span>${escape(pretty(ability))}</span>`:''}${draft.item?`<span>${escape(draft.item)}</span>`:''}</div></div>`;
+  const borrowed=td73SamePokemon(chosen,original);
+  const shiny=borrowed&&td71Shiny(original);
+  const source=td71StoredArt(borrowed?{...chosen,image:original.image||chosen.image,shiny}:chosen);
+  $('pokePreview').innerHTML=`${source?`<img class="td77-builder-art" src="${escape(source)}" alt="">`:''}<div><div class="pills">${typeBadges(chosen)}</div><div class="td77-builder-summary"><strong>Lv ${draft.level}</strong>${shiny?'<span aria-label="Shiny">✨</span>':''}${ability?`<span>${escape(pretty(ability))}</span>`:''}${draft.item?`<span>${escape(draft.item)}</span>`:''}</div></div>`;
  },
  stale(member){return !!draft&&member!==original&&(!td73SamePokemon(member,original)||!td78Store.same(member?.saveStats,original?.saveStats));},
  read(){return draft?{level:draft.level,item:draft.item,statAdjustments:draft.statAdjustments}:{};}
@@ -692,10 +688,31 @@ document.addEventListener('input',e=>{if(e.target.matches(fields))decorate(e.tar
 document.addEventListener('focusin',e=>{if(e.target.matches(fields)){decorate(e.target);if(e.target.closest('.td7-input-shell')&&e.target.value)e.target.select();}});
 document.addEventListener('click',queue);window.addEventListener('resize',queue);queue();
 // Pokémon-only image fallbacks. Never modify branding, badges or map artwork.
-const artRoot='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
 const unavailableArt='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#737983" opacity=".3" stroke="#9298a2" stroke-width="2"/><path d="M8 32h48" stroke="#9298a2" stroke-width="2"/><circle cx="32" cy="32" r="7" fill="#9298a2"/></svg>');
-document.addEventListener('error',e=>{const img=e.target;if(!(img instanceof HTMLImageElement))return;const src=img.dataset.td60Original||img.src;const match=src.match(/\/sprites\/pokemon\/(?:other\/official-artwork\/)?(\d+)\.png/);if(!match||img.src===unavailableArt)return;const id=match[1];if(img.dataset.td71ArtId!==id){img.dataset.td71ArtId=id;img.dataset.td71ArtAttempt='0';}const attempt=Number(img.dataset.td71ArtAttempt||0);img.dataset.td71ArtAttempt=String(attempt+1);img.dataset.td71Retry=src;delete img.dataset.td60Original;img.hidden=false;img.style.visibility='';img.src=attempt===0?(src.includes('/other/official-artwork/')?artRoot+id+'.png':artRoot+'other/official-artwork/'+id+'.png'):unavailableArt;},true);
-function retryArt(){for(const img of document.images){if(img.dataset.td71Retry&&(img.src.startsWith('data:')||!img.naturalWidth&&img.complete)){const src=img.dataset.td71Retry;delete img.dataset.td71ArtAttempt;delete img.dataset.td71Retry;img.src=src;}}}
+document.addEventListener('error',e=>{
+ const img=e.target;
+ if(!(img instanceof HTMLImageElement))return;
+ const failed=img.dataset.td60Original||img.src;
+ if(!td71ArtParts(failed))return;
+ const previous=img.dataset.td71Retry;
+ const source=previous&&td71ArtSources(previous).includes(failed)?previous:failed;
+ const variants=td71ArtSources(source);
+ img.dataset.td71Retry=source;
+ delete img.dataset.td60Original;
+ img.hidden=false;img.style.visibility='';
+ img.src=variants[variants.indexOf(failed)+1]||unavailableArt;
+},true);
+function retryArt(){
+ for(const img of document.images){
+  const source=img.dataset.td71Retry;
+  if(!source)continue;
+  delete img.dataset.td71Retry;
+  if((img.dataset.td60Original||img.src)!==source){
+   delete img.dataset.td60Original;
+   img.src=source;
+  }
+ }
+}
 window.addEventListener('online',retryArt);window.addEventListener('pageshow',retryArt);
 })();
 
@@ -898,6 +915,9 @@ window.addEventListener('pointerup',event=>{
     document.elementFromPoint(event.clientX,event.clientY)?.closest('button[data-shortcut]')===button)button.click();
 });
 window.addEventListener('pointercancel',event=>{if(gesture?.id===event.pointerId)gesture=null;});
+// Touch shortcuts already activate on pointerup. Cancel only their native touch
+// release so compatibility mouse events cannot hit the newly revealed page.
+bar.addEventListener('touchend',event=>event.preventDefault(),{passive:false});
 bar.addEventListener('click',event=>{
  if(event.isTrusted&&(event.pointerType==='touch'||event.detail&&suppressMouseClick)){
   event.preventDefault();event.stopImmediatePropagation();return;
