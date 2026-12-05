@@ -11,6 +11,8 @@ const part=(from,to)=>{
 const context=vm.createContext({games:[...Array(18).fill(''), 'Black 2']});
 vm.runInContext([
  part('const colors=', '\nconst safe='),
+ part('const safe=', '\n// V74 DEV4.1'),
+ part('function td73MoveKey(', '\nfunction td73MoveSignature('),
  part('function gameGeneration(', '\nfunction effectText('),
  part('const TD72_ABILITY_IMMUNITY=', '\nfunction historicalAbilities('),
  part('function td2AllAbilities(', '\nfunction td2AbilityOptions('),

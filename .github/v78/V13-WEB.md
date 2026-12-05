@@ -310,3 +310,12 @@ Fly's Black 2 fixture uses `round(90 × 0.95 × 4 × sqrt((100 + 30)/(72 + 30)) 
 V13.3-WEB STABLE brings together the reviewed Battle, navigation and Team Planner improvements in draft PR #13. The final visual changes align the expanded navigation divider with the primary indicator and emphasize score values in Single and Double Battle.
 
 The application shell, About screen and service worker identify the same version. The owner preview adds its build stamp during private packaging. The published rollback checkpoint is [V13.2-WEB-STABLE](https://github.com/alexandrestp337/Tak-Dex/tree/V13.2-WEB-STABLE), commit `2ed78e7fba644383c3fab2393a989954fa04c912`.
+
+## BAT-002 review candidate
+
+The Unova presets now use reconstructed trainer IVs and natures only where a version-appropriate roster entry matches on species/form, level, held item and ordered moves. The stat display labels that provenance and explicitly marks zero EVs as assumed. Other entries retain estimated stats. Existing Challenge Mode stat-level corrections, manual offsets and imported player stats remain in use.
+
+- PokeDaisy cartridge extraction, `717f4f49979f4aa5c4c8f4cd64638a0fa935d844`, `gen_gen5_guide.py` and English guides, supplies the roster identity. Dynamic-Calc `6d7bafe9a4de51a4de5eac51fbb87d4d5550b560`, `backups/bw.js` and `backups/bw2.js`, supplies the independently cross-matched decoded IV and nature values. Pokeweb `8b6619808386d0f53a6d95fd22da2258c25a57b8`, `models/trpok.rb`, documents the PID-to-nature reconstruction. The released data has no raw difficulty byte for independently regenerating every PID.
+- Reconstructed coverage per game is 76/84 Black and White slots and 143/179 Black 2 and White 2 slots, including all 13 Colress slots per sequel. Sequel Elite Four and Iris normal/Challenge first battles and rematches are covered 108/108. Easy Mode variants, unresolved roster profiles and owner-specific Golduck Speed comparison remain outside the verified coverage.
+- 6v6 moves and threats use full HP for forecasts. The Colress battle fixtures verify the known held Air Balloon's Ground immunity. Move Checker now restores the comparison on contextual return and allows titles to wrap at spaces.
+- Preview rollback is accepted v88, Web `fcb62852732c983071e1ef6d444513b227a8e098` and Site source `45b0db4a210c8bd1f575afb99b1bf01c7ff0cffd`. The private issue contains the exact-head test and publication evidence.
