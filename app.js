@@ -5568,7 +5568,8 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     const body = locationBox.querySelector('.td66-section-body');
     const td73Tutors = window.takDexTutorV73?.find(game, data.name)||[];
     const ownershipTeam=moveContextTeam();
-    const machineTitle=acquisition=>td13MachineDisclosureTitle(String(acquisition.item).toUpperCase()+' · '+pretty(data.name),td78MachineIndicator(acquisition.game,acquisition.item,ownershipTeam));
+    const machineOwnership=acquisition=>td78MachineIndicator(acquisition.game,acquisition.item,ownershipTeam);
+    const machineTitle=(acquisition,ownership)=>td13MachineDisclosureTitle(String(acquisition.item).toUpperCase()+' · '+pretty(data.name),ownership);
     const machineDetails=acquisition=>`
      <p><b>${safe(acquisition.game)}</b></p>
      <p>${!acquisition.location?'Location not verified':
@@ -5581,9 +5582,10 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
      ${acquisition.reference?`<p class="note"><a href="${safe(acquisition.reference)}" target="_blank" rel="noopener noreferrer">Location reference ↗</a></p>`:''}`;
     if(known.length===1){
      locationBox.classList.add('td773-disclosure');
-     body.innerHTML=`<p><b>${machineTitle(known[0])}</b></p>`+machineDetails(known[0]);
+     locationBox.firstElementChild.insertAdjacentHTML('beforeend',machineOwnership(known[0]));
+     body.innerHTML=`<p><b>${machineTitle(known[0],'')}</b></p>`+machineDetails(known[0]);
     }else body.innerHTML=known.length?known.map(acquisition=>
-     `<details class="td773-disclosure"><summary>${machineTitle(acquisition)}</summary>${machineDetails(acquisition)}</details>`).join(''):
+     `<details class="td773-disclosure"><summary>${machineTitle(acquisition,machineOwnership(acquisition))}</summary>${machineDetails(acquisition)}</details>`).join(''):
      '<p class="note">No verified acquisition locations are currently available for this move.</p>';
     if(td73Tutors.length){
       if(!known.length)body.innerHTML='';
