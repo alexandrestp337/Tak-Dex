@@ -1415,7 +1415,7 @@ function td13ComparisonMoveData(data,gen,game,ivs){
    /(?:^|[.!?]\s+)(?:this (?:move|attack)|it) never misses(?:[.!?]| and |$)/i.test(row.flavor_text.replace(/\s+/g,' ')));
  return verifiedAlwaysHits?{...move,accuracy:null,alwaysHit:true}:move;
 }
-function td13ComparisonScore(move,member,stats,gen){
+function td13ComparisonScore(move,member,stats,gen,{onHit=false}={}){
  if(!move||!stats||!['physical','special'].includes(move.damageClass))return null;
  const key=td73MoveKey(move);
  if(!move.type||move.type==='variable'||td71FixedDamageMoves.has(key)||td13ContextDependentPower.has(key)||key==='foul-play'||key.startsWith('max-'))return null;
@@ -1423,7 +1423,7 @@ function td13ComparisonScore(move,member,stats,gen){
  const stat=stats[key==='body-press'?'defense':move.damageClass==='physical'?'attack':'special-attack'];
  const stab=td13NoDelayedStab(key,gen)?1:td2Stab(move,member,gen);
  return Number.isFinite(power)&&power>1&&Number.isFinite(stat)&&stat>0&&
-  Number.isFinite(accuracy)&&accuracy>0&&accuracy<=100?stat*power*stab*accuracy/100:null;
+  Number.isFinite(accuracy)&&accuracy>0&&accuracy<=100?(onHit?stat*power*stab:stat*power*stab*accuracy/100):null;
 }
 function td2OffensiveModifier(m,a,g,resolvedPower,policy){const ability=td2ActualAbility(a);if(!ability)return 1;
  const sheer=new Set(['Flamethrower','Fire Blast','Fire Fang','Ice Fang','Thunder Fang','Rock Slide','Iron Head','Crunch','Shadow Ball','Psychic','Energy Ball','Bug Buzz','Air Slash','Waterfall','Poison Jab','Ice Beam','Blizzard','Thunderbolt','Thunder','Body Slam','Sludge Bomb','Flare Blitz','Fire Punch','Ice Punch','Thunder Punch','Rock Smash','Headbutt','Zen Headbutt','Focus Blast','Ancient Power','Dragon Breath','Dragon Rush','Extrasensory','Signal Beam','Charge Beam','Discharge','Lava Plume','Heat Wave','Scald','Hurricane','Earth Power','Flash Cannon','Metal Claw','Steel Wing','Muddy Water','Octazooka','Acid','Acid Spray','Mud Bomb','Mud Slap','Snarl','Icy Wind','Bulldoze','Low Sweep','Crush Claw','Twister','Bite','Astonish','Dark Pulse','Fake Out','Stomp','Tri Attack','Secret Power','Ominous Wind','Silver Wind','Razor Shell','Flame Charge','Dynamic Punch','Zap Cannon','Inferno','Nuzzle','Power Up Punch','Charge Beam','Octazooka','Bubble Beam','Bubble','Sludge','Smog','Poison Sting','Lick','Ember','Psybeam','Aurora Beam','Confusion']);
@@ -3250,7 +3250,7 @@ for(const id of ['foeInput','foeInput2']){
  field.addEventListener('click',()=>{if(field.value)field.select()});
  field.addEventListener('input',update);
  clear.addEventListener('pointerdown',e=>e.preventDefault());
- clear.addEventListener('click',()=>{field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));if(id==='foeInput')foe=null;else foe2=null;showBattle();field.focus();update()});
+ clear.addEventListener('click',()=>{field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));field.focus({preventScroll:true});update()});
  update();
 }
 
@@ -5338,11 +5338,16 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
    <div class="td13-comparison-effect">${move?.meta?.ailment_chance&&move.meta?.ailment?.name?`<small>${move.meta.ailment_chance}% chance of ${safe(pretty(move.meta.ailment.name))}</small>`:
     move?.detail?`<small>${safe(move.detail.replace(/\s+/g,' ').replace(/\$effect_chance/g,Number.isFinite(move.meta?.ailment_chance)?move.meta.ailment_chance+'%':'a conditional chance'))}</small>`:''}
     ${move?.conditional?`<small>Power varies · ${safe(move.conditional)}</small>`:''}</div></article>`;
-  const delta=currentScore>0&&candidateScore>0?(candidateScore-currentScore)*100/currentScore:null;
-  const tone=delta>0?'td41-good':delta<0?'td63-danger':'note';
+  const difference=(base,next)=>base>0&&next>0?(next-base)*100/base:null;
+  const delta=difference(currentScore,candidateScore);
+  const onHit={onHit:true};
+  const hitDelta=b?difference(td13ComparisonScore(a,member,stats,gen,onHit),td13ComparisonScore(b,member,stats,gen,onHit)):null;
+  const tone=value=>value>0?'td41-good':value<0?'td63-danger':'note';
+  const hitLabel=hitDelta===null?'—':(hitDelta>0?'+':hitDelta<0?'−':'')+number(Math.abs(hitDelta))+'%';
   host.innerHTML='<small>Current move</small><small>Comparison move</small>'+card(a,currentScore)+
    card(b,candidateScore)+
-   (delta==null?'':`<small class="td78-comparison-delta ${tone}">${delta===0?'Equal offensive scores':safe(pretty(b.name))+' '+(delta>0?'+':'')+number(delta)+'%'}</small>`);
+   (b?`<small class="td78-comparison-on-hit ${tone(hitDelta)}">Power on hit: ${hitLabel}</small>`:'')+
+   (delta==null?'':`<small class="td78-comparison-delta ${tone(delta)}">${delta===0?'Equal offensive scores':safe(pretty(b.name))+' '+(delta>0?'+':'')+number(delta)+'%'}</small>`);
 
  }
  comparisonPage.addEventListener('click',event=>{

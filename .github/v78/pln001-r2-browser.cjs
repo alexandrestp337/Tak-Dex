@@ -46,7 +46,26 @@ async function browserControls(browser,width,light){
   await page.evaluate(async()=>td74OpenBattleOpponent('espeon','Black 2'));
   const neutral=await page.locator('.td76-defense-type.td74-effect-neutral').evaluateAll(rows=>rows.length>0&&rows.every(el=>getComputedStyle(el).borderInlineStartWidth==='1px'));
   assert.equal(neutral,true);
+  const clearOpponent=async(id)=>{
+   const field=page.locator('#'+id);
+   await field.fill('Drapion');
+   await page.locator('[data-clear-opponent="'+id+'"]').scrollIntoViewIfNeeded();
+   const prior=await page.evaluate(()=>[foe?.id,foe2?.id,scrollY,document.querySelector('#matchups').innerHTML]);
+   await page.locator('[data-clear-opponent="'+id+'"]').click();
+   assert.equal(await field.inputValue(),'');
+   assert.deepEqual(await page.evaluate(()=>[foe?.id,foe2?.id,scrollY,document.querySelector('#matchups').innerHTML]),prior);
+   await field.fill('Drapion');
+   await page.locator('#'+(id==='foeInput'?'foeResults':'foeResults2')+' [data-value="drapion"]').click();
+   await page.waitForFunction(id=>(id==='foeInput'?foe:foe2)?.id===452,id);
+  };
+  await clearOpponent('foeInput');
   await page.locator('#doubleMode').click();assert.equal(await history.isVisible(),false);
+  await page.evaluate(async()=>{
+   await td76ChooseQuickOpponent('espeon',1,'Black 2');
+   await td76ChooseQuickOpponent('flygon',2,'Black 2');
+   $('foeInput').value='Espeon';$('foeInput2').value='Flygon';
+  });
+  await clearOpponent('foeInput');await clearOpponent('foeInput2');
   await page.locator('#singleMode').click();await history.click();
   assert.equal(await panel.getByRole('button',{name:/Zebstrika/}).count(),1);
   await page.reload();

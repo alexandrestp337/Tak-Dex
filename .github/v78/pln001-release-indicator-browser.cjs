@@ -3,6 +3,7 @@ const {chromium}=require('playwright-core');
 const {dragNavigation}=require('./battle-navigation-fixture.cjs');
 const order=['team','battle','planner','dex','move','map','type','more'];
 const origin=process.argv[2];
+const probe=process.env.TD_INDICATOR_BASELINE==='1';
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
@@ -31,11 +32,21 @@ const origin=process.argv[2];
       const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();
       const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
       const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
-      return Array.from(ctx.getImageData(x,y,1,1).data);
+      const red=(cx,cy)=>{
+      const [r,g,b]=ctx.getImageData(cx,cy,1,1).data;
+      return r>210&&g<95&&b<120;
+     };
+     return {center:red(x,y),above:y>=2&&red(x,y-2),below:red(x,y+2),
+      bands:Array.from({length:img.width},(_,cx)=>red(cx,y)).filter(Boolean).length};
      },{png:png.toString('base64'),x,y});
-     assert.ok(pixels[0]>210&&pixels[1]<95&&pixels[2]<120,JSON.stringify({width,light,key,expanded,x,y,pixels}));
+     const valid=i<4?pixels.center&&pixels.below&&!pixels.above:
+      expanded?pixels.center&&pixels.above&&!pixels.below:pixels.bands===0;
+     const result=JSON.stringify({width,light,key,expanded,x,y,pixels});
+     if(probe){if(!valid)console.log('Baseline mismatch '+result);}
+     else assert.ok(valid,result);
     }
    }
+   if(probe){await page.close();return;}
    console.log(width,light?'light':'dark','all eight columns painted on the shared line through collapse, expansion and collapse');
    await page.close();
   }

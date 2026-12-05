@@ -38,6 +38,7 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await suggestion.click();
   const cards=page.locator('#td78ComparisonCards');
   await cards.getByText('Discharge -7.35%',{exact:true}).waitFor();
+  if(!rc3)await cards.getByText('Power on hit: −7.35%',{exact:true}).waitFor();
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[8677.5,8040]);
   assert.doesNotMatch(await cards.textContent(),/PP 15 \/ 32/);
   assert.equal(await cards.getByText('30% chance of Paralysis',{exact:true}).count(),2);
@@ -63,6 +64,7 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await search.fill('Overheat');
   await panel.getByRole('option',{name:'Overheat',exact:true}).click();
   await cards.getByText('Overheat -1.73%',{exact:true}).waitFor();
+  if(!rc3)await cards.getByText('Power on hit: +9.19%',{exact:true}).waitFor();
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[9360,9198]);
   const negative=cards.locator('.td78-comparison-delta');
   if(!rc3)for(const width of [360,412,1280])for(const light of [false,true]){
