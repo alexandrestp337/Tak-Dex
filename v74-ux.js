@@ -237,6 +237,11 @@ battleStrip.addEventListener('click',e=>{
 });
 for(const [id,source] of [['matchups','battle'],['td74Focus','planner']]){
  $(id).addEventListener('click',event=>{
+  const assignmentCard=event.target.closest('.td-ux-assignment .td76-move-card');
+  if(assignmentCard&&!event.target.closest('[data-td76-move]')){
+   const assignment=assignmentCard.closest('[data-td-ux-assignment]');
+   reflectDoubleAssignment(assignment,!expandedMoves.has(assignment.dataset.tdUxAssignment));return;
+  }
   const disclosure=event.target.closest('[data-td-ux-disclosure]');
   if(disclosure){toggleMoveDisclosure(disclosure);return;}
   const pair=event.target.closest('[data-td-ux-pair]');
@@ -261,11 +266,17 @@ function restoreMoveDisclosures(host){
 }
 $('matchups').addEventListener('toggle',event=>{
  const el=event.target;
+ if(el.matches('[data-td-ux-assignment-more]')){reflectDoubleAssignment(el.closest('[data-td-ux-assignment]'),el.open);return;}
  if(!el.matches('details[data-td-ux-more]'))return;
  if(el.open)expandedMoves.add(el.dataset.tdUxMore);else expandedMoves.delete(el.dataset.tdUxMore);
 },true);
+function doubleArt(p){
+ const source=td71StoredArt(p);
+ return p.shiny||p.saveStats?.shiny?source.replace(/(\/official-artwork\/)(\d+\.png)$/, '$1shiny/$2'):source;
+}
 function doubleIdentity(p){
- return `<div><button type="button" class="td76-move-link td73-poke-link" data-td73-mon="${escape(p.name)}" data-td73-context="battle">${escape(td41PokemonLabel(p.name))}</button><div>${typeBadges(p)}</div></div>`;
+ const name=td41PokemonLabel(p.name);
+ return `<div><strong>${escape(name)}</strong><div>${typeBadges(p)}</div><button type="button" class="td-ux-combatant-art td73-poke-link" data-td73-mon="${escape(td73IdentityKey(p))}" data-td73-context="battle" aria-label="Open ${escape(name)} in Pokédex"><img src="${escape(doubleArt(p))}" alt=""></button></div>`;
 }
 function doubleAssignment(actors,opponents,assignment,gen,key){
  const lists=actors.map((a,i)=>{
@@ -274,10 +285,20 @@ function doubleAssignment(actors,opponents,assignment,gen,key){
    .filter(move=>!move.spread).sort((x,y)=>y.value-x.value)[0];
   return moveCards(a,target,gen,{battle:true,paired:true,firstMove:best?.move});
  });
- const row=i=>`<div class="td-ux-move-row">${lists.map(list=>list[i]||'<div></div>').join('')}<button type="button" class="td76-move-expand td71-disclosure" aria-label="Details for paired moves ${i+1}" aria-expanded="false" data-td-ux-disclosure="${escape(key+'|'+i)}"><span class="td71-chevron" aria-hidden="true"></span></button></div>`;
+ const toggle=`<button type="button" class="td76-move-expand td71-disclosure" aria-label="Details for paired moves" aria-expanded="false" data-td-ux-assignment-toggle><span class="td71-chevron" aria-hidden="true"></span></button>`;
+ const row=i=>`<div class="td-ux-move-row">${lists.map(list=>list[i]?.replace('</article>',toggle+'</article>')||'<div></div>').join('')}</div>`;
  const count=Math.max(...lists.map(list=>list.length));
- return `<article class="card td-ux-assignment"><div class="td-ux-matchup-pair">${actors.map((a,i)=>`<div class="td-ux-double-identity">${doubleIdentity(a)}<small>VS</small>${doubleIdentity(opponents[assignment[i]])}</div>`).join('')}</div>
- ${count?row(0):''}${count>1?`<details data-td-ux-more="${escape(key+'|more')}"><summary><span class="td-ux-more-label">More moves</span><span class="td-ux-fewer-label">Fewer moves</span></summary>${Array.from({length:count-1},(_,i)=>row(i+1)).join('')}</details>`:''}</article>`;
+ const open=expandedMoves.has(key);
+ return `<article class="card td-ux-assignment" data-td-ux-assignment="${escape(key)}"><div class="td-ux-matchup-pair">${actors.map((a,i)=>`<div class="td-ux-double-identity">${doubleIdentity(a)}<small>VS</small>${doubleIdentity(opponents[assignment[i]])}</div>`).join('')}</div>
+ ${count?row(0):''}${count>1?`<details data-td-ux-assignment-more ${open?'open':''}><summary><span class="td-ux-more-label">More moves</span><span class="td-ux-fewer-label">Fewer moves</span></summary>${Array.from({length:count-1},(_,i)=>row(i+1)).join('')}</details>`:''}</article>`;
+}
+function reflectDoubleAssignment(assignment,open){
+ const key=assignment.dataset.tdUxAssignment;
+ if(open)expandedMoves.add(key);else expandedMoves.delete(key);
+ const details=assignment.querySelector('[data-td-ux-assignment-more]');
+ if(details)details.open=open;
+ for(const element of assignment.querySelectorAll('[data-td-ux-assignment-toggle]'))element.setAttribute('aria-expanded',String(open));
+ for(const spec of assignment.querySelectorAll('.td76-move-spec'))spec.hidden=!open;
 }
 window.tdUxRenderDouble=function(team,opponents,gen){
  const key=quickBattleContextKey(team), mons=team.pokemon.map(p=>p&&!p.saveStats?.egg?td33BaseBattleMon(p):null),plans=[];
@@ -297,7 +318,7 @@ window.tdUxRenderDouble=function(team,opponents,gen){
  const host=$('matchups');
  if(pair.length!==2){host.innerHTML='<p>Add two Pokémon to compare a pair.</p>';return;}
  const samePair=(a,b)=>a.length===b.length&&a.every(i=>b.includes(i));
- const recommended=plans.slice(0,3).map((plan,i)=>`<button type="button" class="td-ux-pair-choice ${i===0?'td74-crowned':''} ${samePair(pair,plan.pair)?'active':''}" data-td-ux-pair="${plan.pair}" aria-pressed="${samePair(pair,plan.pair)}" aria-label="Pair ${i+1}: ${escape(plan.actors.map(a=>a.name).join(' and '))}"><small>${i===0?'👑':'#'+(i+1)}</small>${plan.actors.map(a=>`<span><img src="${escape(art(a.id,a.name))}" alt=""><span>${escape(td41PokemonLabel(a.name))}</span></span>`).join('')}</button>`).join('');
+ const recommended=plans.slice(0,3).map((plan,i)=>`<button type="button" class="td-ux-pair-choice ${i===0?'td74-crowned':''} ${samePair(pair,plan.pair)?'active':''}" data-td-ux-pair="${plan.pair}" aria-pressed="${samePair(pair,plan.pair)}" aria-label="Pair ${i+1}: ${escape(plan.actors.map(a=>a.name).join(' and '))}"><small>${i===0?'👑':'#'+(i+1)}</small>${plan.actors.map(a=>`<span><img src="${escape(doubleArt(a))}" alt=""><span>${escape(td41PokemonLabel(a.name))}</span></span>`).join('')}</button>`).join('');
  const actors=pair.map(i=>mons[i]),plan=pairPlan(...actors,opponents,gen);
  const assignmentScore=assignment=>actors.reduce((sum,a,i)=>{
   const choices=(a.moves||[]).map(m=>moveValue(m,a,opponents[assignment[i]],gen,actors[1-i])).filter(Boolean).filter(m=>!m.spread);
@@ -312,6 +333,7 @@ window.tdUxRenderDouble=function(team,opponents,gen){
  <p class="note">The cards compare distinct targets. The selected pair also has these modeled actions:</p>
  ${plan.actions.map((action,i)=>`<p class="note">${escape(td41PokemonLabel(actors[i].name))} · <button type="button" class="td76-move-link" data-td76-move="${escape(action.move.name)}">${escape(pretty(action.move.name))}</button> → ${escape(action.targets.map(index=>td41PokemonLabel(opponents[index].name)).join(' + '))}${action.allyRisk>0?' · May hit ally':''}</p>`).join('')}</details>`:''}`;
  restoreMoveDisclosures(host);
+ for(const assignment of host.querySelectorAll('[data-td-ux-assignment]'))reflectDoubleAssignment(assignment,expandedMoves.has(assignment.dataset.tdUxAssignment));
 };
 function refresh(){updateOwnEditorLabel();renderChips('own');renderChips('opp');renderFocus();mountBattleStats();}
 window.tdUxResumeSixAnalysis=()=>{updateOwnEditorLabel();if(!last||updating)scheduleAnalyze();};
@@ -497,19 +519,26 @@ for(const id of ['planOwn','planOpp']){
 }
 function selectedGame(){const id=localStorage.getItem('takdex-v71-active-team');const selected=teams.find(t=>t.id===id);return selected?.game||td66SavedGame()||'';}
 // Recently viewed Pokémon, captured from normal Pokédex navigation without altering navigation handlers.
-const RECENT='takdex-v74-recent';
-function recent(){try{return JSON.parse(localStorage.getItem(RECENT)||'[]').map(x=>typeof x==='string'?{name:clean(x),game:''}:x).filter(x=>x?.name).slice(0,8)}catch{return []}}
-function rememberPokemon(name,game){if(!name)return;const key=clean(name),next=[{name:key,game},...recent().filter(x=>clean(x.name)!==key)].slice(0,8);try{localStorage.setItem(RECENT,JSON.stringify(next))}catch{}renderRecent();}
+const RECENT='takdex-v74-recent',OPPONENT_RECENT=RECENT+'-opponents';
+function recent(key=RECENT){try{return JSON.parse(localStorage.getItem(key)||'[]').map(x=>typeof x==='string'?{name:clean(x),game:''}:x).filter(x=>x?.name).slice(0,key===RECENT?8:32)}catch{return []}}
+function rememberRecent(key,record,match,limit){
+ const next=[record,...recent(key).filter(x=>!match(x))].slice(0,limit);
+ try{localStorage.setItem(key,JSON.stringify(next));}catch{/* The active selection remains usable. */}
+}
+function rememberPokemon(name,game){if(!name)return;const nameKey=clean(name);rememberRecent(RECENT,{name:nameKey,game},x=>clean(x.name)===nameKey,8);renderRecent();}
 const historySearch=$('dexInput').closest('.search');
 const historyFilter=document.createElement('div');historyFilter.className='td772-filter-line td74-history-search';
 historySearch.before(historyFilter);historyFilter.append(historySearch);
 const recentPanel=document.createElement('div');
 recentPanel.id='td74RecentContents';recentPanel.hidden=true;
 historyFilter.parentElement.after(recentPanel);
-const historyButton=document.createElement('button');historyButton.type='button';historyButton.className='td772-filter-button';
-historyButton.setAttribute('aria-label','Recently viewed Pokémon');
-historyButton.setAttribute('aria-controls',recentPanel.id);
-historyButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 9 9 9 9 0 0 1-6.4-2.6M3 12V4m0 8h8m1-5v5l4 2"/></svg>';
+function makeHistoryButton(label,panel){
+ const button=document.createElement('button');button.type='button';button.className='td772-filter-button';
+ button.setAttribute('aria-label',label);button.setAttribute('aria-controls',panel.id);
+ button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 9 9 9 9 0 0 1-6.4-2.6M3 12V4m0 8h8m1-5v5l4 2"/></svg>';
+ return button;
+}
+const historyButton=makeHistoryButton('Recently viewed Pokémon',recentPanel);
 historyFilter.append(historyButton);
 function toggleRecent(open){recentPanel.hidden=!open;historyButton.setAttribute('aria-expanded',String(open));}
 historyButton.onclick=()=>toggleRecent(recentPanel.hidden);
@@ -518,6 +547,45 @@ function renderRecent(){const row=$('td74RecentContents');row.innerHTML=recent()
 renderRecent();let lastRecentHero=null;
 new MutationObserver(()=>{const hero=$('dexResult').querySelector('[data-td71-quick-compare]');if(hero&&hero!==lastRecentHero){lastRecentHero=hero;rememberPokemon(hero.dataset.td71QuickCompare,$('dexGame').value);}}).observe($('dexResult'),{childList:true,subtree:true});
 recentPanel.addEventListener('click',e=>{const b=e.target.closest('[data-td74-recent]');if(!b)return;const record=recent()[Number(b.dataset.td74Recent)];if(!record)return;toggleRecent(false);const g=record.game||$('dexGame').value||selectedGame();if(g&&[...$('dexGame').options].some(o=>o.value===g))$('dexGame').value=g;$('dexInput').value=pretty(record.name);td77SearchDex();});
+const opponentSearch=$('foeInput').closest('.search');
+const opponentControls=document.createElement('div');opponentControls.className='td-ux-opponent-controls';
+opponentSearch.before(opponentControls);opponentControls.append(opponentSearch);
+const opponentHistory=document.createElement('div');
+opponentHistory.id='tdUxOpponentHistory';opponentHistory.className='td-ux-history-panel';opponentHistory.hidden=true;
+opponentControls.after(opponentHistory);
+const opponentHistoryButton=makeHistoryButton('Recent opponents',opponentHistory);
+opponentControls.append(opponentHistoryButton);
+const opponentEntries=()=>recent(OPPONENT_RECENT).filter(entry=>current?.id&&entry.team===current.id&&entry.game===current.game&&Number.isInteger(entry.id)&&td7PokemonAllowed(entry.name,entry.id,entry.game)).slice(0,8);
+function renderOpponentHistory(){
+ const rows=opponentEntries();
+ opponentHistory.innerHTML=rows.length?rows.map((entry,i)=>`<button type="button" data-td-ux-opponent="${i}">${escape(td41PokemonLabel(entry.name))} · ${escape(entry.game)}</button>`).join(''):'<p class="note">No recent opponents for this team.</p>';
+}
+function setOpponentHistory(open){
+ opponentHistory.hidden=!open;
+ opponentHistoryButton.classList.toggle('selected',open);
+ opponentHistoryButton.setAttribute('aria-expanded',String(open));
+ if(open)renderOpponentHistory();
+}
+setOpponentHistory(false);
+opponentHistoryButton.onclick=()=>setOpponentHistory(opponentHistory.hidden);
+opponentHistory.onclick=event=>{
+ const button=event.target.closest('[data-td-ux-opponent]');
+ const entry=button&&opponentEntries()[Number(button.dataset.tdUxOpponent)];
+ if(!entry)return;
+ setOpponentHistory(false);
+ $('foeInput').value=pretty(entry.name);$('foeResults').hidden=true;
+ td76ChooseQuickOpponent(entry.name,1,entry.game);
+};
+window.tdUxUpdateOpponentHistory=()=>{
+ opponentHistoryButton.hidden=doubleMode;
+ if(doubleMode)setOpponentHistory(false);
+ else if(!opponentHistory.hidden)renderOpponentHistory();
+};
+window.tdUxRememberOpponent=(pokemon,team)=>{
+ if(!team||!pokemon.id)return;
+ const record={name:td73IdentityKey(pokemon),id:pokemon.id,game:team.game,team:team.id};
+ rememberRecent(OPPONENT_RECENT,record,x=>x.name===record.name&&x.team===record.team&&x.game===record.game,32);
+};
 // Save and restore search strings without forcefully triggering a new data fetch.
 for(const id of ['dexInput']){
  const field=$(id);if(!field)continue;const key='takdex-v74-input-'+id;
@@ -779,6 +847,11 @@ function buttonFor(name,original=false){
  const button=original&&$(ids[name])||document.createElement('button');
  button.type='button';button.dataset.shortcut=name;button.setAttribute('aria-label',labels[name]);
  if(!button.querySelector('.takdex-nav-art'))setIcon(button,name);
+ if(original){
+  const art=button.firstElementChild;
+  const frame=document.createElement('span');frame.className='td-ux-nav-art-frame';
+  art.before(frame);frame.append(art);
+ }
  return button;
 }
 const actions={
@@ -799,19 +872,33 @@ function drawBar(){
  setExpanded(expanded);
 }
 drawBar();
-let gesture,dragged=false;
+let gesture, suppressMouseClick=false;
 bar.addEventListener('pointerdown',event=>{
- if(event.isPrimary&&event.button===0){dragged=false;gesture={id:event.pointerId,x:event.clientX,y:event.clientY};}
+ if(!event.isPrimary||event.button!==0)return;
+ suppressMouseClick=false;
+ gesture={id:event.pointerId,type:event.pointerType,x:event.clientX,y:event.clientY,button:event.target.closest('button[data-shortcut]'),moved:false};
+});
+window.addEventListener('pointermove',event=>{
+ if(gesture?.id===event.pointerId&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>12)gesture.moved=true;
 });
 window.addEventListener('pointerup',event=>{
  if(gesture?.id!==event.pointerId)return;
- const vertical=event.clientY-gesture.y,horizontal=event.clientX-gesture.x;
+ const {x,y,type,button,moved}=gesture;
  gesture=null;
- if(Math.abs(vertical)>25&&Math.abs(vertical)>Math.abs(horizontal)){dragged=true;setExpanded(vertical<0);}
+ const vertical=event.clientY-y,horizontal=event.clientX-x;
+ if(Math.abs(vertical)>25&&Math.abs(vertical)>Math.abs(horizontal)){
+  suppressMouseClick=true;setExpanded(vertical<0);return;
+ }
+ // Chromium can suppress the compatibility click immediately after a swipe.
+ // Activate touch on release inside the same button; handle keyboard and mouse via click.
+ if(type==='touch'&&!moved&&Math.hypot(horizontal,vertical)<=12&&button&&
+    document.elementFromPoint(event.clientX,event.clientY)?.closest('button[data-shortcut]')===button)button.click();
 });
 window.addEventListener('pointercancel',event=>{if(gesture?.id===event.pointerId)gesture=null;});
 bar.addEventListener('click',event=>{
- if(dragged&&event.detail){dragged=false;event.preventDefault();event.stopImmediatePropagation();return;}
+ if(event.isTrusted&&(event.pointerType==='touch'||event.detail&&suppressMouseClick)){
+  event.preventDefault();event.stopImmediatePropagation();return;
+ }
  const button=event.target.closest('button[data-shortcut]');
  if(!button)return;
  const name=button.dataset.shortcut;
@@ -842,8 +929,7 @@ editorBar.className='td-ux-nav-editor';
 const prompt=document.createElement('small');
 prompt.setAttribute('role','status');
 const choices=document.createElement('div');choices.className='td-ux-nav-choices';
-const reset=document.createElement('button');reset.type='button';reset.className='tool-link';reset.textContent='Reset shortcuts';
-editor.append(description,editorBar,prompt,choices,reset);
+editor.append(description,editorBar,prompt,choices);
 function saveOrder(){
  try{localStorage.setItem(preferences,JSON.stringify(order));}catch{/* Keep the in-memory customization. */}
  heldSlot=null;drawBar();drawEditor();reflectNavigation();
@@ -891,6 +977,5 @@ function drawEditor(){
   }
  }
 }
-reset.onclick=()=>{order=[...defaultOrder];saveOrder();};
 drawEditor();
 })();

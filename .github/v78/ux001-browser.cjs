@@ -14,7 +14,7 @@ async function fixture(browser,width=412,light=false,order=null,game='Black 2'){
  const page=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500,reducedMotion:'reduce',serviceWorkers:'block'});
  page.setDefaultTimeout(9000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
+ await page.route('**/*',r=>(r.request().url().startsWith(origin)||r.request().url().startsWith('https://raw.githubusercontent.com/PokeAPI/sprites/'))?r.continue():r.abort());
  await page.addInitScript(({teams,id,light,order})=>{
   if(!localStorage.getItem('takdex-v78-state-v1')){
    localStorage.setItem('takdex-v78-state-v1',JSON.stringify({schema:2,revision:1,teams:Object.fromEntries(teams.map(value=>[value.id,{value,revision:1}])),plans:{},links:{}}));
@@ -55,6 +55,8 @@ async function geometry(browser,width,light){
    foe={id:452,name:'Drapion',types:['poison','dark'],baseStats:stats};
    $('foeInput').value='Drapion draft';showBattle();
   },{stats});
+  const gap=()=>page.evaluate(()=>document.querySelector('#battleOpponents').getBoundingClientRect().top-document.querySelector('#td76BattleStrip').getBoundingClientRect().bottom);
+  const singleSearchGap=await gap();
   const single=one('matchups').locator('.td76-move-card').first();
   assert.equal(await single.locator('.td76-move-spec').isVisible(),false);
   const title=await single.locator('.td76-move-head').boundingBox();
@@ -82,6 +84,7 @@ async function geometry(browser,width,light){
   assert.equal(await one('foeInput').evaluate(el=>el===document.activeElement),false);
 
   await one('doubleMode').click();
+  assert.ok(Math.abs(await gap()-singleSearchGap)<1,[await gap(),singleSearchGap]);
   assert.equal(await one('foeInput').inputValue(),'');
   await page.evaluate(stats=>{
    foe={id:561,name:'Sigilyph',types:['psychic','flying'],baseStats:stats};
@@ -96,17 +99,25 @@ async function geometry(browser,width,light){
   const firstRows=await row.locator('.td76-move-card').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
   assert.equal(firstRows[0].y,firstRows[1].y);
   assert.equal(firstRows[0].height,firstRows[1].height);
-  const chevronBox=await row.locator('.td71-chevron').boundingBox();
+  const chevronBox=await row.locator('.td71-chevron').last().boundingBox();
   assert.ok(chevronBox.x>=firstRows[1].right-18&&chevronBox.x+chevronBox.width<=firstRows[1].right);
   assert.ok(chevronBox.y<=firstRows[1].bottom&&chevronBox.y>=firstRows[1].y+15);
   assert.equal(await row.locator('.td76-move-spec:visible').count(),0);
   await pair.evaluate(el=>el.scrollIntoView({block:'center'}));await evidence(page,'double',width,light);
-  await row.locator('.td76-move-expand').click();
+  await row.locator('.td76-move-expand').first().click();
   assert.equal(await row.locator('.td76-move-spec:visible').count(),2);
   assert.equal(await page.locator('.td-ux-assignment').nth(1).locator('.td76-move-spec:visible').count(),0);
   await evidence(page,'double-expanded',width,light);
-  await pair.locator('summary').click();
   assert.equal(await pair.locator('.td-ux-move-row:visible').count(),4);
+  await row.locator('.td76-move-summary').last().click();
+  assert.equal(await pair.locator('.td-ux-move-row:visible').count(),1);
+  await pair.locator('summary').click();
+  await pair.locator('.td76-move-spec:visible').first().waitFor();
+  assert.equal(await pair.locator('.td-ux-move-row:visible').count(),4);
+  assert.equal(await page.locator('.td-ux-combatant-art').count(),8);
+  assert.equal(await page.locator('.td-ux-double-identity strong button').count(),0);
+  assert.equal((await page.locator('.td-ux-pair-choice img').first().boundingBox()).height,37);
+  assert.equal((await page.locator('.td-ux-combatant-art img').first().boundingBox()).height,43);
   const positions=await page.locator('.td-ux-double-identity').evaluateAll(els=>els.map(el=>{
    const a=el.children[0].getBoundingClientRect(),vs=el.children[1].getBoundingClientRect(),b=el.children[2].getBoundingClientRect();
    return [a.right,vs.left,vs.right,b.left];
@@ -171,8 +182,8 @@ async function geometry(browser,width,light){
   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('takdex-navigation-shortcuts')).slice(2,4)),['map','dex']);
   await page.reload();assert.equal(await nav.locator('.td-ux-nav-primary button').nth(2).getAttribute('data-shortcut'),'map');
   await openMore(page);await one('customization').locator(':scope > summary').click();await one('navigationSettings').locator(':scope > summary').click();
-  await one('navigationEditor').getByRole('button',{name:'Reset shortcuts'}).click();
-  assert.equal(await nav.locator('.td-ux-nav-primary button').nth(2).getAttribute('data-shortcut'),'dex');
+  assert.equal(await one('navigationEditor').getByRole('button',{name:'Reset shortcuts'}).count(),0);
+  assert.equal(await nav.locator('.td-ux-nav-primary button').nth(2).getAttribute('data-shortcut'),'map');
   await theme.click();
   assert.equal(await page.evaluate(()=>document.body.classList.contains('light')),!light);
   assert.deepEqual(errors,[]);
@@ -223,7 +234,6 @@ async function touchRoute(browser){
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await page.locator('#moreTab').waitFor();
   assert.equal(await page.locator('#teamsPage').isVisible(),true);
-  await page.waitForTimeout(350);
   const more=await page.locator('#moreTab').boundingBox();
   const touchPoints=[{x:Math.round(more.x+more.width/2),y:Math.round(more.y+more.height/2)}];
   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints});

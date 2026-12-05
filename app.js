@@ -930,12 +930,13 @@ async function td76ChooseQuickOpponent(name,index,game){
  try{
   const mode=doubleMode,key=quickBattleContextKey(team),slot=mode?'double':'single';
   const pokemon=await td76QuickOpponent(name,g);
+  if(!td7PokemonAllowed(pokemon.canonicalName,pokemon.id,g))return;
   if(current!==team||doubleMode!==mode){
    const stored=quickBattleContexts.get(key)?.[slot];
    if(stored)stored[index===1?'foe':'foe2']=pokemon;
    return;
   }
-  if(index===1)foe=pokemon;else foe2=pokemon;
+  if(index===1){foe=pokemon;if(!mode)window.tdUxRememberOpponent?.(pokemon,team);}else foe2=pokemon;
   showBattle();
  }catch(error){
   $('matchups').textContent='Could not load opponent.';
@@ -1569,6 +1570,7 @@ function showBattle(){
  $('secondFoe').hidden=!doubleMode;
  $('battleOpponents').classList.toggle('td-ux-double-search',doubleMode);
  $('battleOpponentLabel').textContent=doubleMode?'Opponent 1':'Opponent Pokémon';
+ window.tdUxUpdateOpponentHistory?.();
  if(!foe||doubleMode)window.td76RenderBattleStrip?.(current);
  if(!current){$('matchups').innerHTML='<p>Open a team first.</p>';return}
  if(!foe){$('matchups').innerHTML='<p>Select an opponent above.</p>';return}
@@ -5515,10 +5517,17 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
     if(scroll)requestAnimationFrame(()=>{if(mine===req&&!page.hidden)res.scrollIntoView({block:'start'})});
     const mode=$('td5FilterMode').value,team=moveContextTeam();
     const individual=mode==='mon'&&filterMon?{name:filterMon}:null;
+    const alternateLevels=[];
     if(game&&(individual||team?.game===game)){
      const mons=individual?[individual]:team.pokemon||[];
      const checks=await Promise.all(mons.map(mon=>mon?td51CompatCheck(mon,game,true,Boolean(requestedMachine)):null));
      if(mine!==req)return;
+     const fullChecks=requestedMachine?await Promise.all(mons.map(mon=>mon?td51CompatCheck(mon,game,false,false):null)):checks;
+     if(mine!==req)return;
+     for(const [i,check] of fullChecks.entries()){
+      const levels=check?.methods?.get(name)?.split(' · ').filter(method=>/^LVL \d+$|^Start \/ evolution$/.test(method));
+      if(levels?.length)alternateLevels.push({name:td41PokemonLabel(mons[i].name),levels});
+     }
      const status=check=>check?.direct.has(name)?'now':check?.later.has(name)?'later':check&&!check.unknown?'never':'unknown';
      const labels={now:'Compatible now',later:'After evolution',unknown:'Unknown',never:'Cannot learn'};
      const markup=individual?`<p class="td5-tm-${status(checks[0])}">${safe(td41PokemonLabel(individual.name))} · ${labels[status(checks[0])]}</p>`:
@@ -5563,8 +5572,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
      ${acquisition.reference?`<p class="note"><a href="${safe(acquisition.reference)}" target="_blank" rel="noopener noreferrer">Location reference ↗</a></p>`:''}`;
     if(known.length===1){
      locationBox.classList.add('td773-disclosure');
-     locationBox.querySelector('summary').innerHTML=machineTitle(known[0]);
-     body.innerHTML=machineDetails(known[0]);
+     body.innerHTML=`<p><b>${machineTitle(known[0])}</b></p>`+machineDetails(known[0]);
     }else body.innerHTML=known.length?known.map(acquisition=>
      `<details class="td773-disclosure"><summary>${machineTitle(acquisition)}</summary>${machineDetails(acquisition)}</details>`).join(''):
      '<p class="note">No verified acquisition locations are currently available for this move.</p>';
@@ -5607,6 +5615,12 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
      }
     }
     if(mine!==req)return;
+    const seenLevels=new Set();
+    for(const route of alternateLevels){
+     const levels=route.levels.join(' · '),key=route.name+'|'+levels;
+     if(seenLevels.has(key)||context?.text&&normal(context.species)===normal(route.name)&&/\blevel\s+\d|\blvl?\.?\s+\d/i.test(context.text))continue;
+     seenLevels.add(key);contextual.push(method('Level up',[safe(route.name+' · '+levels)]));
+    }
     if(contextual.length){
      if(!known.length&&!td73Tutors.length)body.textContent='';
      body.insertAdjacentHTML('afterbegin',contextual.join(''));
