@@ -112,8 +112,19 @@
   const [,statLevel,item,...moves]=row;
   return {statLevel,item,moves,...(profile&&{profile:{iv:profile[0],nature:profile[1]},ability:profile[2]})};
  }
+ function catalog(game){return window.takDexUnovaTrainerCatalog?.[game];}
+ window.takDexUnovaAdditionalPresets=game=>Object.fromEntries(Object.entries(catalog(game)?.[1]||{}).map(([label,[,rows]])=>[
+  label,{v1:rows.map(([name,level,,,,,moves])=>[name,level,...moves])}
+ ]));
  window.takDexUnovaTrainerReference=(game,trainer,version,species,displayLevel,slot)=>{
   const sequel=game==='Black 2'||game==='White 2';
+  const [bosses,additions]=catalog(game)||[];
+  const added=version==='v1'?additions?.[trainer]?.[1]?.[slot]:null;
+  if(added){
+   const [name,level,iv,nature,item,ability,moveSource,moves]=added;
+   if(name!==species||level!==displayLevel)return null;
+   return {...result([name,level,item,...moves],[iv,nature,ability]),moveSource};
+  }
   if(sequel&&version==='v1'&&colress[trainer]){
    const row=colress[trainer][slot];
    if(row?.[0]!==species||row[1]!==displayLevel)return null;
@@ -126,6 +137,12 @@
   const matches=row=>row?.[0]===species&&(sequel&&['v3','v4'].includes(version)||row[1]===displayLevel);
   const matching=entries?.flatMap((row,index)=>matches(row)?[index]:[])||[];
   const index=matching.includes(slot)?slot:matching.length===1?matching[0]:null;
-  return index===null?null:result(entries[index],profiles[sequel?'Black2':game]?.[key+suffix]?.[index]);
+  if(index===null)return null;
+  const row=entries[index];
+  const source=bosses?.[key+suffix]?.[1]?.[index]||(key==='ALDER'?bosses?.[key]?.[1]?.[index]:null);
+  const extracted=source&&source[0]===row[0]&&source[1]===0&&source[2]===row[1]?source:null;
+  const prior=profiles[sequel?'Black2':game]?.[key+suffix]?.[index];
+  const profile=prior||(extracted?[extracted[3],extracted[4],'']:null);
+  return result(row,profile);
  };
 })();

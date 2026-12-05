@@ -2618,7 +2618,11 @@ function td77PlannerTeamRows(team){
 function tdDev1Level(value,fallback=50){const v=String(value??'').trim();return /^\d+$/.test(v)?Math.max(1,Math.min(100,Number(v))):fallback;}
 function trainerPresetSet(game,cat){
  if(cat==='custom')return null;
- if(cat==='story'&&['Black 2','White 2'].includes(game)&&window.takDexUnovaStoryRosters)return {...trainerRostersV57[game]?.story,...window.takDexUnovaStoryRosters};
+ if(cat==='story'&&['Black','White','Black 2','White 2'].includes(game))return {
+  ...trainerRostersV57[game]?.story,
+  ...(['Black 2','White 2'].includes(game)?window.takDexUnovaStoryRosters:null),
+  ...window.takDexUnovaAdditionalPresets?.(game)
+ };
  if(cat==='elite'&&game==='Emerald')return Object.fromEntries(Object.entries(emeraldLeague).map(([n,rows])=>[n,{v1:rows,v2:rows}]));
  return trainerRostersV57[game]?.[cat]||null;
 }
@@ -2786,7 +2790,7 @@ function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
   const challenge=exact&&!gen6?td74ChallengeProfile(game,version,window.takDexB2W2?.rosters?.[mode]?.[trainer]):{};
   if(challenge.challengeOffset&&verified&&level>verified.statLevel&&level-verified.statLevel<=5)challenge.challengeOffset=level-verified.statLevel;
   const [movesSource,attacks]=[
-   ['Verified Unova table',verified?.moves],['Bundled trainer variant',exact?.moves],
+   [verified?.moveSource==='learnset'?'Reconstructed level-up moves':'Verified Unova table',verified?.moves],['Bundled trainer variant',exact?.moves],
    ['Bundled BW moves',(game==='Black'||game==='White')?window.takDexBWTrainerMovesV76?.get(trainer,mode,version,name):null],
    ['Bundled Emerald Gym moves',game==='Emerald'&&mode==='gym'&&version==='v1'?td65EmeraldGymMoves[trainer]?.[i]:null],
    ['Bundled preset',moves]
