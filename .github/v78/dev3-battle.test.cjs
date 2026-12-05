@@ -18,6 +18,7 @@ vm.runInContext([
  between(app,'function td78ImportedStatus(','let td70PlannerRequest=0;'),
  between(read('v74-ux.js'),'function quickOrder(','function potentialThreat('),
  between(app,'const TD74_STAT_KEYS','const TD72_LEVELS_KEY'),
+ read('unova-trainer-catalog.js'),
  read('unova-trainer-reference.js'),
  'const tdDev1Level=(value,fallback)=>value||fallback;',
  'const td73MoveKey=value=>String(value||"").toLowerCase().replaceAll(" ","-");',
@@ -255,4 +256,35 @@ test('Imported remaining HP cannot change full-HP forecast order or survival',()
  const reply={name:'Scratch',type:'normal',damageClass:'physical',power:40,accuracy:100};
  const full=engine.against(a,d,m,reply,5);
  assert.deepEqual(engine.against({...a,currentHP:1},{...d,currentHP:1},m,reply,5),full);
+});
+
+test('Unova raw trainer identity fills previous N and Elesa profile gaps without moving slots',()=>{
+ const ref=context.window.takDexUnovaTrainerReference;
+ for(const [game,legend] of [['Black','zekrom'],['White','reshiram']]){
+  const finalN=ref(game,'N','v1',legend,52,0);
+  assert.equal(finalN.profile.iv,30);
+  assert.deepEqual([0,1].map(i=>ref(game,'Elesa','v1','emolga',25,i).profile.iv),[12,12]);
+  assert.equal(ref(game,'N','v1',legend,51,0),null);
+ }
+ const challenge=ref('White 2','Elesa','v3','joltik',32,2);
+ assert.equal(challenge.statLevel,28);
+ assert.equal(challenge.profile.iv,30);
+ assert.equal(ref('White','Elesa','v3','joltik',32,2),null);
+});
+
+test('Ordinary and rival Unova presets keep edition, slot and move provenance',()=>{
+ const {takDexUnovaAdditionalPresets:presets,takDexUnovaTrainerReference:ref}=context.window;
+ for(const game of ['Black','White','Black 2','White 2']){
+  const label=game.endsWith('2')?'Youngster Terrell (Route 20)':'Youngster Jimmy (Route 2)';
+  const [name,level]=presets(game)[label].v1[0];
+  const mon=ref(game,label,'v1',name,level,0);
+  assert.equal(mon.moveSource,'learnset');
+  assert.equal(mon.profile.iv,0);
+  assert.equal(ref(game,label,'v1',name,level,1),null);
+  assert.equal(ref(game,label,'v3',name,level,0),null);
+ }
+ const first='Hugh (first battle · your starter: Snivy)';
+ assert.equal(presets('White 2')[first].v1[0][0],'tepig');
+ assert.equal(Object.hasOwn(presets('White'),first),false);
+ assert.deepEqual(Object.keys(presets('Emerald')),[]);
 });
