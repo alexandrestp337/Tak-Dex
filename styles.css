@@ -302,7 +302,7 @@ body.light .app-header .brand h1 {text-shadow:0 0 5px #fff,0 0 12px #fff}
 
 /* V31: navigation indicator touches the top border of the fixed bar. */
 .main-tabs{padding-top:7px!important}
-.main-tabs button.selected::before{top:-8px!important;height:3px!important}
+.main-tabs button.selected::before{top:var(--td-ux-primary-border-top,-8px)!important;height:3px!important}
 
 /* V35 team controls */
 #teams article.card{position:relative;padding-bottom:38px}
@@ -2634,7 +2634,7 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 .main-tabs.td-ux-nav{display:flex;flex-direction:column;touch-action:none}
 .td-ux-nav-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:100%;position:relative}
-.main-tabs .td-ux-nav-secondary{padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid var(--edge)}
+.main-tabs .td-ux-nav-secondary{padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid transparent}
 .main-tabs .td-ux-nav-row[hidden]{display:none!important}
 .td-ux-nav-hint{position:absolute;left:50%;top:2px;transform:translateX(-50%);height:2px;width:24px;border-radius:2px;background:var(--muted);opacity:.75;pointer-events:none}
 .main-tabs.td-ux-nav button{min-height:60px;touch-action:none}
@@ -2707,7 +2707,9 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #td4TeamPlannerPage #td77Gyms .td775-gym-header>span:last-child{text-align:right}
 
 /* R2: one fixed primary row and a separate upward-extending secondary row. */
+.main-tabs.td-ux-nav{--td-ux-primary-border-top:-8px}
 .main-tabs.td-ux-nav .td-ux-nav-primary{height:60px;flex:none}
+.main-tabs.td-ux-nav-expanded .td-ux-nav-primary::before{content:"";position:absolute;inset-inline:0;top:var(--td-ux-primary-border-top);height:1px;background:var(--edge);pointer-events:none}
 .main-tabs.td-ux-nav .td-ux-nav-row>button{height:60px;width:100%;max-width:none}
 .main-tabs .td-ux-nav-art-frame{display:block;position:relative;width:34px;height:24px;flex:0 0 24px}
 .main-tabs .td-ux-nav-art-frame>.takdex-nav-art{position:absolute;inset:0}

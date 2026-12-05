@@ -87,7 +87,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  let label='';
  if(battle){
   const score=expectedPower(m,attacker,defender,gen,'min',policy),highScore=expectedPower(m,attacker,defender,gen,'max',policy);
-  label='Score '+(score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):''));
+  label=score===null?'Score —':`Score <strong>${Math.round(score)}</strong>${highScore>score?`–<strong>${Math.round(highScore)}</strong>`:''}`;
  }
  const hp=battle?null:estimatedHP(d);
  const percent=n=>Math.round(n*100/hp);

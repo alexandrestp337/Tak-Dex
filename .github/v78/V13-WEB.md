@@ -303,3 +303,10 @@ Fly's Black 2 fixture uses `round(90 × 0.95 × 4 × sqrt((100 + 30)/(72 + 30)) 
 - The updated existing forecast browser harness passed on the exact stable baseline in reproduction mode and the candidate at 360, 412 and 1280 CSS px in both themes. It uses shared Single and Double Battle rendering, checks the eligible move and crown, verifies no crown for a sole delayed or charging move, and retains the 6v6 forecast and damage assertions.
 - The final Node regression ran 120 cases, with 116 passes, zero failures and four optional external save fixtures skipped. The first candidate run caught two verification setup issues. The fixture oracle had counted the Grass/Fighting target as 2× instead of 4×, and the worker key needed the matching application URL version. Both were corrected and rerun.
 - Existing RC5, Move Checker, A01/A04 and stale-tab recovery browser scripts passed. No data, scoring formula, ranking, Planner or native changes. Rendered evidence is in this draft PR. Production publication and Android reintegration remain separate gates.
+
+
+## V13.3 Web release candidate
+
+V13.3-WEB STABLE brings together the reviewed Battle, navigation and Team Planner improvements in draft PR #13. The final visual changes align the expanded navigation divider with the primary indicator and emphasize score values in Single and Double Battle.
+
+The application shell, About screen and service worker identify the same version. The owner preview adds its build stamp during private packaging. The published rollback checkpoint is [V13.2-WEB-STABLE](https://github.com/alexandrestp337/Tak-Dex/tree/V13.2-WEB-STABLE), commit `2ed78e7fba644383c3fab2393a989954fa04c912`.

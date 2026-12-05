@@ -153,6 +153,7 @@ async function geometry(browser,width,light){
   await one('planMode').selectOption('gym');await one('planTrainer').selectOption('Marlon');
   await one('td74OppChips').getByRole('button',{name:'Carracosta'}).click();
   await one('td74Focus').locator('.td76-move-card').first().waitFor();
+  assert.equal(await one('td74Focus').locator('.td76-move-score strong').count(),0);
   await evidence(page,'six-setup',width,light);
   await one('td74Focus').scrollIntoViewIfNeeded();await evidence(page,'six',width,light);
   await one('td74Focus').locator('.td76-move-expand').first().click();

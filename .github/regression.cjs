@@ -33,6 +33,7 @@ const browserSuites = {
  'planner-refinements': 'pln001',
  'planner-owner-corrections': 'pln001-r2',
  'navigation-origins': 'pln001-r3-navigation',
+ 'release-visual': 'pln001-release-visual',
 };
 
 function run(command, args, options = {}) {
