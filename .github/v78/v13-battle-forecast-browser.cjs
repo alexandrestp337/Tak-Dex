@@ -139,9 +139,56 @@ async function trainerCatalog(browser){
  }
 }
 
+async function gen503Battle(browser){
+ for(const light of [false,true]){
+  const page=await browser.newPage({viewport:{width:412,height:850},isMobile:true,reducedMotion:'reduce',serviceWorkers:'block'});
+  try{
+   await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+   await page.addInitScript(light=>localStorage.setItem('poketact-light',String(light)),light);
+   await page.goto(origin);
+   await openSix(page);
+   await page.evaluate(async()=>{
+    const load=async names=>Promise.all(names.map(async key=>({...moveGenerationData(await api('move/'+key),5,'Black 2'),name:pretty(key)})));
+    const payload=(a,d)=>{
+     document.getElementById('planGame').value='Black 2';
+     plannerOwn=[a];plannerOpp=[d];
+     window.dispatchEvent(new CustomEvent('td74:plan-results',{detail:{own:[a],opp:[d],gen:5,game:'Black 2'}}));
+    };
+    const battleStats=(hp,speed,attack,defense)=>({hp,speed,attack,defense});
+    const [a,d]=await Promise.all([load(['dragon-claw','dual-chop']),load(['dual-chop','dragon-claw'])]);
+    payload({id:330,name:'Flygon',level:61,types:['ground','dragon'],moves:a,battleStats:battleStats(145,132,180,83)},
+     {id:612,name:'Haxorus',level:59,types:['dragon'],moves:d,heldItem:'Focus Sash',battleStats:battleStats(152,130,220,100)});
+   });
+   const host=page.locator('#td74Focus');
+   const duel=()=>host.locator('.td76-move-card').filter({has:page.getByRole('button',{name:'Dual Chop',exact:true})});
+   await duel().first().waitFor({timeout:6000});
+   const text=await duel().allInnerTexts();
+   assert.equal(text.length,2);
+   assert.ok(text.every(card=>card.includes('2 hits per use')&&card.includes('Est.')),JSON.stringify(text));
+   assert.ok(text.some(card=>card.includes('OHKO chance: 90%')),JSON.stringify(text));
+   const claw=host.locator('.td76-move-card').filter({has:page.getByRole('button',{name:'Dragon Claw',exact:true})});
+   assert.ok((await claw.allInnerTexts()).some(card=>card.includes('Focus Sash prevents a KO at full HP')));
+   await page.evaluate(async()=>{
+    const load=async names=>Promise.all(names.map(async key=>({...moveGenerationData(await api('move/'+key),5,'Black 2'),name:pretty(key)})));
+    const [a,d]=await Promise.all([load(['brick-break']),load(['aerial-ace','fake-out','night-slash'])]);
+    const own={id:500,name:'Emboar',level:60,types:['fire','fighting'],moves:a,battleStats:{hp:217,speed:93,attack:189,defense:105}};
+    const opp={id:510,name:'Liepard',level:56,types:['dark'],moves:d,battleStats:{hp:151,speed:137,attack:114,defense:67}};
+    plannerOwn=[own];plannerOpp=[opp];
+    window.dispatchEvent(new CustomEvent('td74:plan-results',{detail:{own:[own],opp:[opp],gen:5,game:'Black 2'}}));
+   });
+   const brick=host.locator('.td76-move-card').filter({has:page.getByRole('button',{name:'Brick Break',exact:true})});
+   assert.match(await brick.innerText(),/Est\. /);
+   assert.doesNotMatch(await brick.innerText(),/KO’d before attacking/);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),412);
+   console.log('412 '+(light?'light':'dark')+' · rendered multi-hit ranges/labels and nonlethal Fake Out warning protection');
+  }finally{await page.close();}
+ }
+}
+
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
+  if(process.env.TD_GEN503_BATTLE_ONLY==='1'){await gen503Battle(browser);return;}
   if(process.env.TD_GEN502_ONLY==='1'){await trainerCatalog(browser);return;}
   for(const width of [360,412,1280])for(const light of [false,true]){
    const page=await browser.newPage({viewport:{width,height:850},isMobile:width<500,reducedMotion:'reduce',serviceWorkers:'block'});
@@ -236,6 +283,6 @@ async function trainerCatalog(browser){
     console.log(width,light?'light':'dark',baseline?'baseline suppression reproduced':'Battle scores and tactical controls passed');
    }finally{await page.close();}
   }
-  if(!baseline){await marlon(browser);await trainerCatalog(browser);}
+  if(!baseline){await marlon(browser);await trainerCatalog(browser);await gen503Battle(browser);}
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

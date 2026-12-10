@@ -83,6 +83,11 @@ async function scenario(browser,width,light){
    assert.ok(Math.abs(geometry[0].width-geometry[1].width)<1,JSON.stringify(geometry));
    assert.equal((await x.boundingBox()).width,22);
    assert.equal((await x.boundingBox()).height,22);
+   const snapshot=await moves.locator('summary').allInnerTexts();
+   for(let retry=0;retry<3;retry++){
+    await next.getByRole('button',{name:'Refresh',exact:true}).click();
+    assert.deepEqual(await moves.locator('summary').allInnerTexts(),snapshot);
+   }
    await x.click();
    assert.ok(!(await moves.locator('summary').allInnerTexts()).includes(old));
    await next.getByRole('button',{name:'Refresh',exact:true}).click();
@@ -140,11 +145,67 @@ async function scenario(browser,width,light){
   console.log(width,light?'light':'dark','Next improvements, coverage and readiness passed');
  }finally{await page.close();}
 }
+async function gen503SaveMoves(browser){
+ const page=await browser.newPage({viewport:{width:412,height:850},isMobile:true,serviceWorkers:'block'});
+ try{
+  await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+  await page.addInitScript(id=>{
+   if(localStorage.getItem('takdex-v78-state-v1'))return;
+   const value={id,name:'Synthetic Gen V party',game:'Black 2',pokemon:[]};
+   localStorage.setItem('takdex-v78-state-v1',JSON.stringify({schema:2,revision:1,teams:{[id]:{value,revision:1}},plans:{},links:{}}));
+   localStorage.setItem('takdex-v71-active-team',id);
+  },id);
+  await page.goto(origin);
+  const sync=(sequence,moves)=>{
+   const bytes=makeSave(23,sequence,61,{mask:255},[{species:500,form:0,pid:500,ability:66,item:303,moves}]).toString('base64');
+   return page.evaluate(({id,bytes})=>takDexSaveSync.synchronize({teamId:id,bytes:Uint8Array.from(atob(bytes),char=>char.charCodeAt(0))}),{id,bytes});
+  };
+  const open=async()=>{
+   const button=page.locator('[data-td41-team-plan="'+id+'"]');
+   if(!await button.isVisible())await page.locator('[data-td71-toggle="'+id+'"]').click();
+   await button.click();
+  };
+  assert.equal(await sync(50,[70,280,53,157]),'updated');
+  await open();
+  await page.locator('#td4Seed').click();
+  await page.locator('#td78Confirmation').getByRole('button',{name:'Reset',exact:true}).click();
+  const tile=page.locator('#td4Slots [data-td4-slot="0"]');
+  await tile.click();
+  const compare=()=>page.locator('#td41MoveSlots [data-td77-actual-move]').evaluateAll(rows=>rows.map(row=>
+   [row.dataset.td77ActualMove,row.dataset.td77PlannedMove,row.dataset.td77Retained]));
+  const names=['strength','brick-break','flamethrower','rock-slide'];
+  const initial=names.map(name=>[name,name,'true']);
+  assert.deepEqual(await compare(),initial);
+  const expected=actual=>[[actual,'strength','false'],...initial.slice(1)];
+  const verify=async actual=>page.waitForFunction(expected=>{
+   const rows=[...document.querySelectorAll('#td41MoveSlots [data-td77-actual-move]')];
+   const pairs=rows.map(row=>[row.dataset.td77ActualMove,row.dataset.td77PlannedMove,row.dataset.td77Retained]);
+   return JSON.stringify(pairs)===JSON.stringify(expected);
+  },expected(actual),{timeout:5000});
+  const plan=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('takdex-v78-state-v1')).plans);
+  const originalPlan=await plan();
+  assert.equal(await sync(51,[280,53,157]),'updated');
+  await verify('');
+  assert.equal(await sync(52,[280,53,157,523]),'updated');
+  await verify('bulldoze');
+  assert.deepEqual(await plan(),originalPlan);
+  await sync(52,[280,53,157,523]);
+  await verify('bulldoze');
+  await page.reload();
+  await open();
+  if(await tile.getAttribute('aria-expanded')!=='true')await tile.click();
+  await verify('bulldoze');
+  assert.deepEqual(await plan(),originalPlan);
+  console.log('Black 2 Planner: three retained moves survive deletion, teaching, reimport and reload without rewriting the stored plan');
+ }finally{await page.close();}
+}
 (async()=>{
  if(evidence)fs.mkdirSync(evidence,{recursive:true});
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
+  if(process.env.TD_GEN503_SYNC_ONLY==='1'){await gen503SaveMoves(browser);return;}
   const widths=baseline||process.env.TD_PLN_ONE==='1'?[412]:[360,412,1280];
   for(const width of widths)for(const light of baseline?[false,true]:process.env.TD_PLN_ONE==='1'?[false]:[false,true])await scenario(browser,width,light);
+  if(!baseline)await gen503SaveMoves(browser);
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

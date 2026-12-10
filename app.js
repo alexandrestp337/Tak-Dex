@@ -1826,14 +1826,10 @@ function tak63SupportPriority(x,stats){
 }
 function tak62Score(move,stats,types,gen){
  const h=move.hist;
- if(!Number.isFinite(h.power)||h.power<35||!h.type||h.damageClass==='status'||TAK62_VARIABLE.has(move.name)||TAK62_AVOID.has(move.name))return null;
- const neverMiss=ALWAYS_HIT_MOVES.has(pretty(move.name));
- if(!Number.isFinite(h.accuracy)&&!neverMiss)return null;
- const accuracy=Number.isFinite(h.accuracy)?h.accuracy:100;
- const stat=stats[h.damageClass==='special'?'special-attack':'attack']||75;
- const stab=types.includes(h.type)?1.5:1;
- const twoTurn=new Set(['fly','dig','dive','bounce']).has(move.name)?0.75:1;
- return h.power*(accuracy/100)*stab*twoTurn*Math.sqrt((stat+35)/110);
+ if(!Number.isFinite(h.power)||h.power<35||TAK62_VARIABLE.has(move.name)||TAK62_AVOID.has(move.name))return null;
+ const name=pretty(move.name),member={types};
+ const score=td13ComparisonScore({...h,name},member,td74StatsAt(stats,50),gen);
+ return score===null?null:score/td2Turns({name},member,gen);
 }
 async function tak62RenderSmart(host,pokemon,game,isCurrent,evolved){
  if(!isCurrent())return;
@@ -6935,7 +6931,7 @@ document.addEventListener('keydown',event=>{
  const suggestionViews=new Map();
  function suggestionView(){
   const key=JSON.stringify([state.game,actual()?.id||'',state.progress,effectiveProgress(),deadlineRank(),state.slots]);
-  const basis=JSON.stringify((actual()?.pokemon||[]).map(mon=>mon&&[mon.id,mon.name,mon.level,mon.ability,mon.saveStats?.pid,(mon.moves||[]).map(moveKey)]));
+  const basis=JSON.stringify((actual()?.pokemon||[]).map(mon=>mon&&[mon.id,mon.name,mon.level,mon.ability,mon.saveStats?.pid,mon.saveStats?.stats,mon.item,mon.statAdjustments,(mon.moves||[]).map(moveKey)]));
   const context=JSON.stringify([state.game,actual()?.id||'']);
   const previous=suggestionViews.get(context);
   if(previous?.key===key&&previous.basis===basis)return previous;
@@ -6944,17 +6940,17 @@ document.addEventListener('keydown',event=>{
  }
  const suggestionKey=r=>r.i+'|'+r.name;
  function moveSuggestionControls(result){
-  const enabled=result.ready&&(result.proposals.length||result.waiting);
+  const enabled=result.ready;
   return `<div class="td-pln-suggestion-controls"><small>Suggested move upgrades</small><button type="button" class="td774-secondary" data-td-pln-refresh ${enabled?'':'disabled'}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6M20 4v7h-7"/></svg> Refresh</button></div>`;
  }
  function moveSuggestionCard(r,index,fromSlot){
-  const reason=r.utility?'Story HM':'';
+  const reason=r.alternative?'Situational alternative':r.tradeoff?'Coverage trade-off':r.utility?'Story HM':'';
   const move=(r.prev?safe(pretty(r.prev))+' → ':'Add ')+safe(pretty(r.name));
   const name=td41PokemonLabel(r.p.name);
   return `<div class="td-pln-suggestion"><details><summary><strong>${safe(name)}</strong><small>${move}</small></summary>
     <div class="td79-move-compare">${improvementMoveCard(r.prev)}<span aria-hidden="true">→</span>${improvementMoveCard(r.name,r.prev)}</div>
     ${improvementTypes('Coverage gained',r.added)}${improvementTypes('Coverage lost',r.lost,true)}
-    ${reason?`<small>${reason}</small>`:''}
+    ${reason||r.scoreBasis?`<small>${[reason,r.scoreBasis].filter(Boolean).join(' · ')}</small>`:''}
     ${moveDrawback(info(r.name))!=='—'?`<small>${safe(moveDrawback(info(r.name)))}</small>`:''}
     <small>${td77AcquisitionLinks(r.timing,state.game)}</small>
     <button type="button" class="td774-secondary" ${fromSlot?'data-td64-alt':'data-td77-apply-move'}="${index}" data-score="${r.score.toFixed(2)}">${fromSlot?'Select '+safe(pretty(r.name)):'Apply to plan moveset'}</button></details>
@@ -6970,12 +6966,17 @@ document.addEventListener('keydown',event=>{
    if(!row)return true;
    view.excluded.add(suggestionKey(row));view.pending.add(row.i);
   }else{
-   for(const row of proposals)view.excluded.add(suggestionKey(row));
+   for(const key of proposalAttempts)if(key.startsWith(state.game+':')&&!proposalLoads.has(key))proposalAttempts.delete(key);
    if(slot==null)view.pending.clear();else view.pending.delete(slot);
   }
   renderImprovements(metrics(intendedTeam(),state.game));
-  if(!$('td5TeamProposals').hidden)optimizeTeam();
   return true;
+ }
+ function moveSuggestionStatus(result){
+  if(!result.ready)return '<small>Evaluating Pokémon moves…</small>';
+  if(result.incomplete)return '<small>Some move or learnset data could not be loaded. Refresh to retry.</small>';
+  if(result.proposals.length)return '';
+  return result.waiting?'<small>Refresh to see the next suggestions.</small>':'<small>No verified move upgrade for this deadline.</small>';
  }
 
  function loadImprovementIndex(){
@@ -7087,8 +7088,7 @@ document.addEventListener('keydown',event=>{
   const resources=plannerResourceSummary(g);
   const resourceCount=(resources.match(/data-td77-resource=/g)||[]).length+resourceNotes.length;
   const empty='<small>None identified</small>';
-  const moves=moveSuggestionControls(result)+(!result.ready?'<small>Evaluating Pokémon moves…</small>':
-   improvementMove.map((row,i)=>moveSuggestionCard(row,i,false)).join('')||(result.waiting?'<small>Refresh to see the next suggestions.</small>':'<small>No verified move upgrade for this deadline.</small>'));
+  const moves=moveSuggestionControls(result)+improvementMove.map((row,i)=>moveSuggestionCard(row,i,false)).join('')+moveSuggestionStatus(result);
   const panels=[
    ['pokemon','Pokémon',proposals.length,proposals.map(p=>p.html).join('')||empty],
    ['moves','Moves',improvementMove.length,moves],
@@ -7355,8 +7355,29 @@ document.addEventListener('keydown',event=>{
  const member=evolvedBeyondTarget(p,i),known=member?.moves?.some(move=>moveKey(move)===h);
  return displayedMoves(p).some(m=>goal(m)===h)?[{p:known?member:p,i}]:[];
  });const recommended=recommendations.get(h);const outside=!assigned.length&&!recommended&&$('td4HM').closest('details').open?td5TemporaryCarrier(h):null;const unknown=state.slots.some(p=>p&&!Array.isArray(p.hms));const carrier=({p,i},prefix='')=>`<button class="td41-carrier" type="button" data-td41-carrier="${i}">${prefix}${safe(td41PokemonLabel(p.name))}</button>`;const usefulness=hmPurpose(state.game,h);const gate=window.td62Progress.hm(state.game,h,effectiveProgress());const names=ps=>ps.map(p=>safe(td41PokemonLabel(p.name))).join(', ')||'—';return `<details class="td64-hm-row" data-hm="${safe(h)}" ${opened.has(h)?'open':''}><summary class="td64-hm-summary"><strong>${safe(pretty(h))}</strong><span>${names(current)}</span><span class="${assigned.length?'td41-good':''}">${names(assigned.map(x=>x.p))}</span><span class="td64-hm-arrow">⌄</span></summary><div class="td41-hm-row"><small class="td45-hm-purpose ${gate&&window.td62Progress.rank(effectiveProgress())!=null&&window.td62Progress.rank(effectiveProgress())<gate.rank?'td63-danger':''}">${safe(usefulness)}${gate?' · '+safe(gate.text):''}</small><div class="td64-hm-actions">${assigned.length?assigned.map(x=>carrier(x,'Edit: ')).join(''):recommended?carrier(recommended,'Recommended: '):`<small>${outside?.found?`Suggested carrier: ${safe(td41PokemonLabel(outside.found.p.name))}${outside.found.loc?' · '+safe(pretty(outside.found.loc)):''} · ${td77AcquisitionLinks(window.td62Progress.describe(acquisition(outside.found.p),effectiveProgress(),''),state.game)}`:outside?.pending?'Checking temporary carriers…':unknown?'Compatibility unavailable':'No verified temporary carrier found in checked records'}</small>`}</div><div class="td41-hm-meta"><span>Elite Four: ${assigned.length?'Keep':recommended?td5HmAdvice(h,recommended.p,state.game):outside?.found?'Replace':'Unassigned'}</span></div></div></details>`}).join('')||'<p>No party HM requirement list for this game.</p>');}
- function td5Attacker(p,slot){const a=ownedFor(p,slot);return {...p,ability:sameMon(a,p)?a.ability:p.ability,abilities:sameMon(a,p)?(a.abilities?.length?a.abilities:p.abilities):p.abilities};}
- function td5Merit(x,p,slot,g){if(!damaging(x))return 0;const attacker=td5Attacker(p,slot),name=pretty(moveKey(x.name)),m={...x,name},gen=gameGeneration(g);if(TAK62_AVOID.has(moveKey(name))&&!TD2_CHARGE.has(name)&&!TD2_RECHARGE.has(name))return 0;const power=td2Power(m,attacker,null,gen)?.min;if(!Number.isFinite(power)||power<=0)return 0;const stat=p.baseStats?.[m.damageClass==='special'?'special-attack':'attack']||0;const drawback=['Flare Blitz','Brave Bird','Double Edge','Head Smash','Wood Hammer','Wild Charge','Take Down','Submission','Volt Tackle','Jump Kick','High Jump Kick'].includes(name)?0.88:1;const hit=Number.isFinite(m.accuracy)?m.accuracy/100:1;return power*hit*td2Stab(m,attacker,gen)*td2OffensiveModifier(m,attacker,gen)*(stat+50)/150/td2Turns(m,attacker,gen)*drawback+(Number(m.priority)>0?8:0);}
+ function td5Attacker(p,slot){
+  if(p.scoreBasis)return p;
+  const a=ownedFor(p,slot),onTeam=sameMon(a,p);
+  const imported=onTeam&&!a.saveStats?.egg&&a.saveStats?.stats;
+  const deadline=deadlineLevel();
+  const level=imported?a.saveStats.level:onTeam&&a.level?a.level:Number.isFinite(deadline)?Math.max(1,deadline):60;
+  const base=onTeam&&a.baseStats?.attack?a.baseStats:p.baseStats;
+  const battleStats=imported||(base?.attack&&base?.['special-attack']?td74StatsAt(base,level,onTeam?a.statAdjustments:undefined):null);
+  return {...p,ability:onTeam?a.ability:p.ability,abilities:onTeam&&a.abilities?.length?a.abilities:p.abilities,
+   heldItem:onTeam?a.item:'',ivs:imported?a.saveStats.ivs:undefined,battleStats,
+   scoreBasis:imported?'Actual save stats':'Projected Lv. '+level+' stats'};
+ }
+ function td5Merit(x,attacker,gen){
+  if(!damaging(x))return 0;
+  const key=moveKey(x.name),name=pretty(key),m=td71ContextualMove({...x,name},attacker,gen);
+  if(TAK62_AVOID.has(key)&&!TD2_CHARGE.has(name)&&!TD2_RECHARGE.has(name))return 0;
+  const power=td2Power(m,attacker,null,gen,'base')?.min;
+  const neutral=td13ComparisonScore({...m,power},attacker,attacker.battleStats,gen);
+  if(neutral===null)return 0;
+  const drawback=moveDrawback(m)==='Recoil'?.88:1;
+  const modifier=td2OffensiveModifier(m,attacker,gen,power,'base')*td77HeldDamage(attacker,{types:[]},m,gen);
+  return neutral*modifier/150/td2Turns(m,attacker,gen)*drawback;
+ }
  function td51Risk(n){return /^(dream-eater|nightmare|foul-play|outrage|thrash|petal-dance|superpower|close-combat|overheat|leaf-storm|draco-meteor|hammer-arm|v-create|flare-blitz|brave-bird|double-edge|head-smash|wood-hammer|wild-charge|take-down|submission|volt-tackle|jump-kick|high-jump-kick|dig|fly|dive|bounce|solar-beam|sky-attack|razor-wind|skull-bash|shadow-force|giga-impact|hyper-beam|blast-burn|hydro-cannon|frenzy-plant|rock-wrecker|roar-of-time|focus-punch|sucker-punch|last-resort|snore|belch|stored-power|reversal|flail|endeavor|counter|mirror-coat|metal-burst|synchronoise|assurance|payback|revenge|avalanche|retaliate|hex|venoshock|wake-up-slap|brine|facade|acrobatics|electro-ball|gyro-ball|eruption|water-spout)$/.test(moveKey(n));}
  function plannerSuitability(mon,types,move,gen,foe={}){
    const incoming=Math.max(...types.map(type=>matchupDefense(mon,type,gen)),.25);
@@ -7366,33 +7387,33 @@ document.addEventListener('keydown',event=>{
    const defense=incoming>=4?.16:incoming>1?.35:incoming<1?1:.75;
    return Math.min(1.25,defense+Math.max(-.12,Math.min(.15,(bulk-4900)/30000))+(first?.14:0));
  }
- function rateMoveChange(p,i,prev,name,own,others,g){
-  const m=info(name),old=info(prev),attacker=td5Attacker(p,i),gen=gameGeneration(g);
+ function rateMoveChange(attacker,prev,name,own,others,g,gen){
+  const m=info(name),old=info(prev);
   const utility=hms(g).includes(name)&&![...own,...others].some(entry=>entry.name===name);
-  const merit=td5Merit(m,p,i,g),oldMerit=td5Merit(old,p,i,g);
+  const merit=td5Merit(m,attacker,gen),oldMerit=td5Merit(old,attacker,gen);
   if(!merit&&!utility)return null;
   const ownMoves=own.map(entry=>info(entry.name));
   if(damaging(m)&&old?.type!==m.type&&!utility&&ownMoves.some(row=>damaging(row)&&row.type===m.type&&
-   row.damageClass===m.damageClass&&td5Merit(row,p,i,g)>=merit))return null;
-  const effect=(move,mon,slot,type)=>damaging(move)&&defensiveEffect(move,{types:[type]},gen,mon)>1?
-   plannerSuitability(mon,[type],move,gen)*Math.min(1,td5Merit(move,mon,slot,g)/60):0;
+   row.damageClass===m.damageClass&&td5Merit(row,attacker,gen)>=merit))return null;
+  const effect=(move,mon,type)=>damaging(move)&&defensiveEffect(move,{types:[type]},gen,mon)>1?
+   plannerSuitability(mon,[type],move,gen)*Math.min(1,td5Merit(move,mon,gen)/60):0;
   let contribution=0;
   const added=[],lost=[];
   for(const type of typesFor(g)){
-   const existing=Math.max(0,...others.map(({name,mon,slot})=>effect(info(name),mon,slot,type)),
-    ...ownMoves.map(move=>effect(move,attacker,i,type)));
-   const before=Math.max(existing,effect(old,attacker,i,type)),after=Math.max(existing,effect(m,attacker,i,type));
+   const existing=Math.max(0,...others.map(({name,mon})=>effect(info(name),mon,type)),
+    ...ownMoves.map(move=>effect(move,attacker,type)));
+   const before=Math.max(existing,effect(old,attacker,type)),after=Math.max(existing,effect(m,attacker,type));
    contribution+=after-before;
    if(!before&&after)added.push(type);
    if(before&&!after)lost.push(type);
   }
-  const lastSTAB=damaging(old)&&p.types?.includes(old.type)&&old.type!==m?.type&&
+  const lastSTAB=damaging(old)&&attacker.types?.includes(old.type)&&old.type!==m?.type&&
    !ownMoves.some(row=>damaging(row)&&row.type===old.type);
-  const existingBest=Math.max(1,...ownMoves.map(row=>td5Merit(row,p,i,g)));
-  const quality=Math.min(2.5,merit/Math.max(35,existingBest)*2)-Math.min(2.5,oldMerit/Math.max(35,existingBest)*2);
+  const existingBest=Math.max(35,merit,oldMerit,...ownMoves.map(row=>td5Merit(row,attacker,gen)));
+  const quality=(merit-oldMerit)*2.5/existingBest;
   const drawback=(td51Risk(name)?1:0)-(td51Risk(prev)?1:0);
   const score=7*contribution+quality-1.5*drawback-(lastSTAB?4:0)+(utility?3:0);
-  return {score,added,lost,utility};
+  return {score,added,lost,utility,merit,oldMerit,drawback,scoreBasis:attacker.scoreBasis};
  }
  function moveDrawback(x){const n=moveKey(x?.name);if(['dig','fly','dive','bounce','solar-beam','sky-attack','razor-wind','skull-bash','shadow-force'].includes(n))return 'Two turns';if(n==='dream-eater')return 'Target must sleep';if(n==='foul-play')return 'Uses target Attack';if(['flare-blitz','brave-bird','double-edge','head-smash','wood-hammer','wild-charge','take-down','submission','volt-tackle'].includes(n))return 'Recoil';if(['giga-impact','hyper-beam','blast-burn','hydro-cannon','frenzy-plant','rock-wrecker','roar-of-time'].includes(n))return 'Recharge';if(['superpower','close-combat','overheat','leaf-storm','draco-meteor','hammer-arm','v-create'].includes(n))return 'Stat drop';if(['thrash','outrage','petal-dance'].includes(n))return 'Move lock / confusion';return '—'}
  function moveTradeoff(a,b,added,lost){const val=(x,k)=>k==='accuracy'?(x?.accuracy==null?'—':x.accuracy+'%'):k==='power'?(x?.power??'—'):x?.[k]?pretty(x[k]):'—';return `<span class="td44-trade-table">${[['Power','power'],['Accuracy','accuracy'],['Category','damageClass'],['Type','type'],['Drawback','drawback']].map(([label,k])=>{const x=k==='drawback'?moveDrawback(a):val(a,k),y=k==='drawback'?moveDrawback(b):val(b,k),cls=['power','accuracy'].includes(k)&&Number.isFinite(a?.[k])&&Number.isFinite(b?.[k])?(b[k]>a[k]?'td41-good':b[k]<a[k]?'td41-warn':''):k==='drawback'&&x!==y?(y==='—'?'td41-good':'td41-warn'):x!==y?'td51-changed':'';return `<span>${label}</span><span>${safe(x)}</span><span class="${cls}">${safe(y)}</span>`}).join('')}${added.length?`<span class="td41-good td44-trade-wide">Gains: ${safe(added.map(pretty).join(', '))}</span>`:''}${lost.length?`<span class="td41-warn td44-trade-wide">Loses: ${safe(lost.map(pretty).join(', '))}</span>`:''}</span>`}
@@ -7411,7 +7432,9 @@ document.addEventListener('keydown',event=>{
   if(lost.length)reasons.push('Loses reliable team coverage against '+lost.map(pretty).join(', '));
   if(damaging(a)&&p.types?.includes(a.type)&&!others.some(name=>reliable(name)&&info(name).type===a.type)&&
    (!damaging(z)||z.type!==a.type))reasons.push('Removes this Pokémon’s last '+pretty(a.type)+' STAB attack');
-  if(damaging(a)&&(!damaging(z)||td5Merit(z,p,slot,g)<td5Merit(a,p,slot,g)*.8))reasons.push('Lower reliable offensive value');
+  const attacker=td5Attacker(p,slot),gen=gameGeneration(g);
+  const beforeMerit=td5Merit(a,attacker,gen),afterMerit=td5Merit(z,attacker,gen);
+  if(beforeMerit>0&&(!damaging(z)||afterMerit>0&&afterMerit<beforeMerit*.95))reasons.push('Lower reliable offensive value · '+attacker.scoreBasis);
   if(damaging(a)&&damaging(z)&&(a.accuracy??100)-(z.accuracy??100)>=15)reasons.push('Lower accuracy');
   if(hms(g).includes(prev)&&!team.includes(prev))reasons.push('Removes the team’s '+pretty(prev)+' HM assignment');
   if(td51Risk(n)&&!td51Risk(prev))reasons.push('Adds a conditional or high-drawback attack');
@@ -7764,8 +7787,7 @@ document.addEventListener('keydown',event=>{
   const result=moveRecommendations(chosenSlot),host=$('td5TeamProposals');
   suggestedMoveProposals=result.proposals;
   const open=[...host.querySelectorAll('details[open]>summary')].map(summary=>summary.textContent);
-  host.innerHTML=moveSuggestionControls(result)+(!result.ready?'<small>Evaluating Pokémon moves…</small>':
-   result.proposals.map((row,i)=>moveSuggestionCard(row,i,true)).join('')||(result.waiting?'<small>Refresh to see the next suggestions.</small>':'<small>No verified move upgrade for this deadline.</small>'));
+  host.innerHTML=moveSuggestionControls(result)+result.proposals.map((row,i)=>moveSuggestionCard(row,i,true)).join('')+moveSuggestionStatus(result);
   for(const summary of host.querySelectorAll('details>summary'))if(open.includes(summary.textContent))summary.parentElement.open=true;
  }
  $('td5TeamProposals').addEventListener('click',e=>{
@@ -7810,11 +7832,10 @@ document.addEventListener('keydown',event=>{
    }
    if(state?.game!==g||page.hidden)return;
    renderImprovements(metrics(intendedTeam(),g));
-   if(!$('td5TeamProposals').hidden)optimizeTeam();
   })();
  }
  function moveRecommendations(onlySlot=null){
-  const g=state.game,now=window.td62Progress.rank(effectiveProgress())??0;
+  const g=state.game,gen=gameGeneration(g),now=window.td62Progress.rank(effectiveProgress())??0;
   const deadline=deadlineRank();
   const data=window.takDexAcquisitionV77;
   const names=new Set(),missing=new Set(),plans=[];
@@ -7838,18 +7859,18 @@ document.addEventListener('keydown',event=>{
    if(!pool)continue;
    pool.routes.forEach((_,name)=>names.add(name));
    const moves=displayedMoves(p);
-   plans.push({i,p,learner,moves,pool,route});
+   plans.push({i,p,learner,attacker:td5Attacker(learner,i),moves,pool,route});
   }
   loadProposalData(g,[...missing],[...names]);
   const pending=[...names].some(name=>proposalLoads.has(g+':move:'+name))||[...missing].some(name=>proposalLoads.has(g+':stage:'+name));
   if(pending)return {ready:false,proposals:[]};
-  const teamMoves=plans.map(({moves,pool,learner,i})=>moves.map(move=>goal(move)).filter(name=>pool.routes.has(name))
-   .map(name=>({name,mon:td5Attacker(learner,i),slot:i})));
+  const teamMoves=plans.map(({moves,pool,attacker})=>moves.map(goal).filter(name=>pool.routes.has(name))
+   .map(name=>({name,mon:attacker})));
   const view=suggestionView(),proposals=[];
-  for(const [index,{i,p,learner,moves,pool,route}] of plans.entries()){
+  for(const [index,{i,p,learner,attacker,moves,pool,route}] of plans.entries()){
    if(p.locked||onlySlot!=null&&i!==onlySlot||view.pending.has(i))continue;
    const others=teamMoves.flatMap((rows,j)=>index===j?[]:rows),used=new Set(moves.map(goal).filter(Boolean));
-   let best,fill;
+   let best,fill,alternative;
    for(const [j,move] of moves.entries()){
     const prev=goal(move);
     if(hms(g).includes(prev)||hms(g).includes(move.move)||!prev&&p.manualSlots?.[j])continue;
@@ -7857,29 +7878,37 @@ document.addEventListener('keydown',event=>{
     const own=existing.map(name=>({name}));
     for(const [name,options] of pool.routes){
      if(used.has(name)||!info(name)||view.excluded.has(i+'|'+name))continue;
-     const evaluation=rateMoveChange(learner,i,prev,name,own,others,g);
-     const merit=td5Merit(info(name),learner,i,g),oldMerit=td5Merit(info(prev),learner,i,g);
-     if(!evaluation||!merit)continue;
+     const evaluation=rateMoveChange(attacker,prev,name,own,others,g,gen);
+     if(!evaluation?.merit)continue;
+     const {merit,oldMerit}=evaluation;
      if(hms(g).includes(name)&&(merit<oldMerit||evaluation.score<=(evaluation.utility?3:0)))continue;
+     const score=evaluation.score-(evaluation.utility?3:0)-(prev?.35:0)+(!prev&&merit?merit/40:0);
+     const sameType=info(name).type===info(prev)?.type;
+     const reliableGain=prev&&sameType&&merit>oldMerit&&evaluation.drawback<=0;
+     const tradeoff=Boolean(prev&&merit<=oldMerit);
+     const situational=Boolean(onlySlot!=null&&prev&&sameType&&info(name).damageClass!==info(prev)?.damageClass&&
+      oldMerit>0&&tradeoff&&evaluation.drawback<=0);
+     const improvement=score>=(prev?1.25:.5)||(reliableGain&&!evaluation.lost.length);
+     const alternate=!improvement&&situational;
+     const incumbent=alternate?alternative:prev?best:fill;
+     if(!improvement&&!alternate||incumbent&&(incumbent.score>score||incumbent.score===score&&incumbent.merit>=merit))continue;
      const choices=[options,...existing.map(n=>pool.routes.get(n))];
      const scheduled=data.scheduleEvolutionMoves(pool.stageMinimums,pool.startingLevel,pool.practicalLevel,choices)?.[0];
      if(!scheduled)continue;
      const stage=pool.stages[scheduled.stage];
-     const score=evaluation.score-(evaluation.utility?3:0)-(prev?.35:0)+(!prev&&merit?merit/40:0);
-     const threshold=prev?1.25:.5;
-     const incumbent=prev?best:fill;
-     if(score<threshold||incumbent?.score>=score)continue;
      const timing=pool.known.has(name)?'Already known':
       [scheduled.timing?.text||('Level '+scheduled.level),stage.name!==learner.name?'Learn as '+pretty(stage.name)+' before evolving':'',
        route?.initial.rank>now?'Obtain '+pretty(route.startName)+' · '+route.initial.place:''].filter(Boolean).join(' · ');
-     const proposal={...evaluation,utility:false,score,i,j,p,prev,name,timing,known:pool.known.has(name),reminder:scheduled.reminder};
-     if(prev)best=proposal;else fill=proposal;
+     const proposal={...evaluation,utility:false,tradeoff,alternative:alternate,score,i,j,p,prev,name,timing,known:pool.known.has(name),reminder:scheduled.reminder};
+     if(alternate)alternative=proposal;else if(prev)best=proposal;else fill=proposal;
     }
    }
    const selected=fill||best;
    if(selected)proposals.push(selected);
+   if(alternative&&alternative.name!==selected?.name)proposals.push(alternative);
   }
-  return {ready:true,waiting:onlySlot==null?view.pending.size>0:view.pending.has(onlySlot),proposals:proposals.sort((a,b)=>Number(Boolean(a.prev))-Number(Boolean(b.prev))||b.score-a.score)};
+  const incomplete=missing.size>0||[...names].some(name=>!info(name));
+  return {ready:true,incomplete,waiting:onlySlot==null?view.pending.size>0:view.pending.has(onlySlot),proposals:proposals.sort((a,b)=>Number(a.alternative)-Number(b.alternative)||Number(Boolean(a.prev))-Number(Boolean(b.prev))||b.score-a.score)};
  }
  function legalOptions(p,q){
   const learner=plannedLearner(p),slot=chosenSlot;
@@ -8740,6 +8769,7 @@ document.addEventListener('keydown',event=>{
   const poolData=collectMoveRoutes(p,slot,g,earlier,selected,deadline,{requiredTraining,actualMon});
   if(!poolData)return moveSlots({});
   const {routes,known,stageMinimums,startingLevel,practicalLevel,stages}=poolData;
+  const gen=gameGeneration(g),attacker=td5Attacker(p,slot);
   const data=window.takDexAcquisitionV77,inUnova=['Black','White','Black 2','White 2'].includes(g);
   const utility=new Set(['tail-whip','leer','harden','withdraw','sand-attack','growl','defense-curl','charm',
    'thunder-wave','will-o-wisp','toxic','hypnosis','sleep-powder','stun-spore','recover','roost','synthesis',
@@ -8752,12 +8782,11 @@ document.addEventListener('keydown',event=>{
    moveInfo.set(g+':'+name,move);
    const usable=damaging(move);
    if(!usable&&move.damageClass!=='status'&&!utility.has(name)&&!known.has(name))return null;
-   const damage=usable?td5Merit(move,p,slot,g)-(td51Risk(name)?15:0):0;
+   const damage=usable?td5Merit(move,attacker,gen)-(td51Risk(name)?15:0):0;
    if(usable&&damage<=0&&!known.has(name))return null;
    const score=usable?Math.max(5,damage)+(Number.isFinite(level)?8:0)+(timing?.rank!=null?5:0):utility.has(name)?-30:-65;
    return {name,move,score:score+(known.has(name)?5:0),level,timing,usable,options};
   }))).filter(Boolean));
-  const gen=gameGeneration(g),attacker=td5Attacker(p,slot);
   const teammates=state.slots.flatMap((_,i)=>{
    const mon=state.slots[i];
    if(!mon||i===slot)return [];
