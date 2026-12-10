@@ -15,7 +15,7 @@ const pokemon=[
  [612,'haxorus',49,['dragon'],['dragon-claw','slash','false-swipe','dragon-dance']],
  [503,'samurott',46,['water'],['surf','aqua-jet','revenge','slash']]
 ].map(([id,name,level,types,moves])=>({id,name,level,types,moves:moves.map(name=>({name}))}));
-const before='30def77d29e8da3919ca6545894c37e6e150559b';
+const before=process.env.TD_PLN_BASELINE_COMMIT||'30def77d29e8da3919ca6545894c37e6e150559b';
 
 async function scenario(browser,width,light){
  const page=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block',reducedMotion:'reduce'});
@@ -46,7 +46,7 @@ async function scenario(browser,width,light){
   await page.locator('#td78Confirmation').getByRole('button',{name:'Reset',exact:true}).click();
   const card=id=>page.locator('details:has(> #'+id+')');
   const save=async(id,name)=>{
-   if(evidence&&width===412)await card(id).screenshot({path:evidence+'/'+(baseline?'before':'after')+'-'+name+'-'+(light?'light':'dark')+'.jpg',quality:72});
+   if(evidence&&width<=412)await card(id).screenshot({path:evidence+'/'+(baseline?'before':'after')+'-'+width+'-'+name+'-'+(light?'light':'dark')+'.jpg',quality:72});
   };
   for(const id of ['td4Coverage','td77Improvements','td77Gyms','td4League']){
    await card(id).locator(':scope > summary').click();
@@ -58,6 +58,17 @@ async function scenario(browser,width,light){
   }
   if(baseline)return;
   const coverage=page.locator('#td4Coverage');
+  const advice=coverage.locator('.td-pln-coverage-recommendations');
+  await advice.locator('summary').click();
+  assert.equal(await advice.locator('.td-pln-coverage-group').count(),2);
+  for(const group of await advice.locator('.td-pln-coverage-group').all()){
+   const gains=(await group.locator('b').allTextContents()).map(Number);
+   assert.deepEqual(gains,[...gains].sort((a,b)=>b-a));
+   const targets=await group.locator('.pills').evaluateAll(rows=>rows.filter((_,i)=>i%2).map(row=>row.textContent));
+   assert.equal(new Set(targets).size,targets.length);
+  }
+  assert.ok((await advice.boundingBox()).y<(await coverage.locator('.td774-defensive').boundingBox()).y);
+  await advice.locator('summary').click();
   assert.equal(await coverage.locator('.td-pln-offense-row').count(),2);
   const pairs=await coverage.locator('.td-pln-offense-row').evaluateAll(rows=>rows.map(row=>[...row.children].map(el=>el.getBoundingClientRect().x)));
   assert.deepEqual(pairs[0],pairs[1]);
@@ -104,6 +115,19 @@ async function scenario(browser,width,light){
   assert.equal(await next.getByRole('tabpanel').count(),1);
   await next.getByRole('tab',{name:/Pokémon/}).click();
   await save('td77Improvements','pokemon-tab');
+  const pokemonRefresh=next.locator('[data-td-pln-refresh-pokemon]');
+  const proposed=next.locator('[data-td77-improve][data-target]');
+  if(width===412&&!light){
+   await pokemonRefresh.waitFor();
+   const getProposed=()=>proposed.evaluateAll(rows=>rows.map(row=>row.dataset.td77Improve+'|'+row.dataset.target));
+   const initial=await getProposed();
+   assert.ok(initial.length);
+   await pokemonRefresh.click();
+   const refreshed=await getProposed();
+   assert.notDeepEqual(refreshed,initial);
+   await pokemonRefresh.click();
+   assert.ok((await getProposed()).some(item=>!initial.includes(item)));
+  }
   const gym=page.locator('#td77Gyms'),league=page.locator('#td4League');
   for(const [host,last] of [[gym,false],[league,true]]){
    assert.equal(await host.locator('.td42-league-group').count(),1);
@@ -125,9 +149,9 @@ async function scenario(browser,width,light){
    await save(last?'td4League':'td77Gyms',last?'league-detail':'gym-detail');
   }
   const emboar=page.locator('#td4Slots [data-td4-slot="1"]');
-  await emboar.click();
+  if(await emboar.getAttribute('aria-expanded')!=='true')await emboar.click();
   const moveEditor=page.locator('#td41MoveSlots [data-td78-open-move]:enabled').first();
-  await moveEditor.click();
+  await moveEditor.click({timeout:20000});
   const search=page.locator('#td41MoveSlots input:visible').first();
   await search.fill('Flamethrower');
   const result=page.locator('#td41MoveSlots .td78-move-results:visible [data-td13-machine-label]').filter({hasText:'TM35'});
@@ -136,6 +160,33 @@ async function scenario(browser,width,light){
   if(evidence&&width===412)await result.first().locator('xpath=ancestor::details[1]').screenshot({path:evidence+'/after-tm-level-'+(light?'light':'dark')+'.jpg',quality:70});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   if(width===412&&!light){
+   await search.press('Escape');
+   const plan=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('takdex-v78-state-v1')).plans['Black 2:pln-fixture'].value);
+   const change=page.locator('#td4Edit .td42-settings').filter({has:page.locator('#td4Search')});
+   if(await change.getAttribute('open')===null)await change.locator(':scope > summary').click();
+   const pokemonSearch=page.locator('#td4Search');
+   await page.locator('#td77TypeFilter').click();
+   await page.locator('[data-td77-filter-type="electric"]').click();
+   await pokemonSearch.fill('Raikou');
+   const raikou=page.locator('#td4SearchResults [data-value="raikou"]');
+   await raikou.waitFor();
+   assert.equal(await raikou.count(),1);
+   await raikou.click();
+   assert.match(await page.locator('#td63ManualCandidate').innerText(),/Raikou|Loading candidate/);
+   await page.locator('#td77ActiveTypes [data-td78-filter-value="electric"]').click();
+   await pokemonSearch.fill('Pignite');
+   await page.locator('#td4SearchResults [data-value="pignite"]').click();
+   const accept=page.locator('#td63ManualCandidate [data-td63-manual-select]');
+   await accept.press('Enter');
+   const decision=page.locator('#td78Confirmation');
+   await decision.getByText(/actual Emboar stays on your team/i).waitFor();
+   await decision.getByRole('button',{name:'Plan',exact:true}).click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('takdex-v78-state-v1')).plans['Black 2:pln-fixture'].value.slots[1].name==='pignite');
+   assert.equal((await plan()).slots[1].independentStage,true);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('takdex-v78-state-v1')).teams['pln-fixture'].value.pokemon[1].name),'emboar');
+   await page.locator('#td77FinalForm [data-td78-evolution]').click();
+   await page.locator('.td78-evolution-dialog [data-td78-form="500"]').click();
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('takdex-v78-state-v1')).plans['Black 2:pln-fixture'].value.slots[1].name==='emboar');
    const selector=gym.locator('[data-td-pln-trainer]');
    const sync=(sequence,mask)=>{
     const bytes=makeSave(23,sequence,40,{mask},[{species:500,pid:500,ability:66,item:0,moves:[53]}]).toString('base64');
@@ -210,7 +261,7 @@ async function gen503SaveMoves(browser){
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
   if(process.env.TD_GEN503_SYNC_ONLY==='1'){await gen503SaveMoves(browser);return;}
-  const widths=baseline||process.env.TD_PLN_ONE==='1'?[412]:[360,412,1280];
+  const widths=process.env.TD_PLN_FULL_EVIDENCE==='1'?[360,412]:baseline||process.env.TD_PLN_ONE==='1'?[412]:[360,412,1280];
   for(const width of widths)for(const light of baseline?[false,true]:process.env.TD_PLN_ONE==='1'?[false]:[false,true])await scenario(browser,width,light);
   if(!baseline)await gen503SaveMoves(browser);
  }finally{await browser.close();}

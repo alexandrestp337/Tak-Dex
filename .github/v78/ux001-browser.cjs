@@ -140,8 +140,9 @@ async function geometry(browser,width,light){
   await one('foeInput').press('Escape');
   async function badgeRoundTrip(badge,keyboard=false){
    await badge.evaluate(el=>el.scrollIntoView({block:'center'}));
+   if(keyboard)await badge.locator('xpath=ancestor::*[@role="button"][1]').evaluate(el=>el.focus({preventScroll:true}));
    const stamp=await badge.evaluate(el=>[scrollY,el.getBoundingClientRect().top,$('foeInput').value,$('foeInput2').value]);
-   if(keyboard)await badge.locator('xpath=ancestor::*[@role="button"][1]').press('Alt+ArrowDown');else await badge.click();
+   if(keyboard)await page.keyboard.press('Alt+ArrowDown');else await badge.click();
    assert.equal(await one('typeCheckGame').inputValue(),'Black 2');
    const heading=page.locator('[data-td-type-section="defense"]>h3').first();
    await heading.waitFor();
@@ -152,6 +153,7 @@ async function geometry(browser,width,light){
    assert.ok(Math.abs(bounds.y-12)<1&&bounds.y+bounds.height<fixed.y,JSON.stringify({bounds,fixed}));
    await one('backTypeChecker').click();
    await badge.waitFor();
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    const after=await badge.evaluate(el=>[scrollY,el.getBoundingClientRect().top,$('foeInput').value,$('foeInput2').value]);
    assert.ok(Math.abs(after[0]-stamp[0])<=1&&Math.abs(after[1]-stamp[1])<=1,JSON.stringify({stamp,after}));
    assert.deepEqual(after.slice(2),stamp.slice(2));
