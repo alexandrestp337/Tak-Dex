@@ -2742,3 +2742,26 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #td78MoveComparison .td78-comparison-on-hit{grid-column:1/-1;text-align:center;font-size:.85rem;color:var(--muted)}
 #td78MoveComparison .td78-comparison-on-hit.td41-good{color:var(--good,#65d199)}
 #td78MoveComparison .td78-comparison-on-hit.td63-danger{color:var(--danger,#ff6975)}
+
+
+/* Approved R7 navigation masks share one renderer in the bar and editor. */
+.main-tabs .td-ux-nav-art-frame>.td-ux-nav-icon{width:34px;height:34px}
+.main-tabs [data-shortcut="team"] .td-ux-nav-icon,.main-tabs [data-shortcut="battle"] .td-ux-nav-icon{width:40px;height:40px}
+.td-ux-nav-editor .td-ux-nav-icon[data-icon],.td-ux-nav-choices .td-ux-nav-icon[data-icon]{transform:translateY(-3px)}
+
+
+/* V14 Battle R2 move presentation. */
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-summary{padding-inline-end:0;min-height:0}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-head{position:relative;padding-inline-end:45px}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-head>.pill{position:absolute;inset:0 0 auto auto;margin:0}
+:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-move-category,.td76-move-metrics){display:block;color:var(--muted);font-size:.69rem}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-damage-text{display:flex;justify-content:space-between;align-items:baseline;gap:3px;flex-wrap:wrap}
+:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) strong{font-size:.93rem;color:var(--text)}
+:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) span{color:var(--muted);font-weight:400}
+:is(#battlePage,#plannerPage) .td76-move-card .td-v14-reduction{color:var(--warn)}
+:is(#plannerPage,#battlePage) :is(.td74-expanded-pair,.td76-duel-grid,.td76-quick-grid,.matchup-details) .td76-move-card.td74-effect-safe{border-left:1px solid var(--edge);padding-left:8px}
+#battlePage .td-ux-move-row .td76-move-card{cursor:default}
+
+#td14MoveCategories{gap:7px;margin:6px 0}
+#td14MoveCategories>button{min-height:35px;height:35px;min-width:0;padding:0 3px;border-radius:10px;font-weight:700}
+#td14MoveCategories>[aria-pressed="true"]{border-color:var(--accent)}

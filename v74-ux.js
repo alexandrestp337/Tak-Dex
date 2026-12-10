@@ -69,7 +69,7 @@ function potentialThreat(a,d,gen){
   ${Object.entries(STAT_NAMES).map(([key,label])=>`<div><dt>${label}</dt><dd>${escape(stats[key]??'—')}</dd></div>`).join('')}
  </dl>${physical&&special?`<small>${tendency}</small>`:''}</div></section>`;
 }
-function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOrder=null,comparison=null,disclosureKey="",paired=false}={}){
+function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOrder=null,comparison=null}={}){
  m=td71ContextualMove(m,a,gen);
  const report=td72AbilityReport(m,d,gen,a), status=m.damageClass==='status';
  const historicalDelayed=gen<5&&['Future Sight','Doom Desire'].includes(m.name);
@@ -87,7 +87,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  let label='';
  if(battle){
   const score=expectedPower(m,attacker,defender,gen,'min',policy),highScore=expectedPower(m,attacker,defender,gen,'max',policy);
-  label=score===null?'Score —':`Score <strong>${Math.round(score)}</strong>${highScore>score?`–<strong>${Math.round(highScore)}</strong>`:''}`;
+  label=score===null?'—':Math.round(score)+(highScore>score?'–'+Math.round(highScore):'');
  }
  const hp=battle?null:estimatedHP(d);
  const percent=n=>Math.round(n*100/hp);
@@ -120,20 +120,24 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
   if(ability!==1)notes.push(pretty(td2ActualAbility(a))+' ×'+ability);
  }
  if(!historicalDelayed&&report.possibleImmune.length)notes.push('Possible immunity: '+report.possibleImmune.map(pretty).join(' / '));
- else if(!historicalDelayed&&report.possibleReduced.length)notes.push('Possible damage reduction');
  if(battle&&power?.min!==power?.max&&power?.note)notes.push(power.note);
  const type=m.type?pill(m.type):'';
- const disclosure=paired?'':`<button type="button" class="td76-move-expand td71-disclosure" aria-label="Details for ${escape(m.name)}" aria-expanded="false" data-td-ux-disclosure="${escape(disclosureKey)}"><span class="td71-chevron" aria-hidden="true"></span></button>`;
+ const reductions=historicalDelayed?[]:report.possibleReduced.map(ability=>{
+  const reduction=Math.round(100*(1-td72AbilityMultiplier(m,ability,gen,report.base)));
+  return pretty(ability)+': possible −'+reduction+'%';
+ });
  return `<article class="td74-move-detail td76-move-card td74-effect-${effectivenessClass(status?null:historicalDelayed?1:report.effective,incoming)}" data-type-effect="${historicalDelayed?1:report.base??''}" data-move-type="${escape(m.type||'')}">
   <div class="td76-move-meta"><div class="td76-move-head"><button type="button" class="td76-move-link" data-td76-move="${escape(m.name)}">${escape(pretty(m.name))}</button>${type}</div>
-   <div class="td76-move-summary"><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}</span>${label?`<small class="td76-move-score">${label}</small>`:''}${td3Stab(stab>1)}${disclosure}</div>
-   <div class="td76-move-spec" hidden><small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small><small class="td76-move-metrics">PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small></div>
-   ${high===null?'':`<small class="td76-damage-text">Est. ${low}–${high} HP · ${percent(low)}–${percent(high)}%</small>`}
+   <small class="td76-move-category">${escape(pretty(m.damageClass||''))}</small>
+   <div class="td76-move-summary"><span class="td76-move-effect">${status?'—':multiplier===null?'—':multiplier===0?'Immune':multiplier+'×'}</span>${td3Stab(stab>1)}</div>
+   <small class="td76-move-metrics">PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>
+   ${battle?`<small class="td76-move-score"><strong>${label}</strong> <span>Score</span></small>`:high===null?'':`<small class="td76-damage-text"><strong>${percent(low)}–${percent(high)}%</strong><span>${low}–${high} HP</span></small>`}
   </div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}
   ${notes.length?`<small class="td76-move-note">${notes.map(escape).join(' · ')}</small>`:''}
+  ${reductions.length?`<small class="td76-move-note td-v14-reduction">${reductions.map(escape).join(' · ')}</small>`:''}
  </article>`;
 }
-function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=null,comparison=null,disclosureKey="",paired=false,firstMove=null}={}){
+function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=null,comparison=null,firstMove=null}={}){
  if(!a?.moves||!d)return [];
  let moves=a.moves.filter(m=>m?.name);
  if(battle){
@@ -156,7 +160,7 @@ function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=
   if(seen.has(key))return [];
   seen.add(key);
   const outcome=incoming?outcomes.against(a,d,m,comparison,gen):ranked.find(row=>row.m===m);
-  return [moveCard(m,a,d,gen,{incoming,battle,outcome,standardOrder,comparison,disclosureKey:disclosureKey+'|'+key,paired})];
+  return [moveCard(m,a,d,gen,{incoming,battle,outcome,standardOrder,comparison})];
  });
 }
 function duelCard(own,foe,a,d,gen,status,context='planner'){
@@ -185,9 +189,8 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
  const order=a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':knownOrder===null?'Based on effective Speed':'For the modeled move pair'}">${indicator}</small></div>`:'';
 
  const standardOrder=knownOrder??(speedOrder===null?null:(speedOrder+1)/2);
- const disclosureKey=JSON.stringify([context,battle?quickBattleContextKey():td13BattleContextKey(),battle?battleOwnIndex:ownSelection,battle?null:oppSelection,own.name,foe.name]);
- const outgoing=moveCards(a,d,gen,{battle,ranked:attacks,standardOrder,comparison:best?.n?.type?best.n:null,disclosureKey:disclosureKey+'|out'});
- const incoming=moveCards(d,a,gen,{incoming:true,ranked:threats,standardOrder:standardOrder===null?null:1-standardOrder,comparison:best?.m,disclosureKey:disclosureKey+'|in'});
+ const outgoing=moveCards(a,d,gen,{battle,ranked:attacks,standardOrder,comparison:best?.n?.type?best.n:null});
+ const incoming=moveCards(d,a,gen,{incoming:true,ranked:threats,standardOrder:standardOrder===null?null:1-standardOrder,comparison:best?.m});
  const danger=best?.m&&outcomes.threat(d,a,gen,best.m);
  const warning=danger?.preemptiveKo>0?danger.m.name+(danger.preemptiveKo>=1-1e-10?' is predicted to KO before you attack':' can KO before you attack'):'';
  const opportunity=best?.beforeReplyKo>0?best.m.name+
@@ -205,7 +208,7 @@ function renderFocus(){if(window.td3HoldActive?.())return;const own=roster('own'
  restoreMoveDisclosures(focus);
 }
 let battleOwnIndex=null;
-const singleSelections=new Map(),doubleSelections=new Map(),expandedMoves=new Set();
+const singleSelections=new Map(),singleOpponents=new Map(),doubleSelections=new Map(),expandedMoves=new Set();
 const battleStrip=$('td76BattleStrip');
 window.td76RenderBattleStrip=function(team,ranked=[]){
  battleStrip.hidden=!team;
@@ -221,6 +224,11 @@ window.td3RenderSingleBattle=function(team,target,ranked,gen){
  const host=$('matchups');
  if(window.td3HoldActive?.())return;
  const key=quickBattleContextKey(team),rows=team.pokemon||[];
+ const opponent=td73IdentityKey(target);
+ if(opponent&&singleOpponents.get(key)!==opponent){
+  singleSelections.delete(key);
+  singleOpponents.set(key,opponent);
+ }
  battleOwnIndex=singleSelections.get(key);
  if(!rows[battleOwnIndex]||rows[battleOwnIndex].saveStats?.egg){
   battleOwnIndex=ranked[0]?rows.indexOf(ranked[0].p):rows.findIndex(p=>p&&!p.saveStats?.egg);
@@ -246,13 +254,6 @@ battleStrip.addEventListener('click',e=>{
 });
 for(const [id,source] of [['matchups','battle'],['td74Focus','planner']]){
  $(id).addEventListener('click',event=>{
-  const assignmentCard=event.target.closest('.td-ux-assignment .td76-move-card');
-  if(assignmentCard&&!event.target.closest('[data-td76-move]')){
-   const assignment=assignmentCard.closest('[data-td-ux-assignment]');
-   reflectDoubleAssignment(assignment,!expandedMoves.has(assignment.dataset.tdUxAssignment));return;
-  }
-  const disclosure=event.target.closest('[data-td-ux-disclosure]');
-  if(disclosure){toggleMoveDisclosure(disclosure);return;}
   const pair=event.target.closest('[data-td-ux-pair]');
   if(pair){
    doubleSelections.set(quickBattleContextKey(),{pair:pair.dataset.tdUxPair.split(',').map(Number),manual:true});
@@ -262,15 +263,7 @@ for(const [id,source] of [['matchups','battle'],['td74Focus','planner']]){
   if(button)window.takDexMoveV68.open(button.dataset.td76Move,source,source==='battle'?current?.game:$('planGame').value);
  });
 }
-function toggleMoveDisclosure(button,open=!expandedMoves.has(button.dataset.tdUxDisclosure)){
- const key=button.dataset.tdUxDisclosure;
- if(open)expandedMoves.add(key);else expandedMoves.delete(key);
- button.setAttribute('aria-expanded',String(open));
- const container=button.closest('.td-ux-move-row,.td76-move-card');
- container?.querySelectorAll('.td76-move-spec').forEach(detail=>{detail.hidden=!open;});
-}
 function restoreMoveDisclosures(host){
- host.querySelectorAll('[data-td-ux-disclosure]').forEach(button=>toggleMoveDisclosure(button,expandedMoves.has(button.dataset.tdUxDisclosure)));
  for(const row of host.querySelectorAll('details[data-td-ux-more]'))row.open=expandedMoves.has(row.dataset.tdUxMore);
 }
 $('matchups').addEventListener('toggle',event=>{
@@ -288,10 +281,9 @@ function doubleAssignment(actors,opponents,assignment,gen,key){
   const target=opponents[assignment[i]];
   const best=a.moves?.map(m=>moveValue(m,a,target,gen,actors[1-i])).filter(Boolean)
    .filter(move=>!move.spread).sort((x,y)=>y.value-x.value)[0];
-  return moveCards(a,target,gen,{battle:true,paired:true,firstMove:best?.move});
+  return moveCards(a,target,gen,{battle:true,firstMove:best?.move});
  });
- const toggle=`<button type="button" class="td76-move-expand td71-disclosure" aria-label="Details for paired moves" aria-expanded="false" data-td-ux-assignment-toggle><span class="td71-chevron" aria-hidden="true"></span></button>`;
- const row=i=>`<div class="td-ux-move-row">${lists.map(list=>list[i]?.replace('</article>',toggle+'</article>')||'<div></div>').join('')}</div>`;
+ const row=i=>`<div class="td-ux-move-row">${lists.map(list=>list[i]||'<div></div>').join('')}</div>`;
  const count=Math.max(...lists.map(list=>list.length));
  const open=expandedMoves.has(key);
  return `<article class="card td-ux-assignment" data-td-ux-assignment="${escape(key)}"><div class="td-ux-matchup-pair">${actors.map((a,i)=>`<div class="td-ux-double-identity">${doubleIdentity(a)}<small>VS</small>${doubleIdentity(opponents[assignment[i]])}</div>`).join('')}</div>
@@ -302,8 +294,6 @@ function reflectDoubleAssignment(assignment,open){
  if(open)expandedMoves.add(key);else expandedMoves.delete(key);
  const details=assignment.querySelector('[data-td-ux-assignment-more]');
  if(details)details.open=open;
- for(const element of assignment.querySelectorAll('[data-td-ux-assignment-toggle]'))element.setAttribute('aria-expanded',String(open));
- for(const spec of assignment.querySelectorAll('.td76-move-spec'))spec.hidden=!open;
 }
 window.tdUxRenderDouble=function(team,opponents,gen){
  const key=quickBattleContextKey(team), mons=team.pokemon.map(p=>p&&!p.saveStats?.egg?
@@ -861,12 +851,11 @@ try{
  const saved=JSON.parse(localStorage.getItem(preferences));
  if(Array.isArray(saved)&&saved.length===8&&saved[7]==='more'&&new Set(saved).size===8&&saved.every(name=>Object.hasOwn(labels,name)))order=saved;
 }catch{/* Use the approved default shortcuts. */}
-const icons={team:'takdex-team-nav.png',battle:'takdex-battle-nav.png',dex:'takdex-pokedex-nav.png'};
 function setIcon(button,name){
  const icon=document.createElement('span');
  icon.className='td-ux-nav-icon';
  icon.dataset.icon=name;
- icon.style.setProperty('--shortcut-icon','url("'+(icons[name]||'nav-icons/'+name+'.svg')+'")');
+ icon.style.setProperty('--shortcut-icon','url("'+('nav-icons/'+name+'-r7.png')+'")');
  icon.setAttribute('aria-hidden','true');
  const label=document.createElement('span');label.textContent=labels[name];
  button.replaceChildren(icon,label);
@@ -874,7 +863,7 @@ function setIcon(button,name){
 function buttonFor(name,original=false){
  const button=original&&$(ids[name])||document.createElement('button');
  button.type='button';button.dataset.shortcut=name;button.setAttribute('aria-label',labels[name]);
- if(!button.querySelector('.takdex-nav-art'))setIcon(button,name);
+ setIcon(button,name);
  if(original){
   const art=button.firstElementChild;
   const frame=document.createElement('span');frame.className='td-ux-nav-art-frame';
