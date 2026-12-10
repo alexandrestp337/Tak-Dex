@@ -133,8 +133,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
    <small class="td76-move-metrics">PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>
    ${battle?`<small class="td76-move-score"><strong>${label}</strong> <span>Score</span></small>`:high===null?'':`<small class="td76-damage-text"><strong>${percent(low)}–${percent(high)}%</strong><span>${low}–${high} HP</span></small>`}
   </div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}
-  ${notes.length?`<small class="td76-move-note">${notes.map(escape).join(' · ')}</small>`:''}
-  ${reductions.length?`<small class="td76-move-note td-v14-reduction">${reductions.map(escape).join(' · ')}</small>`:''}
+  ${notes.length||reductions.length?`<small class="td76-move-note">${notes.length?`<span>${notes.map(escape).join(' · ')}</span>`:''}${reductions.length?`<span class="td-v14-reduction">${reductions.map(escape).join(' · ')}</span>`:''}</small>`:''}
  </article>`;
 }
 function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=null,comparison=null,firstMove=null}={}){

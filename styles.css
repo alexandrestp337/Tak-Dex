@@ -2759,7 +2759,7 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-damage-text{display:flex;justify-content:space-between;align-items:baseline;gap:3px;flex-wrap:wrap}
 :is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) strong{font-size:.93rem}
 :is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) span{color:var(--muted);font-weight:400}
-:is(#battlePage,#plannerPage) .td76-move-card .td-v14-reduction{color:var(--warn)}
+:is(#battlePage,#plannerPage) .td76-move-card .td-v14-reduction{display:block;color:var(--warn,#d49a36)}
 .td76-move-card.td74-effect-neutral :is(.td76-move-effect,.td76-move-score,.td76-damage-text) strong,.td76-move-card.td74-effect-neutral .td76-move-effect{color:var(--text)}
 :is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid) .td76-move-card.td74-effect-safe{border-left:3px solid #57ca92;padding-left:6px}
 :is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid) .td76-move-card.td74-effect-danger{border-left:3px solid #ff7183;padding-left:6px}
