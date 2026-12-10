@@ -7128,7 +7128,7 @@ document.addEventListener('keydown',event=>{
  let improvementIndex=null,improvementMove=[];
  const suggestionViews=new Map();
  function suggestionView(){
-  const key=JSON.stringify([state.game,actual()?.id||'',state.progress,effectiveProgress(),deadlineRank(),state.includeLegendary,state.slots]);
+  const key=JSON.stringify([token,state.game,actual()?.id||'',state.progress,effectiveProgress(),deadlineRank(),state.includeLegendary,state.slots]);
   const basis=JSON.stringify((actual()?.pokemon||[]).map(mon=>mon&&[mon.id,mon.name,mon.level,mon.ability,mon.saveStats?.pid,mon.saveStats?.stats,mon.item,mon.statAdjustments,(mon.moves||[]).map(moveKey)]));
   const context=JSON.stringify([state.game,actual()?.id||'']);
   const previous=suggestionViews.get(context);
@@ -7184,6 +7184,7 @@ document.addEventListener('keydown',event=>{
    view.excluded.add(suggestionKey(row));view.pending.add(row.i);
   }else{
    for(const key of proposalAttempts)if(key.startsWith(state.game+':')&&!proposalLoads.has(key))proposalAttempts.delete(key);
+   view.movePools?.delete(slot);
    proposalRotation('moves:'+String(slot)).advance=true;
    if(slot==null)view.pending.clear();else view.pending.delete(slot);
   }
@@ -8085,6 +8086,22 @@ document.addEventListener('keydown',event=>{
   })();
  }
  function moveRecommendations(onlySlot=null,{display=false}={}){
+  const view=suggestionView();
+  const key=JSON.stringify([onlySlot,moveInfo.size,records.size,[...view.excluded],[...view.pending]]);
+  const cache=view.movePools??=new Map();
+  let result=cache.get(onlySlot);
+  if(result?.key!==key||result.pack!==pack||result.slots.some((slot,i)=>slot!==state.slots[i])){
+   result={key,pack,slots:[...state.slots],...recommendationPool(onlySlot,view)};
+   if(result.ready)cache.set(onlySlot,result);
+  }
+  if(!result.ready)return {ready:false,proposals:[]};
+  const rotation=proposalRotation('moves:'+String(onlySlot));
+  const proposals=display?rotateProposals(result.groups,rotation,suggestionKey):[...result.groups.values()].flat();
+  proposals.sort((a,b)=>Number(a.alternative)-Number(b.alternative)||Number(Boolean(a.prev))-Number(Boolean(b.prev))||b.score-a.score);
+  return {ready:true,incomplete:result.incomplete,unchanged:rotation.unchanged,
+   waiting:onlySlot==null?view.pending.size>0:view.pending.has(onlySlot),proposals};
+ }
+ function recommendationPool(onlySlot,view){
   const g=state.game,gen=gameGeneration(g),now=window.td62Progress.rank(effectiveProgress())??0;
   const deadline=deadlineRank();
   const data=window.takDexAcquisitionV77;
@@ -8116,7 +8133,7 @@ document.addEventListener('keydown',event=>{
   if(pending)return {ready:false,proposals:[]};
   const teamMoves=plans.map(({moves,pool,attacker})=>moves.map(goal).filter(name=>pool.routes.has(name))
    .map(name=>({name,mon:attacker})));
-  const view=suggestionView(),proposals=[],groups=new Map();
+  const groups=new Map();
   const merits=new WeakMap(),effects=new WeakMap();
   function meritFor(move,mon){
    if(!move)return 0;
@@ -8177,11 +8194,7 @@ document.addEventListener('keydown',event=>{
    groups.set(i,viable.filter((row,index)=>viable.findIndex(candidate=>candidate.name===row.name)===index));
    if(alternative)groups.set('alternative:'+i,[alternative]);
   }
-  const rotation=proposalRotation('moves:'+String(onlySlot));
-  if(display)proposals.push(...rotateProposals(groups,rotation,suggestionKey));
-  else for(const pool of groups.values())proposals.push(...pool);
-  const incomplete=missing.size>0||[...names].some(name=>!info(name));
-  return {ready:true,incomplete,unchanged:rotation.unchanged,waiting:onlySlot==null?view.pending.size>0:view.pending.has(onlySlot),proposals:proposals.sort((a,b)=>Number(a.alternative)-Number(b.alternative)||Number(Boolean(a.prev))-Number(Boolean(b.prev))||b.score-a.score)};
+  return {ready:true,groups,incomplete:missing.size>0||[...names].some(name=>!info(name))};
  }
  function legalOptions(p,q){
   const learner=plannedLearner(p),slot=chosenSlot;
