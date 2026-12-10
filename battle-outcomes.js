@@ -77,7 +77,7 @@
   const abilities=mons.map(td2ActualAbility),items=mons.map(mon=>td73MoveKey(mon.heldItem));
   const fixedOrder=orderChance(a,d,m,n,gen);
   if(fixedOrder===null)return null;
-  const result={win:0,firstKo:0,incomingFirstKo:0,preemptiveKo:0,twoHitKo:0,survive:0,acts:0,progress:0,openingProgress:0,boost:0,sashStopped:0,sturdyStopped:0,damage:0,minimum:Infinity,maximum:0};
+  const result={win:0,firstKo:0,incomingFirstKo:0,incomingPreemptiveKo:0,preemptiveKo:0,twoHitKo:0,survive:0,acts:0,progress:0,openingProgress:0,boost:0,sashStopped:0,sturdyStopped:0,damage:0,minimum:Infinity,maximum:0};
   function simulate(turn,state,weight) {
    if (!weight) return;
    if (turn>turns || state.hp.some(value=>value===0)) {
@@ -179,12 +179,13 @@
       result.openingProgress+=branchWeight*(current.hp[j]-remaining[j])/maxHP[j];
       if(!acted[j]&&remaining[j]===0)result.preemptiveKo+=branchWeight;
      }
+     if(i===1&&turn===1&&!acted[j]&&remaining[j]===0)result.incomingPreemptiveKo+=branchWeight;
      next({hp:remaining,mode:modes,usedItems,landed,usedPP},newActed,newHits,branchWeight);
     }
    }
   }
   simulate(1,{hp:maxHP,mode:[null,null],usedItems:[false,false],landed:0,usedPP:[0,0]},1);
-  for(const key of ['win','firstKo','incomingFirstKo','preemptiveKo','twoHitKo','survive','acts','progress','openingProgress','boost'])
+  for(const key of ['win','firstKo','incomingFirstKo','incomingPreemptiveKo','preemptiveKo','twoHitKo','survive','acts','progress','openingProgress','boost'])
    result[key]=Math.round(result[key]*1e12)/1e12;
   return result;
  }
@@ -200,7 +201,9 @@
    if(limit&&!TD2_RECHARGE.has(m.name))return null;
    if(reply&&forecastNote(reply,d,a,g)&&!TD2_RECHARGE.has(reply.name))return null;
    const result=compare(a,d,m,reply||idle,g,limit?1:2);
-   return result?{m,...result}:null;
+   if(!result)return null;
+   const uncertain=conditionalUncertainty(a,d,m,g);
+   return {m,...result,uncertain,preemptiveKo:uncertain?0:result.preemptiveKo,firstKo:uncertain?0:result.firstKo};
   }).filter(Boolean).sort((x,y)=>(reply?y.preemptiveKo-x.preemptiveKo:0)||y.firstKo-x.firstKo||y.damage/td2Turns(y.m,a,g)-x.damage/td2Turns(x.m,a,g));
  }
  function threat(a,d,g,reply){
@@ -208,14 +211,15 @@
  }
  function unsupportedReply(a,d,g){
   return (d.moves||[]).some(m=>m?.remainingPP!==0&&m?.name&&
-   (m.unresolved||!m.damageClass||forecastNote(m,d,a,g)));
+   (m.unresolved||!m.damageClass||isMultihit(m)&&!hitCounts(m,d,a,g)||forecastNote(m,d,a,g)));
  }
  function attackScore(result) {
   return 5*result.win+result.survive+result.acts+result.progress;
  }
  function compareTactics(a,b){
-  const winDelta=b.win-a.win;
-  return Math.abs(winDelta)>1e-10?winDelta:b.score-a.score;
+  // A first-turn KO avoids another exchange. Count a turn-two win only once.
+  const tempoDelta=(b.win-a.win)+(b.firstKo-a.firstKo);
+  return Math.abs(tempoDelta)>1e-10?tempoDelta:b.score-a.score;
  }
  function compareAttacks(a,b){
   const tactical=compareTactics(a,b);
@@ -245,7 +249,7 @@
     const possible=ability?[ability]:td2AllAbilities(d);
     if(!bypass&&((g>=7&&possible.includes('disguise'))||
       (g>=8&&m.damageClass==='physical'&&possible.includes('ice-face'))||
-      (g>=5&&(!Number.isFinite(d.currentHP)||d.currentHP===hp(d))&&possible.includes('sturdy'))))beforeReplyKo=0;
+      (g>=5&&!ability&&possible.includes('sturdy'))))beforeReplyKo=0;
     const guards=['Protect','Detect','Endure','King’s Shield',"King's Shield",'Spiky Shield','Baneful Bunker','Obstruct','Silk Trap','Burning Bulwark'];
     if(conditionalUncertainty(a,d,m,g)||d.moves?.some(reply=>guards.includes(reply?.name)&&reply.remainingPP!==0&&orderChance(d,a,reply,m,g)>0))beforeReplyKo=0;
    }

@@ -309,3 +309,44 @@ test('Generation V multi-hit rolls use one accuracy check and break full-HP prot
  assert.equal(JSON.stringify(engine.hitCounts(variable,{...haxorus,ability:'skill-link'},flygon,5)),'[[5,1]]');
  assert.equal(engine.hitCounts(dual,haxorus,flygon,4),null);
 });
+
+test('Timing favors Zoroark’s immediate KO odds without counting accuracy twice',()=>{
+ const special=(name,type,power,accuracy=100)=>({name,type,power,accuracy,damageClass:'special'});
+ const pulse=special('Dark Pulse','dark',80),daze=special('Night Daze','dark',85,95),shadow=special('Shadow Ball','ghost',80);
+ const aerial={name:'Aerial Ace',type:'flying',power:60,accuracy:100,damageClass:'physical'};
+ const zoroark={name:'Zoroark',level:70,types:['dark'],abilities:['illusion'],heldItem:'Lucky Egg',
+  battleStats:{hp:182,speed:166,'special-attack':178,'special-defense':102,attack:151},moves:[pulse,shadow,daze,aerial]};
+ const cofagrigus={name:'Cofagrigus',level:56,types:['ghost'],abilities:['mummy'],
+  battleStats:{hp:144,speed:53,'special-attack':120,'special-defense':105,defense:167},
+  moves:[special('Shadow Ball','ghost',80)]};
+ const ordered=engine.attacks(zoroark,cofagrigus,5);
+ assert.deepEqual(Array.from(ordered,row=>row.m.name),['Dark Pulse','Night Daze','Shadow Ball','Aerial Ace']);
+ assert.deepEqual(Array.from(ordered,row=>row.firstKo),[1,.95,.875,0]);
+});
+
+test('Speed sweeps respect Sash, multi-hit counters and actual first-action loss',()=>{
+ const attack=(name,type,power,accuracy=100,priority=0)=>({name,type,power,accuracy,priority,damageClass:'physical'});
+ const dual=attack('Dual Chop','dragon',40,90), claw=attack('Dragon Claw','dragon',80);
+ const haxorus={name:'Haxorus',level:59,types:['dragon'],abilities:['mold-breaker'],heldItem:'Focus Sash',
+  battleStats:{hp:152,speed:130,attack:220,defense:100},moves:[dual]};
+ const flygon={name:'Flygon',level:61,types:['dragon','ground'],abilities:['levitate'],
+  battleStats:{hp:145,speed:132,attack:180,defense:83},moves:[claw]};
+ assert.equal(engine.against(flygon,haxorus,claw,dual,5).firstKo,0);
+ assert.equal(engine.against(flygon,haxorus,claw,dual,5).incomingFirstKo,.9);
+ const golduck={name:'Golduck',level:61,types:['water'],abilities:['damp'],
+  battleStats:{hp:135,attack:105,defense:82},moves:[attack('Ice Punch','ice',75)]};
+ const thresholds=[129,130,131].map(speed=>engine.against(
+  {...golduck,battleStats:{...golduck.battleStats,speed}},haxorus,golduck.moves[0],dual,5));
+ assert.deepEqual(thresholds.map(row=>row.acts),[.1,.55,1]);
+ assert.deepEqual(thresholds.map(row=>row.incomingPreemptiveKo),[.9,.45,0]);
+ const {a,d}=fixtures[0],brick=attack('Brick Break','fighting',75);
+ const emboar={...a,types:['fire','fighting'],abilities:['blaze'],battleStats:{hp:217,speed:93,attack:189,defense:105}};
+ const liepard={...d,types:['dark'],abilities:['limber'],battleStats:{hp:151,speed:137,attack:114,defense:67}};
+ const fake=engine.against(emboar,liepard,brick,attack('Fake Out','normal',40,100,3),5);
+ assert.equal(fake.acts,0);
+ assert.equal(fake.incomingPreemptiveKo,0);
+ const lethal=engine.against({...emboar,battleStats:{...emboar.battleStats,hp:30}},liepard,
+  brick,attack('Aerial Ace','flying',60,90),5);
+ assert.equal(lethal.incomingPreemptiveKo,.9);
+ assert.equal(lethal.acts,.1);
+});

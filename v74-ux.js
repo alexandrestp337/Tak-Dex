@@ -107,9 +107,12 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
    if(knockout)notes.push(knockout);
    if(outcome.sashStopped>0)notes.push('Focus Sash prevents a KO at full HP');
    if(outcome.sturdyStopped>0)notes.push('Sturdy prevents a KO at full HP');
-   if(!knockout&&!outcome.partial&&high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
+   if(!knockout&&!outcome.partial&&!outcome.uncertain&&high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
     if(!outcome.verifiedThreat)notes.push('OHKO damage · turn order unknown');
-    else if(outcome.acts===0)notes.push('OHKO damage · may be KO’d before attacking');
+    else if(outcome.incomingPreemptiveKo>0)notes.push('OHKO damage · may be KO’d before attacking');
+   }else if(!knockout&&outcome.verifiedThreat&&!outcome.partial&&!outcome.uncertain&&outcome.boost===0&&
+    high<outcomes.hp(d)&&2*high>=outcomes.hp(d)&&!mechanic&&!TD2_RECHARGE.has(m.name)){
+    notes.push('2HKO damage · survival or execution can prevent it');
    }
   }
   if(order!==null&&standardOrder!==null&&order!==standardOrder)notes.push(order===.5?'Speed tie':order?'Moves first':'Moves second');
