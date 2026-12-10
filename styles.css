@@ -2694,11 +2694,11 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #td4TeamPlannerPage .td-pln-suggestion>details>button{min-height:32px;padding:4px 8px;width:100%;font-size:.75rem;margin:4px 0}
 #td4TeamPlannerPage .td-pln-dismiss{position:absolute!important;top:11px;right:7px;width:22px!important;height:22px!important;min-width:22px!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;color:var(--muted);border:1px solid var(--edge);background:var(--surface);font-size:16px;line-height:1;box-shadow:none;transform:none}
 
-#td4TeamPlannerPage .td-pln-offense-grid{display:grid;grid-template-columns:minmax(0,.86fr) repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+#td4TeamPlannerPage .td-pln-offense-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
 #td4TeamPlannerPage .td-pln-offense-heading{align-items:center;font-weight:700;font-size:.8rem;padding:3px 0 5px;border-bottom:1px solid var(--edge)}
 #td4TeamPlannerPage .td-pln-offense-heading>small{font-size:.72rem;text-align:center;color:var(--muted)}
 #td4TeamPlannerPage .td-pln-offense-row{padding:6px 0;border-bottom:1px solid var(--edge)}
-#td4TeamPlannerPage .td-pln-offense-row>strong{font-size:.78rem;line-height:1.25;padding-top:2px}
+#td4TeamPlannerPage .td-pln-offense-row>strong{grid-column:1/-1;font-size:.78rem;line-height:1.25;padding-top:2px}
 #td4TeamPlannerPage .td-pln-offense-cell{display:grid;justify-items:center;min-width:0;gap:3px;text-align:center}
 #td4TeamPlannerPage .td-pln-offense-cell>strong{font-size:1rem;line-height:1.1}
 #td4TeamPlannerPage .td-pln-offense-cell>small{font-size:.66rem;color:var(--muted)}
@@ -2773,7 +2773,6 @@ body.light :is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid) .
 
 main :not(#typeCheckerPage) [data-td14-enabled]{cursor:pointer}
 #typeCheckerPage [data-td14-types]{cursor:auto}
-#typeCheckResults{padding-block-end:var(--td-type-return-space,0px)}
 /* Position the upward menu against the input rather than the surrounding grid cell. */
 #battleOpponents .battle-search>.suggestions{bottom:calc(100% - var(--td-opponent-offset,0px))}
 #battleOpponents .battle-search:focus-within{z-index:41}
@@ -2784,3 +2783,12 @@ main :not(#typeCheckerPage) [data-td14-enabled]{cursor:pointer}
 #td14LeagueTrainers img{width:100%;height:37px;object-fit:contain}
 #td14LeagueTrainers .td74-mon-name{font-size:.61rem;text-align:center;overflow-wrap:anywhere}
 #td14LeagueTrainers [aria-pressed="true"]{outline:1px solid var(--accent);outline-offset:-1px}
+
+
+#td4TeamPlannerPage .td-pln-offense>strong{font-size:.8rem}
+#td4TeamPlannerPage .td-pln-coverage-recommendations{margin:4px 0 6px}
+#td4TeamPlannerPage .td-pln-coverage-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) auto;gap:5px;align-items:center;padding:5px 0;font-size:.76rem}
+#td4TeamPlannerPage .td-pln-coverage-group+.td-pln-coverage-group{border-top:1px solid var(--edge)}
+#td4TeamPlannerPage .td-pln-coverage-group .pills{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:0}
+#td4TeamPlannerPage .td-pln-coverage-group .pill{font-size:.64rem;margin:0;padding:1px 4px}
+#td4TeamPlannerPage .td-pln-no-gain{grid-column:1/-1;color:var(--muted)}

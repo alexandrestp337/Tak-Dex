@@ -3518,23 +3518,17 @@ for(const id of ['foeInput','foeInput2']){
   document.querySelectorAll('.main-tabs button').forEach(b=>b.classList.toggle('selected',b.id==='moreTab'));
   if(fromBadge&&games.includes(args.game))g.value=args.game;
   selected=fromBadge?args.types.slice(0,2):[];
-  results.style.removeProperty('--td-type-return-space');
   page.hidden=false;render();window.scrollTo({top:0,behavior:'instant'});
   if(fromBadge){
    const previous=badgeReturn;
-   const target=results.querySelector(`[data-td-type-section="${args.mode}"]`);
+   const target=results.querySelector('[data-td-type-section="defense"]');
    const heading=target?.querySelector('h3');
    if(!heading)return;
    target.tabIndex=-1;
    target.focus({preventScroll:true});
    const align=()=>{
     if(page.hidden||badgeReturn!==previous||!heading.isConnected)return;
-    results.style.removeProperty('--td-type-return-space');
-    const top=scrollY+heading.getBoundingClientRect().top-12;
-    const root=document.scrollingElement;
-    const missing=Math.ceil(top-(root.scrollHeight-root.clientHeight));
-    if(missing>0)results.style.setProperty('--td-type-return-space',missing+'px');
-    window.scrollTo({top,behavior:'instant'});
+    window.scrollTo({top:scrollY+heading.getBoundingClientRect().top-12,behavior:'instant'});
    };
    align();
    requestAnimationFrame(align);
@@ -3548,7 +3542,6 @@ for(const id of ['foeInput','foeInput2']){
   badgeReturn=null;
   for(const section of document.querySelectorAll('main > section'))section.hidden=!previous.sections.includes(section);
   for(const tab of document.querySelectorAll('.main-tabs button'))tab.classList.toggle('selected',previous.selected.includes(tab));
-  results.style.removeProperty('--td-type-return-space');
   if(previous.badge.isConnected)(previous.badge.closest('button,[role="button"]')||previous.badge).focus({preventScroll:true});
   const restore=()=>{
    if(!page.hidden||badgeReturn||previous.sections.every(section=>section.hidden))return;
@@ -6930,14 +6923,32 @@ document.addEventListener('keydown',event=>{
  function knownMoves(){return activeMoves();}
  function damaging(m){return m?.damageClass&&m.damageClass!=='status'&&m.type&&((Number(m.power)>0)||m.power===null)}
  function coverageFor(names){const gen=gameGeneration(state.game),data=names.map(info),known=data.filter(damaging);return {types:typesFor(state.game).filter(t=>known.some(m=>matchup(m.type,[t],gen)>1)),incomplete:data.some(m=>!m?.damageClass||!m?.type)};}
- function offensiveCoverage(actualStab,plannedStab,actualMoves,plannedMoves){
+ function offensiveCoverage(actualStab,plannedStab,actualMoves,plannedMoves,hasActual,hasPlan){
   const types=typesFor(state.game);
-  const cell=coverage=>{
+  const cell=(coverage,hasTeam)=>{
    const missing=types.filter(type=>!coverage.types.includes(type));
-   return `<div class="td-pln-offense-cell${missing.length?'':' td45-complete'}"><strong>${coverage.types.length}/${types.length}</strong><div class="td44-cover-track"><span style="width:${100*coverage.types.length/types.length}%"></span></div><small>${coverage.incomplete?'Not verified / missing':missing.length?'Missing':'Complete'}</small>${missing.length?`<div class="pills">${missing.map(pokemonPill).join('')}</div>`:''}</div>`;
+   return `<div class="td-pln-offense-cell${missing.length?'':' td45-complete'}"><strong>${coverage.types.length}/${types.length}</strong><div class="td44-cover-track"><span style="width:${100*coverage.types.length/types.length}%"></span></div><small>${!hasTeam?'No team':coverage.incomplete?'Not verified / missing':missing.length?'Missing':'Complete'}</small>${hasTeam&&missing.length?`<div class="pills">${missing.map(type=>pill(type)).join('')}</div>`:''}</div>`;
   };
-  const row=(label,a,p)=>`<div class="td-pln-offense-grid td-pln-offense-row"><strong>${label}</strong>${cell(a)}${cell(p)}</div>`;
-  return `<section class="td-pln-offense"><div class="td-pln-offense-grid td-pln-offense-heading"><span>Offensive coverage</span><small>Actual</small><small>Planned</small></div>${row('Potential STAB',actualStab,plannedStab)}${row('Moveset',actualMoves,plannedMoves)}</section>`;
+  const row=(label,a,p)=>`<div class="td-pln-offense-grid td-pln-offense-row"><strong>${label}</strong>${cell(a,hasActual)}${cell(p,hasPlan)}</div>`;
+  return `<section class="td-pln-offense"><strong>Offensive coverage</strong><div class="td-pln-offense-grid td-pln-offense-heading"><small>Actual</small><small>Planned</small></div>${row('Potential STAB',actualStab,plannedStab)}${row('Moveset',actualMoves,plannedMoves)}</section>`;
+ }
+ function coverageRecommendations(stab,moves){
+  const types=typesFor(state.game),gen=gameGeneration(state.game);
+  const group=(label,covered)=>{
+   const gaps=types.filter(type=>!covered.includes(type));
+   const groups=new Map();
+   for(const attack of types){
+    const gains=gaps.filter(type=>matchup(attack,[type],gen)>1);
+    if(!gains.length)continue;
+    const key=gains.join('|');
+    if(!groups.has(key))groups.set(key,{gains,attacks:[]});
+    groups.get(key).attacks.push(attack);
+   }
+   const ordered=[...groups.values()].sort((a,b)=>b.gains.length-a.gains.length);
+   return `<div class="td-pln-coverage-group"><strong>${label}</strong><small>Missing coverage</small><span></span>${ordered.map(({attacks,gains})=>
+    `<div class="pills">${attacks.map(attackPill).join('')}</div><div class="pills"><span aria-hidden="true">→</span>${gains.map(type=>pill(type)).join('')}</div><b class="td41-good">+${gains.length}</b>`).join('')||'<small class="td-pln-no-gain">No additional coverage</small>'}</div>`;
+  };
+  return `<details class="td-pln-coverage-recommendations td773-disclosure"><summary>Coverage recommendations</summary>${group('STAB types',stab.types)}${group('Move types',moves.types)}</details>`;
  }
  function leagueHits(rows,r,planned){const gen=gameGeneration(state.game),hits=[];let unknown=!r.types?.length;for(const [index,p] of rows.entries()){if(!p)continue;if(p.partialReadiness||p.unverifiedReadiness?.some(name=>{
   const move=info(name);
@@ -7477,8 +7488,15 @@ document.addEventListener('keydown',event=>{
  $('td4PlanProgress').innerHTML='<h4>Team Progress</h4><div>'+counter('Final form',finalForms,6)+counter('Acquired',acquired,6)+'</div><div>'+counter('Moves planned',plannedMoveCount,24)+counter('Planned moves already known',learned,plannedMoveCount)+'</div>';
  const m=metrics(intendedTeam(),state.game),potentialStab=m.covered;
  const living=actual()?.pokemon||[],actualMetrics=metrics(living,state.game);
- $('td4Coverage').innerHTML=state.game?`${offensiveCoverage({types:actualMetrics.covered},{types:potentialStab},coverageFor(living.flatMap(p=>(p?.moves||[]).map(moveKey)).filter(Boolean)),coverageFor(activeMoves()))}
- ${defenseMarkup('Planned team','planned',m)}${m.filled.some(p=>roleTags(p).length)?`<details class="td42-settings"><summary>Team roles</summary>${['Physical','Special','Fast','Defensive'].map(r=>{const names=m.filled.filter(p=>roleTags(p).includes(r)).map(p=>safe(td41PokemonLabel(p.name)));return names.length?`<p><b>${r}</b> · ${names.join(', ')}</p>`:'';}).join('')}</details>`:''}`:'Choose a game.';placeInlineEditor();
+ const actualStab={types:actualMetrics.covered},plannedStab={types:potentialStab};
+ const actualMoveCoverage=coverageFor(living.flatMap(p=>(p?.moves||[]).map(moveKey)).filter(Boolean));
+ const plannedMoveCoverage=coverageFor(activeMoves()),hasActual=living.some(Boolean),hasPlan=state.slots.some(Boolean);
+ const coverageOpen=$('td4Coverage').querySelector('.td-pln-coverage-recommendations')?.open;
+ $('td4Coverage').innerHTML=state.game?`${offensiveCoverage(actualStab,plannedStab,actualMoveCoverage,plannedMoveCoverage,hasActual,hasPlan)}
+ ${coverageRecommendations(hasPlan?plannedStab:actualStab,hasPlan?plannedMoveCoverage:actualMoveCoverage)}
+ ${defenseMarkup('Planned team','planned',m)}${m.filled.some(p=>roleTags(p).length)?`<details class="td42-settings"><summary>Team roles</summary>${['Physical','Special','Fast','Defensive'].map(r=>{const names=m.filled.filter(p=>roleTags(p).includes(r)).map(p=>safe(td41PokemonLabel(p.name)));return names.length?`<p><b>${r}</b> · ${names.join(', ')}</p>`:'';}).join('')}</details>`:''}`:'Choose a game.';
+ if(coverageOpen)$('td4Coverage').querySelector('.td-pln-coverage-recommendations')?.setAttribute('open','');
+ placeInlineEditor();
  const typeCount=typesFor(state.game).length,moveCount=coverageFor(activeMoves()).types.length;
  const gaps=m.weak.filter(x=>x.weak>1&&x.severity==='uncovered').length;
  const partial=m.weak.filter(x=>x.weak>1&&x.severity==='partial').length;
