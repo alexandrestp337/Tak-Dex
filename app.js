@@ -2620,8 +2620,7 @@ function trainerPresetSet(game,cat){
  if(cat==='custom')return null;
  if(cat==='story'&&['Black','White','Black 2','White 2'].includes(game))return {
   ...trainerRostersV57[game]?.story,
-  ...(['Black 2','White 2'].includes(game)?window.takDexUnovaStoryRosters:null),
-  ...window.takDexUnovaAdditionalPresets?.(game)
+  ...(['Black 2','White 2'].includes(game)?window.takDexUnovaStoryRosters:null)
  };
  if(cat==='elite'&&game==='Emerald')return Object.fromEntries(Object.entries(emeraldLeague).map(([n,rows])=>[n,{v1:rows,v2:rows}]));
  return trainerRostersV57[game]?.[cat]||null;

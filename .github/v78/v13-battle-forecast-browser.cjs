@@ -126,19 +126,15 @@ async function trainerCatalog(browser){
    }
    await mode.selectOption('story');
    const ordinary=sequel?'Youngster Terrell (Route 20)':'Youngster Jimmy (Route 2)';
-   assert.equal(await trainer.locator('option').filter({hasText:ordinary}).count(),1);
-   await trainer.selectOption(ordinary);
-   await chips.getByRole('button',{name:'Patrat',exact:true}).click();
-   await focus.getByRole('button',{name:'Tackle',exact:true}).waitFor();
-   assert.equal(await speed.inputValue(),sequel?'8':'10');
-   assert.match(await page.locator('#eliteNote').innerText(),/reconstructed from level-up/);
-   assert.doesNotMatch(await focus.innerText(),winText);
+   assert.equal(await trainer.locator('option').filter({hasText:ordinary}).count(),0);
+   const retained=sequel?'Colress (Plasma Frigate)':'N (N’s Castle — '+game+')';
+   await trainer.selectOption(retained);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    await page.reload();
    await openSix(page);
    assert.equal(await mode.inputValue(),'story');
-   assert.equal(await trainer.inputValue(),ordinary);
-   console.log(game+' trainer identities, rendered stats, and persisted ordinary preset passed');
+   assert.equal(await trainer.inputValue(),retained);
+   console.log(game+' trainer scope, rendered stats, and persisted Story preset passed');
   }finally{await page.close();}
  }
 }
