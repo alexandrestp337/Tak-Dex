@@ -6726,6 +6726,10 @@ document.addEventListener('keydown',event=>{
   const entry=Array.isArray(decoded)?member.moves?.find(move=>decoded[index]?.id&&decoded[index].id===move?.id):member?.moves?.[index];
   return moveKey(entry);
  }
+ function pairedActualMoves(member,planned){
+  const actual=planned.map((_,i)=>actualMoveAt(member,i));
+  return Array.isArray(member?.saveStats?.moves)?window.takDexPlannerMoves.align(actual,planned.map(goal)):actual;
+ }
  function displayedMoves(p,stored){
   if(!p)return [];
   const slots=stored||moveSlots(p),index=state.slots.indexOf(p);
@@ -6734,9 +6738,10 @@ document.addEventListener('keydown',event=>{
   if(!member)return slots;
   const learner=plannedLearner(p),route=chosenRoute(p,true,index);
   const used=new Set(slots.map(goal).filter(Boolean));
+  const paired=pairedActualMoves(member,slots);
   return slots.map((move,i)=>{
    if(goal(move))return move;
-   const actual=actualMoveAt(member,i);
+   const actual=paired[i];
    if(!actual||used.has(actual)||!retainsMove(p,learner,actual,index,route))return move;
    used.add(actual);
    return {...move,move:actual,purpose:'keep',replacement:''};
@@ -7333,8 +7338,9 @@ document.addEventListener('keydown',event=>{
  function alignedMoves(p,slot){
   const planned=displayedMoves(p),learner=plannedLearner(p);
   const route=chosenRoute(p,true,slot),member=ownedFor(p,slot);
+  const paired=pairedActualMoves(member,planned);
   return planned.map((move,index)=>{
-   const from=actualMoveAt(member,index);
+   const from=paired[index];
    const known=retainsMove(p,learner,goal(move),slot,route);
    return {from,index,move,known,retained:known&&from===goal(move)};
   });

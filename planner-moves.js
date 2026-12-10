@@ -25,6 +25,25 @@
   const indices=updated.map((id,i)=>id!==null?prior.indexOf(id):prior[i]===null?i:movableEmpty[0]);
   return indices.some((source,destination)=>source!==destination)?indices:null;
  }
+ // Reserve retained identities before pairing unmatched moves by position.
+ function align(actual,targets){
+  const pending=actual.slice();
+  const result=targets.map(name=>{
+   const index=name?pending.indexOf(name):-1;
+   if(index<0)return null;
+   const retained=pending[index];
+   pending[index]=null;
+   return retained;
+  });
+  for(const i of slots){
+   if(result[i]===null&&pending[i]){
+    result[i]=pending[i];
+    pending[i]=null;
+   }
+  }
+  const remaining=pending.filter(Boolean);
+  return result.map(name=>name??remaining.shift()??'');
+ }
  function memberPid(plan){
   const route=plan?.acquisitionRoute;
   const saved=route?.id?.match(/^(\d+)\|owned\|(\d+)$/);
@@ -45,7 +64,7 @@
   });
   return slots.some((slot,i)=>slot!==plan.slots[i])?{...plan,slots}:plan;
  }
- const api={exchange,permutation,memberPid,synchronized};
+ const api={exchange,permutation,align,memberPid,synchronized};
  if(typeof module==='object')module.exports=api;
  else root.takDexPlannerMoves=api;
 })(globalThis);
