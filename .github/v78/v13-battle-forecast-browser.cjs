@@ -40,8 +40,8 @@ async function marlon(browser){
   await waitMove('Earth Power');
   assert.match(await duel.innerText(),/Flygon[\s\S]*Levitate[\s\S]*Lv 61 · ✨[\s\S]*Lucky Egg[\s\S]*Carracosta[\s\S]*Sturdy[\s\S]*Lv 49/);
   assert.deepEqual(await rows(),['Earth Power','Scald','Dragon Pulse','Crunch','Crunch','Smack Down','Fly','Shell Smash']);
-  for(const [i,damage,ko] of [[0,'210–248 HP · 147–173%',true],[2,'105–124 HP · 73–87%',true],
-   [4,'39–47 HP · 27–33%',false],[6,'22–26 HP · 15–18%',false]]){
+  for(const [i,damage,ko] of [[0,'147–173%\n210–248 HP',true],[2,'73–87%\n105–124 HP',true],
+   [4,'27–33%\n39–47 HP',false],[6,'15–18%\n22–26 HP',false]]){
    const text=await cards.nth(i).innerText();
    assert.ok(text.includes(damage),text);
    assert.equal(text.includes('Guaranteed 2HKO'),ko);
@@ -60,7 +60,7 @@ async function marlon(browser){
   assert.equal(await duel.locator('.td76-turn-order').innerText(),'Faster at equal priority');
   assert.equal(await duel.locator('.td76-turn-order').getAttribute('data-side'),'own');
   assert.match(await strip.locator('.td74-crowned').getAttribute('title'),/Modeled replies only/);
-  assert.match(await cards.nth(5).innerText(),/Est\. \d+–\d+ HP[\s\S]*Charges first/);
+  assert.match(await cards.nth(5).innerText(),/\d+–\d+ HP[\s\S]*Charges first/);
   assert.doesNotMatch(await duel.innerText(),winText);
 
   await select('Jellicent');
@@ -119,7 +119,7 @@ async function trainerCatalog(browser){
     assert.equal(await speed.inputValue(),game==='Black'?'125':'114');
    }else{
     await mode.selectOption('elite');
-    await trainer.selectOption('Iris');
+    await page.locator('[data-td14-trainer="Iris"]').click();
     await page.locator('#planVersion').selectOption('v4');
     await chips.getByRole('button',{name:'Hydreigon',exact:true}).waitFor();
     assert.match(await page.locator('#eliteNote').innerText(),/stats use underlying levels/);
@@ -164,7 +164,7 @@ async function gen503Battle(browser){
    await duel().first().waitFor({timeout:6000});
    const text=await duel().allInnerTexts();
    assert.equal(text.length,2);
-   assert.ok(text.every(card=>card.includes('2 hits per use')&&card.includes('Est.')),JSON.stringify(text));
+   assert.ok(text.every(card=>card.includes('2 hits per use')&&/\d+–\d+ HP/.test(card)),JSON.stringify(text));
    assert.ok(text.some(card=>card.includes('OHKO chance: 90%')),JSON.stringify(text));
    const claw=host.locator('.td76-move-card').filter({has:page.getByRole('button',{name:'Dragon Claw',exact:true})});
    assert.ok((await claw.allInnerTexts()).some(card=>card.includes('Focus Sash prevents a KO at full HP')));
@@ -177,7 +177,7 @@ async function gen503Battle(browser){
     window.dispatchEvent(new CustomEvent('td74:plan-results',{detail:{own:[own],opp:[opp],gen:5,game:'Black 2'}}));
    });
    const brick=host.locator('.td76-move-card').filter({has:page.getByRole('button',{name:'Brick Break',exact:true})});
-   assert.match(await brick.innerText(),/Est\. /);
+   assert.match(await brick.innerText(),/\d+–\d+ HP/);
    assert.doesNotMatch(await brick.innerText(),/KO’d before attacking/);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),412);
    console.log('412 '+(light?'light':'dark')+' · rendered multi-hit ranges/labels and nonlethal Fake Out warning protection');
@@ -204,9 +204,9 @@ async function gen503Battle(browser){
      window.dispatchEvent(new CustomEvent('td74:plan-results',{detail:fixture}));
     },fixture);
     const duel=page.locator('#td74Focus'), delayed=duel.locator('article.td76-move-card').filter({hasText:'Future Sight'});
-    if(!baseline)await delayed.locator('.td76-move-expand').click();
+
     assert.match(await delayed.innerText(),/PWR 100 · ACC 100%/);
-    assert.match(await delayed.innerText(),/70–84 HP · 62–74%/);
+    assert.match(await delayed.innerText(),/62–74%\n70–84 HP/);
     assert.match(await delayed.innerText(),/Hits on turn 3/);
     assert.doesNotMatch(await duel.innerText(),winText);
     assert.equal(await duel.locator('.td76-turn-order').innerText(),'Faster at equal priority');
@@ -233,10 +233,10 @@ async function gen503Battle(browser){
      showBattle();
     });
     const matchups=page.locator('#matchups'),card=name=>matchups.locator('.td76-move-card').filter({has:page.getByRole('button',{name,exact:true})});
-    const score=async(name,value)=>assert.equal(await card(name).locator('.td76-move-score').innerText(),'Score '+value);
+    const score=async(name,value)=>assert.equal(await card(name).locator('.td76-move-score').innerText(),baseline?'Score '+value:value+' Score');
     const factor=Math.sqrt((100+30)/(72+30));
     await score('Fly',baseline?'—':Math.round(90*.95*4*factor/2));
-    if(!baseline)await card('Fly').locator('.td76-move-expand').click();
+
     assert.match(await card('Fly').innerText(),/PWR 90 · ACC 95%.*Charges first/s);
     await score('Crunch',Math.round(80*.5*factor));
     await score('Hyper Beam',baseline?'—':Math.round(150*.9*Math.sqrt((80+30)/(129+30))/2));
@@ -258,7 +258,7 @@ async function gen503Battle(browser){
     if(baseline)await matchups.locator('.expand-details > summary').click();
     else for(const summary of await matchups.locator('.td-ux-assignment summary').all())await summary.click();
     assert.deepEqual(await card('Fly').locator('.td76-move-score').allTextContents(),
-     Array(baseline?2:4).fill('Score '+(baseline?'—':Math.round(90*.95*4*factor/2))));
+     Array(baseline?2:4).fill(baseline?'Score —':Math.round(90*.95*4*factor/2)+' Score'));
     assert.doesNotMatch(await matchups.innerText(),winText);
     await page.evaluate(baseline=>{doubleMode=false;foe2=null;if(!baseline)current.pokemon.pop();},baseline);
 
@@ -268,7 +268,7 @@ async function gen503Battle(browser){
      showBattle();
     });
     await score('Fly',baseline?'—':Math.round(70*.95*4*factor/2));
-    if(!baseline&&!await card('Fly').locator('.td76-move-spec').isVisible())await card('Fly').locator('.td76-move-expand').click();
+
     assert.match(await card('Fly').innerText(),/PWR 70 · ACC 95%.*Charges first/s);
     assert.equal(await page.locator('#td76BattleStrip .td74-crowned').count(),0);
 

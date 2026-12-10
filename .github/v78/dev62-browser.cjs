@@ -173,7 +173,7 @@ async function openDex(page,game,name){
     assert.equal(await page.locator('#planTrainer option').count(),8);
     await page.locator('#planMode').selectOption('elite');
     assert.equal(await page.locator('#planTrainer option').count(),5);
-    await page.locator('#planTrainer').selectOption('Steven');
+    await page.locator('[data-td14-trainer="Steven"]').click();
     await page.locator('#planVersion').selectOption('v2');
     await page.locator('#td74EditorOpp > summary').click();
     const slot=page.locator('#planOpp > details').nth(5);

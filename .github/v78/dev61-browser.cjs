@@ -106,7 +106,7 @@ const url=process.argv[2]||'http://localhost:8919/';
     assert.equal(records,22);
     await page.locator('#planMode').selectOption('elite');
     assert.deepEqual(await page.locator('#planTrainer option').allTextContents(),['Malva','Wikstrom','Drasna','Siebold','Diantha']);
-    await page.locator('#planTrainer').selectOption('Malva');
+    await page.locator('[data-td14-trainer="Malva"]').click();
     const lead=page.locator('#planOpp > details').first();
     assert.match(await lead.locator('summary').textContent(),/Pyroar Female/);
     assert.equal(await lead.locator('[data-td2-level]').inputValue(),'63');

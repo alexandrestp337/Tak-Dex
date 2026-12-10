@@ -2751,17 +2751,33 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 
 /* V14 Battle R2 move presentation. */
+:is(#battlePage,#plannerPage) .td76-move-card{padding:4px 6px;row-gap:2px}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-move-summary{padding-inline-end:0;min-height:0}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-move-head{position:relative;padding-inline-end:45px}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-move-head>.pill{position:absolute;inset:0 0 auto auto;margin:0}
 :is(#battlePage,#plannerPage) .td76-move-card :is(.td76-move-category,.td76-move-metrics){display:block;color:var(--muted);font-size:.69rem}
 :is(#battlePage,#plannerPage) .td76-move-card .td76-damage-text{display:flex;justify-content:space-between;align-items:baseline;gap:3px;flex-wrap:wrap}
-:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) strong{font-size:.93rem;color:var(--text)}
+:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) strong{font-size:.93rem}
 :is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) span{color:var(--muted);font-weight:400}
 :is(#battlePage,#plannerPage) .td76-move-card .td-v14-reduction{color:var(--warn)}
-:is(#plannerPage,#battlePage) :is(.td74-expanded-pair,.td76-duel-grid,.td76-quick-grid,.matchup-details) .td76-move-card.td74-effect-safe{border-left:1px solid var(--edge);padding-left:8px}
-#battlePage .td-ux-move-row .td76-move-card{cursor:default}
+.td76-move-card.td74-effect-neutral :is(.td76-move-effect,.td76-move-score,.td76-damage-text) strong,.td76-move-card.td74-effect-neutral .td76-move-effect{color:var(--text)}
+:is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid) .td76-move-card.td74-effect-safe{border-left:3px solid #57ca92;padding-left:6px}
+:is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid) .td76-move-card.td74-effect-danger{border-left:3px solid #ff7183;padding-left:6px}
+body.light :is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid) .td76-move-card.td74-effect-safe{border-left-color:#166b44}
+body.light :is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid) .td76-move-card.td74-effect-danger{border-left-color:#aa1739}
+#battlePage .td-ux-move-row .td76-move-card{cursor:default;border-left:1px solid var(--edge)}
 
 #td14MoveCategories{gap:7px;margin:6px 0}
 #td14MoveCategories>button{min-height:35px;height:35px;min-width:0;padding:0 3px;border-radius:10px;font-weight:700}
 #td14MoveCategories>[aria-pressed="true"]{border-color:var(--accent)}
+
+main :not(#typeCheckerPage) [data-td14-enabled]{cursor:pointer}
+#typeCheckerPage [data-td14-types]{cursor:auto}
+#typeCheckResults>article{scroll-margin-top:12px}
+
+#td14LeagueTrainers:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:4px 0 0}
+#td14LeagueTrainers .td74-mon-chip{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:61px;margin:0;padding:3px 1px}
+#td14LeagueTrainers .td74-mon-art{display:grid;place-items:center;width:100%;height:37px}
+#td14LeagueTrainers img{width:100%;height:37px;object-fit:contain}
+#td14LeagueTrainers .td74-mon-name{font-size:.61rem;text-align:center;overflow-wrap:anywhere}
+#td14LeagueTrainers [aria-pressed="true"]{outline:1px solid var(--accent);outline-offset:-1px}

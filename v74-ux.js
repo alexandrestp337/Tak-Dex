@@ -53,7 +53,7 @@ function renderChips(side){
  }).join('');
  if(host.dataset.td62Markup!==html){host.dataset.td62Markup=html;host.innerHTML=html;}
 }
-function typeBadges(p){const raw=p?.types||[];return raw.length?`<span class="td75-types">${raw.map(t=>pill(t)).join('')}</span>`:'<span class="td75-type-unknown">Types unavailable</span>';}
+function typeBadges(p){const raw=p?.types||[];return raw.length?`<span class="td75-types">${raw.map(pokemonPill).join('')}</span>`:'<span class="td75-type-unknown">Types unavailable</span>';}
 function quickOrder(a,d,gen){
  const first=td2Speed(a,gen,'base'),second=td2Speed(d,gen,'base');
  if(!(first>0&&second>0))return null;
@@ -64,7 +64,7 @@ function potentialThreat(a,d,gen){
  const tendency=physical===special?'Balanced offense':physical>special?'Physical tendency':'Special tendency';
  return `<section class="td76-defense"><h4>Potential STAB</h4>${plannerPotentialStab(d,a,gen).map(({type,mult})=>{
   const tone=mult<1?'safe':mult>1?'danger':'neutral';
-  return `<div class="td76-defense-type td74-effect-${tone}">${pill(type)} <strong>${mult+'× '+(mult===0?'Immune':mult>1?'Weak':mult<1?'Resists':'Neutral')}</strong></div>`;
+  return `<div class="td76-defense-type td74-effect-${tone}">${attackPill(type)} <strong>${mult+'× '+(mult===0?'Immune':mult>1?'Weak':mult<1?'Resists':'Neutral')}</strong></div>`;
  }).join('')}<div class="td76-defense-stats"><h5>Opponent base stats</h5><dl>
   ${Object.entries(STAT_NAMES).map(([key,label])=>`<div><dt>${label}</dt><dd>${escape(stats[key]??'—')}</dd></div>`).join('')}
  </dl>${physical&&special?`<small>${tendency}</small>`:''}</div></section>`;
@@ -121,7 +121,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  }
  if(!historicalDelayed&&report.possibleImmune.length)notes.push('Possible immunity: '+report.possibleImmune.map(pretty).join(' / '));
  if(battle&&power?.min!==power?.max&&power?.note)notes.push(power.note);
- const type=m.type?pill(m.type):'';
+ const type=m.type?attackPill(m.type):'';
  const reductions=historicalDelayed?[]:report.possibleReduced.map(ability=>{
   const reduction=Math.round(100*(1-td72AbilityMultiplier(m,ability,gen,report.base)));
   return pretty(ability)+': possible −'+reduction+'%';
