@@ -549,15 +549,20 @@ function td78Confirmation(title,detail='',action='Confirm',destructive=false){
 }
 let td74InlineSlot=null,td74InlineTeam=null,td74DraftDirty=false,td75Preview=null;
 function td71NewTeamId(){return globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(36).slice(2)}
+let td71UnsavedPointer=false;
+document.addEventListener('pointerdown',()=>{td71UnsavedPointer=true;},true);
+document.addEventListener('keydown',()=>{td71UnsavedPointer=false;},true);
 function td71ResolveUnsavedPokemon(){
  if($('td71UnsavedPokemon'))return Promise.resolve('cancel');
  const dialog=document.createElement('dialog'),previous=document.activeElement;
+ const pointer=td71UnsavedPointer;
  dialog.id='td71UnsavedPokemon';
+ dialog.tabIndex=-1;
  dialog.setAttribute('aria-labelledby','td71UnsavedTitle');
  dialog.setAttribute('aria-describedby','td71UnsavedPrompt');
  dialog.innerHTML=`<form method="dialog"><strong id="td71UnsavedTitle">Unsaved changes</strong>
   <p id="td71UnsavedPrompt">Save your Pokémon changes before leaving?</p><div class="td71-unsaved-actions">
-  <button type="submit" value="cancel" autofocus>Cancel</button>
+  <button type="submit" value="cancel"${pointer?'':' autofocus'}>Cancel</button>
   <button type="submit" value="discard" class="td71-unsaved-discard">Discard</button>
   <button type="submit" value="save">Save</button></div></form>`;
  document.body.append(dialog);
@@ -569,6 +574,7 @@ function td71ResolveUnsavedPokemon(){
    resolve(action||'cancel');
   },{once:true});
   dialog.showModal();
+  if(pointer)dialog.focus({preventScroll:true});
  });
 }
 async function td74ConfirmCloseInline(){
@@ -906,7 +912,8 @@ $('importTeamFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)r
  if(warnings.length)td78Confirmation('Team imported',warnings.join('\n'),null);
  }catch(err){td78Confirmation('Could not import team',err.message,null)}finally{e.target.value=''}};
 
-search($('pokeInput'),$('pokeResults'),n=>{td74DraftDirty=true;const previous=td75Preview||current?.pokemon?.[slotIndex];if(td51Canonical(previous?.name)!==td51Canonical(n))$('pokeNickname').value='';loadPokemon(n)});search($('foeInput'),$('foeResults'),name=>td76ChooseQuickOpponent(name,1));
+search($('pokeInput'),$('pokeResults'),n=>{td74DraftDirty=true;const previous=td75Preview||current?.pokemon?.[slotIndex];if(td51Canonical(previous?.name)!==td51Canonical(n))$('pokeNickname').value='';loadPokemon(n)});
+const td76HidePrimaryMatches=search($('foeInput'),$('foeResults'),name=>td76ChooseQuickOpponent(name,1));
 
 
 let evolveBusy=false;
@@ -970,7 +977,19 @@ async function td76ChooseQuickOpponent(name,index,game){
   console.warn('Opponent reference unavailable',error);
  }
 }
-search($('foeInput2'),$('foeResults2'),name=>td76ChooseQuickOpponent(name,2));
+const td76HideSecondaryMatches=search($('foeInput2'),$('foeResults2'),name=>td76ChooseQuickOpponent(name,2));
+$('foeInput').addEventListener('focus',td76HideSecondaryMatches);
+$('foeInput2').addEventListener('focus',td76HidePrimaryMatches);
+for(const [field,menu] of [['foeInput','foeResults'],['foeInput2','foeResults2']]){
+ const input=$(field),results=$(menu),wrapper=input.parentElement;
+ const align=()=>{
+  if(results.hidden)return;
+  const offset=input.getBoundingClientRect().top-wrapper.getBoundingClientRect().top-wrapper.clientTop;
+  results.style.setProperty('--td-opponent-offset',offset+'px');
+ };
+ new MutationObserver(align).observe(results,{attributes:true,attributeFilter:['hidden']});
+ new ResizeObserver(align).observe(wrapper);
+}
 let quickBattleTeamKey=null;
 const quickBattleContexts=new Map();
 function quickBattleContextKey(team=current){return JSON.stringify([team?.id||'',team?.game||'']);}
@@ -3461,13 +3480,13 @@ for(const id of ['foeInput','foeInput2']){
    ? `When a ${pretty(selected[0])}-type Pokémon is attacked, damage depends on the attacking move's type.`
    : `When a ${selected.map(pretty).join(' / ')}-type Pokémon is attacked, the effectiveness multipliers for both defending types combine.`;
   const multiplierLabel=(rows,filter)=>[...new Set(rows.filter(x=>filter(x.m)).map(x=>effectText(x.m)))].sort((a,b)=>parseFloat(b)-parseFloat(a)).join(' / ');
-  results.innerHTML=`<article class="card"><h3>Defensive matchups</h3><p class="note tc-explain">${defenseExplanation}</p>
+  results.innerHTML=`<article class="card" data-td-type-section="defense"><h3>Defensive matchups</h3><p class="note tc-explain">${defenseExplanation}</p>
    ${group(`Weak to · ${multiplierLabel(defense,m=>m>1)||'None'}`,select(defense,m=>m>1))}
    ${group(`Resists · ${multiplierLabel(defense,m=>m>0&&m<1)||'None'}`,select(defense,m=>m>0&&m<1))}
    ${group('Immune · 0×',select(defense,m=>m===0))}
    <details><summary>Neutral incoming attacks</summary>${group('Normal damage · 1×',select(defense,m=>m===1))}</details>
   </article>
-  <article class="card"><h3>Offensive matchups</h3>
+  <article class="card" data-td-type-section="offense"><h3>Offensive matchups</h3>
   ${offense.map(o=>`<h3>${attackPill(o.type)} attacks</h3>
   ${group('Strong against · 2×',select(o.rows,m=>m>1))}
   ${group('Not very effective · ½×',select(o.rows,m=>m>0&&m<1))}
@@ -3491,7 +3510,7 @@ for(const id of ['foeInput','foeInput2']){
  function openTypeChecker(args){
   const fromBadge=args?.badge;
   badgeReturn=fromBadge?{
-   badge:args.badge,scroll:window.scrollY,sections:[...document.querySelectorAll('main > section')].filter(section=>!section.hidden),
+   badge:args.badge,anchor:args.badge.getBoundingClientRect().top,scroll:window.scrollY,sections:[...document.querySelectorAll('main > section')].filter(section=>!section.hidden),
    selected:[...document.querySelectorAll('.main-tabs button.selected')]
   }:null;
   back.textContent=fromBadge?'← Back':'← More';
@@ -3499,10 +3518,26 @@ for(const id of ['foeInput','foeInput2']){
   document.querySelectorAll('.main-tabs button').forEach(b=>b.classList.toggle('selected',b.id==='moreTab'));
   if(fromBadge&&games.includes(args.game))g.value=args.game;
   selected=fromBadge?args.types.slice(0,2):[];
-  page.hidden=false;render();window.scrollTo(0,0);
+  results.style.removeProperty('--td-type-return-space');
+  page.hidden=false;render();window.scrollTo({top:0,behavior:'instant'});
   if(fromBadge){
-   const target=results.querySelectorAll('article')[args.mode==='offense'?1:0];
-   if(target){target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});}
+   const previous=badgeReturn;
+   const target=results.querySelector(`[data-td-type-section="${args.mode}"]`);
+   const heading=target?.querySelector('h3');
+   if(!heading)return;
+   target.tabIndex=-1;
+   target.focus({preventScroll:true});
+   const align=()=>{
+    if(page.hidden||badgeReturn!==previous||!heading.isConnected)return;
+    results.style.removeProperty('--td-type-return-space');
+    const top=scrollY+heading.getBoundingClientRect().top-12;
+    const root=document.scrollingElement;
+    const missing=Math.ceil(top-(root.scrollHeight-root.clientHeight));
+    if(missing>0)results.style.setProperty('--td-type-return-space',missing+'px');
+    window.scrollTo({top,behavior:'instant'});
+   };
+   align();
+   requestAnimationFrame(align);
   }
  }
  window.tdUxOpenTypeChecker=openTypeChecker;
@@ -3513,8 +3548,16 @@ for(const id of ['foeInput','foeInput2']){
   badgeReturn=null;
   for(const section of document.querySelectorAll('main > section'))section.hidden=!previous.sections.includes(section);
   for(const tab of document.querySelectorAll('.main-tabs button'))tab.classList.toggle('selected',previous.selected.includes(tab));
-  if(previous.badge.isConnected)previous.badge.focus({preventScroll:true});
-  requestAnimationFrame(()=>window.scrollTo(0,previous.scroll));
+  results.style.removeProperty('--td-type-return-space');
+  if(previous.badge.isConnected)(previous.badge.closest('button,[role="button"]')||previous.badge).focus({preventScroll:true});
+  const restore=()=>{
+   if(!page.hidden||badgeReturn||previous.sections.every(section=>section.hidden))return;
+   const top=previous.badge.isConnected?
+    scrollY+previous.badge.getBoundingClientRect().top-previous.anchor:previous.scroll;
+   window.scrollTo({top,behavior:'instant'});
+  };
+  restore();
+  requestAnimationFrame(restore);
  });
  function badgeFor(target){
   const badge=target.closest?.('[data-td14-types]');

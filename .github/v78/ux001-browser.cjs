@@ -40,19 +40,72 @@ async function fixture(browser,width=412,light=false,order=null,game='Black 2'){
 async function evidence(page,name,width,light){
  if(process.env.TD_UX_EVIDENCE&&width===412)await page.screenshot({path:process.env.TD_UX_EVIDENCE+'/after-'+name+(light?'-light':'-dark')+'.jpg',quality:58});
 }
+async function unsavedFocus(browser,width,light){
+ const {page,errors}=await fixture(browser,width,light);
+ try{
+  const tile=page.locator(`[data-td74-builder-team="${id}"][data-td74-builder-slot="0"]`);
+  if(!await tile.isVisible())await page.locator(`[data-td71-toggle="${id}"]`).tap();
+  await tile.tap();
+  const nickname=page.locator('#pokeNickname'),dialog=page.locator('#td71UnsavedPokemon');
+  await nickname.fill('Draft name');
+  await tile.tap();
+  await dialog.waitFor();
+  assert.equal(await dialog.evaluate(el=>document.activeElement===el),true);
+  await dialog.getByRole('button',{name:'Cancel'}).tap();
+  assert.equal(await nickname.inputValue(),'Draft name');
+  await dialog.waitFor({state:'hidden'});
+  await tile.press('Space');
+  await dialog.waitFor();
+  const keyboard=await dialog.locator('[value=cancel]').evaluate(el=>{
+   const style=getComputedStyle(el);
+   return [el===document.activeElement,el.matches(':focus-visible'),style.outlineOffset];
+  });
+  assert.deepEqual(keyboard,[true,true,'-2px']);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
+  assert.equal(await nickname.inputValue(),'Draft name');
+  await tile.tap();
+  await dialog.getByRole('button',{name:'Discard'}).tap();
+  await tile.and(page.locator('[aria-expanded="false"]')).waitFor();
+  await tile.tap();
+  assert.equal(await nickname.inputValue(),'');
+  await nickname.fill('Saved name');
+  await tile.tap();
+  await dialog.getByRole('button',{name:'Save'}).tap();
+  await page.waitForFunction(id=>JSON.parse(localStorage.getItem('takdex-v78-state-v1')).teams[id].value.pokemon[0].nickname==='Saved name',id);
+  assert.deepEqual(errors,[]);
+  console.log(width,light?'light':'dark','Unsaved dialog focus, Escape, Cancel, Discard, Save passed');
+ }finally{await page.close();}
+}
 async function geometry(browser,width,light){
  const {page,errors}=await fixture(browser,width,light);
  try{
   const one=id=>page.locator('#'+id);
   const nav=page.locator('nav.main-tabs');
   assert.equal((await nav.boundingBox()).height,78);
-  const battleIcon=one('battleTab').locator('.td-ux-nav-icon');
-  assert.equal((await battleIcon.boundingBox()).width,40);
-  assert.equal((await one('teamsTab').locator('.td-ux-nav-icon').boundingBox()).height,40);
-  assert.equal((await one('dexTab').locator('.td-ux-nav-icon').boundingBox()).height,34);
-  const masks=await nav.locator('[data-icon]').evaluateAll(els=>els.map(el=>getComputedStyle(el).maskImage));
-  assert.equal(masks.length,8);
-  assert.ok(masks.every(mask=>/-r7\.png/.test(mask)));
+  await dragNavigation(page,'up');
+  const targets=await nav.locator('.td-ux-nav-row>button .td-ux-nav-icon').evaluateAll(async icons=>{
+   return Promise.all(icons.map(async icon=>{
+    const css=getComputedStyle(icon),box=icon.getBoundingClientRect();
+    const img=new Image();img.src=css.maskImage.match(/url\("(.*)"\)/)[1];await img.decode();
+    const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+    const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+    const data=ctx.getImageData(0,0,img.width,img.height).data;
+    let left=img.width,right=0,top=img.height,bottom=0;
+    for(let y=0;y<img.height;y++)for(let x=0;x<img.width;x++)if(data[(y*img.width+x)*4+3]>=128){
+     left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    const scale=css.maskSize==='contain'?1:parseFloat(css.maskSize)/100;
+    const shift=Number(css.maskPosition.match(/- ([\d.]+)px/)?.[1]||0);
+    return [icon.dataset.icon,(right-left)*box.width/img.width*scale,(bottom-top)*box.height/img.height,
+     ((left+right+1)/2-img.width/2)*box.width/img.width*scale-shift];
+   }));
+  });
+  assert.equal(targets.length,8);
+  for(const [name,extentX,extentY,centerX] of targets){
+   assert.ok(Math.abs(extentX-33.8)<.3&&Math.abs(extentY-33.8)<.3&&Math.abs(centerX)<.25,JSON.stringify({name,extentX,extentY,centerX}));
+  }
+  await dragNavigation(page,'down');
   const navBox=await nav.boundingBox();
   await page.mouse.click(navBox.width/2,navBox.y+3);
   assert.equal(await one('moreTab').isVisible(),false);
@@ -72,6 +125,34 @@ async function geometry(browser,width,light){
    $('foeInput').value='Drapion draft';showBattle();
   },{stats});
   const gap=()=>page.evaluate(()=>document.querySelector('#battleOpponents').getBoundingClientRect().top-document.querySelector('#td76BattleStrip').getBoundingClientRect().bottom);
+  async function openDropdown(field,menu,query){
+   await one(field).fill(query);
+   await one(menu).getByRole('option').first().waitFor();
+   const bounds=await page.evaluate(({field,menu})=>{
+    const input=$(field),result=$(menu),edge=result.getBoundingClientRect().bottom;
+    return {gap:input.getBoundingClientRect().top-edge,firstGap:edge-result.querySelector('button').getBoundingClientRect().bottom};
+   },{field,menu});
+   assert.ok(Math.abs(bounds.gap)<.6&&bounds.firstGap>=0&&bounds.firstGap<5,JSON.stringify(bounds));
+  }
+  await openDropdown('foeInput','foeResults','dra');
+  await one('foeInput').press('Escape');
+  await one('foeInput').fill('Drapion draft');
+  await one('foeInput').press('Escape');
+  async function badgeRoundTrip(badge,section,keyboard=false){
+   await badge.evaluate(el=>el.scrollIntoView({block:'center'}));
+   const stamp=await badge.evaluate(el=>[scrollY,el.getBoundingClientRect().top,$('foeInput').value,$('foeInput2').value]);
+   if(keyboard)await badge.locator('xpath=ancestor::*[@role="button"][1]').press('Alt+ArrowDown');else await badge.click();
+   assert.equal(await one('typeCheckGame').inputValue(),'Black 2');
+   const heading=page.locator(`[data-td-type-section="${section}"]>h3`).first();
+   await heading.waitFor();
+   const bounds=await heading.boundingBox(),fixed=await nav.boundingBox();
+   assert.ok(Math.abs(bounds.y-12)<1&&bounds.y+bounds.height<fixed.y,JSON.stringify({bounds,fixed}));
+   await one('backTypeChecker').click();
+   await badge.waitFor();
+   const after=await badge.evaluate(el=>[scrollY,el.getBoundingClientRect().top,$('foeInput').value,$('foeInput2').value]);
+   assert.ok(Math.abs(after[0]-stamp[0])<=1&&Math.abs(after[1]-stamp[1])<=1,JSON.stringify({stamp,after}));
+   assert.deepEqual(after.slice(2),stamp.slice(2));
+  }
   const singleSearchGap=await gap();
   const single=one('matchups').locator('.td76-move-card').first();
   assert.equal(await single.locator('.td76-move-metrics').isVisible(),true);
@@ -81,14 +162,8 @@ async function geometry(browser,width,light){
   assert.ok(badge.x+badge.width<=title.x+title.width+.1&&Math.abs(badge.y-title.y)<1);
   await single.evaluate(el=>el.scrollIntoView({block:'center'}));
   await evidence(page,'single',width,light);
-  const beforeBadge=await page.evaluate(()=>scrollY);
-  await single.locator('[data-td14-type-mode="offense"]').click();
-  assert.equal(await one('typeCheckGame').inputValue(),'Black 2');
-  assert.equal(await one('typeCheckGrid').locator('[aria-pressed="true"]').count(),1);
-  assert.match(await page.locator(':focus').innerText(),/Offensive matchups/);
-  await one('backTypeChecker').click();
-  assert.equal(await one('matchups').isVisible(),true);
-  await page.waitForFunction(position=>Math.abs(scrollY-position)<=1,beforeBadge);
+  await badgeRoundTrip(single.locator('[data-td14-type-mode="offense"]'),'offense');
+  await badgeRoundTrip(one('matchups').locator('.td77-duel-side-opp [data-td14-types]').first(),'defense',true);
   assert.match(await single.locator('.td76-move-metrics').innerText(),/PWR.*ACC/s);
   await evidence(page,'single-expanded',width,light);
   const remembered=await page.evaluate(()=>{window.scrollTo(0,185);return scrollY;});
@@ -116,6 +191,12 @@ async function geometry(browser,width,light){
   await one('doubleMode').click();
   assert.ok(Math.abs(await gap()-singleSearchGap)<1,[await gap(),singleSearchGap]);
   assert.equal(await one('foeInput').inputValue(),'');
+  await page.setViewportSize({width,height:650});
+  await openDropdown('foeInput','foeResults','dra');
+  await openDropdown('foeInput2','foeResults2','hip');
+  assert.equal(await one('foeResults').isVisible(),false);
+  await one('foeInput2').press('Escape');
+  await page.setViewportSize({width,height:850});
   await page.evaluate(stats=>{
    foe={id:561,name:'Sigilyph',types:['psychic','flying'],baseStats:stats};
    foe2={id:450,name:'Hippowdon',types:['ground'],baseStats:stats};
@@ -126,6 +207,7 @@ async function geometry(browser,width,light){
   assert.equal(await one('td76BattleStrip').locator('[aria-pressed=true]').count(),2);
   const pair=page.locator('.td-ux-assignment').first();
   const row=pair.locator('.td-ux-move-row').first();
+  await badgeRoundTrip(row.locator('[data-td14-type-mode="offense"]').first(),'offense');
   const firstRows=await row.locator('.td76-move-card').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
   assert.equal(firstRows[0].y,firstRows[1].y);
   assert.equal(firstRows[0].height,firstRows[1].height);
@@ -183,6 +265,7 @@ async function geometry(browser,width,light){
   await one('td74OppChips').getByRole('button',{name:'Carracosta'}).click();
   await one('td74Focus').locator('.td76-move-card').first().waitFor();
   assert.equal(await one('td74Focus').locator('.td76-move-score strong').count(),0);
+  await badgeRoundTrip(one('td74Focus').locator('.td76-move-card [data-td14-type-mode="offense"]').first(),'offense');
   await evidence(page,'six-setup',width,light);
   await one('td74Focus').scrollIntoViewIfNeeded();await evidence(page,'six',width,light);
   assert.equal(await one('td74Focus').locator('.td76-move-expand').count(),0);
@@ -312,9 +395,11 @@ async function routes(browser){
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
+  if(process.env.TD_UX_ONLY==='r2-focus'){for(const width of [360,412])for(const light of [false,true])await unsavedFocus(browser,width,light);return;}
   if(process.env.TD_UX_ONLY==='touch'){await touchRoute(browser);return;}
   if(process.env.TD_UX_ONLY!=='progress')for(const width of [360,412,1280])for(const light of [false,true])await geometry(browser,width,light);
   if(process.env.TD_UX_ONLY!=='geometry'){
+   for(const width of [360,412])for(const light of [false,true])await unsavedFocus(browser,width,light);
    for(const args of masks)await progression(browser,...args);
    await routes(browser);
    await touchRoute(browser);

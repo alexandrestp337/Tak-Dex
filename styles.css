@@ -2123,7 +2123,8 @@ body.light #td71UnsavedPokemon{
  color:inherit;white-space:nowrap;box-shadow:none
 }
 #td71UnsavedPokemon .td71-unsaved-discard{background:transparent;color:var(--td71-red);border-color:currentColor}
-#td71UnsavedPokemon button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#td71UnsavedPokemon:focus{outline:none}
+#td71UnsavedPokemon button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* DEV7.1 · Share color roles while retaining the geometry of each control. */
 button:is([data-edit-card],[data-export-card],.td74-builder-move-link,#evolvePoke,
@@ -2659,8 +2660,6 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .td-ux-nav-editor{border:1px solid var(--edge);border-radius:16px;overflow:hidden;margin:6px 0;background:var(--card)}
 .td-ux-nav-editor .td-ux-nav-primary{border-top:1px solid var(--edge)}
 .td-ux-nav-editor button,.td-ux-nav-choices button{min-height:74px;width:100%;min-width:0;padding:8px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:.7rem;text-align:center;position:relative;color:var(--muted);background:transparent;border:0;box-shadow:none;user-select:none;-webkit-touch-callout:none}
-.td-ux-nav-editor .td-ux-nav-icon[data-icon=team],.td-ux-nav-choices .td-ux-nav-icon[data-icon=team]{transform:translateY(-3px) scale(1.35)}
-.td-ux-nav-editor .td-ux-nav-icon[data-icon=dex],.td-ux-nav-choices .td-ux-nav-icon[data-icon=dex]{transform:translateY(-3px) scale(1.1)}
 .td-ux-nav-editor button.selected{outline:2px solid var(--accent);outline-offset:-4px;border-radius:9px;color:var(--accent)}
 .td-ux-nav-lock{position:absolute;right:5px;top:4px}
 .td-ux-nav-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-block:4px}
@@ -2746,7 +2745,8 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 /* Approved R7 navigation masks share one renderer in the bar and editor. */
 .main-tabs .td-ux-nav-art-frame>.td-ux-nav-icon{width:34px;height:34px}
-.main-tabs [data-shortcut="team"] .td-ux-nav-icon,.main-tabs [data-shortcut="battle"] .td-ux-nav-icon{width:40px;height:40px}
+/* R7 Team's visible horizontal alpha bounds are 8–510 versus 1–510 in its peers. */
+.td-ux-nav-icon[data-icon="team"]{mask-size:101.39165% 100%;mask-position:calc(50% - .237px) center}
 .td-ux-nav-editor .td-ux-nav-icon[data-icon],.td-ux-nav-choices .td-ux-nav-icon[data-icon]{transform:translateY(-3px)}
 
 
@@ -2773,7 +2773,10 @@ body.light :is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid) .
 
 main :not(#typeCheckerPage) [data-td14-enabled]{cursor:pointer}
 #typeCheckerPage [data-td14-types]{cursor:auto}
-#typeCheckResults>article{scroll-margin-top:12px}
+#typeCheckResults{padding-block-end:var(--td-type-return-space,0px)}
+/* Position the upward menu against the input rather than the surrounding grid cell. */
+#battleOpponents .battle-search>.suggestions{bottom:calc(100% - var(--td-opponent-offset,0px))}
+#battleOpponents .battle-search:focus-within{z-index:41}
 
 #td14LeagueTrainers:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:4px 0 0}
 #td14LeagueTrainers .td74-mon-chip{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:61px;margin:0;padding:3px 1px}
