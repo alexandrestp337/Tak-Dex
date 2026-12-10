@@ -78,7 +78,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  const policy=battle?'base':'context';
  const attacker=battle?a:{...a,currentHP:outcomes.hp(a)},defender=battle?d:{...d,currentHP:outcomes.hp(d)};
  const power=td2Power(m,attacker,defender,gen,policy);
- const rolls=battle||status?null:td78DamageRolls(attacker,defender,m,gen,'min',power);
+ const rolls=battle||status?null:outcomes.damageBounds(attacker,defender,m,gen,power);
  const modeledHit=Number.isFinite(outcome?.minimum);
  const boosted=outcome?.boost>0&&modeledHit;
  const high=modeledHit?outcome.maximum:rolls?.at(-1)??null;
@@ -98,11 +98,16 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  if(!battle){
   if(!mechanic&&TD2_RECHARGE.has(m.name))notes.push('Recharge after hit');
   if(boosted)notes.push('Boost '+Math.round(outcome.boost*100)+'%');
-  if((m.meta?.max_hits||0)>1)notes.push('One hit modeled');
+  if(outcomes.isMultihit(m)){
+   const hits=outcomes.hitCounts(m,a,d,gen);
+   notes.push(hits?(hits.length===1?hits[0][0]:hits[0][0]+'–'+hits.at(-1)[0])+' hits per use':'One hit modeled · total uncertain');
+  }
   if(outcome){
    const knockout=outcome.verifiedThreat&&!outcome.partial?outcomes.koLabel(outcome):'';
    if(knockout)notes.push(knockout);
-   else if(!outcome.partial&&high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
+   if(outcome.sashStopped>0)notes.push('Focus Sash prevents a KO at full HP');
+   if(outcome.sturdyStopped>0)notes.push('Sturdy prevents a KO at full HP');
+   if(!knockout&&!outcome.partial&&high>=outcomes.hp(d)&&!TD2_CHARGE.has(m.name)){
     if(!outcome.verifiedThreat)notes.push('OHKO damage · turn order unknown');
     else if(outcome.acts===0)notes.push('OHKO damage · may be KO’d before attacking');
    }

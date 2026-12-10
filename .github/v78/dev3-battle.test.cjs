@@ -288,3 +288,24 @@ test('Ordinary and rival Unova presets keep edition, slot and move provenance',(
  assert.equal(Object.hasOwn(presets('White'),first),false);
  assert.deepEqual(Object.keys(presets('Emerald')),[]);
 });
+
+test('Generation V multi-hit rolls use one accuracy check and break full-HP protection',()=>{
+ const {a,d}=fixtures[0];
+ const dual={name:'Dual Chop',type:'dragon',power:40,accuracy:90,damageClass:'physical'};
+ const scratch={name:'Scratch',type:'normal',power:40,accuracy:100,damageClass:'physical'};
+ const haxorus={...a,types:['dragon'],ability:'rivalry',abilities:['rivalry','skill-link'],battleStats:{hp:170,speed:140,attack:170,defense:90}};
+ const flygon={...d,types:['ground','dragon'],ability:'levitate',abilities:['levitate'],heldItem:'Focus Sash',
+  battleStats:{hp:65,speed:130,attack:120,defense:90}};
+ const rolls=context.td78DamageRolls(haxorus,flygon,dual,5);
+ assert.deepEqual(array(engine.damageBounds(haxorus,flygon,dual,5)),[2*rolls[0],2*rolls.at(-1)]);
+ assert.equal(engine.against(haxorus,flygon,dual,scratch,5).firstKo,.9);
+ const single={...dual,name:'Dragon Claw',power:100,accuracy:100};
+ assert.equal(engine.against(haxorus,flygon,single,scratch,5).firstKo,0);
+ const sturdy={...flygon,ability:'sturdy',abilities:['sturdy'],heldItem:''};
+ assert.equal(engine.against(haxorus,sturdy,dual,scratch,5).firstKo,.9);
+ assert.equal(engine.against(haxorus,sturdy,single,scratch,5).firstKo,0);
+ const variable={...dual,name:'Rock Blast',type:'rock',power:25,meta:{min_hits:2,max_hits:5}};
+ assert.equal(JSON.stringify(engine.hitCounts(variable,haxorus,flygon,5)),'[[2,0.35],[3,0.35],[4,0.15],[5,0.15]]');
+ assert.equal(JSON.stringify(engine.hitCounts(variable,{...haxorus,ability:'skill-link'},flygon,5)),'[[5,1]]');
+ assert.equal(engine.hitCounts(dual,haxorus,flygon,4),null);
+});

@@ -11,7 +11,7 @@
   return own===opponent ? .5 : Number(own>opponent);
  }
  const conditionalUncertainty=(a,d,move,gen)=>['sleep','freeze','frozen'].includes(a.status)||
-  (move.meta?.max_hits||0)>1||Boolean(td72AbilityReport(move,d,gen,a).possibleReduced?.length);
+  (isMultihit(move)&&!hitCounts(move,a,d,gen))||Boolean(td72AbilityReport(move,d,gen,a).possibleReduced?.length);
  const charging=(move,mon,gen)=>TD2_CHARGE.has(move.name)&&td2Turns(move,mon,gen)>1;
  const chargeEffects=new Set(['Dig','Fly','Dive','Bounce','Shadow Force','Phantom Force','Sky Drop','Skull Bash','Meteor Beam','Electro Shot','Razor Wind','Sky Attack','Freeze Shock','Ice Burn']);
  const recoveryItems=new Set(['leftovers','black-sludge','berry','gold-berry','berry-juice','oran-berry','sitrus-berry','figy-berry','wiki-berry','mago-berry','aguav-berry','iapapa-berry','enigma-berry']);
@@ -25,15 +25,50 @@
   return '';
  }
  const miss=[{damage:0,weight:1}];
+ const fixedTwo=new Set(['Bonemerang','Double Hit','Double Kick','Dual Chop','Gear Grind','Twineedle']);
+ const isMultihit=move=>fixedTwo.has(move.name)||(move.meta?.max_hits||0)>1;
+ function hitCounts(move,actor,target,gen){
+  if(!isMultihit(move))return [[1,1]];
+  // Gen V: equal power per strike, one accuracy check per move.
+  if(gen!==5||td73MoveKey(target.heldItem)==='focus-band')return null;
+  if(fixedTwo.has(move.name)||move.meta?.min_hits===2&&move.meta?.max_hits===2)return [[2,1]];
+  if(move.meta?.min_hits===2&&move.meta?.max_hits===5)
+   return td2ActualAbility(actor)==='skill-link'?[[5,1]]:[[2,.35],[3,.35],[4,.15],[5,.15]];
+  return null;
+ }
+ function grouped(rolls){
+  const counts=new Map();
+  for(const damage of rolls)counts.set(damage,(counts.get(damage)||0)+1);
+  return [...counts].map(([damage,count])=>[damage,count/rolls.length]);
+ }
  function damageOptions(actor,target,move,gen,range){
   const rolls=td78DamageRolls(actor,target,move,gen,'min',range);
   const accuracy=td2Accuracy(move);
   if(!rolls?.at(-1)||!accuracy)return miss;
-  const counts=new Map();
-  for(const damage of rolls)counts.set(damage,(counts.get(damage)||0)+1);
-  const options=[...counts].map(([damage,count])=>({damage,weight:count*accuracy/rolls.length}));
+  const counts=hitCounts(move,actor,target,gen)||[[1,1]];
+  let distribution=new Map(grouped(rolls)),hits=1;
+  const followup=counts.at(-1)[0]>1?grouped(td78DamageRolls(actor,{
+   ...target,currentHP:Math.min(target.currentHP,estimatedHP(target)-1)
+  },move,gen,'min',range)||rolls):null;
+  const combined=new Map();
+  for(const [total,probability] of counts){
+   while(hits<total){
+    const next=new Map();
+    for(const [damage,weight] of distribution)for(const [more,fraction] of followup)
+     next.set(damage+more,(next.get(damage+more)||0)+weight*fraction);
+    distribution=next;hits++;
+   }
+   for(const [damage,weight] of distribution)combined.set(damage,(combined.get(damage)||0)+weight*accuracy*probability);
+  }
+  const options=[...combined].map(([damage,weight])=>({damage,hits:counts[0][0],weight}));
   if(accuracy<1)options.push({damage:0,weight:1-accuracy});
   return options;
+ }
+ function damageBounds(actor,target,move,gen,range){
+  const rolls=td78DamageRolls(actor,target,move,gen,'min',range);
+  if(!isMultihit(move)||!td2Accuracy(move))return rolls?.length?[rolls[0],rolls.at(-1)]:null;
+  const options=damageOptions(actor,target,move,gen,range).filter(option=>option.damage>0);
+  return options.length?[Math.min(...options.map(row=>row.damage)),Math.max(...options.map(row=>row.damage))]:rolls?.length?[rolls[0],rolls.at(-1)]:null;
  }
  const hp=estimatedHP;
  const atFullHP=mon=>({...mon,currentHP:hp(mon)});
@@ -42,7 +77,7 @@
   const abilities=mons.map(td2ActualAbility),items=mons.map(mon=>td73MoveKey(mon.heldItem));
   const fixedOrder=orderChance(a,d,m,n,gen);
   if(fixedOrder===null)return null;
-  const result={win:0,firstKo:0,incomingFirstKo:0,preemptiveKo:0,twoHitKo:0,survive:0,acts:0,progress:0,openingProgress:0,boost:0,damage:0,minimum:Infinity,maximum:0};
+  const result={win:0,firstKo:0,incomingFirstKo:0,preemptiveKo:0,twoHitKo:0,survive:0,acts:0,progress:0,openingProgress:0,boost:0,sashStopped:0,sturdyStopped:0,damage:0,minimum:Infinity,maximum:0};
   function simulate(turn,state,weight) {
    if (!weight) return;
    if (turn>turns || state.hp.some(value=>value===0)) {
@@ -121,7 +156,8 @@
      const sturdy=gen>=5&&ability==='sturdy'&&!['mold-breaker','turboblaze','teravolt'].includes(attackerAbility);
      const sash=gen>=4&&!usedItems[j]&&items[j]==='focus-sash';
      const wouldFaint=outcome.damage>=remaining[j];
-     if(fullHP&&wouldFaint&&(sturdy||sash)){
+     if(fullHP&&wouldFaint&&!(outcome.hits>1)&&(sturdy||sash)){
+      if(i===0)result[sturdy?'sturdyStopped':'sashStopped']+=chance*outcome.weight;
       remaining[j]=1;
       if(!sturdy)usedItems[j]=true;
      }else remaining[j]=Math.max(0,remaining[j]-outcome.damage);
@@ -164,7 +200,7 @@
    if(limit&&!TD2_RECHARGE.has(m.name))return null;
    if(reply&&forecastNote(reply,d,a,g)&&!TD2_RECHARGE.has(reply.name))return null;
    const result=compare(a,d,m,reply||idle,g,limit?1:2);
-   return result?{m,damage:estimateDamage(a,d,m,g),...result}:null;
+   return result?{m,...result}:null;
   }).filter(Boolean).sort((x,y)=>(reply?y.preemptiveKo-x.preemptiveKo:0)||y.firstKo-x.firstKo||y.damage/td2Turns(y.m,a,g)-x.damage/td2Turns(x.m,a,g));
  }
  function threat(a,d,g,reply){
@@ -232,5 +268,5 @@
   const result=compare(a,d,move,reply,gen,firstOnly?1:2);
   return result?{...result,verifiedThreat:true,firstOnly,uncertain:conditionalUncertainty(a,d,move,gen)}:null;
  }
- window.takDexBattleOutcomes={attacks,compareAttacks,threat,threats,orderChance,hp,koLabel,against,forecastNote};
+ window.takDexBattleOutcomes={attacks,compareAttacks,threat,threats,orderChance,hp,koLabel,against,forecastNote,damageBounds,hitCounts,isMultihit};
 })();
