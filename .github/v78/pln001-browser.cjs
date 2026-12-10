@@ -75,7 +75,6 @@ async function scenario(browser,width,light){
   if(await moves.count()){
    const consent=await page.evaluate(()=>localStorage.getItem('takdex-v78-state-v1'));
    const card=moves.first();
-   const old=await card.locator('summary').innerText();
    const x=card.locator('[data-td-pln-dismiss]');
    const geometry=await card.evaluate(el=>[el,el.parentElement,el.parentElement.parentElement].map(item=>{
     const css=getComputedStyle(item);return {width:item.getBoundingClientRect().width,display:css.display,align:css.alignItems,justify:css.justifyItems,self:css.justifySelf,styleWidth:css.width,maxWidth:css.maxWidth};
@@ -83,15 +82,22 @@ async function scenario(browser,width,light){
    assert.ok(Math.abs(geometry[0].width-geometry[1].width)<1,JSON.stringify(geometry));
    assert.equal((await x.boundingBox()).width,22);
    assert.equal((await x.boundingBox()).height,22);
-   const snapshot=await moves.locator('summary').allInnerTexts();
+   let snapshot=await moves.locator('summary').allInnerTexts();
+   const shown=new Set(snapshot);
    for(let retry=0;retry<3;retry++){
     await next.getByRole('button',{name:'Refresh',exact:true}).click();
-    assert.deepEqual(await moves.locator('summary').allInnerTexts(),snapshot);
+    const updated=await moves.locator('summary').allInnerTexts();
+    if(JSON.stringify(updated)===JSON.stringify(snapshot))
+     assert.match(await next.innerText(),/No other verified move improvement|could not be loaded/);
+    else for(const label of updated.filter(label=>!snapshot.includes(label)))assert.ok(!shown.has(label),label);
+    updated.forEach(label=>shown.add(label));
+    snapshot=updated;
    }
-   await x.click();
-   assert.ok(!(await moves.locator('summary').allInnerTexts()).includes(old));
+   const dismissed=await moves.first().locator('summary').innerText();
+   await moves.first().locator('[data-td-pln-dismiss]').click();
+   assert.ok(!(await moves.locator('summary').allInnerTexts()).includes(dismissed));
    await next.getByRole('button',{name:'Refresh',exact:true}).click();
-   assert.ok(!(await moves.locator('summary').allInnerTexts()).includes(old));
+   assert.ok(!(await moves.locator('summary').allInnerTexts()).includes(dismissed));
    assert.equal(await page.evaluate(()=>localStorage.getItem('takdex-v78-state-v1')),consent);
   } else assert.fail('Expected verified Black 2 move proposals in the seeded fixture');
   await next.getByRole('tab',{name:/Resources/}).click();

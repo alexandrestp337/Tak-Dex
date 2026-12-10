@@ -138,14 +138,17 @@ async function geometry(browser,width,light){
   await one('foeInput').press('Escape');
   await one('foeInput').fill('Drapion draft');
   await one('foeInput').press('Escape');
-  async function badgeRoundTrip(badge,section,keyboard=false){
+  async function badgeRoundTrip(badge,keyboard=false){
    await badge.evaluate(el=>el.scrollIntoView({block:'center'}));
    const stamp=await badge.evaluate(el=>[scrollY,el.getBoundingClientRect().top,$('foeInput').value,$('foeInput2').value]);
    if(keyboard)await badge.locator('xpath=ancestor::*[@role="button"][1]').press('Alt+ArrowDown');else await badge.click();
    assert.equal(await one('typeCheckGame').inputValue(),'Black 2');
-   const heading=page.locator(`[data-td-type-section="${section}"]>h3`).first();
+   const heading=page.locator('[data-td-type-section="defense"]>h3').first();
    await heading.waitFor();
    const bounds=await heading.boundingBox(),fixed=await nav.boundingBox();
+   const offense=await page.locator('[data-td-type-section="offense"]>h3').first().boundingBox();
+   assert.ok(offense.y>bounds.y+bounds.height);
+   assert.equal(await heading.evaluate(el=>el.closest('.page')?.style.getPropertyValue('--td-type-return-space')||''),'');
    assert.ok(Math.abs(bounds.y-12)<1&&bounds.y+bounds.height<fixed.y,JSON.stringify({bounds,fixed}));
    await one('backTypeChecker').click();
    await badge.waitFor();
@@ -162,8 +165,8 @@ async function geometry(browser,width,light){
   assert.ok(badge.x+badge.width<=title.x+title.width+.1&&Math.abs(badge.y-title.y)<1);
   await single.evaluate(el=>el.scrollIntoView({block:'center'}));
   await evidence(page,'single',width,light);
-  await badgeRoundTrip(single.locator('[data-td14-type-mode="offense"]'),'offense');
-  await badgeRoundTrip(one('matchups').locator('.td77-duel-side-opp [data-td14-types]').first(),'defense',true);
+  await badgeRoundTrip(single.locator('[data-td14-type-mode="offense"]'));
+  await badgeRoundTrip(one('matchups').locator('.td77-duel-side-opp [data-td14-types]').first(),true);
   assert.match(await single.locator('.td76-move-metrics').innerText(),/PWR.*ACC/s);
   await evidence(page,'single-expanded',width,light);
   const remembered=await page.evaluate(()=>{window.scrollTo(0,185);return scrollY;});
@@ -207,7 +210,7 @@ async function geometry(browser,width,light){
   assert.equal(await one('td76BattleStrip').locator('[aria-pressed=true]').count(),2);
   const pair=page.locator('.td-ux-assignment').first();
   const row=pair.locator('.td-ux-move-row').first();
-  await badgeRoundTrip(row.locator('[data-td14-type-mode="offense"]').first(),'offense');
+  await badgeRoundTrip(row.locator('[data-td14-type-mode="offense"]').first());
   const firstRows=await row.locator('.td76-move-card').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
   assert.equal(firstRows[0].y,firstRows[1].y);
   assert.equal(firstRows[0].height,firstRows[1].height);
@@ -265,7 +268,7 @@ async function geometry(browser,width,light){
   await one('td74OppChips').getByRole('button',{name:'Carracosta'}).click();
   await one('td74Focus').locator('.td76-move-card').first().waitFor();
   assert.equal(await one('td74Focus').locator('.td76-move-score strong').count(),0);
-  await badgeRoundTrip(one('td74Focus').locator('.td76-move-card [data-td14-type-mode="offense"]').first(),'offense');
+  await badgeRoundTrip(one('td74Focus').locator('.td76-move-card [data-td14-type-mode="offense"]').first());
   await evidence(page,'six-setup',width,light);
   await one('td74Focus').scrollIntoViewIfNeeded();await evidence(page,'six',width,light);
   assert.equal(await one('td74Focus').locator('.td76-move-expand').count(),0);

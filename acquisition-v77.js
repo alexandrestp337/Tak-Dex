@@ -3618,6 +3618,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    const projected=members.filter(m=>m.projected).length;
    const sources=[...new Set(members.map(member=>member.source).filter(Boolean))];
    return {item:source.name,...(sources.length?{sources}:{}),members:members.map(m=>m.member),guaranteed,renewable,
+    ...(local.length?{earliestRank:Math.min(...local)}:{}),
     ...(projected?{projected}:{}),shortfall:Math.max(0,members.length-projected-guaranteed)};
   });
  }
