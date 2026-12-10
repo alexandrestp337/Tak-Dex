@@ -50,8 +50,11 @@ async function scenario(browser,width,light){
   };
   for(const id of ['td4Coverage','td77Improvements','td77Gyms','td4League']){
    await card(id).locator(':scope > summary').click();
-   if(evidence&&width<=412&&id==='td4Coverage')
-    await page.locator('#td4Coverage .td774-defensive').screenshot({path:evidence+'/'+(baseline?'before':'after')+'-'+width+'-defensive-'+(light?'light':'dark')+'.png'});
+   if(evidence&&width<=412&&id==='td4Coverage'){
+    const defense=page.locator('#td4Coverage .td774-defensive');
+    await defense.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await defense.screenshot({path:evidence+'/'+(baseline?'before':'after')+'-'+width+'-defensive-'+(light?'light':'dark')+'.png'});
+   }
    if(baseline){
     if(id==='td77Improvements'&&await card(id).getByRole('tab',{name:/Pokémon/}).count()){
      await card(id).getByRole('tab',{name:/Pokémon/}).click();
@@ -260,26 +263,44 @@ async function gen503SaveMoves(browser){
   if(await tile.getAttribute('aria-expanded')!=='true')await tile.click();
   await verify('bulldoze');
   assert.deepEqual(await plan(),originalPlan);
-  const moveRow=page.locator('#td41MoveSlots [data-td77-planned-move="strength"]');
-  const editor=moveRow.locator('[data-td78-open-move]');
-  const chooseProtect=async()=>{
+  const chooseMove=async(from,to,label)=>{
+   const row=page.locator('#td41MoveSlots [data-td77-planned-move="'+from+'"]');
+   const editor=row.locator('[data-td78-open-move]');
    if(await editor.getAttribute('aria-expanded')!=='true')await editor.press('Enter');
-   await moveRow.locator('input').fill('Protect');
-   await moveRow.locator('[data-td45-pick="protect"]').press('Enter');
+   await row.locator('input').fill(label);
+   await row.locator('[data-td45-pick="'+to+'"]').press('Enter');
   };
-  await chooseProtect();
   const warning=page.locator('#td78Confirmation');
-  const explanation=await warning.locator('#td78ConfirmationDetail').innerText();
-  assert.match(explanation,/Strength HM assignment/);
-  assert.match(explanation,/Lower estimated offensive value/);
-  assert.match(explanation,/Based on your Pokémon’s actual stats/);
-  await warning.getByRole('button',{name:'Cancel',exact:true}).click();
-  assert.deepEqual(await plan(),originalPlan);
-  await chooseProtect();
-  await warning.getByRole('button',{name:'Replace',exact:true}).click();
+  const detail=()=>warning.locator('#td78ConfirmationDetail').innerText();
+  const cancel=()=>warning.getByRole('button',{name:'Cancel',exact:true}).click();
+  const replace=()=>warning.getByRole('button',{name:'Replace',exact:true}).click();
+  await chooseMove('strength','earthquake','Earthquake');
+  const hmOnly=await detail();
+  assert.match(hmOnly,/Strength HM assignment/);
+  assert.doesNotMatch(hmOnly,/Lower estimated offensive value/);
+  await cancel();
+  await chooseMove('flamethrower','ember','Ember');
+  const offenseOnly=await detail();
+  assert.match(offenseOnly,/Lower estimated offensive value/);
+  assert.doesNotMatch(offenseOnly,/HM assignment/);
+  await replace();
+  await page.locator('#td41MoveSlots [data-td77-planned-move="ember"]').waitFor();
+  await chooseMove('ember','flamethrower','Flamethrower');
+  await page.locator('#td41MoveSlots [data-td77-planned-move="flamethrower"]').waitFor();
+  assert.equal(await warning.count(),0);
+  const beforeCombined=await plan();
+  await chooseMove('strength','protect','Protect');
+  const both=await detail();
+  assert.match(both,/Strength HM assignment/);
+  assert.match(both,/Lower estimated offensive value/);
+  assert.match(both,/Based on your Pokémon’s actual stats/);
+  await cancel();
+  assert.deepEqual(await plan(),beforeCombined);
+  await chooseMove('strength','protect','Protect');
+  await replace();
   await page.locator('#td41MoveSlots [data-td77-planned-move="protect"]').waitFor();
   assert.notDeepEqual(await plan(),originalPlan);
-  console.log('Black 2 Planner: retained moves survive deletion, teaching, reimport and reload. Combined HM/offense warning, Cancel, and Replace passed.');
+  console.log('Black 2 Planner: retained moves survive deletion, teaching, reimport and reload. HM-only, offense-only, combined, no-warning, Cancel and Replace passed.');
  }finally{await page.close();}
 }
 (async()=>{
