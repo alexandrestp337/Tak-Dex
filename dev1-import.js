@@ -158,6 +158,12 @@
    for(const key of ['plannedMoves','duringMoves'])if(slot[key]!=null)moveset(slot[key],path+'.'+key);
    for(const key of ['finalManualSlots','duringManualSlots','manualSlots'])if(slot[key]!=null&&
     (!Array.isArray(slot[key])||slot[key].length>4||slot[key].some(v=>v!==null&&typeof v!=='boolean')))fail(path+'.'+key);
+   if(slot.movePairing!=null){
+    const pairing=slot.movePairing,label=path+'.movePairing';
+    if(!Array.isArray(pairing)||pairing.length!==5)fail(label);
+    integer(pairing[0],label,0,0xffffffff);
+    for(const id of pairing.slice(1))if(id!==null)integer(id,label,1,65535);
+   }
    if(slot.autoMoves!=null&&(!Array.isArray(slot.autoMoves)||slot.autoMoves.length>4||
     slot.autoMoves.some(value=>typeof value!=='string'||value.length>500)))fail(path+'.autoMoves');
    if(slot.acquisitionRoute!=null){

@@ -32,6 +32,10 @@ test('a synchronized reorder uses exact party identity and preserves the old rec
  assert.deepEqual(reordered.slots[0].plannedMoves,target('tackle','bulldoze','ember',''));
  assert.deepEqual(reordered.slots[0].manualSlots,[false,true,false,true]);
  assert.deepEqual(reordered.slots[0].autoMoves,['b','a','d','c']);
+ assert.deepEqual(reordered.slots[0].movePairing,[12,33,91,52,null]);
+ const replaced=model.synchronized(reordered,[member(12,33,91,52)],[member(12,33,52,89)]);
+ assert.equal(replaced.slots[0].movePairing,undefined);
+ assert.deepEqual(replaced.slots[0].plannedMoves,reordered.slots[0].plannedMoves);
  assert.equal(reordered.slots[1],second);
  assert.equal(reordered.slots[2],null);
  assert.equal(reordered.legacyPlanBackup,plan.legacyPlanBackup);

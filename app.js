@@ -6722,9 +6722,11 @@ document.addEventListener('keydown',event=>{
   const entry=Array.isArray(decoded)?member.moves?.find(move=>decoded[index]?.id&&decoded[index].id===move?.id):member?.moves?.[index];
   return moveKey(entry);
  }
- function pairedActualMoves(member,planned){
+ function pairedActualMoves(member,planned,p){
   const actual=planned.map((_,i)=>actualMoveAt(member,i));
-  return Array.isArray(member?.saveStats?.moves)?window.takDexPlannerMoves.align(actual,planned.map(goal)):actual;
+  const snapshot=takDexPlannerMoves.movePairing(member?.saveStats);
+  // An explicit slot exchange or recorded reorder defines the pairing for this snapshot.
+  return !snapshot||td78Store.same(p.movePairing,snapshot)?actual:takDexPlannerMoves.align(actual,planned.map(goal));
  }
  function displayedMoves(p,stored){
   if(!p)return [];
@@ -6734,7 +6736,7 @@ document.addEventListener('keydown',event=>{
   if(!member)return slots;
   const learner=plannedLearner(p),route=chosenRoute(p,true,index);
   const used=new Set(slots.map(goal).filter(Boolean));
-  const paired=pairedActualMoves(member,slots);
+  const paired=pairedActualMoves(member,slots,p);
   return slots.map((move,i)=>{
    if(goal(move))return move;
    const actual=paired[i];
@@ -7338,7 +7340,7 @@ document.addEventListener('keydown',event=>{
  function alignedMoves(p,slot){
   const planned=displayedMoves(p),learner=plannedLearner(p);
   const route=chosenRoute(p,true,slot),member=ownedFor(p,slot);
-  const paired=pairedActualMoves(member,planned);
+  const paired=pairedActualMoves(member,planned,p);
   return planned.map((move,index)=>{
    const from=paired[index];
    const known=retainsMove(p,learner,goal(move),slot,route);
@@ -7387,16 +7389,14 @@ document.addEventListener('keydown',event=>{
    const defense=incoming>=4?.16:incoming>1?.35:incoming<1?1:.75;
    return Math.min(1.25,defense+Math.max(-.12,Math.min(.15,(bulk-4900)/30000))+(first?.14:0));
  }
- function rateMoveChange(attacker,prev,name,own,others,g,gen){
+ function rateMoveChange(attacker,prev,name,own,others,g,meritFor,effect){
   const m=info(name),old=info(prev);
   const utility=hms(g).includes(name)&&![...own,...others].some(entry=>entry.name===name);
-  const merit=td5Merit(m,attacker,gen),oldMerit=td5Merit(old,attacker,gen);
+  const merit=meritFor(m,attacker),oldMerit=meritFor(old,attacker);
   if(!merit&&!utility)return null;
   const ownMoves=own.map(entry=>info(entry.name));
   if(damaging(m)&&old?.type!==m.type&&!utility&&ownMoves.some(row=>damaging(row)&&row.type===m.type&&
-   row.damageClass===m.damageClass&&td5Merit(row,attacker,gen)>=merit))return null;
-  const effect=(move,mon,type)=>damaging(move)&&defensiveEffect(move,{types:[type]},gen,mon)>1?
-   plannerSuitability(mon,[type],move,gen)*Math.min(1,td5Merit(move,mon,gen)/60):0;
+   row.damageClass===m.damageClass&&meritFor(row,attacker)>=merit))return null;
   let contribution=0;
   const added=[],lost=[];
   for(const type of typesFor(g)){
@@ -7409,7 +7409,7 @@ document.addEventListener('keydown',event=>{
   }
   const lastSTAB=damaging(old)&&attacker.types?.includes(old.type)&&old.type!==m?.type&&
    !ownMoves.some(row=>damaging(row)&&row.type===old.type);
-  const existingBest=Math.max(35,merit,oldMerit,...ownMoves.map(row=>td5Merit(row,attacker,gen)));
+  const existingBest=Math.max(35,merit,oldMerit,...ownMoves.map(row=>meritFor(row,attacker)));
   const quality=(merit-oldMerit)*2.5/existingBest;
   const drawback=(td51Risk(name)?1:0)-(td51Risk(prev)?1:0);
   const score=7*contribution+quality-1.5*drawback-(lastSTAB?4:0)+(utility?3:0);
@@ -7867,6 +7867,25 @@ document.addEventListener('keydown',event=>{
   const teamMoves=plans.map(({moves,pool,attacker})=>moves.map(goal).filter(name=>pool.routes.has(name))
    .map(name=>({name,mon:attacker})));
   const view=suggestionView(),proposals=[];
+  const merits=new WeakMap(),effects=new WeakMap();
+  function meritFor(move,mon){
+   if(!move)return 0;
+   if(!merits.has(mon))merits.set(mon,new Map());
+   const cache=merits.get(mon);
+   if(!cache.has(move))cache.set(move,td5Merit(move,mon,gen));
+   return cache.get(move);
+  }
+  function effect(move,mon,type){
+   if(!damaging(move))return 0;
+   if(!effects.has(mon))effects.set(mon,new Map());
+   const cache=effects.get(mon),key=moveKey(move)+'|'+type;
+   if(!cache.has(key)){
+    const value=defensiveEffect(move,{types:[type]},gen,mon)>1?
+     plannerSuitability(mon,[type],move,gen)*Math.min(1,meritFor(move,mon)/60):0;
+    cache.set(key,value);
+   }
+   return cache.get(key);
+  }
   for(const [index,{i,p,learner,attacker,moves,pool,route}] of plans.entries()){
    if(p.locked||onlySlot!=null&&i!==onlySlot||view.pending.has(i))continue;
    const others=teamMoves.flatMap((rows,j)=>index===j?[]:rows),used=new Set(moves.map(goal).filter(Boolean));
@@ -7878,7 +7897,7 @@ document.addEventListener('keydown',event=>{
     const own=existing.map(name=>({name}));
     for(const [name,options] of pool.routes){
      if(used.has(name)||!info(name)||view.excluded.has(i+'|'+name))continue;
-     const evaluation=rateMoveChange(attacker,prev,name,own,others,g,gen);
+     const evaluation=rateMoveChange(attacker,prev,name,own,others,g,meritFor,effect);
      if(!evaluation?.merit)continue;
      const {merit,oldMerit}=evaluation;
      if(hms(g).includes(name)&&(merit<oldMerit||evaluation.score<=(evaluation.utility?3:0)))continue;
@@ -7940,7 +7959,7 @@ document.addEventListener('keydown',event=>{
    const target=Number(select.value),plannedMoves=moveSlots(p);
    // Capture only the moved effective slots. Other slots keep their original fallback intent.
    for(const index of [source,target])plannedMoves[index]=displayed[index];
-   state.slots[slot]=takDexPlannerMoves.exchange({...p,plannedMoves},source,target);
+   state.slots[slot]=takDexPlannerMoves.exchange({...p,plannedMoves},source,target,ownedFor(p,slot)?.saveStats);
    delete state.slots[slot].autoOwnedPending;
    persist();render();renderMoveSlots();refreshMoveInfo();
    moveHost.querySelector(`[data-td42-preview="${target}"] [data-td78-open-move]`)?.focus({preventScroll:true});

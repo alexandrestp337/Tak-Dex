@@ -9,9 +9,15 @@
   if(plan.autoMoves)next.autoMoves=indices.map((i,destination)=>manual&&i!==destination?'':plan.autoMoves[i]??'');
   return next;
  }
- function exchange(plan,from,to){
+ function movePairing(saved){
+  return Number.isInteger(saved?.pid)&&Array.isArray(saved.moves)?[saved.pid,...slots.map(i=>saved.moves[i]?.id??null)]:null;
+ }
+ function exchange(plan,from,to,saved){
   if(!plan||!slots.includes(from)||!slots.includes(to)||from===to)return plan;
-  return reorder(plan,slots.map(i=>i===from?to:i===to?from:i),true);
+  const next=reorder(plan,slots.map(i=>i===from?to:i===to?from:i),true);
+  const pairing=movePairing(saved);
+  if(pairing)next.movePairing=pairing;
+  return next;
  }
  function permutation(before,after){
   if(!Array.isArray(before)||!Array.isArray(after))return null;
@@ -60,11 +66,18 @@
    const current=after.filter(mon=>mon?.saveStats?.pid===pid);
    if(previous.length!==1||current.length!==1||previous[0].saveStats.egg||current[0].saveStats.egg)return slot;
    const order=permutation(previous[0].saveStats.moves,current[0].saveStats.moves);
-   return order?reorder(slot,order):slot;
+   const pairing=movePairing(current[0].saveStats);
+   if(order)return {...reorder(slot,order),movePairing:pairing};
+   if(slot.movePairing&&!slot.movePairing.every((value,i)=>value===pairing?.[i])){
+    const next={...slot};
+    delete next.movePairing;
+    return next;
+   }
+   return slot;
   });
   return slots.some((slot,i)=>slot!==plan.slots[i])?{...plan,slots}:plan;
  }
- const api={exchange,permutation,align,memberPid,synchronized};
+ const api={exchange,permutation,align,movePairing,memberPid,synchronized};
  if(typeof module==='object')module.exports=api;
  else root.takDexPlannerMoves=api;
 })(globalThis);

@@ -158,7 +158,12 @@ const team={id,name:'R2 artwork',game:'Black 2',pokemon:[
   await cached.evaluate(async url=>(await caches.open('takdex-artwork-runtime-v74-dev71')).delete(url),sprite(523,true));
   await checkCached(sprite(523));
   await cached.locator('#battleTab').click();
-  await image(cached.locator('#td76BattleStrip [data-td3-battle-slot="0"] img'),sprite(523));
+  const battleArt=cached.locator('#td76BattleStrip [data-td3-battle-slot="0"] img');
+  await cached.waitForFunction(url=>{
+   const img=document.querySelector('#td76BattleStrip [data-td3-battle-slot="0"] img');
+   return img?.naturalWidth===20&&(img.dataset.td60Original||img.getAttribute('src'))===url;
+  },sprite(523));
+  await image(battleArt,sprite(523));
   console.log('Offline worker reload renders cached shiny artwork; a missing shiny falls back consistently to cached normal art');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
