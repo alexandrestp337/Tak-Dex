@@ -7227,14 +7227,13 @@ document.addEventListener('keydown',event=>{
  }
  function renderImprovements(profile){
   const host=$('td77Improvements'),proposals=[],gen=gameGeneration(state.game),g=state.game;
-  if(!host.parentElement.open)return;
   const selected=host.querySelector('[data-td77-apply-move]:focus')?.dataset.td77ApplyMove;
   const open=[...host.querySelectorAll('details[open] > summary')].map(el=>el.textContent);
   if(pack)loadImprovementIndex();
   const result=moveRecommendations(null,{display:true});
   improvementMove=result?.proposals||[];
   const proposalsForTeam=intendedTeam(),view=suggestionView(),pokemonRotation=proposalRotation('pokemon');
-  if(pack&&improvementIndex){
+  if(pack&&improvementIndex&&(host.parentElement.open||view.pokemonPool)){
    const cap=deadlineLevel();
    if(!view.pokemonPool||view.pokemonPack!==pack){
     const pool=new Map(),empty=state.slots.indexOf(null);
@@ -7484,6 +7483,7 @@ document.addEventListener('keydown',event=>{
   button.setAttribute('aria-expanded',String(open));
   $(id).hidden=!open;
  });
+ let renderedTiles=[];
  function render(){if(!state)return;renderActualProgress();$('td4Seed').disabled=migrationBlocked||!actual();
  const grid=$('td4Slots');
  const tiles=state.slots.map((p,i)=>{
@@ -7501,11 +7501,12 @@ document.addEventListener('keydown',event=>{
  });
  const existing=[...grid.querySelectorAll(':scope > [data-td4-slot]')];
  // Refresh tiles without detaching the active editor and its focused search field.
- if(existing.length===tiles.length)existing.forEach((tile,i)=>{tile.outerHTML=tiles[i];});
+ if(existing.length===tiles.length)existing.forEach((tile,i)=>{if(renderedTiles[i]!==tiles[i])tile.outerHTML=tiles[i];});
  else{
   grid.after($('td4Edit'));
   grid.innerHTML=tiles.join('');
  }
+ renderedTiles=tiles;
  fitTileMoves();
  const filled=state.slots.filter(Boolean);
  const acquired=filled.filter(p=>progressFor(p)!=='Planned acquisition').length;
