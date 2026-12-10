@@ -77,7 +77,7 @@ async function scenario(browser,width,light){
    }
    if(!baseline)for(const row of rows){
     const numbers=row.score.match(/\d+/g)||[];
-    assert.deepEqual(row.digits.map(([value])=>value),numbers);
+    assert.deepEqual(row.digits.flatMap(([value])=>value.match(/\d+/g)||[]),numbers);
     assert.ok(row.digits.every(([,weight])=>weight>row.scoreWeight));
    }
   };
