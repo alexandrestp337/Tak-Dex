@@ -122,9 +122,9 @@ test('Acquisition inventory classifies every supported learnset category and cou
   }
   out[game]=result;
  }
- // Counts from the exact accepted V78-STABLE V13 baseline.
+ // Cumulative verified native donor examples from the GEN6-002 R1 selective port.
  const counts=Object.fromEntries(['X','Y','Omega Ruby','Alpha Sapphire'].map(game=>[game,out[game].egg.directParents]));
- assert.deepEqual(counts,{X:2011,Y:1961,'Omega Ruby':909,'Alpha Sapphire':883});
+ assert.deepEqual(counts,{X:2182,Y:2158,'Omega Ruby':1071,'Alpha Sapphire':1054});
  if(process.env.TAKDEX_AUDIT)console.log('ACQUISITION '+JSON.stringify(out));
 });
 

@@ -3267,7 +3267,7 @@ function td78DamageRolls(a,d,m,gen,bound='min',range,{critical=false,secondBondH
  if(m.name==='Solar Beam'&&['rain','sand','hail'].includes(a.weather))powerMods.unshift(2048);
  const adjustedPower=Math.max(1,td78ApplyModifier(power,td78ChainModifiers(powerMods)));
  const attack=Math.max(1,td78ApplyModifier(Math.floor(atk*intimidation),td78ChainModifiers(attackMods)));
- const severe=td72SevereWeather(a,d,gen);
+ const severe=gen===6?td72SevereWeather(a,d,gen):null;
  const weather=severe||a.weather;
  const rain=weather==='rain'||weather==='heavy-rain';
  const rainSun=rain||weather==='sun'||weather==='harsh-sun';
@@ -6356,7 +6356,6 @@ document.addEventListener('keydown',event=>{
  function milestoneOptions(g){const out=[['start','Start of game']];if(g==='Black'||g==='White'||g==='Black 2'||g==='White 2'){const gyms=g==='Black'||g==='White'?['Striaton City','Nacrene City','Castelia City','Nimbasa City','Driftveil City','Mistralton City','Icirrus City','Opelucid City']:['Aspertia City','Virbank City','Castelia City','Nimbasa City','Driftveil City','Mistralton City','Opelucid City','Humilau City'];gyms.forEach((city,i)=>out.push(['badge-'+(i+1),(i+1)+' badge'+(i?'s':'')+' · After '+city+' Gym']));}else if(!['Sun','Moon','Ultra Sun','Ultra Moon'].includes(g)){for(let i=1;i<=8;i++)out.push(['badge-'+i,i+' badge'+(i===1?'':'s')]);}out.push(['pre-league','Before Elite Four'],['post-league','After first Pokémon League'],['postgame','Postgame']);return out;}
  function moveKey(m){return clean(typeof m==='string'?m:m?.name||m?.move);}
  function moveSlots(p){return Array.from({length:4},(_,i)=>{const m=p?.plannedMoves?.[i];return m&&typeof m==='object'?{move:moveKey(m.move),purpose:['keep','temporary'].includes(m.purpose)?m.purpose:'review',replacement:moveKey(m.replacement),milestone:String(m.milestone||''),usefulness:['needed','not-needed'].includes(m.usefulness)?m.usefulness:'unknown',warningFrom:moveKey(m.warningFrom),warningTarget:moveKey(m.warningTarget),reminderFor:moveKey(m.reminderFor)}:{move:moveKey(Array.isArray(p?.plannedMoves)?null:p?.moves?.[i]),purpose:'review',replacement:'',milestone:'',usefulness:'unknown'};});}
- const memberIdentity=takDexPlannerMoves.memberIdentity;
  function fromTeam(p,i){return p?{originPid:memberIdentity(p),originName:td73IdentityKey(p),originSlot:i,autoOwnedPending:true,id:p.id,name:clean(p.name),types:p.types||[],baseStats:p.baseStats||{},abilities:p.abilities||[],ability:p.ability||'',image:p.image||'',imported:false,plannedMoves:moveSlots(p)}:null}
 
 
@@ -6758,6 +6757,7 @@ document.addEventListener('keydown',event=>{
   return lineage(member.id).has(Number(start));
  }
  const planPid=takDexPlannerMoves.memberPid;
+ const memberIdentity=takDexPlannerMoves.memberIdentity;
  function matchingIdentity(plan,party){
   if(!plan)return null;
   const pid=planPid(plan);

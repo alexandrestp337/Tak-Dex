@@ -11,7 +11,7 @@
   };
   const difference=priority(a,m)-priority(d,n);
   if(difference)return Number(difference>0);
-  const weather=td72SevereWeather(a,d,gen);
+  const weather=gen===6?td72SevereWeather(a,d,gen):null;
   const own=td2Speed(weather?{...a,weather}:a,gen),opponent=td2Speed(weather?{...d,weather}:d,gen);
   if(own===null||opponent===null)return null;
   return own===opponent ? .5 : Number(own>opponent);
