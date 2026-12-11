@@ -7962,7 +7962,7 @@ document.addEventListener('keydown',event=>{
     ${secondary.length?`<small class="${routeTone(status)}">${td77AcquisitionLinks(secondary.join(' · '),state.game)}</small>`:''}</div>`;
   }).join('');
  }
- function openAcquisitionDialog(trigger){
+ function openAcquisitionDialog(trigger,pointer){
   const context=trigger.dataset.td78Acquisition;
   const i=chosenSlot,stamp=token,deadline=deadlineRank(),g=state.game,party=actual()?.pokemon;
   const p=context==='preview'?manualCandidate:state.slots[i];
@@ -7976,6 +7976,10 @@ document.addEventListener('keydown',event=>{
   dialog.id='td78AcquisitionDialog';
   dialog.className='td71-quick-dialog td78-evolution-dialog';
   dialog.setAttribute('aria-labelledby','td78AcquisitionTitle');
+  if(pointer){
+   dialog.setAttribute('data-pointer-open','');
+   dialog.addEventListener('keydown',()=>dialog.removeAttribute('data-pointer-open'),{once:true});
+  }
   dialog.innerHTML=`<h3 id="td78AcquisitionTitle">Planned acquisition</h3><div class="td78-evolution-options td78-acquisition-stages">${stages.map(([id,routes])=>{
    const route=selectRoute(routes,id===preferred?selected?.id:null,id);
    const name=td41PokemonLabel(routes[0].startName);
@@ -8047,7 +8051,7 @@ document.addEventListener('keydown',event=>{
  }
  page.addEventListener('click',event=>{
   const trigger=event.target.closest('[data-td78-acquisition]');
-  if(trigger)openAcquisitionDialog(trigger);
+  if(trigger)openAcquisitionDialog(trigger,event.detail>0);
  });
  function renderStageChoices(p){
   const host=$('td78AddOwned');

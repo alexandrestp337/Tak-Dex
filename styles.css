@@ -1968,11 +1968,6 @@ button:is(.td774-secondary,#td4Clear,#td59Clear):disabled{opacity:.45}
 #td41MoveSlots .td78-move-classes [aria-pressed="true"],
 body #td78AcquisitionDialog .td78-acquisition-stages button.td774-secondary[aria-pressed="true"]{border-color:var(--accent)!important}
 #td4TeamPlannerPage .td78-acquisition-control{width:100%;text-align:left}
-.td78-acquisition-stages>div{display:grid;gap:4px;padding:7px 0;border-bottom:1px solid var(--edge)}
-.td78-acquisition-stages>div:last-child{border-bottom:0}
-.td78-acquisition-stages>div>div{display:grid;gap:3px}
-.td78-acquisition-stages small{font-size:.69rem;overflow-wrap:anywhere}
-.td78-acquisition-stages small:not(.td41-good):not(.td41-warn):not(.td63-danger){color:var(--muted)}
 #mapsPage .td73-map-toolbar>span>button{height:36px}
 @media(max-width:720px){
  #mapsPage .td73-map-toolbar>span>button{height:38px}
@@ -2081,6 +2076,13 @@ button:is(.td774-secondary,#td77Lock,#mapsFullscreen):is([aria-pressed="true"],.
 
 .td78-evolution-options>div:not(:last-child){padding-bottom:7px}
 .td78-evolution-options>div+div{border-top:1px solid var(--edge);padding-top:7px}
+#td78AcquisitionDialog .td78-acquisition-stages>div{grid-template-columns:minmax(0,1fr);gap:4px}
+#td78AcquisitionDialog .td78-acquisition-stages>div>div{display:grid;gap:3px}
+#td78AcquisitionDialog .td78-acquisition-stages small{font-size:.69rem}
+#td78AcquisitionDialog .td41-warn{color:var(--warn,#d49a36)}
+#td78AcquisitionDialog button:focus:not(:focus-visible){outline:none}
+#td78AcquisitionDialog button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#td78AcquisitionDialog[data-pointer-open] [aria-pressed="true"]:focus{outline:none}
 .td78-owned-route{display:grid;gap:4px;overflow-wrap:anywhere}
 #td4TeamPlannerPage :is(#td77TypeOptions,.td78-move-filter-panel) .td78-filter-header button{
  width:auto;height:32px;min-height:32px;margin:0;padding:4px 8px;font-size:.77rem;text-align:center

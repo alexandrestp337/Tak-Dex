@@ -183,22 +183,34 @@ async function acquisition(browser,width,light){
   assert.deepEqual(await buttons.evaluateAll(els=>els.map(el=>Number(el.dataset.td78AcquisitionStage))),[328,329,330]);
   assert.equal(await dialog.locator('[aria-pressed=true]').innerText(),'Obtain Trapinch');
   assert.equal(await dialog.locator('[aria-pressed=true]').evaluate(el=>el===document.activeElement),true);
-  const [selectedColor,unselectedColor,buttonHeights]=await buttons.evaluateAll(items=>[
-   ...items.slice(0,2).map(item=>getComputedStyle(item).borderColor),
-   items.map(item=>item.getBoundingClientRect().height),
-  ]);
-  assert.notEqual(selectedColor,unselectedColor);
-  assert.equal(new Set(buttonHeights).size,1);
+  const outlines=await buttons.evaluateAll(items=>items.map(item=>{
+   const group=item.parentElement,box=group.getBoundingClientRect(),button=item.getBoundingClientRect(),style=getComputedStyle(item);
+   const evidence=[...group.children].slice(1).map(child=>child.getBoundingClientRect());
+   return {height:button.height,border:style.borderColor,outline:style.outlineColor,offset:style.outlineOffset,
+    fullWidth:Math.abs(button.width-group.clientWidth)<=1&&Math.abs(button.left-box.left)<=1,
+    stacked:evidence.every(rect=>rect.top>=button.bottom&&Math.abs(rect.left-button.left)<=1)};
+  }));
+  assert.ok(outlines.every(item=>item.fullWidth&&item.stacked),'Stage controls fill their groups and all route evidence is stacked below');
+  const red=light?'rgb(202, 37, 55)':'rgb(227, 51, 67)';
+  assert.deepEqual([outlines[0].border,outlines[0].outline,outlines[0].offset],[red,red,'-3px']);
+  assert.notEqual(outlines[1].border,red);
+  assert.equal(new Set(outlines.map(item=>item.height)).size,1);
   assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
   assert.equal(await dialog.locator('select,[data-route-id]').count(),0);
   const trapinch=buttons.nth(0).locator('..');
   assert.match(await trapinch.innerText(),/Desert Resort.*Obtain at Lv\. 21.*Reversal Mountain/s);
   assert.doesNotMatch(await trapinch.innerText(),/Local link trade/);
   assert.match(await buttons.nth(2).locator('..').innerText(),/Local link trade/);
-  if(evidence)await dialog.screenshot({path:`${evidence}/acquisition-${width}-${light?'light':'dark'}-r3.jpg`,quality:78});
+  const trade=dialog.getByText('Local link trade',{exact:true});
+  assert.equal(await trade.evaluate(el=>getComputedStyle(el).color),light?'rgb(128, 83, 0)':'rgb(212, 154, 54)');
   await s.page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   assert.equal(await control(s.preview).evaluate(el=>el===document.activeElement),true);
+  await control(s.preview).click();
+  assert.equal(await dialog.locator('[aria-pressed=true]').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+  if(evidence)await dialog.screenshot({path:`${evidence}/acquisition-${width}-${light?'light':'dark'}-r3.jpg`,quality:78});
+  await s.page.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
   if(width===412&&!light){
    await control(s.preview).press('Enter');
    await s.page.mouse.click(1,1);
