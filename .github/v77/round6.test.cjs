@@ -66,8 +66,9 @@ test('Legacy duplicates without identity are not assigned by party position', ()
 
 test('Recommendation index retains terminal branches and excludes ancestors regardless of route feasibility', () => {
  const pack = {mons:[[328],[329,,,,328],[330,,,,329],[133],[134,,,,133],[135,,,,133]]};
- const context = vm.createContext({pack});
- vm.runInContext(section(' let lineagePack,parentsById,terminalSpecies;', ' function progressFor('), context);
- assert.deepEqual(Array.from(vm.runInContext('buildLineageIndex();terminalSpecies',context), row=>row[0]),[330,134,135]);
+ pack.mons.push([470,'leafeon',[],0,133],[900,'later-mon',[],0,135]);
+ const context = vm.createContext({pack,state:{game:'Black 2'},td7PokemonAllowed:(_,id)=>id<=649});
+ vm.runInContext(section(' let lineagePack,', ' function progressFor('), context);
+ assert.deepEqual(Array.from(vm.runInContext('buildLineageIndex();terminalSpecies',context), row=>row[0]),[330,134,135,470]);
  assert.deepEqual(Array.from(context.lineage(330)),[330,329,328]);
 });

@@ -152,9 +152,9 @@
    if(slot.finalTarget!=null){mon(slot.finalTarget,path+'.finalTarget',true);learnset(slot.finalTarget,path+'.finalTarget');}
    for(const key of ['originPid','fulfilledPid'])optionalInteger(slot,key,path,0,0xffffffff);
    optionalInteger(slot,'originSlot',path,0,5);
-   for(const key of ['duringTargetId','fulfilledStage'])optionalInteger(slot,key,path,1,100000);
+   for(const key of ['duringTargetId','fulfilledStage','acquisitionStartId'])optionalInteger(slot,key,path,1,100000);
    for(const key of ['originName','duringSpecies'])if(slot[key]!=null)string(slot[key],path+'.'+key,100,true);
-   for(const key of ['locked','confirmedCandidate','explicitOwned'])if(slot[key]!=null&&typeof slot[key]!=='boolean')fail(path+'.'+key);
+   for(const key of ['locked','confirmedCandidate','explicitOwned','independentStage'])if(slot[key]!=null&&typeof slot[key]!=='boolean')fail(path+'.'+key);
    for(const key of ['plannedMoves','duringMoves'])if(slot[key]!=null)moveset(slot[key],path+'.'+key);
    for(const key of ['finalManualSlots','duringManualSlots','manualSlots'])if(slot[key]!=null&&
     (!Array.isArray(slot[key])||slot[key].length>4||slot[key].some(v=>v!==null&&typeof v!=='boolean')))fail(path+'.'+key);
@@ -172,6 +172,7 @@
     string(r.id,path+'.acquisitionRoute.id',300,true);
     integer(r.startId,path+'.acquisitionRoute.startId',1,100000);
     optionalInteger(r,'startLevel',path+'.acquisitionRoute',1,100);
+    if(r.choice!=null)string(r.choice,path+'.acquisitionRoute.choice',40,true);
    }
    if(slot.ownershipProfile!=null){
     const profile=slot.ownershipProfile,label=path+'.ownershipProfile';

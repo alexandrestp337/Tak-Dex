@@ -307,6 +307,8 @@
   'terminus-cave · zygardes-chamber':[10,'Enter the Hall of Fame to pass the guard.','walk horde ceiling-ambush']
  };
  const kalosStoryEncounters={
+  'aquacorde-town':{gift:[0,'Choose one Kalos starter in Aquacorde Town.']},
+  'ambrette-town':{fossil:[1,'Choose the Jaw or Sail Fossil in Glittering Cave and revive it at the Ambrette Fossil Lab before the Cliff Badge.']},
   'kalos-route-12':{gift:[3,'Receive Lapras west of the water after leaving Shalour City.']},
   'tower-of-mastery':{gift:[3,'Earn the Rumble Badge and complete Korrina’s Mega Evolution battle.']},
   'kalos-route-7':{static:[1,'Retrieve the Poké Flute from Parfum Palace to wake Snorlax.']},
@@ -324,7 +326,11 @@
    return {...early(8,placeName(place),method,kalosRoute22LowerAccess),source:'xy-route-22-waterfall-patch'};
   }
   const story=kalosStoryEncounters[place]?.[method];
-  if(story)return {...early(story[0],placeName(place),method,story[1]),source:'xy-story-gift-and-static'};
+  if(story){
+   const choice=place==='aquacorde-town'?'kalos-starter':method==='fossil'?'kalos-fossil':undefined;
+   return {...early(story[0],method==='fossil'?'Ambrette Town · Fossil Lab':placeName(place),method,story[1]),choice,
+    source:method==='fossil'?'xy-glittering-cave-fossil-choice':'xy-story-gift-and-static'};
+  }
   const opening=kalosOpeningAreas.has(place),area=kalosAreaRoutes[place];
   if(!opening&&!area)return null;
   const water=['kalos-route-3','kalos-route-8','kalos-route-12','kalos-route-14','kalos-route-15','kalos-route-16','kalos-route-19','parfum-palace','ambrette-town','cyllage-city','shalour-city','azure-bay','laverre-city','couriway-town','pokemon-village'].includes(place)?kalosWaterMethods[method]:null;
@@ -1038,9 +1044,11 @@
   'new-mauville':{horde:[7,'Resolve the Cave of Origin story and obtain access by visiting Wattson in Mauville Hills.'],
    static:[7,'Resolve the Cave of Origin story and obtain access by visiting Wattson in Mauville Hills.']}
  };
- function orasEncounterRoute(game,row){
+ function orasEncounterRoute(game,row,species){
   const [place,method,min,max,conditions=[]]=row;
   if(conditions.length)return null;
+  if(place==='hoenn-route-101'&&method==='gift'&&min===5&&max===5&&orasStarterGifts[0][0].has(species))
+   return {...early(0,'Route 101',method,'Rescue Professor Birch on Route 101 and choose one Hoenn starter.'),choice:'hoenn-starter',source:'oras-route-101-birch-gift'};
   if(place==='soaring-in-the-sky'&&method==='soaring')return {...early(7,'Soaring in the Sky',method,orasSoaringAccess),source:'oras-wild-flocks'};
   const cave=orasNamedAreaRoute(place,method);
   if(cave?.rank!=null)return {...early(cave.rank,placeName(place,game),method,cave.note),source:'oras-named-area-tables'};
@@ -1091,8 +1099,8 @@
   if(!area||!field)return null;
   return {...early(Math.max(area[0],field[0]),placeName(place,game),method,[area[1],field[1]].filter(Boolean).join(' ')),source:'oras-opening-area-and-method'};
  }
- function encounterRoute(game,row){
-  if(isOras(game))return orasEncounterRoute(game,row);
+ function encounterRoute(game,row,species){
+  if(isOras(game))return orasEncounterRoute(game,row,species);
   if(isKalos(game))return kalosEncounterRoute(row);
   if(isKanto(game))return kantoRoute(game,row);
   if(isJohto(game))return johtoRoute(game,row);
@@ -1120,8 +1128,8 @@
   const seasons=conditions.map(c=>c.slice(7)).join(', ');
   return {...early(rank,name,method,[requirement,seasons?'Season: '+seasons:''].filter(Boolean).join(' ')),source:sequel?'walkthrough-b2w2':'walkthrough-bw'};
  }
- function land(game,encounters){
-  return (encounters||[]).map(row=>encounterRoute(game,row)).filter(Boolean).sort((a,b)=>a.rank-b.rank)[0]||null;
+ function land(game,encounters,species){
+  return (encounters||[]).map(row=>encounterRoute(game,row,species)).filter(Boolean).sort((a,b)=>a.rank-b.rank)[0]||null;
  }
  const title=name=>name.replace(/(^|-)[a-z]/g,m=>m.toUpperCase()).replace(/-/g,' ');
  const levels={golduck:['psyduck',33],pelipper:['wingull',25],weezing:['koffing',35],golbat:['zubat',22],
@@ -2287,15 +2295,15 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  };
  const gen6AreaEvolutionRank={kalos:{'magnetic-field':4,'moss-rock':7,'ice-rock':6},
   oras:{'magnetic-field':7,'moss-rock':1,'ice-rock':5}};
- function gen6EvolutionStep(game,pack,id){
+ function gen6EvolutionStep(game,pack,id,{intent=false}={}){
   const [parent,conditions]=pack.gen6Evolutions?.[id]||[];
-  if(conditions?.length!==1)return null;
+  if(conditions?.length!==1)return intent?{parent,verified:false,rank:null,level:null,requirement:'Evolution requirement unverified'}:null;
   const text=conditions[0],requirement=text.replace(/\.$/,'');
   const region=isKalos(game)?'kalos':'oras';
   const resource=/^Use a ([A-Za-z]+) Stone\b/.exec(text)?.[1]?.toLowerCase();
   if(resource){
    const key=resource+'-stone',source=gen6EvolutionItems[region][key];
-   if(!source)return null;
+   if(!source)return intent?{parent,verified:false,rank:null,level:0,resource:key,requirement:requirement+' · Item source unverified'}:null;
    const [rank,place,note]=source;
    return {parent,rank,level:0,resource:key,requirement:requirement+' · '+place+' · '+note+
     ' Alternative: the matching Secret Super Training regimen with a fully trained Pokémon.'};
@@ -2309,17 +2317,24 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   // Held-item, move, partner and trade conditions have separate source requirements.
   const directLevel=/^(?:Level (\d+)(?:\.| with Attack )|Female Pokémon at Level (\d+)\.|Male Pokémon at Level (\d+)\.|Level (\d+) or higher (?:during the day|at night|with another Dark-type Pokémon in the party|while holding the Nintendo 3DS upside down|during rain in the overworld)\.)/.exec(text);
   const level=Number(directLevel?.slice(1).find(Boolean));
-  return level?{parent,rank:0,level,requirement}:null;
+  if(level)return {parent,rank:0,level,requirement};
+  if(/^Trade\b/i.test(requirement)){
+   const item=/holding (?:an? )?(.+)$/i.exec(requirement)?.[1];
+   return {parent,rank:item?null:0,level:0,conditional:true,
+    requirement:requirement+(item?' · Item source unverified for this edition':'')+' · Requires a trade partner'};
+  }
+  return intent?{parent,verified:false,rank:null,level:null,requirement:gen6EvolutionRequirement(game,requirement)+' · Evolution timing unverified'}:null;
  }
  function gen6LevelPath(game,pack,rows,id,owned){
-  const {parent,level,rank,requirement,resource}=gen6EvolutionStep(game,pack,id);
+  const {parent,level,rank,requirement,resource,conditional}=gen6EvolutionStep(game,pack,id);
+  if(conditional)return null;
   const previous=rows.get(parent);
   if(!previous)return null;
   const parentName=previous[1],member=owned?.find(mon=>Number(mon?.id)===parent);
   const direct=lookup(game,parentName,pack.entries?.[parent]);
   const evolved=gen6EvolutionStep(game,pack,parent)?gen6LevelPath(game,pack,rows,parent,owned):null;
   const initial=member?{method:'already owned',rank:0}:evolved&&(!direct||evolved.rank<direct.rank)?evolved:direct;
-  if(!initial?.confirmed&&!member)return null;
+  if(!initial?.confirmed&&!member||initial?.conditional)return null;
   const first=initial.path?.initial||initial;
   const chain=[initial.path?.requirement,requirement].filter(Boolean).join(' → ');
   return {...early(Math.max(initial.rank,rank),first.place,'evolution',chain),
@@ -2729,14 +2744,21 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  };
  function kalosAcquisition(game,name,encounters){
   const direct=land(game,encounters),entry=kalosTrades[name];
-  if(!entry)return direct;
+  if(!entry){
+   const starter=gen6SpecialTrades.kalos[name];
+   if(!starter||!encounters?.length||!['chespin','fennekin','froakie'].includes(name))return direct;
+   const trade={...early(10,starter[0],'in-game trade',starter[2]),minLevel:starter[1],maxLevel:starter[1],
+    conditional:true,source:'xy-shauna-postgame-trade'};
+   return direct?{...direct,alternatives:[...(direct.alternatives||[]),trade]}:trade;
+  }
   const [rank,place,level,note]=entry;
   const trade={...early(rank,place,'in-game trade',note),minLevel:level,maxLevel:level,source:'xy-fixed-in-game-trade'};
   return direct&&direct.rank<=rank?{...direct,alternatives:[trade]}:trade;
  }
  function lookup(game,name,encounters){
   if(isKalos(game)||isOras(game)){
-   const direct=isKalos(game)?kalosAcquisition(game,name,encounters):land(game,encounters);
+   const normalized=(encounters||[]).map(row=>encounterDisplay(game,row,name)).filter(Boolean);
+   const direct=isKalos(game)?kalosAcquisition(game,name,normalized):land(game,normalized,name);
    const fossil=gen6FossilRoute(game,name);
    if(!fossil)return direct;
    if(!direct)return fossil;
@@ -3438,10 +3460,22 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
      record?.confirmed||transferOnly(game,id,name)))return null;
   const unlock=game.endsWith(' 2')?'Receive the C-Gear from Bianca after Aspertia Gym':
    'Receive the C-Gear from Fennel after Striaton Gym';
-  return {kind:'link-trade',confirmed:true,rank:1,method:'link trade',
+  return {kind:'link-trade',confirmed:true,conditional:true,rank:1,method:'link trade',
    note:unlock+' · Requires a local Generation V partner who already owns this Pokémon',source:'gen5-local-trade-c-gear'};
  }
- function plannerRoutes(game,target,pack,owned=[],resolve=lookup){
+ function routeEvidence(route,deadline,level=Infinity){
+  if(!route||!route.initial.confirmed||route.steps.some(step=>step.verified===false))return 'unknown';
+  if(route.conditional)return 'conditional';
+  if(route.initial.kind==='owned'&&!route.steps.length)return 'within';
+  if(!Number.isFinite(route.rank)||deadline==null)return 'unknown';
+  const trained=route.initial.kind==='owned'?route.initial.minLevel||0:0;
+  return route.rank>deadline||route.steps.some(step=>step.level>Math.max(level,trained))?'late':'within';
+ }
+ function selectPlannerRoute(routes,id,startId,deadline=Infinity,cap=Infinity){
+  const scoped=startId==null?routes:routes.filter(route=>route.startId===Number(startId));
+  return scoped.find(route=>route.id===id)||scoped.find(route=>routeEvidence(route,deadline,cap)==='within')||scoped[0];
+ }
+ function plannerRoutes(game,target,pack,owned=[],resolve=lookup,{intent=false,claimedChoices={}}={}){
   if(!pack?.mons||!target?.id)return [];
   const rows=new Map();
   let cursor=Number(target.id);
@@ -3455,16 +3489,19 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   const chain=[...rows.values()].reverse();
   const audited=chain.map(([id,name])=>resolve(game,name,pack.entries?.[id],id));
   const direct=(row,record)=>{
-   const [id]=row;
+   const [id,name]=row;
    const included=[record,...(record?.alternatives||[])].filter(r=>r?.confirmed&&!r.path&&
     !['evolution','breeding'].includes(r.method));
    const area=place=>String(place||'').split(' · ')[0].toLowerCase();
    const encounters=(pack.entries?.[id]||[]).filter(()=>!record||!['trade','event'].includes(record.kind))
+    .map(row=>encounterDisplay(game,row,name)).filter(Boolean)
     .map(e=>{
      const place=placeName(e[0],game);
      const fallback=!e[4]?.length&&included.find(r=>r.method===e[1]&&area(r.place)===area(place));
-     const route=encounterRoute(game,e)||fallback;
-     return route&&{...route,place,minLevel:e[2],maxLevel:e[3],conditions:e[4]||[]};
+     const safari=isKalos(game)&&e[0].startsWith('friend-safari · ')&&conditionalEncounterNote(game,e,name);
+     const route=safari?{...early(10,place,e[1],safari),conditional:true,source:'xy-friend-safari'}:
+      encounterRoute(game,e,name)||fallback;
+     return route&&{...route,place:e[1]==='fossil'?route.place:place,minLevel:e[2],maxLevel:e[3],conditions:e[4]||[]};
     }).filter(Boolean);
    const special=included.filter(r=>!encounters.some(e=>area(e.place)===area(r.place)&&e.method===r.method&&e.rank===r.rank));
    return [...encounters,...special];
@@ -3477,10 +3514,10 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     const note=audited[start+i+1]?.path;
     const previous=chain[start+i]?.[1];
     if(pack.gen6Evolutions){
-     const step=gen6EvolutionStep(game,pack,nextId);
-     if(step?.parent!==chain[start+i]?.[0])return null;
-     const {level,rank,resource,requirement}=step;
-     return {id:nextId,name:nextName,requirement,level,resource,rank};
+     const step=gen6EvolutionStep(game,pack,nextId,{intent});
+     if(!step||step.parent!=null&&step.parent!==chain[start+i]?.[0])return null;
+     const {parent,...edge}=step;
+     return {id:nextId,name:nextName,...edge};
     }
     const level=auditedLevelEvolutions[nextId]||0;
     const sourceStage=note?.stage?.toLowerCase().replaceAll(' ','-');
@@ -3491,28 +3528,45 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     const requirement=level?'Level '+level:rule?.requirement||(stone?'Use a Fire Stone':'');
     const resource=rule?evolutionItem({path:rule}):stone?'fire-stone':null;
     const friendship=/^(?:Level up with |High )?friendship(?: during the day| at night)?$/i.test(requirement);
+    const trade=audited[start+i+1];
+    const tradeStep=trade?.kind==='trade'&&new RegExp('^Trade '+title(previous).replace(/[^a-z -]/gi,'')+'(?: |\\.)','i').test(trade.reason||'');
+    if(!requirement&&tradeStep)return {id:nextId,name:nextName,requirement:trade.reason,level:0,rank:null,conditional:true};
     return requirement?{id:nextId,name:nextName,requirement,level,resource,
-     rank:rule&&!level&&!friendship?audited[start+i+1]?.rank||0:stone?game.endsWith(' 2')?3:1:0}:null;
+     rank:rule&&!level&&!friendship?audited[start+i+1]?.rank||0:stone?game.endsWith(' 2')?3:1:0}:
+     intent?{id:nextId,name:nextName,requirement:'Evolution requirement unverified',level:null,rank:null,verified:false}:null;
    });
    if(steps.includes(null))continue;
    const sources=direct(row,record);
    const traded=linkTradeSource(game,id,name,record);
    if(traded)sources.push(traded);
+   const transfer=transferOnly(game,id,name);
+   if(!traded&&transfer?.kind==='trade')sources.push({kind:'transfer',confirmed:true,conditional:true,rank:null,
+    method:'trade or transfer',note:transfer.reason,source:transfer.source});
+   if(intent&&!sources.length)sources.push({kind:'unverified',confirmed:false,rank:null});
    for(const p of owned.filter(p=>Number(p?.id)===id)){
     sources.push({kind:'owned',confirmed:true,rank:0,method:'already owned',minLevel:p.level,member:p.saveStats?.pid??''});
    }
-   for(const initial of sources){
+   for(const source of sources){
+    const claimed=source.choice&&claimedChoices[source.choice];
+    const ids=Array.isArray(claimed)?claimed:claimed==null?[]:[claimed];
+    const conflict=ids.some(chosen=>Number(chosen)!==id);
+    const initial=conflict?{...source,conditional:true,note:source.note+' Another choice is allocated in this plan; use a documented alternate route or a donor.'}:source;
     const key=initial.kind==='owned'?[id,'owned',initial.member??''].join('|'):
-     [id,initial.method,initial.place||'',initial.minLevel||0,initial.maxLevel||0,...(initial.conditions||[])].join('|');
+     [id,initial.method||'unverified',initial.place||'',initial.minLevel||0,initial.maxLevel||0,...(initial.conditions||[])].join('|');
     if(routes.some(r=>r.id===key))continue;
-    const rank=Math.max(initial.rank,...steps.map(step=>step.rank));
-    routes.push({...initial,id:key,rank,startId:id,startName:name,initial,steps,
-     kind:initial.kind==='owned'&&!steps.length?'owned':'timed',
+    const ranks=[initial.rank,...steps.map(step=>step.rank)];
+    const rank=ranks.every(Number.isFinite)?Math.max(...ranks):null;
+    const conditional=!!(initial.conditional||steps.some(step=>step.conditional));
+    const verified=initial.confirmed&&steps.every(step=>step.verified!==false);
+    routes.push({...initial,id:key,rank,startId:id,startName:name,initial,steps,conditional,
+     kind:initial.kind==='owned'&&!steps.length?'owned':verified?'timed':'unknown',
+     confirmed:verified,
      path:steps.length?{stage:title(name),initial,requirement:steps.map(step=>step.requirement).join(' → '),level:steps.at(-1).level}:undefined});
    }
   }
-  return routes.sort((a,b)=>Number(b.initial.kind==='owned')-Number(a.initial.kind==='owned')||
-   Number(a.initial.kind==='link-trade')-Number(b.initial.kind==='link-trade')||a.rank-b.rank||
+  const order=route=>route.initial.kind==='owned'&&route.confirmed&&!route.conditional?0:
+   {within:1,conditional:2,unknown:3}[routeEvidence(route,Infinity)];
+  return routes.sort((a,b)=>order(a)-order(b)||(a.rank??Infinity)-(b.rank??Infinity)||
    a.steps.length-b.steps.length||(a.initial.minLevel||0)-(b.initial.minLevel||0)||a.id.localeCompare(b.id));
  }
  function moveReminder(game){
@@ -3803,5 +3857,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
+  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,routeEvidence,selectPlannerRoute,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
 })(globalThis);

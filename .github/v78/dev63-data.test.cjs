@@ -13,8 +13,8 @@ function pack(game){
 
 test('All visible X/Y and ORAS grouped encounters have a timing gate or a sourced note',()=>{
  const expected={
-  X:[512,435,0],Y:[512,434,0],
-  'Omega Ruby':[219,182,6],'Alpha Sapphire':[219,182,6]
+  X:[517,430,0],Y:[517,429,0],
+  'Omega Ruby':[222,179,6],'Alpha Sapphire':[222,179,6]
  };
  for(const [game,sizes] of Object.entries(expected)){
   const data=pack(game),species=new Map(data.mons.map(row=>[row[0],row[1]]));
@@ -26,7 +26,7 @@ test('All visible X/Y and ORAS grouped encounters have a timing gate or a source
     const key=JSON.stringify(row);
     if(!row||row!==raw&&normalized.has(key)){filtered++;continue;}
     if(row!==raw)normalized.add(key);
-    if(acquisition.encounterRoute(game,row)){timed++;continue;}
+    if(acquisition.encounterRoute(game,row,name)){timed++;continue;}
     assert.ok(acquisition.conditionalEncounterNote(game,row,name),[game,name,row].join(' / '));
     conditional++;
    }
