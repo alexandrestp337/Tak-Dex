@@ -323,3 +323,15 @@ The Unova presets now use reconstructed trainer IVs and natures only where a ver
 ### BAT-002 R2
 
 Owned form and shiny artwork use the same resolver in saved teams, Builder, Battle and 6v6, Planner, and Move Checker. Cached shiny art remains usable offline. A missing shiny asset falls back to the normal artwork for the same form. Artwork uses the existing runtime cache and adds no bulk package download. Move Checker restores comparison state without requesting search focus. Touch-release cancellation is limited to shortcuts already activated through the bottom navigation's pointer handler.
+
+## V14 Web Stable candidate
+
+V14 packages the accepted v99 Web functionality from `1f99f084c19e884d31c06628ddb556cbab3c7eff` in draft PR #14. The production shell and About identify the build as **V14-WEB STABLE**. The service worker installs a new versioned shell and validates the release identifiers before activating it. The packaged Web app retains the existing app identity, origin, downloaded reference packs and artwork. Preview-only UI remains conditional on the private shell.
+
+The accepted functionality includes the Generation VI acquisition and Trainer improvements, read-only X/Y/OR/AS main-file import, and scoped Mega Evolution and Primal Reversion battle analysis. Generation VI automatic save synchronization and relinking remain disabled pending reliable save ordering. Generation V retains its existing supported synchronization behavior.
+
+The proposed production tag is `V14-WEB-STABLE`. The existing production and rollback revision is `46c193a7d72d0b016e073d3eb3cc7a6f9c759e00` (peeled `V13.3-WEB-STABLE`), with tree `598c08545af8c67596c01779c10e5da0990fb11d`. Publication requires approval of the exact production candidate tree. If rollback is later authorized, restore the previous tree through a reviewed revert and verify the resulting Pages build and worker. A failed-install recovery test does not establish safe downgrade of newer user edits.
+
+Verification uses the exact production-shell package and previous stable revision on one loopback origin. It covers fresh navigation, an activated and reloaded worker, an interrupted install followed by recovery, and offline reload with team, plan, theme and downloaded artwork. The hosted regression workflow's focused PR lane verifies the exact candidate head separately. It does not establish a live GitHub Pages offline upgrade, and the package lane's loopback browser does not reproduce the known hosted offline-navigation limitation. This candidate evidence is separate from owner and native-device acceptance.
+
+Package captures from the production candidate show About on [fresh load](web-014-package-evidence/fresh.png), [controlled reload](web-014-package-evidence/reloaded.png) and [offline after upgrade](web-014-package-evidence/offline-upgraded.png). The package test also verifies every service-worker shell entry and checks the cached application bytes against the candidate.
