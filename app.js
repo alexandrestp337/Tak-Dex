@@ -8022,7 +8022,10 @@ document.addEventListener('keydown',event=>{
   const context=trigger.dataset.td78Acquisition;
   const i=chosenSlot,stamp=token,deadline=deadlineRank(),g=state.game,party=actual()?.pokemon;
   const p=context==='preview'?manualCandidate:state.slots[i];
-  if(!p||$('td78AcquisitionDialog')||context!=='preview'&&fulfilledCapture(p))return;
+  const existing=$('td78AcquisitionDialog');
+  if(!p||existing?.open||context!=='preview'&&fulfilledCapture(p))return;
+  // The native close event can arrive after a user has reopened the dialog.
+  existing?.remove();
   const rows=routeOptions(p,true,i,undefined,true),selected=chosenRoute(p);
   const preferred=intendedStart(p)??selected?.startId;
   const stages=[...lineage(p.id)].reverse().map(id=>[id,rows.filter(route=>route.startId===id)]).filter(([,routes])=>routes.length);

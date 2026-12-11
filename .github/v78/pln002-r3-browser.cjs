@@ -217,6 +217,11 @@ async function acquisition(browser,width,light){
   await control(s.preview).click();
   assert.equal(await dialog.locator('[aria-pressed=true]').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
   if(evidence)await dialog.screenshot({path:`${evidence}/acquisition-${width}-${light?'light':'dark'}-r3.jpg`,quality:78});
+  assert.equal(await control(s.preview).evaluate(trigger=>{
+   document.querySelector('#td78AcquisitionDialog').close();
+   trigger.click();
+   return document.querySelector('#td78AcquisitionDialog')?.open;
+  }),true);
   await s.page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   if(width===412&&!light){
