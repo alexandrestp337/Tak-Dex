@@ -388,9 +388,9 @@ const td7DexLimits=[151,251,386,493,649,721,809,905,1025];
 const td7OldForms={2:/^unown-/,3:/^(castform-(sunny|rainy|snowy)|deoxys-(attack|defense|speed))$/,4:/^(burmy-(sandy|trash)|wormadam-(sandy|trash)|cherrim-sunshine|shellos-east|gastrodon-east|rotom-(heat|wash|frost|fan|mow)|giratina-origin|shaymin-sky|arceus-.+)$/,5:/^(basculin-blue-striped|darmanitan-zen|deerling-(summer|autumn|winter)|sawsbuck-(summer|autumn|winter)|unfezant-female|frillish-female|jellicent-female|tornadus-therian|thundurus-therian|landorus-therian|kyurem-(black|white)|keldeo-resolute|meloetta-pirouette|genesect-.+)$/};
 // Pinned Gen VI form IDs are grouped by their first compatible version group.
 const td63Gen6FormLimits={X:10063,Y:10063,'Omega Ruby':10090,'Alpha Sapphire':10090};
-function td7PokemonAllowed(name,id,g){const gen=gameGeneration(g);if(!gen)return true;if(td63Gen6FormLimits[g]&&id>=10000&&id>td63Gen6FormLimits[g])return false;const n=td51NameKey(name);if(/-mega(?:-|$)|-primal$/.test(n))return gen===6||gen===7;if(/-gmax$/.test(n))return g==='Sword'||g==='Shield';if(/-alola(?:-|$)/.test(n)&&gen<7||/-galar(?:-|$)/.test(n)&&gen<8||/-hisui(?:-|$)/.test(n)&&gen<8||/-paldea(?:-|$)/.test(n)&&gen<9)return false;if(id>0&&id<10000)return id<=td7DexLimits[gen-1];if(gen<=5){for(let i=2;i<=gen;i++)if(td7OldForms[i]?.test(n)){if(gen===5&&['Black','White'].includes(g)&&/-(therian|resolute|black|white)$/.test(n))return false;return true;}return false;}return true;}
+function td7PokemonAllowed(name,id,g,reference=false){const gen=gameGeneration(g);if(window.takDexGen6Battle?.battleOnly(name,id)&&(!reference||gen!==6&&gen!==7))return false;if(!gen)return true;if(td63Gen6FormLimits[g]&&id>=10000&&id>td63Gen6FormLimits[g])return false;const n=td51NameKey(name);if(/-gmax$/.test(n))return g==='Sword'||g==='Shield';if(/-alola(?:-|$)/.test(n)&&gen<7||/-galar(?:-|$)/.test(n)&&gen<8||/-hisui(?:-|$)/.test(n)&&gen<8||/-paldea(?:-|$)/.test(n)&&gen<9)return false;if(id>0&&id<10000)return id<=td7DexLimits[gen-1];if(gen<=5){for(let i=2;i<=gen;i++)if(td7OldForms[i]?.test(n)){if(gen===5&&['Black','White'].includes(g)&&/-(therian|resolute|black|white)$/.test(n))return false;return true;}return false;}return true;}
 let td7NameIndex=null;
-async function listNames(g){if(!td7NameIndex){const rows=(await api('pokemon?limit=2000')).results;td7NameIndex=rows.map((x,i)=>({name:x.name,id:Number(x.url?.match(/\/(\d+)\/?$/)?.[1]||i+1)}));names=td7NameIndex.map(x=>x.name);}return g?td7NameIndex.filter(x=>td7PokemonAllowed(x.name,x.id,g)).map(x=>x.name):names;}
+async function listNames(g,reference=false){if(!td7NameIndex){const rows=(await api('pokemon?limit=2000')).results;td7NameIndex=rows.map((x,i)=>({name:x.name,id:Number(x.url?.match(/\/(\d+)\/?$/)?.[1]||i+1)}));names=td7NameIndex.map(x=>x.name);}return td7NameIndex.filter(x=>td7PokemonAllowed(x.name,x.id,g,reference)).map(x=>x.name);}
 function td7SearchGame(input){const ids={dexInput:'dexGame',td4Search:'td4Game',td5MonInput:'td72MoveTypeGame',td56A:'td56Game',td56B:'td56Game'};return ids[input.id]?$(ids[input.id])?.value:current?.game||td66SavedGame()||'';}
 
 function td78SearchKey(value){
@@ -431,7 +431,7 @@ function search(input,results,choose,accept=()=>true,availability,filterMatches)
   results.innerHTML='<p class="note" role="status">Searching…</p>';
   results.hidden=false;
   try{
-   let matches=td78SearchMatches(await listNames(td7SearchGame(input)),q).filter(accept);
+   let matches=td78SearchMatches(await listNames(td7SearchGame(input),input.id==='dexInput'),q).filter(accept);
    if(filterMatches)matches=await filterMatches(matches);
    const ordered=availability?td78AvailabilityOrder(matches,td41PokemonLabel,availability,(a,b)=>matches.indexOf(a)-matches.indexOf(b)):matches.map(value=>({value}));
    const exact=filterMatches?ordered.findIndex(row=>td78SearchKey(row.value)===td78SearchKey(q)):-1;
@@ -1647,14 +1647,17 @@ function showBattle(){
  if(!current){$('matchups').innerHTML='<p>Open a team first.</p>';return}
  if(!foe){$('matchups').innerHTML='<p>Select an opponent above.</p>';return}
  if(doubleMode&&!foe2){$('matchups').innerHTML='<p>Select the second opponent to compare both threats.</p>';return}
- const gen=gameGeneration(current.game),opponents=(doubleMode?[foe,foe2]:[foe]).map(p=>td33BaseBattleMon(p));
- if(doubleMode){window.tdUxRenderDouble?.(current,opponents,gen);return;}
- const ranked=current.pokemon.filter(p=>p&&!p.saveStats?.egg).map(p=>{
-  const reports=opponents.map(o=>analyze(td33BaseBattleMon(p),o,gen));
+ const gen=gameGeneration(current.game);
+ const transformations=gen===6?window.td78QuickTransformations?.(current):null;
+ const opponents=(doubleMode?[foe,foe2]:[foe]).map((p,i)=>transformations?.opponents[i]?.effective??td33BaseBattleMon(p));
+ if(doubleMode){window.tdUxRenderDouble?.(current,opponents,gen,transformations);return;}
+ const ranked=current.pokemon.flatMap((p,i)=>{
+  if(!p||p.saveStats?.egg)return [];
+  const reports=opponents.map(o=>analyze(transformations?.own[i]?.effective??td33BaseBattleMon(p),o,gen));
   const score=reports.reduce((s,r)=>s+r.score,0)/reports.length;
-  return {p,reports,score,worst:Math.max(...reports.map(r=>r.worst))};
+  return [{p,reports,score,worst:Math.max(...reports.map(r=>r.worst))}];
  }).filter(row=>row.reports.some(report=>report.best)).sort((a,b)=>b.score-a.score);
- window.td3RenderSingleBattle?.(current,foe,ranked,gen);
+ window.td3RenderSingleBattle?.(current,foe,ranked,gen,transformations);
 
 }
 function toggleTheme(){document.body.classList.toggle('light');localStorage.setItem('poketact-light',document.body.classList.contains('light'))};if(localStorage.getItem('poketact-light')==='true')document.body.classList.add('light');showTeams();if('serviceWorker' in navigator){
@@ -2069,7 +2072,7 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
  const version=vg[game]||'scarlet-violet',learnsetReference=game==='All Games'?'Scarlet/Violet reference':game;result.textContent='Loading Pokémon, evolution chain and level-up moves…';
  try{
   const pokemon=await api('pokemon/'+encodeURIComponent(name));
-  if(!td7PokemonAllowed(pokemon.name,pokemon.id,game)){result.textContent='This Pokémon form is not available in the selected game.';return;}
+  if(!td7PokemonAllowed(pokemon.name,pokemon.id,game,true)){result.textContent='This Pokémon form is not available in the selected game.';return;}
   const speciesId=Number(pokemon.species.url?.match(/\/(\d+)\/$/)?.[1]);
   const evo=gameGeneration(game)===6?await window.takDexDB74?.evolutionFamily(game,speciesId).catch(()=>[])||[]:[];
   if(!evo.length){
@@ -2627,18 +2630,34 @@ function td74ImportedStat(base,key,level,entry){
  const up=Math.floor(imported.nature/5),down=imported.nature%5;
  return Math.floor((term+5)*(up===down?100:index===up?110:index===down?90:100)/100);
 }
-// Consumers use this only for a verified, explicitly activated battle state.
-window.takDexGen6BattleProjection=async function(original,option,game,context){
- if(gameGeneration(game)!==6||!option)return null;
- const data=await api('pokemon/'+option.form);
- const baseStats=Object.fromEntries(td76HistoricalStats(data,game).map(s=>[s.stat.name,s.base_stat]));
- const form={id:data.id,baseStats,types:historicalTypes(data,game),abilities:historicalAbilities(data,game),weight:data.weight};
+// Cache data, not predictions. Recalculate each projection from the current actor.
+const td78Gen6Profiles=new Map(),td78Gen6ProfileRequests=new Map();
+function td78LoadGen6Profile(id,game){
+ const key=game+':'+id;
+ if(!td78Gen6ProfileRequests.has(key))td78Gen6ProfileRequests.set(key,api('pokemon/'+id).then(data=>{
+  const baseStats=Object.fromEntries(td76HistoricalStats(data,game).map(s=>[s.stat.name,s.base_stat]));
+  const form={id:data.id,name:data.name,image:data.sprites?.other?.['official-artwork']?.front_default||data.sprites?.front_default,
+   baseStats,types:historicalTypes(data,game),abilities:historicalAbilities(data,game),weight:data.weight};
+  td78Gen6Profiles.set(key,form);
+  return form;
+ }).catch(error=>{td78Gen6ProfileRequests.delete(key);throw error;}));
+ return td78Gen6ProfileRequests.get(key);
+}
+function td78ProjectGen6(original,option,game,context){
+ const form=td78Gen6Profiles.get(game+':'+option?.form);
+ if(!form||!original)return original;
  const level=tdDev1Level(original.level,50);
  const stats=original.saveStats?.stats&&!original.saveStats.egg?
   Object.fromEntries(TD74_STAT_KEYS.map(key=>[key,Math.max(1,td74EntryStats(original.baseStats,original)[key]+
-   td74ImportedStat(baseStats,key,level,original)-td74ImportedStat(original.baseStats,key,level,original))])):
-  td74EntryStats(baseStats,original);
- return window.takDexGen6Battle.project(original,option,form,stats,context);
+   td74ImportedStat(form.baseStats,key,level,original)-td74ImportedStat(original.baseStats,key,level,original))])):
+  td74EntryStats(form.baseStats,original);
+ return window.takDexGen6Battle.project(original,option,form,stats,context)??original;
+}
+window.takDexGen6BattleProjection=async function(original,option,game,context){
+ if(gameGeneration(game)!==6||!option)return null;
+ await td78LoadGen6Profile(option.form,game);
+ const result=td78ProjectGen6(original,option,game,context);
+ return result===original?null:result;
 };
 function td74StatsAt(base,level,adjustments={}){
  return Object.fromEntries(TD74_STAT_KEYS.map(k=>[k,Math.max(1,td74StatEstimate(base?.[k],level,k==='hp')+Number(adjustments?.[k]||0))]));
@@ -3054,6 +3073,10 @@ for(const id of ['planOwn','planOpp']){
  });
 }
 function plannerEdit(e){const x=e.target;if(!x.dataset.plan)return;const arr=x.dataset.plan==='own'?plannerOwn:plannerOpp,i=+x.dataset.i;while(arr.length<=i)arr.push({name:'',level:50,moves:[]});const field=x.dataset.field;
+ if(field==='name'&&window.takDexGen6Battle?.battleOnly(x.value,Number(x.value))){
+  if(e.type==='change')x.value=pretty(arr[i].name);
+  return;
+ }
  if(field==='item'&&x.dataset.td31Commit!=='1')return;
  if(field==='name'&&x.dataset.plan==='opp'&&x.dataset.td66Commit!=='1')return;
  if(field==='level'&&e.type==='input'&&!/^\d{1,3}$/.test(x.value))return;
@@ -3100,8 +3123,8 @@ function plannerEdit(e){const x=e.target;if(!x.dataset.plan)return;const arr=x.d
 function td77ItemAutocomplete(host,game,committed){
  const cleanItem=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
  function syncClear(input){input.closest('.td74-item-search').querySelector('.td74-item-clear').hidden=!input.value&&!committed(input);}
- function close(keep){host.querySelectorAll('.td74-item-options').forEach(b=>{if(b===keep)return;b.hidden=true;const input=b.parentElement.querySelector('input');input.setAttribute('aria-expanded','false');input.value=committed(input);syncClear(input);});}
- function show(input,all=false){const box=input.closest('.td74-item-search')?.querySelector('.td74-item-options');if(!box)return;close(box);const q=all?'':cleanItem(input.value),options=td74HeldItems(game()),matches=options.filter(v=>!q||cleanItem(v).includes(q)).slice(0,60);box.innerHTML=matches.map(v=>`<button type="button" data-td74-item-choice="${safe(v)}">${safe(v||'None / unknown')}</button>`).join('')||'<p class="note">No matching item.</p>';box.hidden=false;input.setAttribute('aria-expanded','true');syncClear(input);}
+ function close(keep){host.querySelectorAll('.td74-item-options').forEach(b=>{if(b===keep)return;b.hidden=true;const input=b.parentElement.querySelector('input');input.setAttribute('aria-expanded','false');input.value=td78ItemLabel(committed(input));syncClear(input);});}
+ function show(input,all=false){const box=input.closest('.td74-item-search')?.querySelector('.td74-item-options');if(!box)return;close(box);const q=all?'':cleanItem(input.value),options=td74HeldItems(game()),matches=options.filter(v=>!q||cleanItem(v).includes(q)).slice(0,60);box.innerHTML=matches.map(v=>`<button type="button" data-td74-item-choice="${safe(v)}">${safe(td78ItemLabel(v)||'None / unknown')}</button>`).join('')||'<p class="note">No matching item.</p>';box.hidden=false;input.setAttribute('aria-expanded','true');syncClear(input);}
  function choose(input,value){input.value=value;input.dataset.td31Commit='1';try{input.dispatchEvent(new Event('change',{bubbles:true}));}finally{delete input.dataset.td31Commit;}close();}
  const isItem=x=>x.matches('.td74-item-search input[data-field="item"]');
  host.addEventListener('focusin',e=>{if(isItem(e.target)){e.target.select();show(e.target,true);}});

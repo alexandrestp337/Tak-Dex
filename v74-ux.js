@@ -23,14 +23,149 @@ $('planTeam').addEventListener('change',updateOwnEditorLabel);updateOwnEditorLab
 // Returning to the same 6v6 view must not reload the trainer or its edits.
 
 const roster=side=>side==='own'?plannerOwn:plannerOpp;
-function loaded(side,index){const src=roster(side)[index];if(!src?.name||!last)return null;
+function loaded(side,index,transform=true){const src=roster(side)[index];if(!src?.name||!last)return null;
  const present=roster(side).slice(0,index+1).filter(x=>x?.name).length-1;
  const match=(side==='own'?last.own:last.opp)[present];
  if(src.saveStats?.egg)return null;
  if(!td73SamePokemon(match,src)||last.game&&last.game!==$('planGame').value||match.sourceMoves!==undefined&&match.sourceMoves!==td73MoveSignature(src.moves))return null;
  if(match.dataMissing||!match.baseStats)return match;
  const battleStats=td74EntryStats(match.baseStats,src);
- return {...match,level:Number(src.level)||50,heldItem:src.item||'',statAdjustments:{...(src.statAdjustments||{})},battleStats,currentHP:battleStats.hp,friendship:src.saveStats?.friendship,ivs:src.saveStats?.ivs,selectedAbility:td2ResolveAbility(match,src.ability)||null};
+ const profile={...match,saveStats:src.saveStats,trainerProfile:src.trainerProfile,level:Number(src.level)||50,heldItem:src.item||'',statAdjustments:{...(src.statAdjustments||{})},battleStats,
+  currentHP:last.gen===6&&src.saveStats?.level===Number(src.level)?src.saveStats.currentHP:battleStats.hp,
+  friendship:src.saveStats?.friendship,ivs:src.saveStats?.ivs,selectedAbility:td2ResolveAbility(match,src.ability)||null};
+ return transform?sixTransformation(side,index,src,profile)?.effective??profile:profile;
+}
+const gen6=window.takDexGen6Battle;
+const transformationScenarios=new Map(), opponentIdentities=new WeakMap(), pendingForms=new Set();
+let nextOpponentIdentity=0;
+function opponentIdentity(mon){
+ if(!opponentIdentities.has(mon))opponentIdentities.set(mon,++nextOpponentIdentity);
+ return opponentIdentities.get(mon);
+}
+function transformationScenario(key){
+ if(!transformationScenarios.has(key))transformationScenarios.set(key,{});
+ return transformationScenarios.get(key);
+}
+function formName(profile){
+ const name=profile?.battleName||profile?.name||'';
+ const match=/^(.+)-(mega|primal)(?:-([xy]))?$/.exec(name);
+ return match?td41PokemonLabel(match[2]+'-'+match[1]+(match[3]?'-'+match[3]:'')):td41PokemonLabel(name);
+}
+function displayCombatant(mon,profile){
+ if(!profile?.battleForm)return mon;
+ return {...mon,id:profile.battleForm,image:profile.battleImage};
+}
+function memberKey(mon,index){
+ return String(mon.saveStats?.identity||index)+':'+(mon.id||td73IdentityKey(mon));
+}
+function transformationRow(mon,profile,game,side,scenarioKey,key,refresh,{progress,known,staticPrimal=false}={}){
+ if(gameGeneration(game)!==6||!mon||!profile?.id||!gen6)return null;
+ const eligibility={megaUnlocked:gen6.unlocked(game,progress),verifiedForm:known?.form,staticPrimal};
+ const source={...profile,saveStats:mon.saveStats};
+ const legal=gen6.eligible(source,game,eligibility);
+ const options=side==='opp'&&!known?gen6.hypothetical(source,game):legal.filter(option=>option.kind==='mega');
+ const automatic=legal.find(option=>option.kind==='primal')??(known&&legal.find(option=>option.form===known.form));
+ const state=transformationScenario(scenarioKey);
+ let selected=state.mega;
+ if(selected?.memberKey===key&&!options.some(option=>option.form===selected.form)){
+  delete state.mega;
+  selected=null;
+ }
+ const active=selected?.memberKey===key?options.find(option=>option.form===selected.form):null;
+ const option=automatic??active;
+ const dataKey=game+':'+option?.form;
+ if(option&&!td78Gen6Profiles.has(dataKey)&&!pendingForms.has(dataKey)){
+  pendingForms.add(dataKey);
+  td78LoadGen6Profile(option.form,game).then(refresh).catch(()=>{}).finally(()=>pendingForms.delete(dataKey));
+ }
+ return {mon,profile,side,scenarioKey,key,options,automatic,active,selected,
+  effective:option?td78ProjectGen6(profile,option,game,{activationTurn:true}):profile,game,
+  confirmed:option&&td78Gen6Profiles.has(dataKey)};
+}
+function quickTransformations(team){
+ const key=quickBattleContextKey(team),game=team.game;
+ const own=team.pokemon.map((mon,index)=>transformationRow(mon,td33BaseBattleMon(mon),game,'own',key+':own',
+  mon?memberKey(mon,index):'',showBattle,{progress:team.saveLink?.progression}));
+ const targets=doubleMode?[foe,foe2]:[foe];
+ const opponents=targets.map((mon,index)=>transformationRow(mon,td33BaseBattleMon(mon),game,'opp',
+  key+(doubleMode?':double:':':single:')+(doubleMode?targets.map(opponentIdentity).join(','):mon?opponentIdentity(mon):''),
+  mon?opponentIdentity(mon)+':'+index:'',showBattle,{known:mon?.knownBattleForm,staticPrimal:mon?.staticPrimal===true}));
+ return {own,opponents};
+}
+function sixTransformation(side,index,src,profile){
+ const game=$('planGame').value,team=selectedTeam('planTeam');
+ const key=side==='own'?team?.id||TD74_CUSTOM_TEAM:
+  [$('planMode').value,$('planTrainer').value,$('planVersion').value].join(':');
+ return transformationRow(src,profile,game,side,JSON.stringify(['six',side,key,game]),memberKey(src,index),refresh,
+  {progress:side==='own'?team?.saveLink?.progression:null,known:src.knownBattleForm,staticPrimal:src.staticPrimal===true});
+}
+const transformControls=new WeakMap();
+const pendingTransformChoices=new Map();
+function crystal(active,primal,id){
+ const brush=primal?'#ff6377':'url(#'+id+')';
+ return `<svg viewBox="0 0 24 24" aria-hidden="true">${primal?'':`<defs><linearGradient id="${id}" x1="0" x2="1" y1="0" y2="1"><stop stop-color="${active?'#ffb0a2':'#f3c867'}"/><stop offset=".5" stop-color="${active?'#ff526b':'#c5a2ff'}"/><stop offset="1" stop-color="${active?'#b71938':'#6bc8e3'}"/></linearGradient></defs>`}<path d="M12 1 21 7 21 17 12 23 3 17 3 7Z" fill="none" stroke="${brush}" stroke-width="1.5"/><path d="M12 4 19 10 12 20 5 10Z" fill="${brush}"/><path d="M12 4 12 20 5 10Z" fill="${active?'#a91c3a':'#8765c0'}" opacity=".6"/><path d="M5 10H19L12 4Z" fill="#fff" opacity=".36"/></svg>`;
+}
+function formControl(row,name,mode,id){
+ if(!row)return '';
+ const {side,options,automatic,confirmed,active,selected}=row;
+ if(automatic?.kind==='primal')return mode==='single'&&confirmed?
+  `<span class="td78-transform-status" role="status" title="Automatic Primal Reversion">${crystal(true,true,id)}Primal active</span>`:'';
+ if(!options.length&&!automatic)return '';
+ if(automatic)return confirmed?`<span class="td78-transform-status" role="status" title="Verified trainer Mega Evolution">${crystal(true,false,id)}${escape(mode==='double'?formName(row.effective):'Mega active')}</span>`:'';
+ const switching=selected&&selected.memberKey!==row.key;
+ const title=active?'Return to normal-form analysis':side==='opp'?'Preview hypothetical opponent Mega Evolution':'Preview Mega Evolution';
+ const label=mode==='double'?(active&&confirmed?formName(row.effective):name):active?'Mega active':switching?'Switch Mega':'Mega evolve';
+ const caption=mode==='six'&&switching?`<small class="td78-transform-caption">${escape(selected.name)} selected</small>`:'';
+ return `<button type="button" class="td774-secondary" data-td78-transform="${id}" aria-pressed="${!!active}" title="${escape(title)}" aria-label="${escape((side==='own'?'Your Pokémon: ':'Opponent: ')+label+(side==='opp'&&!active?' · Hypothetical':''))}">${crystal(!!active,false,id)}${escape(label)}</button>${caption}`;
+}
+function transformMarkup(own,opp,mode){
+ const groups=[own,opp];
+ const contents=groups.map((rows,side)=>rows.map((row,i)=>formControl(row,formName(row?.mon),mode,'td78-'+mode+'-'+side+'-'+i)).join(''));
+ if(!contents.some(Boolean))return '';
+ return `<div class="td78-transform-row${mode==='double'?' td78-transform-double':''}">${contents.map((content,side)=>
+  `<div class="td78-transform-side">${mode==='double'?`<small>${side===0?'Your Mega':'Opponent Mega'}</small>`:''}${content}</div>`).join('')}</div>`;
+}
+function bindTransformations(host,own,opp,mode){
+ const controls=new Map();
+ [own,opp].forEach((rows,side)=>rows.forEach((row,i)=>{if(row)controls.set('td78-'+mode+'-'+side+'-'+i,row);}));
+ transformControls.set(host,controls);
+}
+function chooseMegaOption(options){
+ if(options.length===1)return Promise.resolve(options[0]);
+ const dialog=document.createElement('dialog');
+ dialog.id='td78Confirmation';
+ dialog.setAttribute('aria-labelledby','td78ConfirmationTitle');
+ dialog.innerHTML=`<form method="dialog"><h3 id="td78ConfirmationTitle">Choose Mega form</h3><div class="buttons">${options.map((option,i)=>
+  `<button class="td774-secondary" value="${i}">${escape(td78ItemLabel(option.stone))}</button>`).join('')}<button class="td774-secondary" value="cancel">Cancel</button></div></form>`;
+ document.body.append(dialog);
+ return new Promise(resolve=>{
+  dialog.addEventListener('close',()=>{const choice=options[dialog.returnValue];dialog.remove();resolve(choice);},{once:true});
+  dialog.showModal();
+ });
+}
+function switchTransformation(host,button){
+ const row=transformControls.get(host)?.get(button.dataset.td78Transform);
+ if(!row)return;
+ const state=transformationScenario(row.scenarioKey);
+ const token=Symbol();
+ pendingTransformChoices.set(row.scenarioKey,token);
+ const render=()=>host===focus?refresh():showBattle();
+ if(row.active){
+  delete state.mega;
+  render();
+  host.querySelector('[data-td78-transform="'+button.dataset.td78Transform+'"]')?.focus({preventScroll:true});
+  return;
+ }
+ chooseMegaOption(row.options).then(async option=>{
+  if(!option)return;
+  const profile=await td78LoadGen6Profile(option.form,row.game);
+  if(pendingTransformChoices.get(row.scenarioKey)!==token||!button.isConnected)return;
+  const next=gen6.activate({},row.key,option);
+  state.mega={...next.mega,name:formName(profile)};
+  render();
+  host.querySelector('[data-td78-transform="'+button.dataset.td78Transform+'"]')?.focus({preventScroll:true});
+ }).catch(()=>td78Confirmation('Could not load Mega form','Check the offline reference or connection.',null))
+  .finally(()=>{if(pendingTransformChoices.get(row.scenarioKey)===token)pendingTransformChoices.delete(row.scenarioKey);});
 }
 const outcomes=window.takDexBattleOutcomes;
 function bestMove(a,d,gen){return outcomes.attacks(a,d,gen)[0]||null;}
@@ -163,14 +298,14 @@ function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=
   return [moveCard(m,a,d,gen,{incoming,battle,outcome,standardOrder,comparison,double})];
  });
 }
-function duelCard(own,foe,a,d,gen,status,context='planner'){
+function duelCard(own,foe,a,d,gen,status,context='planner',transforms=''){
  const battle=context==='battle';
  const attacks=battle?[]:outcomes.attacks(a,d,gen);
  const best=attacks[0], threats=battle?[]:outcomes.threats(d,a,gen);
  const knownOrder=best?.n?.type&&!best.partial?outcomes.orderChance(a,d,best.m,best.n,gen):null;
  const ownSpeed=td2Speed(a,gen),opponentSpeed=td2Speed(d,gen);
  const speedOrder=ownSpeed&&opponentSpeed?Math.sign(ownSpeed-opponentSpeed):null;
- const first=battle?quickOrder(a,d,gen):knownOrder===null?speedOrder:Math.sign(knownOrder-.5);
+ const first=battle?quickOrder(a?.originalForInitiative??a,d?.originalForInitiative??d,gen):knownOrder===null?speedOrder:Math.sign(knownOrder-.5);
  const indicator=first?(battle?'Should strike first':knownOrder===null?'Faster at equal priority':'Strikes first'):
   battle&&first===0?'Speed too close to call':first===0?'Speed tie':'Turn order uncertain';
  const orderSide=first||1;
@@ -180,13 +315,15 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
   const shiny=td71Shiny(p);
   const item=stats?.heldItem||p.item;
   return `<div class="td75-duel-mon td77-duel-mon td77-duel-side-${side} td73-poke-link" role="button" tabindex="0" data-td73-mon="${escape(p.name)}" data-td73-context="${context}">
-   <img class="td77-duel-art" src="${escape(art(p))}" alt="" draggable="false">
-   <strong>${escape(td41PokemonLabel(p.name))}</strong><div class="td77-duel-types">${typeBadges(profile)}</div>
+   <img class="td77-duel-art" src="${escape(art(displayCombatant(p,profile)))}" alt="" draggable="false">
+   <strong>${escape(formName(profile))}</strong><div class="td77-duel-types">${typeBadges(profile)}</div>
    <div class="td77-duel-ability">${td3AbilityText(profile)}</div>
    ${battle?'':`<small class="td31-duel-level">Lv ${Number(stats?.level||p.level)||50}${shiny?' · ✨':''}</small>`}<small class="td77-duel-item">${escape(td78ItemLabel(item))}</small>
   </div>`;
  };
- const order=a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':knownOrder===null?'Based on effective Speed':'For the modeled move pair'}">${indicator}</small></div>`:'';
+ const next=battle?quickOrder(a,d,gen):knownOrder===null?null:Math.sign((outcomes.orderChance(a,d,best.m,best.n,gen,2)??.5)-.5);
+ const changed=Boolean((a?.originalForInitiative||d?.originalForInitiative)&&first&&next&&next!==first);
+ const order=a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':knownOrder===null?'Based on effective Speed':'For the modeled move pair'}">${indicator}</small>${changed?`<small class="td76-turn-order td78-mega-order ${next>0?'player':'opponent'}" data-side="${next>0?'own':'opp'}" title="Predicted order from the following turn">${battle?'Should strike first':'Strikes first'} · Mega</small>`:''}</div>`:'';
 
  const standardOrder=knownOrder??(speedOrder===null?null:(speedOrder+1)/2);
  const outgoing=moveCards(a,d,gen,{battle,ranked:attacks,standardOrder,comparison:best?.n?.type?best.n:null});
@@ -197,14 +334,18 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
   (best.beforeReplyKo>=1-1e-10?' will OHKO before the opponent attacks':' can OHKO before the opponent attacks'):'';
  const moves=battle?`<div class="td74-clash-columns td76-quick-grid"><section><h4>Your attacks</h4>${outgoing.join('')||'<small>No moves entered.</small>'}</section>${a&&d?potentialThreat(a,d,gen):''}</div>`:
  `<div class="td76-duel-grid"><h4>Your attacks</h4><h4>Incoming threats</h4>${Array.from({length:Math.max(1,outgoing.length,incoming.length)},(_,i)=>(outgoing[i]||`<div class="td76-empty-move">${i===0?'<small>No moves entered.</small>':''}</div>`)+(incoming[i]||`<div class="td76-empty-move">${i===0?'<small>No moves entered.</small>':''}</div>`)).join('')}</div>`;
- return `<article class="card td74-clash"><div class="td75-duel-title${battle?'':' td77-duel-six'}">${mon(own,a,'own')}<span class="td75-vs">vs</span>${mon(foe,d,'opp')}</div>${order}${warning?`<aside class="td76-battle-warning"><span aria-hidden="true">⚠</span> ${escape(warning)}</aside>`:''}${opportunity?`<aside class="td76-battle-warning td76-battle-opportunity"><span aria-hidden="true">✓</span> ${escape(opportunity)}</aside>`:''}${status||''}${moves}</article>`;
+ return `<article class="card td74-clash"><div class="td75-duel-title${battle?'':' td77-duel-six'}">${mon(own,a,'own')}<span class="td75-vs">vs</span>${mon(foe,d,'opp')}</div>${transforms}${order}${warning?`<aside class="td76-battle-warning"><span aria-hidden="true">⚠</span> ${escape(warning)}</aside>`:''}${opportunity?`<aside class="td76-battle-warning td76-battle-opportunity"><span aria-hidden="true">✓</span> ${escape(opportunity)}</aside>`:''}${status||''}${moves}</article>`;
 }
 
 function renderFocus(){if(window.td3HoldActive?.())return;const own=roster('own')[ownSelection]||{},foe=roster('opp')[oppSelection]||{};
  if(!own.name||!foe.name){focus.innerHTML='<div class="card"><h3>Select an opponent and a Pokémon</h3><p class="note">Select the opponent first to view your team rankings, then choose a matchup.</p></div>';return;}
- const a=loaded('own',ownSelection),d=loaded('opp',oppSelection),gen=last?.gen||gameGeneration($('planGame').value);
+ const baseA=loaded('own',ownSelection,false),baseD=loaded('opp',oppSelection,false);
+ const transformationA=sixTransformation('own',ownSelection,own,baseA),transformationD=sixTransformation('opp',oppSelection,foe,baseD);
+ const a=transformationA?.effective??baseA,d=transformationD?.effective??baseD,gen=last?.gen||gameGeneration($('planGame').value);
  const status=analysisError?`<p class="note td74-calc-error">${escape(analysisError)} <button type="button" data-td74-retry>Retry</button></p>`:updating?'<p class="note td74-calc-note">Recalculating…</p>':(!a||!d)?'<p class="note td74-calc-note">Matchup data not ready. Retry calculation if it does not load.</p>':'';
- focus.innerHTML=duelCard(own,foe,a,d,gen,status,'planner');
+ const rows=[[transformationA],[transformationD]];
+ focus.innerHTML=duelCard(own,foe,a,d,gen,status,'planner',transformMarkup(...rows,'six'));
+ bindTransformations(focus,...rows,'six');
  restoreMoveDisclosures(focus);
 }
 let battleOwnIndex=null;
@@ -220,7 +361,7 @@ window.td76RenderBattleStrip=function(team,ranked=[]){
   return teamChip(p,i,doubleMode?undefined:ranks.get(p),active,`data-td3-battle-slot="${i}"`,!p||Boolean(p.saveStats?.egg),null,false,false,doubleMode&&active&&ranked.includes(i));
  }).join('')}</div>`;
 };
-window.td3RenderSingleBattle=function(team,target,ranked,gen){
+window.td3RenderSingleBattle=function(team,target,ranked,gen,transformations){
  const host=$('matchups');
  if(window.td3HoldActive?.())return;
  const key=quickBattleContextKey(team),rows=team.pokemon||[];
@@ -235,7 +376,9 @@ window.td3RenderSingleBattle=function(team,target,ranked,gen){
  }
  window.td76RenderBattleStrip(team,ranked);
  const selected=rows[battleOwnIndex];
- host.innerHTML=selected?duelCard(selected,target,td33BaseBattleMon(selected),td33BaseBattleMon(target),gen,'','battle'):'<p>Add Pokémon to your team.</p>';
+ const own=[transformations?.own[battleOwnIndex]],opp=[transformations?.opponents[0]];
+ host.innerHTML=selected?duelCard(selected,target,own[0]?.effective??td33BaseBattleMon(selected),opp[0]?.effective??td33BaseBattleMon(target),gen,'','battle',transformMarkup(own,opp,'single')):'<p>Add Pokémon to your team.</p>';
+ bindTransformations(host,own,opp,'single');
  restoreMoveDisclosures(host);
 };
 battleStrip.addEventListener('click',e=>{
@@ -254,6 +397,8 @@ battleStrip.addEventListener('click',e=>{
 });
 for(const [id,source] of [['matchups','battle'],['td74Focus','planner']]){
  $(id).addEventListener('click',event=>{
+  const transformation=event.target.closest('[data-td78-transform]');
+  if(transformation){switchTransformation($(id),transformation);return;}
   const pair=event.target.closest('[data-td-ux-pair]');
   if(pair){
    doubleSelections.set(quickBattleContextKey(),{pair:pair.dataset.tdUxPair.split(',').map(Number),manual:true});
@@ -274,7 +419,7 @@ $('matchups').addEventListener('toggle',event=>{
 },true);
 function doubleIdentity(p){
  const name=td41PokemonLabel(p.name);
- return `<div><strong>${escape(name)}</strong><div>${typeBadges(p)}</div><button type="button" class="td-ux-combatant-art td73-poke-link" data-td73-mon="${escape(td73IdentityKey(p))}" data-td73-context="battle" aria-label="Open ${escape(name)} in Pokédex"><img src="${escape(art(p))}" alt=""></button></div>`;
+ return `<div><strong>${escape(name)}</strong><div>${typeBadges(p)}</div><button type="button" class="td-ux-combatant-art td73-poke-link" data-td73-mon="${escape(td73IdentityKey(p))}" data-td73-context="battle" aria-label="Open ${escape(name)} in Pokédex"><img src="${escape(art(displayCombatant(p,p)))}" alt=""></button></div>`;
 }
 function doubleSpreadNote(move,actor,opponents,ally,gen){
  if(!spreadTargets.has(move.target)||move.damageClass==='status'||!move.type||move.power===0)return null;
@@ -337,9 +482,9 @@ function reflectDoubleAssignment(assignment,open){
  const details=assignment.querySelector('[data-td-ux-assignment-more]');
  if(details)details.open=open;
 }
-window.tdUxRenderDouble=function(team,opponents,gen){
- const key=quickBattleContextKey(team), mons=team.pokemon.map(p=>p&&!p.saveStats?.egg?
-  {...td33BaseBattleMon(p),shiny:td71Shiny(p)}:null),plans=[];
+window.tdUxRenderDouble=function(team,opponents,gen,transformations){
+ const key=quickBattleContextKey(team), mons=team.pokemon.map((p,i)=>p&&!p.saveStats?.egg?
+  {...(transformations?.own[i]?.effective??td33BaseBattleMon(p)),shiny:td71Shiny(p)}:null),plans=[];
  for(let i=0;i<mons.length;i++)for(let j=i+1;j<mons.length;j++){
   if(!mons[i]||!mons[j])continue;
   const plan=pairPlan(mons[i],mons[j],opponents,gen);
@@ -371,14 +516,18 @@ window.tdUxRenderDouble=function(team,opponents,gen){
   return report.effective>0&&!report.possibleImmune.length;
  }));
  const focusFire=affected?.length===2&&affected.every(targets=>targets.length===1&&targets[0]===affected[0][0]);
+ const ownForms=pair.map(index=>transformations?.own[index]),opponentForms=transformations?.opponents??[];
  host.innerHTML=`${recommended?`<section class="card td-ux-recommended"><h4>Recommended pairs</h4><div>${recommended}</div></section>`:''}
+ ${transformMarkup(ownForms,opponentForms,'double')}
  ${assignments.map(assignment=>doubleAssignment(actors,opponents,assignment,gen,context+'|'+assignment,defense)).join('')}
  ${focusFire?`<details class="td-ux-other-tactics" data-td-ux-more="${escape(context+'|tactics')}"><summary>Other target combinations</summary>
  <p class="note">The cards compare distinct targets. The selected pair also has these modeled actions:</p>
  ${plan.actions.map((action,i)=>`<p class="note">${escape(td41PokemonLabel(actors[i].name))} · <button type="button" class="td76-move-link" data-td76-move="${escape(action.move.name)}">${escape(pretty(action.move.name))}</button> → ${escape(affected[i].map(index=>td41PokemonLabel(opponents[index].name)).join(' + '))}${action.allyRisk>0?' · May hit ally':''}</p>`).join('')}</details>`:''}`;
  restoreMoveDisclosures(host);
+ bindTransformations(host,ownForms,opponentForms,'double');
  for(const assignment of host.querySelectorAll('[data-td-ux-assignment]'))reflectDoubleAssignment(assignment,expandedMoves.has(assignment.dataset.tdUxAssignment));
 };
+window.td78QuickTransformations=quickTransformations;
 function refresh(){updateOwnEditorLabel();renderChips('own');renderChips('opp');renderFocus();mountBattleStats();}
 window.tdUxResumeSixAnalysis=()=>{updateOwnEditorLabel();if(!last||updating)scheduleAnalyze();};
 window.tdUxReplaceSixOpponent=()=>{last=null;userChoseOwn=false;ownSelection=0;oppSelection=td13SelectedOpponent;scheduleAnalyze();};

@@ -18,6 +18,9 @@
   [373,10089,'salamencite'],[15,10090,'beedrillite'],
  ];
  const primals=[[382,10077,'blue-orb','heavy-rain'],[383,10078,'red-orb','harsh-sun']];
+ const forms=new Map([...megas,...primals].map(([base,form])=>[form,base]));
+ const baseForForm=id=>forms.get(Number(id));
+ const battleOnly=(name,id)=>forms.has(Number(id))||/-mega(?:-|$)|-primal$/.test(slug(name));
  const slug=value=>String(value??'').toLowerCase().replaceAll(' ','-');
  function eligible(mon,game,{megaUnlocked=false,verifiedForm=null,staticPrimal=false}={}){
   if(!mon||mon.saveStats?.egg||mon.egg)return [];
@@ -30,6 +33,21 @@
   const primal=oras?primals.filter(([base,form,orb])=>id===base&&(item===orb||staticPrimal&&verifiedForm===form)):[];
   return [...mega.map(([base,form,stone])=>({kind:'mega',base,form,stone})),
    ...primal.map(([base,form,orb,weather])=>({kind:'primal',base,form,orb,weather}))];
+ }
+ function hypothetical(mon,game){
+  if(!mon||mon.saveStats?.egg||mon.egg)return [];
+  const oras=game==='Omega Ruby'||game==='Alpha Sapphire';
+  if(!oras&&game!=='X'&&game!=='Y')return [];
+  return megas.filter(([base,form,stone])=>Number(mon.id)===base&&(oras||form<=10063)&&
+   (stone||(mon.moves||[]).some(move=>slug(move?.name??move)==='dragon-ascent')))
+   .map(([base,form,stone])=>({kind:'mega',base,form,stone,hypothetical:true}));
+ }
+ function unlocked(game,progress){
+  if(progress?.events?.megaUnlocked===true)return true;
+  // The gym immediately preceding the unlock does not prove the event ran.
+  // The next earned badge requires story travel past the unlock.
+  const badge=game==='X'||game==='Y'?'plant':game==='Omega Ruby'||game==='Alpha Sapphire'?'feather':null;
+  return !!badge&&progress?.badges?.some(name=>slug(name)===badge||slug(name)===badge+'-badge');
  }
  function activate(side,memberKey,option){
   if(!option||typeof memberKey!=='string'||!memberKey)return null;
@@ -50,13 +68,14 @@
  // Materialize a battle projection only, with stats supplied by the shared
  // stat calculator. A transformed actor keeps its original save and identity.
  function project(original,option,form,stats,{activationTurn=false}={}){
-  if(!option||original?.id!==option.base||form?.id!==option.form||!form.types?.length||!form.abilities?.length)return null;
+  if(!option||Number(original?.id)!==option.base||form?.id!==option.form||!form.types?.length||!form.abilities?.length)return null;
   const ability=form.abilities[0]?.ability?.name??form.abilities[0];
-  return {...original,battleForm:form.id,types:form.types,abilities:form.abilities,selectedAbility:ability,ability,
+  return {...original,battleForm:form.id,battleName:form.name,battleImage:form.image,
+   baseSpeed:form.baseStats?.speed??original.baseSpeed,types:form.types,abilities:form.abilities,selectedAbility:ability,ability,
    baseStats:form.baseStats,battleStats:stats,weight:form.weight??original.weight,weather:option.weather??original.weather,
    ...(activationTurn&&option.kind==='mega'&&{originalForInitiative:original})};
  }
- const api={eligible,activate,project,trainerForm};
+ const api={eligible,hypothetical,unlocked,battleOnly,baseForForm,activate,project,trainerForm};
  if(typeof module==='object')module.exports=api;
  else root.takDexGen6Battle=api;
 })(globalThis);

@@ -2792,3 +2792,34 @@ main :not(#typeCheckerPage) [data-td14-enabled]{cursor:pointer}
 #td4TeamPlannerPage .td-pln-coverage-group .pills{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:0}
 #td4TeamPlannerPage .td-pln-coverage-group .pill{font-size:.64rem;margin:0;padding:1px 4px}
 #td4TeamPlannerPage .td-pln-no-gain{grid-column:1/-1;color:var(--muted)}
+
+/* Gen VI battle-form controls share the existing secondary action and duel row. */
+.td78-transform-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 0}
+.td78-transform-side{display:grid;gap:4px;min-width:0;align-content:start}
+.td78-transform-side>small{color:var(--muted);font-size:.68rem;text-align:center;font-weight:650}
+#battlePage .td78-transform-double{padding:6px 7px;margin:5px 0;background:var(--panel);border:1px solid var(--edge);border-radius:10px}
+:is(#battlePage,#plannerPage) .td78-transform-row :is(button,.td78-transform-status){
+ box-sizing:border-box;width:100%;min-height:32px;padding:5px 7px;display:flex;align-items:center;justify-content:center;gap:5px;
+ font-size:.75rem;line-height:1.2;font-weight:700;letter-spacing:.01em;
+}
+:is(#battlePage,#plannerPage) .td78-transform-row button{
+ position:relative;isolation:isolate;border:1px solid var(--border,#45414d);
+ background:linear-gradient(110deg,rgba(143,97,220,.10),rgba(224,178,80,.05)),var(--card,#23262e);color:var(--text);
+}
+.td78-transform-row svg{flex:none;width:19px;height:19px;filter:drop-shadow(0 0 3px rgba(173,123,255,.3))}
+:is(#battlePage,#plannerPage) .td78-transform-row .td78-transform-status{border:1px solid;border-radius:8px}
+:is(#battlePage,#plannerPage) .td78-transform-row :is(button[aria-pressed=true],.td78-transform-status){
+ color:#ff7183!important;border-color:#ff5369!important;
+ background:linear-gradient(110deg,rgba(255,72,92,.14),rgba(255,72,92,.045)),var(--card,#23262e)!important;
+ box-shadow:inset 0 0 12px rgba(255,60,85,.13)!important;
+}
+.td78-transform-row :is(button[aria-pressed=true],.td78-transform-status) svg{filter:drop-shadow(0 0 4px rgba(255,70,94,.65))}
+body.light :is(#battlePage,#plannerPage) .td78-transform-row button{background:linear-gradient(110deg,#f5efff,#fffaf0);border-color:#c6b8d8}
+body.light :is(#battlePage,#plannerPage) .td78-transform-row :is(button[aria-pressed=true],.td78-transform-status){
+ color:#aa1739!important;border-color:#aa1739!important;background:linear-gradient(110deg,#ffe3e8,#fff5f6)!important;
+ box-shadow:inset 0 0 9px rgba(170,23,57,.07)!important;
+}
+.td78-transform-row button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.td77-turn-row:has(.td78-mega-order){height:auto;min-height:2rem;align-items:center}
+.td77-turn-row:has(.td78-mega-order) .td76-turn-order{grid-row:1}
+.td77-turn-row:has(.td78-mega-order) [data-side=own]{grid-column:1}
