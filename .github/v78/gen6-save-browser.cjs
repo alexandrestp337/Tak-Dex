@@ -2,6 +2,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {gunzipSync}=require('node:zlib');
 const {chromium}=require('playwright-core');
+const {crc16}=require('../../gen6-save.js');
+const reference=require('../../db74/gen6-save-reference.json');
 const fixtures=[['x','X','Meowstic'],['y','Y','Meowstic'],['or','Omega Ruby','Rotom'],['as','Alpha Sapphire','Rotom']];
 const origin=process.argv[2]||'http://127.0.0.1:18709/';
 const bytes=key=>gunzipSync(fs.readFileSync(__dirname+'/fixtures/gen6/'+key+'.main.gz'));
@@ -61,7 +63,45 @@ const bytes=key=>gunzipSync(fs.readFileSync(__dirname+'/fixtures/gen6/'+key+'.ma
     await page.waitForFunction(()=>navigator.serviceWorker.controller);
     assert.equal(await sync({manual:true}),'unchanged');
     assert.deepEqual(await state(),initial);
-    console.log(game,'extensionless import, party, corruption, wrong edition, source ordering and offline reload passed');
+    await page.context().setOffline(false);
+    const changed=(index,edit)=>{
+     const next=Buffer.from(raw);
+     const [offset,length]=reference.versions[key==='x'||key==='y'?'xy':'ao'].blocks[index];
+     edit(next,offset);
+     next.writeUInt16LE(crc16(next.subarray(offset,offset+length)),next.length-0x200+20+index*8+6);
+     return next.toString('base64');
+    };
+    const stranger=changed(17,(buf,offset)=>{buf[offset]^=1;});
+    const updated=changed(11,(buf,offset)=>{buf[offset+12]|=8;});
+    const returns=await page.evaluate(async ({prior,newer,other})=>{
+     const decode=base64=>Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
+     const options=data=>({teamId:'oracle',bytes:decode(data)});
+     const parse=takDexSaveFormats.parse;
+     let release,entered;
+     const suspended=new Promise(resolve=>{release=resolve;});
+     const blocked=new Promise(resolve=>{entered=resolve;});
+     takDexSaveFormats.parse=async data=>{
+      if(data===earlier.bytes){entered();await suspended;}
+      return parse(data);
+     };
+     const earlier=options(prior);
+     try{
+      const delayed=takDexSaveSync.synchronize({...earlier,manual:true});
+      await blocked;
+      const recent=await takDexSaveSync.synchronize({...options(newer),manual:true});
+      release();
+      const superseded=await delayed;
+      const trainer=await takDexSaveSync.synchronize({...options(other),linked:true}).catch(e=>e.code);
+      return {recent,superseded,trainer};
+     } finally {takDexSaveFormats.parse=parse;}
+    },{prior:raw.toString('base64'),newer:updated,other:stranger});
+    assert.equal(returns.superseded,'superseded');
+    assert.equal(returns.trainer,'TRAINER');
+    assert.notEqual(returns.recent,'unchanged');
+    const final=await state();
+    assert.equal(final.teams.oracle.value.saveLink.progression.badgeCount,4);
+    assert.deepEqual(final.teams.oracle.value.pokemon,party);
+    console.log(game,'extensionless import, party, corruption, wrong edition, manual race, wrong trainer and offline reload passed');
    }finally{await page.close();}
   }
  } finally {await browser.close();}

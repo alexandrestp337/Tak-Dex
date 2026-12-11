@@ -421,3 +421,24 @@ test('Gen VI transformations are battle-only, edition-safe and use pre-Mega init
  assert.deepEqual(mega.eligible({id:383},'Omega Ruby'),[]);
  assert.deepEqual(mega.eligible({id:383,heldItem:'Red Orb'},'Y'),[]);
 });
+
+test('Gen VI hypothetical forms, conservative unlocks and fixed Primal presets',()=>{
+ const model=require('../../gen6-battle');
+ const ids=(mon,game)=>model.hypothetical(mon,game).map(option=>option.form);
+ assert.deepEqual(ids({id:6},'Y'),[10034,10035]);
+ assert.deepEqual(ids({id:150},'X'),[10043,10044]);
+ assert.deepEqual(ids({id:382},'Alpha Sapphire'),[]);
+ assert.deepEqual(ids({id:384,moves:[]},'Alpha Sapphire'),[]);
+ assert.equal(model.unlocked('Y',{badges:['Rumble']}),false);
+ assert.equal(model.unlocked('Y',{badges:['Plant']}),true);
+ assert.equal(model.unlocked('Alpha Sapphire',{badges:['Balance']}),false);
+ assert.equal(model.unlocked('Alpha Sapphire',{badges:['Feather']}),true);
+ assert.equal(model.battleOnly('Mega Charizard X'),true);
+ assert.equal(model.battleOnly('primal-kyogre'),true);
+ assert.equal(model.battleOnly('rotom-wash',10009),false);
+ assert.equal(model.baseForForm(10059),448);
+ assert.equal(model.baseNameForForm('mega-charizard-x'),'charizard');
+ assert.equal(model.trainerForm('Omega Ruby','story','Cave of Origin · Story encounter',{name:'groudon'}).form,10078);
+ assert.equal(model.trainerForm('Alpha Sapphire','story','Cave of Origin · Story encounter',{name:'kyogre'}).form,10077);
+ assert.equal(model.trainerForm('Alpha Sapphire','story','Cave of Origin · Story encounter',{name:'groudon'}),null);
+});
