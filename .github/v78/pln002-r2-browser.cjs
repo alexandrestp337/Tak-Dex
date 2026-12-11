@@ -194,7 +194,8 @@ async function unknown(browser){
   await s.deadline('Start of game');
   await s.page.reload();await s.open();await s.openSlot();
   assert.equal((await s.read()).plan.slots[0].acquisitionStartId,656);
-  assert.match(await s.tile(0).innerText(),/Acquisition timing unverified/);
+  await s.show(s.selected.locator('.td774-route-details'));
+  assert.match(await s.selected.innerText(),/Acquisition timing unverified/);
   mask.sources=false;
   await s.page.reload();await s.open();await s.openSlot();
   await s.acquisitionControl(s.selected).getByText('Aquacorde Town').waitFor();
@@ -245,7 +246,7 @@ async function late(browser){
    await s.page.evaluate(async()=>{
     const key='Black 2:pln002-r2';
     await td78Store.commit(snapshot=>{
-     const plan=td78Store.entry(snapshot,'plans',key).value;
+     const plan=structuredClone(td78Store.entry(snapshot,'plans',key).value);
      plan.slots[0].acquisitionRoute={id:'210|link trade||0|0',startId:210};
      return td78Store.replace(snapshot,'plans',key,plan);
     });

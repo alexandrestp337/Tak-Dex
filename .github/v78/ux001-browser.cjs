@@ -40,6 +40,21 @@ async function fixture(browser,width=412,light=false,order=null,game='Black 2'){
 async function evidence(page,name,width,light){
  if(process.env.TD_UX_EVIDENCE&&width===412)await page.screenshot({path:process.env.TD_UX_EVIDENCE+'/after-'+name+(light?'-light':'-dark')+'.jpg',quality:58});
 }
+async function sharedMoveStyles(locator,light){
+ const cards=await locator.evaluateAll(elements=>elements.map(element=>{
+  const style=getComputedStyle(element),metrics=getComputedStyle(element.querySelector('.td76-move-metrics'));
+  const tone=['safe','danger','neutral'].find(value=>element.classList.contains('td74-effect-'+value));
+  return [tone,style.borderLeftWidth,style.borderLeftColor,metrics.fontSize,metrics.lineHeight,style.borderRadius];
+ }));
+ assert.ok(cards.length);
+ for(const [tone,width,color] of cards){
+  if(tone==='safe')assert.deepEqual([width,color],['3px',light?'rgb(22, 107, 68)':'rgb(87, 202, 146)']);
+  if(tone==='danger')assert.deepEqual([width,color],['3px',light?'rgb(170, 23, 57)':'rgb(255, 113, 131)']);
+  if(tone==='neutral')assert.equal(width,'1px');
+ }
+ assert.equal(new Set(cards.map(card=>card.slice(3).join('|'))).size,1);
+ return cards[0].slice(3);
+}
 async function unsavedFocus(browser,width,light){
  const {page,errors}=await fixture(browser,width,light);
  try{
@@ -170,6 +185,7 @@ async function geometry(browser,width,light){
   }
   const singleSearchGap=await gap();
   const single=one('matchups').locator('.td76-move-card').first();
+  const singleStyles=await sharedMoveStyles(one('matchups').locator('.td76-move-card'),light);
   assert.equal(await single.locator('.td76-move-metrics').isVisible(),true);
   assert.equal(await single.locator('.td76-move-expand').count(),0);
   const title=await single.locator('.td76-move-head').boundingBox();
@@ -228,6 +244,7 @@ async function geometry(browser,width,light){
   assert.equal(firstRows[0].height,firstRows[1].height);
   assert.equal(await row.locator('.td76-move-expand').count(),0);
   assert.equal(await row.locator('.td76-move-metrics:visible').count(),2);
+  assert.deepEqual(await sharedMoveStyles(pair.locator('.td76-move-card:visible'),light),singleStyles);
   if(process.env.TD_UX_EVIDENCE&&width===412)await page.waitForFunction(()=>
    [...document.querySelectorAll('.td-ux-recommended img,.td-ux-combatant-art img')].every(img=>img.naturalWidth>0&&img.src.includes('/official-artwork/')));
   await pair.evaluate(el=>el.scrollIntoView({block:'center'}));await evidence(page,'double',width,light);
@@ -279,6 +296,7 @@ async function geometry(browser,width,light){
   await one('planMode').selectOption('gym');await one('planTrainer').selectOption('Marlon');
   await one('td74OppChips').getByRole('button',{name:'Carracosta'}).click();
   await one('td74Focus').locator('.td76-move-card').first().waitFor();
+  assert.deepEqual(await sharedMoveStyles(one('td74Focus').locator('.td76-move-card'),light),singleStyles);
   assert.equal(await one('td74Focus').locator('.td76-move-score strong').count(),0);
   await badgeRoundTrip(one('td74Focus').locator('.td76-move-card [data-td14-type-mode="offense"]').first());
   await evidence(page,'six-setup',width,light);

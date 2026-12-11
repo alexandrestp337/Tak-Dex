@@ -7,8 +7,8 @@ const baseline=process.env.TD_PLN3_BASELINE==='1',evidence=process.env.TD_PLN3_E
 const mode=process.env.TD_PLN3_CASE;
 const suite=(browser,game,options,body)=>using(browser,game,options,body);
 async function warning(browser){
- for(const physical of baseline?[true]:[true,false])await suite(browser,'Black 2',{},async s=>{
-  const save=makeSave(23,33,50,{mask:255},[{species:500,form:0,pid:500,ability:66,item:0,stats:physical?[120,100,73,88,65,71]:[120,65,73,88,100,71],moves:[7]}]).toString('base64');
+ for(const variant of baseline?['physical']:['physical','special','same','absent'])await suite(browser,'Black 2',{},async s=>{
+  const save=makeSave(23,33,50,{mask:255},[{species:500,form:0,pid:500,ability:66,item:0,stats:variant==='special'?[120,65,73,88,100,71]:[120,100,73,88,65,71],moves:variant==='absent'?[]:[7]}]).toString('base64');
   await s.page.evaluate(async save=>{
    const id='pln002-r2',game='Black 2';
    await takDexSaveSync.synchronize({teamId:id,bytes:Uint8Array.from(atob(save),c=>c.charCodeAt(0))});
@@ -16,27 +16,28 @@ async function warning(browser){
     slots:[{id:500,name:'emboar',types:['fire','fighting'],originPid:500,plannedMoves:[{move:'strength',purpose:'keep'}],manualSlots:[true,true,true,true]},null,null,null,null,null]}));
   },save);
   await s.page.reload();await s.open();await s.openSlot();
-  const row=s.page.locator('#td41MoveSlots [data-td77-planned-move="strength"][data-td77-actual-move="fire-punch"]');
+  const row=s.page.locator('#td41MoveSlots [data-td77-planned-move="strength"]');
+  assert.equal(await row.getAttribute('data-td77-actual-move')||'',variant==='absent'?'':'fire-punch');
   const modal=s.page.locator('#td78Confirmation');
   const select=async()=>{
    const trigger=row.locator('[data-td78-open-move]');
    if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.press('Enter');
-   await row.locator('input').fill('Flamethrower');
-   await row.locator('[data-td45-pick="flamethrower"]').press('Enter');
+   await row.locator('input').fill(variant==='same'?'Fire Punch':'Flamethrower');
+   await row.locator(`[data-td45-pick="${variant==='same'?'fire-punch':'flamethrower'}"]`).press('Enter');
    await modal.waitFor();
    return modal.locator('#td78ConfirmationDetail').innerText();
   };
   const initial=await s.read(),text=await select();
   assert.match(text,/Strength.*HM assignment/);
-  if(physical&&!baseline){
+  if(variant==='physical'&&!baseline){
    assert.match(text,/Lower estimated offensive value than Fire Punch/);
    assert.match(text,/Based on your Pokémon’s actual stats/);
   }else assert.doesNotMatch(text,/Lower estimated offensive value/);
-  console.log('Warning',physical,JSON.stringify(text));
+  console.log('Warning',variant,JSON.stringify(text));
   await modal.getByRole('button',{name:'Cancel'}).press('Enter');
   await modal.waitFor({state:'hidden'});
   assert.deepEqual(await s.read(),initial);
-  if(!baseline&&physical){
+  if(!baseline&&variant==='physical'){
    await select();
    await modal.getByRole('button',{name:'Replace'}).press('Enter');
    await s.page.locator('#td41MoveSlots [data-td77-planned-move="flamethrower"]').waitFor();
@@ -91,6 +92,13 @@ async function battle(browser,width,light){
     if(card.tone.includes('danger'))assert.deepEqual([card.width,card.border],['3px',light?'rgb(170, 23, 57)':'rgb(255, 113, 131)']);
     if(card.tone.includes('neutral'))assert.equal(card.width,'1px');
    }
+   if(evidence){
+    const fs=require('node:fs'),path=`${evidence}/double-${width}-${light?'light':'dark'}-v96.json`;
+    if(fs.existsSync(path)){
+     const protectedFields=rows=>rows.map(({markup,move,tone})=>({markup,move,tone}));
+     assert.deepEqual(protectedFields(cards),protectedFields(JSON.parse(fs.readFileSync(path))));
+    }
+   }
   }
   if(evidence){
    const fs=require('node:fs'),path=`${evidence}/double-${width}-${light?'light':'dark'}`;
@@ -98,7 +106,64 @@ async function battle(browser,width,light){
    await assignment.screenshot({path:path+(baseline?'-v96.jpg':'-r3.jpg'),quality:76});
   }
   console.log(width,light?'light':'dark','Double fixture verified');
+  if(!baseline&&width===412&&!light)await battleEdges(page);
  });
+}
+async function battleEdges(page){
+ const cards=page.locator('#matchups [data-td-ux-assignment]');
+ const surf=cards.first().locator('.td76-move-card').filter({has:page.getByRole('button',{name:'Surf',exact:true})}).locator('.td76-spread-note');
+ const change=async variant=>page.evaluate(({variant})=>{
+  const [golduck,espeon]=current.pokemon;
+  if(variant==='immune')current.pokemon[1]={...espeon,name:'vaporeon',id:134,types:['water'],abilities:['water-absorb']};
+  if(variant==='unknown')current.pokemon[1]={...espeon,name:'mantine',id:226,types:['water','flying'],abilities:['swift-swim','water-absorb'],ability:''};
+  if(variant==='focus'){
+   current.pokemon[1]={...espeon,types:['psychic']};
+   for(const mon of current.pokemon)mon.moves=[golduck.moves.find(move=>move.name==='Psychic')];
+   foe={...foe,name:'garbodor',types:['poison'],abilities:['stench']};
+   foe2={...foe2,name:'liepard',types:['dark'],abilities:['limber']};
+  }
+  if(variant==='neutral'){
+   for(const mon of [golduck,espeon,foe,foe2]){mon.types=['normal'];mon.abilities=[];}
+  }
+  if(variant==='one')golduck.types=['ghost'];
+  if(variant==='missing')espeon.types=[];
+  if(variant==='quad'){
+   golduck.types=['bug','steel'];espeon.types=['water','rock'];
+   foe.types=['fire'];foe2.types=['fire'];
+  }
+  if(variant==='distinct'){
+   golduck.types=['poison'];golduck.abilities=['levitate'];
+   foe={...foe,name:'excadrill',types:['ground'],abilities:['mold-breaker']};
+   foe2={...foe2,name:'marowak',types:['ground'],abilities:['rock-head']};
+  }
+  showBattle();
+ },{variant});
+ assert.equal(await page.locator('.td-ux-other-tactics').count(),0);
+ for(const [variant,label] of [['immune','Hits both opponents'],['unknown','Hits both opponents · May hit ally']]){
+  await change(variant);
+  const more=cards.first().locator('summary');
+  if(!await surf.isVisible())await more.press('Enter');
+  assert.equal(await surf.innerText(),label);
+  assert.equal(await surf.evaluate(el=>el.classList.contains('td76-spread-ally')),variant==='unknown');
+ }
+ await change('focus');
+ const tactics=page.locator('.td-ux-other-tactics');
+ await tactics.locator('summary').press('Enter');
+ assert.match(await tactics.innerText(),/Psychic → Garbodor.*Psychic → Garbodor/s);
+ assert.equal(await page.locator('.td76-spread-note').count(),0);
+ await change('neutral');
+ const defense=cards.first().locator('.td76-double-defense');
+ assert.equal(await defense.count(),0);
+ await change('one');
+ assert.match(await defense.innerText(),/Normal.*Immune.*No non-neutral STAB/s);
+ await change('missing');
+ assert.match(await defense.innerText(),/Types unavailable/);
+ await change('quad');
+ assert.equal(await defense.locator('.td76-defense-type').count(),2);
+ assert.match(await defense.innerText(),/Fire.*4×.*Fire.*¼×/s);
+ await change('distinct');
+ assert.match(await defense.innerText(),/Ground.*2×.*Excadrill.*Ground.*Immune.*Marowak/s);
+ console.log('Double spread immunity, uncertainty, focus fire, defensive edge cases and collapse passed');
 }
 async function acquisition(browser,width,light){
  await suite(browser,'Black 2',{width,light},async s=>{
@@ -118,6 +183,13 @@ async function acquisition(browser,width,light){
   assert.deepEqual(await buttons.evaluateAll(els=>els.map(el=>Number(el.dataset.td78AcquisitionStage))),[328,329,330]);
   assert.equal(await dialog.locator('[aria-pressed=true]').innerText(),'Obtain Trapinch');
   assert.equal(await dialog.locator('[aria-pressed=true]').evaluate(el=>el===document.activeElement),true);
+  const [selectedColor,unselectedColor,buttonHeights]=await buttons.evaluateAll(items=>[
+   ...items.slice(0,2).map(item=>getComputedStyle(item).borderColor),
+   items.map(item=>item.getBoundingClientRect().height),
+  ]);
+  assert.notEqual(selectedColor,unselectedColor);
+  assert.equal(new Set(buttonHeights).size,1);
+  assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth),true);
   assert.equal(await dialog.locator('select,[data-route-id]').count(),0);
   const trapinch=buttons.nth(0).locator('..');
   assert.match(await trapinch.innerText(),/Desert Resort.*Obtain at Lv\. 21.*Reversal Mountain/s);
@@ -127,6 +199,17 @@ async function acquisition(browser,width,light){
   await s.page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   assert.equal(await control(s.preview).evaluate(el=>el===document.activeElement),true);
+  if(width===412&&!light){
+   await control(s.preview).press('Enter');
+   await s.page.mouse.click(1,1);
+   await dialog.waitFor({state:'hidden'});
+   await control(s.preview).press('Enter');
+   await dialog.getByRole('button',{name:/^Desert Resort/}).first().click();
+   await s.page.locator('#mapsPage').waitFor();
+   await s.page.waitForFunction(()=>document.querySelector('#mapsPage [data-map-game="Black 2"]')?.dataset.selection);
+   await s.page.locator('#backMaps').press('Enter');
+   await control(s.preview).getByText('Obtain Trapinch').waitFor();
+  }
   await control(s.preview).press('Enter');
   await dialog.getByRole('button',{name:'Obtain Vibrava',exact:true}).press('Enter');
   await control(s.preview).getByText('Obtain Vibrava').waitFor();
