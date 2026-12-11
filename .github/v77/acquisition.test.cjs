@@ -290,3 +290,65 @@ test('Generation V link trades preserve exact stages and the C-Gear gate',()=>{
  const johto=require('../../db74/e-crystal.json');
  assert.ok(!data.plannerRoutes('Crystal',{id:55,name:'golduck'},johto).some(r=>r.initial.kind==='link-trade'));
 });
+
+test('Planner composes the edition-specific first starter gifts and verified evolution edges',()=>{
+ const graph=require('../../db74/gen6-evolutions.json');
+ for(const [game,file,groups,place] of [
+  ['X','x',[[650,652],[653,655],[656,658]],'Aquacorde Town'],
+  ['Y','y',[[650,652],[653,655],[656,658]],'Aquacorde Town'],
+  ['Omega Ruby','omega-ruby',[[252,254],[255,257],[258,260]],'Route 101'],
+  ['Alpha Sapphire','alpha-sapphire',[[252,254],[255,257],[258,260]],'Route 101']
+ ]){
+  const pack={...require('../../db74/e-'+file+'.json'),gen6Evolutions:graph};
+  for(const [base,final] of groups){
+   const route=data.plannerRoutes(game,{id:final},pack)[0];
+   assert.equal(route.startId,base);
+   assert.equal(route.initial.place,place);
+   assert.equal(route.initial.minLevel,5);
+   assert.equal(route.rank,0);
+   assert.deepEqual(Array.from(route.steps,edge=>edge.level),[16,36]);
+   const conflict=data.plannerRoutes(game,{id:final},pack,[],undefined,{
+    claimedChoices:{[route.initial.choice]:groups.find(([other])=>other!==base)[0]}
+   }).find(candidate=>candidate.id===route.id);
+   assert.equal(data.routeEvidence(conflict,9),'conditional');
+  }
+  if(game.endsWith('Ruby')||game.endsWith('Sapphire')){
+   assert.equal(data.plannerRoutes(game,{id:152},pack).some(route=>route.rank===0),false);
+  }
+ }
+});
+test('A known lineage preserves intent when evidence and individual requirements are absent',()=>{
+ const pack={...require('../../db74/e-y.json'),entries:{},gen6Evolutions:require('../../db74/gen6-evolutions.json')};
+ assert.equal(data.plannerRoutes('Y',{id:658},pack).length,0);
+ const intended=data.plannerRoutes('Y',{id:658},pack,[],undefined,{intent:true});
+ const route=data.selectPlannerRoute(intended,undefined,656);
+ assert.equal(route.rank,null);
+ assert.equal(route.initial.method,undefined);
+ assert.equal(data.routeEvidence(route,Infinity),'unknown');
+ assert.deepEqual(Array.from(route.steps,edge=>edge.level),[16,36]);
+ const partial=data.plannerRoutes('Y',{id:658},{...pack,gen6Evolutions:{657:pack.gen6Evolutions[657]}},[],undefined,{intent:true});
+ assert.deepEqual(Array.from(data.selectPlannerRoute(partial,undefined,656).steps,edge=>[edge.level,edge.verified]),[[16,undefined],[null,false]]);
+});
+test('A native late route remains primary while explicit donor and NPC routes keep their evidence',()=>{
+ const pack=require('../../db74/e-black-2.json');
+ for(const id of [117,210,274]){
+  const routes=data.plannerRoutes('Black 2',{id},pack);
+  const native=data.selectPlannerRoute(routes,undefined,undefined,9);
+  const donor=routes.find(route=>route.initial.kind==='link-trade');
+  assert.equal(native.rank,10);
+  assert.equal(data.routeEvidence(native,9),'late');
+  assert.equal(data.routeEvidence(native,10),'within');
+  assert.ok(donor);
+  assert.equal(data.selectPlannerRoute(routes,donor.id,donor.startId,10),donor);
+  assert.equal(data.routeEvidence(donor,10),'conditional');
+  assert.equal(data.selectPlannerRoute([native],donor.id,donor.startId,10),undefined);
+ }
+ const y={...require('../../db74/e-y.json'),gen6Evolutions:require('../../db74/gen6-evolutions.json')};
+ const npc=data.plannerRoutes('Y',{id:208},y).find(route=>route.initial.method==='in-game trade');
+ assert.match(npc.initial.note,/Luvdisc/);
+ assert.equal(data.routeEvidence(npc,1),'within');
+ const electivire=data.plannerRoutes('Y',{id:466},y).find(route=>route.startId===125);
+ assert.match(electivire.steps[0].requirement,/Electirizer.*trade partner.*Battle Maison.*32 BP/);
+ assert.equal(electivire.rank,10);
+ assert.equal(data.routeEvidence(electivire,10),'conditional');
+});

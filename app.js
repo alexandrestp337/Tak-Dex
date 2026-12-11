@@ -7523,13 +7523,15 @@ document.addEventListener('keydown',event=>{
   if(!pair.length)return `<button type="button" class="td4-planned-slot td42-plan-tile" data-td4-slot="${i}"><strong>＋ Slot ${i+1}</strong></button>`;
   const [from,to]=pair;
   const stageRoute=route;
+  const startId=intendedStart(p)??stageRoute?.startId;
+  const start=startId&&startId!==p.id?stageRoute?.startName||pack?.mons.find(([id])=>id===startId)?.[1]:null;
   const display=mon=>owned&&sameMon(mon,owned)?{...mon,image:owned.image||mon.image,shiny:td71Shiny(owned)}:mon;
   const artwork=to?planArtwork(display(from))+evolutionArrow(from,to,route)+planArtwork(display(to),true):planArtwork(display(from),true);
   const actualCue=owned&&!pair.some(mon=>sameMon(mon,owned))?
    '<small class="td78-actual-stage">Actual · '+safe(td41PokemonLabel(owned.name))+'</small>':'';
   const lock=p.locked?plannerLockIcon('td81-plan-lock')+'<span class="td773-sr-only">Locked</span>':'';
   const status=safe(progressFor(p));
-  return `<button type="button" class="td4-planned-slot td42-plan-tile" data-td4-slot="${i}" data-td77-hold>${lock}<div class="td42-mon-pair">${artwork}</div><div class="td772-plan-status">${actualCue}<small>${status}</small>${p.fulfilledPid==null&&stageRoute?.steps.length&&stageRoute.initial.kind!=='owned'?`<small>Obtain ${safe(td41PokemonLabel(stageRoute.startName))}</small>`:''}${p.fulfilledPid==null&&stageRoute&&!routeFits(stageRoute)?`<small class="${routeTone(routeStatus(stageRoute))}">${safe(routeRestriction(stageRoute))}</small>`:''}</div><div class="td42-tile-moves">${alignedMoves(p,i).map(tileMove).join('')}</div></button>`;
+  return `<button type="button" class="td4-planned-slot td42-plan-tile" data-td4-slot="${i}" data-td77-hold>${lock}<div class="td42-mon-pair">${artwork}</div><div class="td772-plan-status">${actualCue}<small>${status}</small>${p.fulfilledPid==null&&start&&stageRoute?.initial.kind!=='owned'?`<small>Obtain ${safe(td41PokemonLabel(start))}</small>`:''}${p.fulfilledPid==null&&stageRoute&&!routeFits(stageRoute)?`<small class="${routeTone(routeStatus(stageRoute))}">${safe(routeRestriction(stageRoute))}</small>`:''}</div><div class="td42-tile-moves">${alignedMoves(p,i).map(tileMove).join('')}</div></button>`;
  });
  const existing=[...grid.querySelectorAll(':scope > [data-td4-slot]')];
  // Refresh tiles without detaching the active editor and its focused search field.
@@ -8600,7 +8602,7 @@ document.addEventListener('keydown',event=>{
  const selected=sameMon(activePlan,d);
  const rows=routeOptions(selected?priorPlan:d,true,i,undefined,true);
  const preference=selected?routePreference(priorPlan):{};
- const route=rows.find(row=>row.id===routeId)||selectRoute(rows,preference.id,preference.startId)||rows[0];
+ const route=rows.find(row=>row.id===routeId)||selectRoute(rows,preference.id,preference.startId);
  const conflict=ownershipConflict(d,i);
  const familyWarning=state.slots.some((p,slot)=>slot!==i&&p&&redundantFamily(d,p));
  const previous=selected?baseline:activePlan;
@@ -8946,7 +8948,7 @@ document.addEventListener('keydown',event=>{
    const completedStage=evolvedBeyondTarget(p,slot)?.id??(p.fulfilledStage||(route?.initial.kind==='owned'?member?.id:0));
    const completed=completedStage?route?.steps.findIndex(step=>step.id===completedStage)??-1:-1;
    const evolved=Number(completedStage)>0&&lineage(completedStage).has(Number(learner.id));
-   const projected=route?!routeFits(route,cap):timing.rank>deadline;
+   const projected=route?routeStatus(route,cap)==='late':timing.rank>deadline;
    const needs=route?route.steps.slice(completed+1).filter(step=>step.resource).map(step=>({item:step.resource,requirement:step.requirement})):
     p.acquisitionRoute?[]:[{item:data.evolutionItem(timing),requirement:timing.path?.requirement}].filter(step=>step.item);
    const mon=td41PokemonLabel(learner.name);

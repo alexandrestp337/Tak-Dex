@@ -2320,8 +2320,11 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   if(level)return {parent,rank:0,level,requirement};
   if(/^Trade\b/i.test(requirement)){
    const item=/holding (?:an? )?(.+)$/i.exec(requirement)?.[1];
-   return {parent,rank:item?null:0,level:0,conditional:true,
-    requirement:requirement+(item?' · Item source unverified for this edition':'')+' · Requires a trade partner'};
+   // X/Y Electirizer: https://bulbapedia.bulbagarden.net/wiki/Electirizer
+   const maison=isKalos(game)&&item==='Electirizer';
+   const source=maison?' · Battle Maison after the League · 32 BP':item?' · Item source unverified for this edition':'';
+   return {parent,rank:maison?10:item?null:0,level:0,conditional:true,
+    ...(maison&&{resource:'electirizer'}),requirement:requirement+' · Requires a trade partner'+source};
   }
   return intent?{parent,verified:false,rank:null,level:null,requirement:gen6EvolutionRequirement(game,requirement)+' · Evolution timing unverified'}:null;
  }
@@ -3473,7 +3476,9 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  }
  function selectPlannerRoute(routes,id,startId,deadline=Infinity,cap=Infinity){
   const scoped=startId==null?routes:routes.filter(route=>route.startId===Number(startId));
-  return scoped.find(route=>route.id===id)||scoped.find(route=>routeEvidence(route,deadline,cap)==='within')||scoped[0];
+  const exact=scoped.find(route=>route.id===id);
+  if(exact||/^\d+\|(?:link trade|trade or transfer)\|/.test(id||''))return exact;
+  return scoped.find(route=>routeEvidence(route,deadline,cap)==='within')||scoped[0];
  }
  function plannerRoutes(game,target,pack,owned=[],resolve=lookup,{intent=false,claimedChoices={}}={}){
   if(!pack?.mons||!target?.id)return [];

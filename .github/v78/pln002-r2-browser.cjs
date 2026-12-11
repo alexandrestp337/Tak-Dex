@@ -1,14 +1,16 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright-core');
+const {makeSave}=require('../v76/fixtures.cjs');
 const origin=process.argv[2]||'http://127.0.0.1:18826/';
 const id='pln002-r2',stateKey='takdex-v78-state-v1';
 const evidence=process.env.TD_PLN2_EVIDENCE;
 const focus=process.env.TD_PLN2_CASE;
+const stage=process.env.TD_PLN2_CAPTURE_LABEL||'r2';
 const pick=(rows,n)=>rows.find(row=>row.id===n);
 
-async function fixture(browser,game,{width=412,light=false,mask={}}={}){
- const page=await browser.newPage({viewport:{width,height:850},serviceWorkers:'block',reducedMotion:'reduce'});
+async function fixture(browser,game,{width=412,light=false,mask={},offline=false}={}){
+ const page=await browser.newPage({viewport:{width,height:850},serviceWorkers:offline?'allow':'block',reducedMotion:'reduce'});
  page.setDefaultTimeout(18000);
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
@@ -16,14 +18,14 @@ async function fixture(browser,game,{width=412,light=false,mask={}}={}){
   const url=route.request().url();
   if(!url.startsWith(origin))return route.abort();
   const name=new URL(url).pathname.split('/').at(-1);
-  if(mask.sources&&name==='e-y.json'){
+  if(mask.sources&&!offline&&name==='e-y.json'){
    const value=structuredClone(require('../../db74/e-y.json'));
    for(const species of [656,657,658])delete value.entries[species];
    return route.fulfill({json:value});
   }
   if(mask.evolution&&name==='gen6-evolutions.json'){
    const value=structuredClone(require('../../db74/gen6-evolutions.json'));
-   delete value[658];
+   value[658]=[657,['Training condition unverified in the source record.']];
    return route.fulfill({json:value});
   }
   return route.continue();
@@ -65,7 +67,7 @@ async function fixture(browser,game,{width=412,light=false,mask={}}={}){
  },{id,game,stateKey});
  const stored=async(slot,target,start)=>page.waitForFunction(({id,game,stateKey,slot,target,start})=>{
   const data=JSON.parse(localStorage.getItem(stateKey)).plans[game+':'+id]?.value.slots[slot];
-  return data?.id===target&&(start==null||data.acquisitionStartId===start);
+  return data?.id===target&&(start==null||(data.acquisitionStartId??data.acquisitionRoute?.startId)===start);
  },{id,game,stateKey,slot,target,start});
  const apply=async(slot,target,start)=>{
   await preview.locator('[data-td63-manual-select]').press('Enter');
@@ -105,7 +107,21 @@ async function fixture(browser,game,{width=412,light=false,mask={}}={}){
    id:Number(row.dataset.candidateId),status:row.dataset.td78DeadlineStatus,score:Number(row.dataset.score)
   })));
  };
- await page.goto(origin);await open();await openSlot();
+ await page.goto(origin);
+ if(offline){
+  await page.waitForFunction(()=>navigator.serviceWorker.controller);
+  if(mask.sources){
+   const masked=structuredClone(require('../../db74/e-y.json'));
+   for(const species of [656,657,658])delete masked.entries[species];
+   await page.evaluate(async masked=>{
+    const cache=await caches.open('takdex-encounter-catalog-v55');
+    await cache.put('takdex-encounters-v55/y.json',new Response(JSON.stringify({...masked,game:'Y'}),{headers:{'content-type':'application/json'}}));
+   },masked);
+   await page.reload();
+   await page.waitForFunction(()=>navigator.serviceWorker.controller);
+  }
+ }
+ await open();await openSlot();
  return {page,errors,tile,search,preview,selected,find,read,apply,open,openSlot,stored,chooseSource,changeTarget,deadline,filter,show,allCandidates,candidates};
 }
 async function using(browser,game,options,body){
@@ -119,10 +135,14 @@ async function paths(browser){
   assert.equal(new Set(rows.map(row=>row.id)).size,rows.length);
   assert.equal(Number((await s.page.locator('#td4CandidateStatus').innerText()).split(' ')[0]),rows.length);
   for(const intermediate of [75,247,329,444,657,696])assert.equal(pick(rows,intermediate),undefined);
+  assert.equal(await s.find('froakie'),'within');
+  assert.ok(await s.preview.locator('[data-td63-manual-select]').isVisible());
   assert.equal(await s.find('greninja'),'within');
   assert.match(await s.preview.locator('.td78-route-picker summary').innerText(),/Obtain Froakie.*Aquacorde/s);
   await s.apply(0,658,656);
   assert.match(await s.tile(0).innerText(),/Greninja.*Obtain Froakie/s);
+  const occupied=await s.allCandidates();
+  assert.ok(occupied.some(row=>pick(rows,row.id)&&pick(rows,row.id).score!==row.score),'occupied ranking evaluates replacement');
   const details=s.selected.locator('.td774-route-details');
   await s.show(details);
   assert.match(await details.innerText(),/Froakie → Frogadier \(Lv. 16\) → Greninja \(Lv. 36\)/);
@@ -181,7 +201,21 @@ async function unknown(browser){
  await using(browser,'Y',{mask:{sources:true,evolution:true}},async s=>{
   await s.find('greninja');await s.chooseSource(s.preview,656,'unverified');await s.apply(0,658,656);
   await s.show(s.selected.locator('.td774-route-details'));
-  assert.match(await s.selected.innerText(),/Level 16.*Evolution requirement unverified/s);
+  assert.match(await s.selected.innerText(),/Lv\. 16.*Evolution timing unverified/s);
+ });
+ await using(browser,'Y',{offline:true,mask:{sources:true}},async s=>{
+  assert.equal(await s.find('greninja'),'unknown');
+  await s.chooseSource(s.preview,656,'unverified');
+  await s.apply(0,658,656);
+  await s.page.context().setOffline(true);
+  try{
+   await s.page.reload();await s.open();await s.openSlot();
+   assert.equal((await s.read()).plan.slots[0].acquisitionStartId,656);
+   await s.show(s.selected.locator('.td774-route-details'));
+   assert.match(await s.selected.innerText(),/Froakie → Frogadier \(Lv. 16\) → Greninja \(Lv. 36\)/);
+   assert.match(await s.selected.innerText(),/Acquisition timing unverified/);
+  }finally{await s.page.context().setOffline(false);}
+  console.log('Worker-backed offline reload retained the unverified Froakie path');
  });
 }
 async function starters(browser){
@@ -229,9 +263,51 @@ async function geometry(browser){
   assert.equal(await s.page.evaluate(()=>document.documentElement.scrollWidth),width);
   if(evidence){
    fs.mkdirSync(evidence,{recursive:true});
-   await dialog.screenshot({path:`${evidence}/lucario-${width}-${light?'light':'dark'}.jpg`,quality:72});
+   await dialog.screenshot({path:`${evidence}/lucario-${stage}-${width}-${light?'light':'dark'}.jpg`,quality:72});
+  }
+  await dialog.locator('[data-td78-evolution-cancel]').press('Enter');
+  if(evidence&&stage==='r2'){
+   await s.openSlot(1);
+   await s.find('greninja');await s.apply(1,658,656);
+   const route=s.selected.locator('.td774-route-details');
+   await s.show(route);
+   await s.selected.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+   await s.selected.screenshot({path:`${evidence}/greninja-r2-${width}-${light?'light':'dark'}.jpg`,quality:72});
   }
   console.log(width,light?'light':'dark','Lucario, Riolu, native gift and planned evolution controls passed');
+ });
+}
+async function identity(browser){
+ await using(browser,'Black 2',{},async s=>{
+  const data=makeSave(23,61,44,{mask:15},[{species:500,form:0,pid:500,ability:66,item:303,moves:[70,53]}]).toString('base64');
+  assert.equal(await s.page.evaluate(({id,data})=>takDexSaveSync.synchronize({
+   teamId:id,bytes:Uint8Array.from(atob(data),char=>char.charCodeAt(0))
+  }),{id,data}),'updated');
+  await s.page.locator('#td4Seed').press('Enter');
+  await s.page.locator('#td78Confirmation').getByRole('button',{name:'Reset',exact:true}).press('Enter');
+  await s.stored(0,500);await s.openSlot();
+  const original=await s.read();
+  await s.find('pignite');
+  const action=s.preview.locator('[data-td63-manual-select]');
+  const modal=s.page.locator('#td78Confirmation');
+  await action.press('Enter');
+  await modal.getByText(/actual Emboar stays on your team/).waitFor();
+  await modal.getByRole('button',{name:'Cancel'}).press('Enter');
+  await modal.waitFor({state:'hidden'});
+  assert.deepEqual(await s.read(),original);
+  await action.press('Enter');
+  await modal.getByRole('button',{name:'Plan',exact:true}).press('Enter');
+  await s.stored(0,499);
+  assert.deepEqual((await s.read()).party,original.party);
+  await s.page.reload();await s.open();await s.openSlot();
+  assert.equal((await s.read()).plan.slots[0].id,499);
+  await s.changeTarget(0,500);
+  assert.deepEqual((await s.read()).party,original.party);
+  await s.openSlot(1);
+  await s.find('vaporeon');await s.apply(1,134,133);
+  await s.changeTarget(1,135,133);
+  assert.match(await s.tile(1).innerText(),/Jolteon.*Obtain Eevee/s);
+  console.log('Imported Emboar identity, independent Pignite cancel/reload, and Eevee branch switching passed');
  });
 }
 async function electivire(browser){
@@ -240,14 +316,14 @@ async function electivire(browser){
   assert.equal(await s.find('electivire'),'conditional');
   await s.show(s.preview.locator('.td774-route-details'));
   assert.match(await s.preview.innerText(),/Electabuzz.*Electirizer/s);
-  assert.match(await s.preview.innerText(),/Requires a trade partner/);
+  assert.match(await s.preview.innerText(),/Requires a trade partner.*Battle Maison.*32 BP/s);
   console.log('Electric filter and Electivire conditional evolution passed');
  });
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
-  const cases={paths,unknown,starters,late,geometry,electivire};
+  const cases={paths,unknown,starters,late,geometry,identity,electivire};
   for(const [name,run] of Object.entries(cases))if(!focus||focus===name)await run(browser);
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

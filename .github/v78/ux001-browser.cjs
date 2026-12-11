@@ -155,6 +155,10 @@ async function geometry(browser,width,light){
    assert.equal(await heading.evaluate(el=>el.closest('.page')?.style.getPropertyValue('--td-type-return-space')||''),'');
    assert.ok(Math.abs(bounds.y-12)<1&&bounds.y+bounds.height<fixed.y,JSON.stringify({bounds,fixed}));
    const backBounds=await contextBack.boundingBox();
+   if(process.env.TD_PLN2_EVIDENCE){
+    const panel=contextBack.locator('..');
+    await panel.screenshot({path:`${process.env.TD_PLN2_EVIDENCE}/type-back-${width}-${light?'light':'dark'}.jpg`,quality:72});
+   }
    const headerBounds=await heading.locator('..').boundingBox();
    assert.ok(backBounds.x>=bounds.x+bounds.width&&backBounds.x+backBounds.width<=headerBounds.x+headerBounds.width+1);
    await contextBack.click();
@@ -175,13 +179,6 @@ async function geometry(browser,width,light){
   await evidence(page,'single',width,light);
   await badgeRoundTrip(single.locator('[data-td14-type-mode="offense"]'));
   await badgeRoundTrip(one('matchups').locator('.td77-duel-side-opp [data-td14-types]').first(),true);
-  await single.locator('[data-td14-type-mode="offense"]').click();
-  await one('backTypeChecker').click();
-  await one('morePage').waitFor();
-  await page.evaluate(()=>tdUxOpenTypeChecker());
-  assert.equal(await page.locator('[data-td-type-back]').count(),0);
-  await one('backTypeChecker').click();
-  await one('battleTab').click();
   assert.match(await single.locator('.td76-move-metrics').innerText(),/PWR.*ACC/s);
   await evidence(page,'single-expanded',width,light);
   const remembered=await page.evaluate(()=>{window.scrollTo(0,185);return scrollY;});
@@ -329,6 +326,21 @@ async function geometry(browser,width,light){
   assert.equal(await nav.locator('.td-ux-nav-primary button').nth(2).getAttribute('data-shortcut'),'map');
   await theme.click();
   assert.equal(await page.evaluate(()=>document.body.classList.contains('light')),!light);
+  await one('battleTab').click();
+  await one('singleMode').click();
+  await one('foeInput').fill('Drapion');
+  await one('foeResults').getByRole('option',{name:'Drapion',exact:true}).click();
+  const contextual=one('matchups').locator('.td76-move-card [data-td14-type-mode="offense"]').first();
+  await contextual.click();
+  await page.locator('[data-td-type-back]').waitFor();
+  await one('backTypeChecker').click();
+  await one('openTypeChecker').click();
+  await one('typeCheckGame').selectOption('Black 2');
+  await page.locator('[data-tc-type="electric"]').click();
+  await page.locator('[data-td-type-section="defense"] h3').first().waitFor();
+  assert.equal(await page.locator('[data-td-type-back]').count(),0);
+  await one('backTypeChecker').click();
+  await one('morePage').waitFor();
   assert.deepEqual(errors,[]);
   console.log(width,light?'light':'dark','geometry, paired rows, contextual return, customization and persistence passed');
  }finally{await page.close();}
