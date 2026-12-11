@@ -27,16 +27,31 @@ function loaded(side,index,transform=true){const src=roster(side)[index];if(!src
  const present=roster(side).slice(0,index+1).filter(x=>x?.name).length-1;
  const match=(side==='own'?last.own:last.opp)[present];
  if(src.saveStats?.egg)return null;
- if(!td73SamePokemon(match,src)||last.game&&last.game!==$('planGame').value||match.sourceMoves!==undefined&&match.sourceMoves!==td73MoveSignature(src.moves))return null;
+ if((!td73SamePokemon(match,src)&&match?.legacyForm!==(src.id||td73IdentityKey(src)))||last.game&&last.game!==$('planGame').value||match.sourceMoves!==undefined&&match.sourceMoves!==td73MoveSignature(src.moves))return null;
  if(match.dataMissing||!match.baseStats)return match;
- const battleStats=td74EntryStats(match.baseStats,src);
- const profile={...match,saveStats:src.saveStats,trainerProfile:src.trainerProfile,level:Number(src.level)||50,heldItem:src.item||'',statAdjustments:{...(src.statAdjustments||{})},battleStats,
+ const battleStats=td74EntryStats(match.baseStats,match.legacyForm?{...src,saveStats:null}:src);
+ const profile={...match,saveStats:match.legacyForm?null:src.saveStats,trainerProfile:src.trainerProfile,level:Number(src.level)||50,heldItem:src.item||'',statAdjustments:{...(src.statAdjustments||{})},battleStats,
   currentHP:last.gen===6&&src.saveStats?.level===Number(src.level)?src.saveStats.currentHP:battleStats.hp,
   friendship:src.saveStats?.friendship,ivs:src.saveStats?.ivs,selectedAbility:td2ResolveAbility(match,src.ability)||null};
  return transform?sixTransformation(side,index,src,profile)?.effective??profile:profile;
 }
 const gen6=window.takDexGen6Battle;
 const transformationScenarios=new Map(), opponentIdentities=new WeakMap(), pendingForms=new Set();
+const legacyBaseProfiles=new Map();
+function quickLegacyBase(mon,game){
+ if(!mon)return null;
+ const key=game+':'+(mon.id||td73IdentityKey(mon));
+ if(!gen6?.battleOnly(td73IdentityKey(mon),mon.id))return td33BaseBattleMon(mon);
+ if(!legacyBaseProfiles.has(key)){
+  legacyBaseProfiles.set(key,null);
+  td76QuickOpponent(String(gen6.baseForForm(mon.id)||gen6.baseNameForForm(td73IdentityKey(mon))),game).then(base=>{
+   legacyBaseProfiles.set(key,base);
+   showBattle();
+  }).catch(()=>legacyBaseProfiles.delete(key));
+ }
+ const base=legacyBaseProfiles.get(key);
+ return base?{...base,moves:mon.moves,heldItem:mon.item??mon.heldItem??'',legacyForm:mon.id||td73IdentityKey(mon)}:null;
+}
 let nextOpponentIdentity=0;
 function opponentIdentity(mon){
  if(!opponentIdentities.has(mon))opponentIdentities.set(mon,++nextOpponentIdentity);
@@ -52,6 +67,7 @@ function formName(profile){
  return match?td41PokemonLabel(match[2]+'-'+match[1]+(match[3]?'-'+match[3]:'')):td41PokemonLabel(name);
 }
 function displayCombatant(mon,profile){
+ if(profile?.legacyForm)return {...mon,id:profile.id,image:profile.image};
  if(!profile?.battleForm)return mon;
  return {...mon,id:profile.battleForm,image:profile.battleImage};
 }
@@ -59,7 +75,8 @@ function memberKey(mon,index){
  return String(mon.saveStats?.identity||index)+':'+(mon.id||td73IdentityKey(mon));
 }
 function transformationRow(mon,profile,game,side,scenarioKey,key,refresh,{progress,known,staticPrimal=false}={}){
- if(gameGeneration(game)!==6||!mon||!profile?.id||!gen6)return null;
+ if(gameGeneration(game)!==6||!mon||!gen6)return null;
+ if(!profile?.id||profile.legacyForm)return {effective:profile??null};
  const eligibility={megaUnlocked:gen6.unlocked(game,progress),verifiedForm:known?.form,staticPrimal};
  const source={...profile,saveStats:mon.saveStats};
  const legal=gen6.eligible(source,game,eligibility);
@@ -84,10 +101,13 @@ function transformationRow(mon,profile,game,side,scenarioKey,key,refresh,{progre
 }
 function quickTransformations(team){
  const key=quickBattleContextKey(team),game=team.game;
- const own=team.pokemon.map((mon,index)=>transformationRow(mon,td33BaseBattleMon(mon),game,'own',key+':own',
+ const ownScenario=key+':own';
+ const state=transformationScenarios.get(ownScenario);
+ if(state?.mega&&!team.pokemon.some((mon,index)=>mon&&memberKey(mon,index)===state.mega.memberKey))delete state.mega;
+ const own=team.pokemon.map((mon,index)=>transformationRow(mon,quickLegacyBase(mon,game),game,'own',ownScenario,
   mon?memberKey(mon,index):'',showBattle,{progress:team.saveLink?.progression}));
  const targets=doubleMode?[foe,foe2]:[foe];
- const opponents=targets.map((mon,index)=>transformationRow(mon,td33BaseBattleMon(mon),game,'opp',
+ const opponents=targets.map((mon,index)=>transformationRow(mon,quickLegacyBase(mon,game),game,'opp',
   key+(doubleMode?':double:':':single:')+(doubleMode?targets.map(opponentIdentity).join(','):mon?opponentIdentity(mon):''),
   mon?opponentIdentity(mon)+':'+index:'',showBattle,{known:mon?.knownBattleForm,staticPrimal:mon?.staticPrimal===true}));
  return {own,opponents};
@@ -95,7 +115,7 @@ function quickTransformations(team){
 function sixTransformation(side,index,src,profile){
  const game=$('planGame').value,team=selectedTeam('planTeam');
  const key=side==='own'?team?.id||TD74_CUSTOM_TEAM:
-  [$('planMode').value,$('planTrainer').value,$('planVersion').value].join(':');
+  [$('planMode').value,$('planTrainer').value,$('planVersion').value,td13CustomOpponentId].join(':');
  return transformationRow(src,profile,game,side,JSON.stringify(['six',side,key,game]),memberKey(src,index),refresh,
   {progress:side==='own'?team?.saveLink?.progression:null,known:src.knownBattleForm,staticPrimal:src.staticPrimal===true});
 }
@@ -107,7 +127,7 @@ function crystal(active,primal,id){
 }
 function formControl(row,name,mode,id){
  if(!row)return '';
- const {side,options,automatic,confirmed,active,selected}=row;
+ const {side,options=[],automatic,confirmed,active,selected}=row;
  if(automatic?.kind==='primal')return mode==='single'&&confirmed?
   `<span class="td78-transform-status" role="status" title="Automatic Primal Reversion">${crystal(true,true,id)}Primal active</span>`:'';
  if(!options.length&&!automatic)return '';
@@ -316,7 +336,7 @@ function duelCard(own,foe,a,d,gen,status,context='planner',transforms=''){
   const item=stats?.heldItem||p.item;
   return `<div class="td75-duel-mon td77-duel-mon td77-duel-side-${side} td73-poke-link" role="button" tabindex="0" data-td73-mon="${escape(p.name)}" data-td73-context="${context}">
    <img class="td77-duel-art" src="${escape(art(displayCombatant(p,profile)))}" alt="" draggable="false">
-   <strong>${escape(formName(profile))}</strong><div class="td77-duel-types">${typeBadges(profile)}</div>
+   <strong>${escape(profile.battleForm||profile.legacyForm?formName(profile):td41PokemonLabel(p.name))}</strong><div class="td77-duel-types">${typeBadges(profile)}</div>
    <div class="td77-duel-ability">${td3AbilityText(profile)}</div>
    ${battle?'':`<small class="td31-duel-level">Lv ${Number(stats?.level||p.level)||50}${shiny?' · ✨':''}</small>`}<small class="td77-duel-item">${escape(td78ItemLabel(item))}</small>
   </div>`;
@@ -377,7 +397,7 @@ window.td3RenderSingleBattle=function(team,target,ranked,gen,transformations){
  window.td76RenderBattleStrip(team,ranked);
  const selected=rows[battleOwnIndex];
  const own=[transformations?.own[battleOwnIndex]],opp=[transformations?.opponents[0]];
- host.innerHTML=selected?duelCard(selected,target,own[0]?.effective??td33BaseBattleMon(selected),opp[0]?.effective??td33BaseBattleMon(target),gen,'','battle',transformMarkup(own,opp,'single')):'<p>Add Pokémon to your team.</p>';
+ host.innerHTML=selected?duelCard(selected,target,own[0]?own[0].effective:td33BaseBattleMon(selected),opp[0]?opp[0].effective:td33BaseBattleMon(target),gen,'','battle',transformMarkup(own,opp,'single')):'<p>Add Pokémon to your team.</p>';
  bindTransformations(host,own,opp,'single');
  restoreMoveDisclosures(host);
 };
@@ -483,8 +503,11 @@ function reflectDoubleAssignment(assignment,open){
  if(details)details.open=open;
 }
 window.tdUxRenderDouble=function(team,opponents,gen,transformations){
- const key=quickBattleContextKey(team), mons=team.pokemon.map((p,i)=>p&&!p.saveStats?.egg?
-  {...(transformations?.own[i]?.effective??td33BaseBattleMon(p)),shiny:td71Shiny(p)}:null),plans=[];
+ const key=quickBattleContextKey(team), mons=team.pokemon.map((p,i)=>{
+  if(!p||p.saveStats?.egg)return null;
+  const row=transformations?.own[i],profile=row?row.effective:td33BaseBattleMon(p);
+  return profile?{...profile,shiny:td71Shiny(p)}:null;
+ }),plans=[];
  for(let i=0;i<mons.length;i++)for(let j=i+1;j<mons.length;j++){
   if(!mons[i]||!mons[j])continue;
   const plan=pairPlan(mons[i],mons[j],opponents,gen);

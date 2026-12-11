@@ -20,7 +20,8 @@
  const primals=[[382,10077,'blue-orb','heavy-rain'],[383,10078,'red-orb','harsh-sun']];
  const forms=new Map([...megas,...primals].map(([base,form])=>[form,base]));
  const baseForForm=id=>forms.get(Number(id));
- const battleOnly=(name,id)=>forms.has(Number(id))||/-mega(?:-|$)|-primal$/.test(slug(name));
+ const baseNameForForm=name=>slug(name).replace(/^(?:mega|primal)-(.+?)(?:-[xy])?$/,"$1").replace(/-(?:mega(?:-[xy])?|primal)$/,"");
+ const battleOnly=(name,id)=>forms.has(Number(id))||/^(?:mega|primal)-|-mega(?:-|$)|-primal$/.test(slug(name));
  const slug=value=>String(value??'').toLowerCase().replaceAll(' ','-');
  function eligible(mon,game,{megaUnlocked=false,verifiedForm=null,staticPrimal=false}={}){
   if(!mon||mon.saveStats?.egg||mon.egg)return [];
@@ -59,6 +60,10 @@
   return null;
  }
  function trainerForm(game,category,trainer,member){
+  const cave=game==='Omega Ruby'?[383,10078,'groudon']:game==='Alpha Sapphire'?[382,10077,'kyogre']:null;
+  if(cave&&category==='story'&&trainer==='Cave of Origin · Story encounter'&&slug(member.name)===cave[2]){
+   return eligible({...member,id:cave[0]},game,{verifiedForm:cave[1],staticPrimal:true})[0]??null;
+  }
   if(category!=='elite')return null;
   const known=(game==='X'||game==='Y')&&trainer==='Diantha'?{species:'gardevoir',id:282,form:10051}:
    (game==='Omega Ruby'||game==='Alpha Sapphire')&&trainer==='Steven'?{species:'metagross',id:376,form:10076}:null;
@@ -75,7 +80,7 @@
    baseStats:form.baseStats,battleStats:stats,weight:form.weight??original.weight,weather:option.weather??original.weather,
    ...(activationTurn&&option.kind==='mega'&&{originalForInitiative:original})};
  }
- const api={eligible,hypothetical,unlocked,battleOnly,baseForForm,activate,project,trainerForm};
+ const api={eligible,hypothetical,unlocked,battleOnly,baseForForm,baseNameForForm,activate,project,trainerForm};
  if(typeof module==='object')module.exports=api;
  else root.takDexGen6Battle=api;
 })(globalThis);

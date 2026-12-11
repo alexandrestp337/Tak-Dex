@@ -1649,11 +1649,17 @@ function showBattle(){
  if(doubleMode&&!foe2){$('matchups').innerHTML='<p>Select the second opponent to compare both threats.</p>';return}
  const gen=gameGeneration(current.game);
  const transformations=gen===6?window.td78QuickTransformations?.(current):null;
- const opponents=(doubleMode?[foe,foe2]:[foe]).map((p,i)=>transformations?.opponents[i]?.effective??td33BaseBattleMon(p));
+ const opponents=(doubleMode?[foe,foe2]:[foe]).map((p,i)=>{
+  const row=transformations?.opponents[i];
+  return row?row.effective:td33BaseBattleMon(p);
+ });
+ if(opponents.some(p=>!p)){$('matchups').innerHTML='<p>Loading base-form matchup…</p>';return;}
  if(doubleMode){window.tdUxRenderDouble?.(current,opponents,gen,transformations);return;}
  const ranked=current.pokemon.flatMap((p,i)=>{
   if(!p||p.saveStats?.egg)return [];
-  const reports=opponents.map(o=>analyze(transformations?.own[i]?.effective??td33BaseBattleMon(p),o,gen));
+  const row=transformations?.own[i],profile=row?row.effective:td33BaseBattleMon(p);
+  if(!profile)return [];
+  const reports=opponents.map(o=>analyze(profile,o,gen));
   const score=reports.reduce((s,r)=>s+r.score,0)/reports.length;
   return [{p,reports,score,worst:Math.max(...reports.map(r=>r.worst))}];
  }).filter(row=>row.reports.some(report=>report.best)).sort((a,b)=>b.score-a.score);
@@ -2394,8 +2400,10 @@ const td63OrasCommonStory={
  "Zinnia · Granite Cave":[["tyrantrum",55,"strong-jaw","",["dragon-claw","crunch","earthquake","stone-edge"]],["altaria",55,"natural-cure","",["dragon-pulse","moonblast","flamethrower","hyper-voice"]],["salamence",57,"intimidate","",["dragon-claw","crunch","fire-fang","thunder-fang"]]],
  "Zinnia · Sky Pillar":[["goodra",60,"sap-sipper","",["dragon-pulse","muddy-water","thunderbolt","ice-beam"]],["tyrantrum",60,"strong-jaw","",["dragon-claw","crunch","earthquake","stone-edge"]],["altaria",60,"natural-cure","",["dragon-pulse","moonblast","flamethrower","hyper-voice"]],["noivern",60,"infiltrator","",["dragon-pulse","air-slash","shadow-ball","super-fang"]],["salamence",62,"intimidate","salamencite",["dragon-claw","crunch","fire-fang","thunder-fang"]]]
 };
+// Edition-specific Primal encounter: Bulbapedia, Cave of Origin B5F (ORAS).
 const td63OrasStoryByGame={
  "Omega Ruby":{
+  "Cave of Origin · Story encounter":[["groudon",45,"","",["lava-plume","rest","earthquake","precipice-blades"]]],
   "Tabitha · Mt. Chimney":[["koffing",24,"levitate","",["assurance","clear-smog","sludge","self-destruct"]],["numel",24,"oblivious","",["magnitude","flame-burst","amnesia","lava-plume"]]],
   "Tabitha · Weather Institute":[["camerupt",32,"solid-rock","",["lava-plume","earth-power","curse","take-down"]]],
   "Maxie · Mt. Chimney":[["mightyena",25,"intimidate","",["roar","snarl","swagger","assurance"]],["golbat",25,"inner-focus","",["wing-attack","confuse-ray","air-cutter","swift"]],["camerupt",27,"solid-rock","",["flame-burst","amnesia","lava-plume","earth-power"]]],
@@ -2405,6 +2413,7 @@ const td63OrasStoryByGame={
   "Courtney · Petalburg City":[["camerupt",53,"solid-rock","",["rock-slide","yawn","earthquake","eruption"]]]
  },
  "Alpha Sapphire":{
+  "Cave of Origin · Story encounter":[["kyogre",45,"","",["body-slam","aqua-ring","ice-beam","origin-pulse"]]],
   "Shelly · Mt. Chimney":[["grimer",24,"sticky-hold","",["disable","sludge","mud-bomb","minimize"]],["carvanha",24,"rough-skin","",["aqua-jet","assurance","screech","swagger"]]],
   "Shelly · Weather Institute":[["sharpedo",32,"rough-skin","",["swagger","ice-fang","scary-face","slash"]]],
   "Archie · Mt. Chimney":[["mightyena",25,"quick-feet","",["roar","snarl","swagger","assurance"]],["golbat",25,"inner-focus","",["wing-attack","confuse-ray","air-cutter","swift"]],["sharpedo",27,"rough-skin","",["assurance","screech","swagger","ice-fang"]]],
@@ -2928,7 +2937,7 @@ function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
   const knownBattleForm=window.takDexGen6Battle?.trainerForm(game,mode,trainer,{name,item});
   return {record:{name,level,...challenge,...(verified?.profile&&{trainerProfile:verified.profile}),id:gen6?.[5]||window.takDexBWCoreV75?.ids?.[name]||null,
    ...(gen6?.[5]?{trainerForm:name}:{}),moves:attacks,item:item??'',ability,verifiedTrainerMoves:!!verified&&verified.moveSource!=='learnset',
-   ...(knownBattleForm&&{knownBattleForm}),
+   ...(knownBattleForm&&{knownBattleForm,staticPrimal:knownBattleForm.kind==='primal'}),
    ...(verified?.moveSource==='learnset'?{trainerMovesInferred:true}:{})},
    fields:{moves:attacks.some(Boolean)?movesSource:null,ability:ability?'Bundled ability evidence':null,
     item:typeof item==='string'?(verified?'Verified Unova table':'Bundled trainer variant'):null}};
@@ -3082,7 +3091,7 @@ function plannerEdit(e){const x=e.target;if(!x.dataset.plan)return;const arr=x.d
  if(field==='level'&&e.type==='input'&&!/^\d{1,3}$/.test(x.value))return;
  if(field==='level'&&e.type==='input'&&(Number(x.value)<1||Number(x.value)>100))return;
  if(field==='move') {arr[i].moves=plannerMovesFour(arr[i]);arr[i].moves[Number(x.dataset.moveIndex)]=x.value.trim().toLowerCase().replace(/\s+/g,'-');}
- else {if(field==='name'&&arr[i].name!==x.value.trim().toLowerCase().replace(/\s+/g,'-')){delete arr[i].challengeOffset;delete arr[i].trainerProfile;arr[i].ability='';arr[i].abilities=[];arr[i].weight=null;arr[i].baseStats=null;arr[i].types=[];arr[i].id=null;arr[i].savedMoveMeta=[];const sel=x.closest('details')?.querySelector('select[data-field="ability"]');if(sel)sel.innerHTML=td2AbilityOptions(arr[i],'');}arr[i][field]=field==='level'?tdDev1Level(x.value,arr[i].level||50):field==='item'?x.value:x.value.trim().toLowerCase().replace(/\s+/g,'-');}
+ else {if(field==='name'&&arr[i].name!==x.value.trim().toLowerCase().replace(/\s+/g,'-')){delete arr[i].challengeOffset;delete arr[i].trainerProfile;delete arr[i].knownBattleForm;delete arr[i].staticPrimal;arr[i].ability='';arr[i].abilities=[];arr[i].weight=null;arr[i].baseStats=null;arr[i].types=[];arr[i].id=null;arr[i].savedMoveMeta=[];const sel=x.closest('details')?.querySelector('select[data-field="ability"]');if(sel)sel.innerHTML=td2AbilityOptions(arr[i],'');}arr[i][field]=field==='level'?tdDev1Level(x.value,arr[i].level||50):field==='item'?x.value:x.value.trim().toLowerCase().replace(/\s+/g,'-');}
  if(field==='name'&&e.type==='change'){const sel=x.closest('details')?.querySelector('select[data-field="ability"]');if(sel)td2HydrateAbilitySelect(sel);}
  if(x.dataset.plan==='opp'&&e.type!=='input')td13RememberOpponent();
  const slot=x.closest('.td63-slot'),summary=slot?.querySelector('.td63-slot-summary');
@@ -3166,7 +3175,15 @@ window.takDexOpenGymFromMapV73=function(trainer,mapGame='Platinum'){
  return true;
 };
 async function loadPlannerPokemon(e,gen,game){
- const name=td73IdentityKey(e);
+ const forms=window.takDexGen6Battle,original=td73IdentityKey(e);
+ const legacy=gen===6&&forms?.battleOnly(original,e.id);
+ if(legacy){
+  const id=forms.baseForForm(e.id)||null;
+  const base=await loadPlannerPokemon({...e,id,name:forms.baseNameForForm(original),canonicalName:null,
+   baseStats:null,types:[],abilities:[],ability:'',saveStats:null},gen,game);
+  return {...base,legacyForm:e.id||original};
+ }
+ const name=original;
  const bw=gen===5?window.takDexBWCoreV75:null;
  const local=bw?.species?.[name]||bw?.species?.[td51NameKey(pretty(name))];
  let p=null,error=null;
