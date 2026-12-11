@@ -3,6 +3,7 @@
  'use strict';
  const natureNames=['Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','Relaxed','Impish','Lax','Timid','Hasty','Serious','Jolly','Naive','Modest','Mild','Quiet','Bashful','Rash','Calm','Gentle','Sassy','Careful','Quirky'];
  const intents = new Map();
+ let manualRequest=0;
  async function hydrate(record,game,lookup,encounters) {
   const gen=takDexSaveFormats.generation(game),id=takDexSaveFormats.pokemonId(record,game,lookup);
   const p = await api('pokemon/'+id);
@@ -124,7 +125,10 @@
   if(!team)throw invalid('Choose a saved team.','TEAM');
   return team;
  }
- async function synchronize({teamId,bytes,modifiedAt,manual=false,linked=false,relink=false,sourceGeneration,requestId}={}){
+ async function synchronize({teamId,bytes,modifiedAt,manual=false,linked=false,relink=false,sourceGeneration,requestId}={},pickerRequest=null){
+  // Order overlapping user selections by invocation, before reading bytes or
+  // awaiting reference data. This orders observations, not saves in the game.
+  const selection=manual&&!relink?(pickerRequest??++manualRequest):null;
   // The legacy adapter may send a parsed hint. Only the validated raw bytes are authoritative.
   const parsed=await takDexSaveFormats.parse(bytes);
   const next=await observation(parsed,bytes);
@@ -138,7 +142,11 @@
   if(relink&&requestId&&(initialLink.confirmed?.id===requestId||initialLink.acknowledged===requestId)&&
    generation===initialLink.generation-1&&sameObservation(initialLink.relinkObservation,next))return 'unchanged';
   if(generation!==initialLink.generation)return 'stale';
-  if(parsed.generation===6&&(!manual||relink))throw invalid('Use Import party save for this Generation VI file. Automatic save order cannot be verified.','SAVE_ORDER');
+  if(parsed.generation===6&&(!manual||linked||relink)){
+   const known=initialLink.mark||firstTeam.saveLink;
+   if(known&&known.trainerKey!==next.trainerKey)throw invalid('This source belongs to a different trainer. Use explicit import to replace the team snapshot.','TRAINER');
+   throw invalid('Use Import party save for this Generation VI file. Automatic save order cannot be verified.','SAVE_ORDER');
+  }
   const pending=initialLink.pending;
   if(relink&&requestId&&(pending?.id!==requestId||!sameObservation(pending.observation,next)))return 'superseded';
   if(relink&&!requestId&&(pending||initialLink.confirmed))throw invalid('A replacement is already pending. Resume or cancel it first.','RELINK_PENDING');
@@ -146,7 +154,10 @@
   if(classification==='stale')return 'stale';
   // A valid manual choice invalidates older local display work after validation.
   // A pending relink leaves the old source usable until the generation commits.
-  if(manual&&!relink)intents.set(teamId,(intents.get(teamId)||0)+1);
+  if(selection!==null){
+   if(selection<(intents.get(teamId)||0))return 'superseded';
+   intents.set(teamId,selection);
+  }
   const intent=intents.get(teamId);
   const local=teams.find(team=>team.id===teamId);
   const queued=await td78TeamWriteState(teamId);
@@ -335,16 +346,17 @@
   const milestone=progress?.postgame?'Postgame unlocked':Number.isInteger(progress?.badgeCount)?progress.badgeCount+'/8 badges':'';
   return 'Saved-game snapshot · '+new Date(team.saveLink.syncedAt).toLocaleString()+(milestone?' · '+milestone:'');
  }
- window.takDexSaveSync={synchronize,description,nativeLinks:{inspect:nativeState,prepareRelink,finishRelink,unlink}};
+ window.takDexSaveSync={synchronize:options=>synchronize(options),description,nativeLinks:{inspect:nativeState,prepareRelink,finishRelink,unlink}};
  $('teams').addEventListener('change',async event=>{
   const input=event.target.closest('[data-save-file]');
   const file=input?.files?.[0];
   if (!file) return;
   input.value='';
   const teamId=input.dataset.saveFile;
+  const selection=++manualRequest;
   try {
    if(!takDexSaveFormats.supportsLength(file.size))throw Error('Choose a raw Generation V .sav or a decrypted Generation VI main file.');
-   const result=await synchronize({teamId,bytes:await file.arrayBuffer(),modifiedAt:file.lastModified,manual:true});
+   const result=await synchronize({teamId,bytes:await file.arrayBuffer(),modifiedAt:file.lastModified,manual:true},selection);
    if (result==='unchanged') status(teamId,description(teams.find(t=>t.id===teamId)));
   } catch(error) { status(teamId,error.message); }
  });
