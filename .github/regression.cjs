@@ -9,7 +9,7 @@ const nodeSuites = [
  'v76/battle', 'v76/data', 'v76/save',
  'v77/acquisition', 'v77/progression', 'v77/ranking', 'v77/round6',
  'v78/dev3-battle', 'v78/dev5-offline', 'v78/dev63-data', 'v78/dev71-moves',
- 'v78/import', 'v78/map-artwork', 'v78/v13-comparison-score',
+ 'v78/gen6-save', 'v78/import', 'v78/map-artwork', 'v78/v13-comparison-score',
  'v78/v13-migration', 'v78/v13-planned-moves',
 ];
 const referenceSuite = 'v76/reference';
@@ -18,6 +18,8 @@ const referenceSkips = ['Black', 'White', 'Black 2', 'White 2'].map(game =>
 
 const browserSuites = {
  migration: 'v13-migration',
+ 'gen6-save': 'gen6-save',
+ 'gen6-data': 'gen6-breeding',
  opponent: 'v13-opponent',
  recovery: 'v13-rc2-recovery',
  evolution: 'v13-rc2-evolution',

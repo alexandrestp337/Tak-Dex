@@ -51,11 +51,24 @@
   if(value.type!=null&&!types.has(value.type))fail(path+'.type');
   if(value.damageClass!=null)enumValue(value.damageClass,path+'.damageClass',['physical','special','status']);
  }
+ function savedIdentity(value,path){
+  if(typeof value==='string'){
+   if(!/^[0-9a-f]{8}:[0-9a-f]{8}:[0-9a-f]{8}$/.test(value))fail(path);
+  }else integer(value,path,0,0xffffffff);
+ }
  function saveStats(value,path){
   if(!object(value))fail(path);
-  for(const [key,min,max] of [['pid',0,0xffffffff],['species',1,649],['level',value.egg===true?0:1,100],['nature',0,24],['currentHP',0,65535],
+  if(value.generation!=null&&value.generation!==6)fail(path+'.generation');
+  const gen6=value.generation===6;
+  for(const [key,min,max] of [['pid',0,0xffffffff],['species',1,gen6?721:649],['level',value.egg===true?0:1,100],['nature',0,24],['currentHP',0,65535],
    ['form',0,31],['abilityId',0,255],['itemId',0,65535],['friendship',0,255],['statusWord',0,0xffffffff]])
    optionalInteger(value,key,path,min,max);
+  if(gen6){
+   const fields=['encryptionConstant','pid','originalTrainerId'];
+   for(const key of fields)integer(value[key],path+'.'+key,0,0xffffffff);
+   if(value.identity!==fields.map(key=>value[key].toString(16).padStart(8,'0')).join(':'))fail(path+'.identity');
+   if(![1,2,4].includes(value.abilitySlot))fail(path+'.abilitySlot');
+  }else if(value.identity!=null)fail(path+'.identity');
   // Older exports sometimes contain identity only. Partial stat groups, when
   // present, cannot be used by the battle engine as complete actual stats.
   if(value.stats!=null){
@@ -69,7 +82,7 @@
    value.moves.forEach((m,i)=>{
     if(m===null)return;
     if(!object(m))fail(path+'.moves['+i+']');
-    integer(m.id,path+'.moves['+i+'].id',1,559);
+    integer(m.id,path+'.moves['+i+'].id',1,gen6?621:559);
     optionalInteger(m,'remainingPP',path+'.moves['+i+']',0,255);
     optionalInteger(m,'ppUps',path+'.moves['+i+']',0,3);
    });
@@ -150,7 +163,7 @@
    if(slot.finalLearnset!=null){if(!object(slot.finalLearnset))fail(path+'.finalLearnset');learnset(slot.finalLearnset,path+'.finalLearnset');}
    if(slot.targetLearnset!=null){if(!object(slot.targetLearnset))fail(path+'.targetLearnset');learnset(slot.targetLearnset,path+'.targetLearnset');}
    if(slot.finalTarget!=null){mon(slot.finalTarget,path+'.finalTarget',true);learnset(slot.finalTarget,path+'.finalTarget');}
-   for(const key of ['originPid','fulfilledPid'])optionalInteger(slot,key,path,0,0xffffffff);
+   for(const key of ['originPid','fulfilledPid'])if(slot[key]!=null)savedIdentity(slot[key],path+'.'+key);
    optionalInteger(slot,'originSlot',path,0,5);
    for(const key of ['duringTargetId','fulfilledStage','acquisitionStartId'])optionalInteger(slot,key,path,1,100000);
    for(const key of ['originName','duringSpecies'])if(slot[key]!=null)string(slot[key],path+'.'+key,100,true);
@@ -161,7 +174,7 @@
    if(slot.movePairing!=null){
     const pairing=slot.movePairing,label=path+'.movePairing';
     if(!Array.isArray(pairing)||pairing.length!==5)fail(label);
-    integer(pairing[0],label,0,0xffffffff);
+    savedIdentity(pairing[0],label);
     for(const id of pairing.slice(1))if(id!==null)integer(id,label,1,65535);
    }
    if(slot.autoMoves!=null&&(!Array.isArray(slot.autoMoves)||slot.autoMoves.length>4||
@@ -177,7 +190,7 @@
    if(slot.ownershipProfile!=null){
     const profile=slot.ownershipProfile,label=path+'.ownershipProfile';
     if(!object(profile))fail(label);
-    integer(profile.pid,label+'.pid',0,0xffffffff);
+    savedIdentity(profile.pid,label+'.pid');
     integer(profile.id,label+'.id',1,100000);
     optionalInteger(profile,'level',label,1,100);
     optionalInteger(profile,'nature',label,0,24);
@@ -220,7 +233,9 @@
   team.pokemon.forEach((member,i)=>{
    if(member===null)return;
    mon(member,'team.pokemon['+i+']');
-   const pid=member.saveStats?.pid;
+   if(member.saveStats?.generation===6&&!['X','Y','Omega Ruby','Alpha Sapphire'].includes(team.game))
+    fail('team.pokemon['+i+'].saveStats.generation');
+   const pid=member.saveStats?.identity??member.saveStats?.pid;
    if(pid!=null){
     if(caught.has(pid))fail('team.pokemon['+i+'].saveStats.pid');
     caught.add(pid);

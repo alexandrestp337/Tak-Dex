@@ -617,7 +617,7 @@ function showTeams(){
  $('teams').innerHTML=recovery+(teams.length?teams.map(t=>{
   const expanded=td71ExpandedTeams.has(t.id),selected=td74InlineTeam===t.id?td74InlineSlot:null;
   const members=Array.from({length:6},(_,i)=>{const p=selected===i&&td75Preview?td75Preview:t.pokemon[i],label=p?(p.nickname||td41PokemonLabel(p.name)):'Add Pokémon';return `<button type="button" class="td71-team-member td72-overview-mon td74-builder-tile ${selected===i?'td74-builder-selected':''}" data-td74-builder-team="${safe(t.id)}" data-td74-builder-slot="${i}" aria-expanded="${selected===i}" aria-label="${safe(p?'Edit '+label:label+' '+(i+1))}">${p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>'}<span class="td74-builder-name">${safe(label)}</span></button>${selected!==null&&i===(selected<3?2:5)?'<div class="td74-builder-inline" data-td74-builder-editor></div>':''}`;}).join('');
-  return `<article class="card td71-team-card"><button type="button" class="td71-team-header" data-td71-toggle="${safe(t.id)}" aria-expanded="${expanded}"><span><strong>${safe(t.name)}</strong><small>${safe(t.game)}</small></span><span aria-hidden="true">${expanded?'⌃':'⌄'}</span></button>${expanded?`<div class="td71-team-body" data-td71-team-body="${safe(t.id)}"><p>${t.pokemon.filter(Boolean).length}/6 Pokémon</p><div class="td71-team-members td74-builder-grid">${members}</div><button type="button" class="td72-details-toggle" data-td41-team-plan="${safe(t.id)}"><span>Team Planner</span><span aria-hidden="true">›</span></button>${['Black','White','Black 2','White 2'].includes(t.game)?`<div class="td76-save"><label>Import party save <input type="file" accept=".sav" data-save-file="${safe(t.id)}"></label><small role="status" data-save-status="${safe(t.id)}">${safe(window.takDexSaveSync?.description(t)||'Read-only save snapshot')}</small></div>`: ''}<div class="team-actions td72-team-actions"><button type="button" data-edit-card="${safe(t.id)}">Edit team</button><button type="button" data-export-card="${safe(t.id)}">Export</button><button type="button" class="delete-team-link" data-delete="${safe(t.id)}">Delete team</button></div></div>`:''}</article>`;
+  return `<article class="card td71-team-card"><button type="button" class="td71-team-header" data-td71-toggle="${safe(t.id)}" aria-expanded="${expanded}"><span><strong>${safe(t.name)}</strong><small>${safe(t.game)}</small></span><span aria-hidden="true">${expanded?'⌃':'⌄'}</span></button>${expanded?`<div class="td71-team-body" data-td71-team-body="${safe(t.id)}"><p>${t.pokemon.filter(Boolean).length}/6 Pokémon</p><div class="td71-team-members td74-builder-grid">${members}</div><button type="button" class="td72-details-toggle" data-td41-team-plan="${safe(t.id)}"><span>Team Planner</span><span aria-hidden="true">›</span></button>${window.takDexSaveFormats?.generation(t.game)?`<div class="td76-save"><label>Import party save <input type="file" ${takDexSaveFormats.generation(t.game)===5?'accept=".sav"':''} data-save-file="${safe(t.id)}"></label><small role="status" data-save-status="${safe(t.id)}">${safe(window.takDexSaveSync?.description(t)||'Read-only save snapshot')}</small></div>`: ''}<div class="team-actions td72-team-actions"><button type="button" data-edit-card="${safe(t.id)}">Edit team</button><button type="button" data-export-card="${safe(t.id)}">Export</button><button type="button" class="delete-team-link" data-delete="${safe(t.id)}">Delete team</button></div></div>`:''}</article>`;
  }).join(''):'<p>No teams yet.</p>');
  const host=$('teams').querySelector('[data-td74-builder-editor]');if(host&&form)host.appendChild(form);
 }
@@ -6313,7 +6313,8 @@ document.addEventListener('keydown',event=>{
  function milestoneOptions(g){const out=[['start','Start of game']];if(g==='Black'||g==='White'||g==='Black 2'||g==='White 2'){const gyms=g==='Black'||g==='White'?['Striaton City','Nacrene City','Castelia City','Nimbasa City','Driftveil City','Mistralton City','Icirrus City','Opelucid City']:['Aspertia City','Virbank City','Castelia City','Nimbasa City','Driftveil City','Mistralton City','Opelucid City','Humilau City'];gyms.forEach((city,i)=>out.push(['badge-'+(i+1),(i+1)+' badge'+(i?'s':'')+' · After '+city+' Gym']));}else if(!['Sun','Moon','Ultra Sun','Ultra Moon'].includes(g)){for(let i=1;i<=8;i++)out.push(['badge-'+i,i+' badge'+(i===1?'':'s')]);}out.push(['pre-league','Before Elite Four'],['post-league','After first Pokémon League'],['postgame','Postgame']);return out;}
  function moveKey(m){return clean(typeof m==='string'?m:m?.name||m?.move);}
  function moveSlots(p){return Array.from({length:4},(_,i)=>{const m=p?.plannedMoves?.[i];return m&&typeof m==='object'?{move:moveKey(m.move),purpose:['keep','temporary'].includes(m.purpose)?m.purpose:'review',replacement:moveKey(m.replacement),milestone:String(m.milestone||''),usefulness:['needed','not-needed'].includes(m.usefulness)?m.usefulness:'unknown',warningFrom:moveKey(m.warningFrom),warningTarget:moveKey(m.warningTarget),reminderFor:moveKey(m.reminderFor)}:{move:moveKey(Array.isArray(p?.plannedMoves)?null:p?.moves?.[i]),purpose:'review',replacement:'',milestone:'',usefulness:'unknown'};});}
- function fromTeam(p,i){return p?{originPid:p.saveStats?.pid,originName:td73IdentityKey(p),originSlot:i,autoOwnedPending:true,id:p.id,name:clean(p.name),types:p.types||[],baseStats:p.baseStats||{},abilities:p.abilities||[],ability:p.ability||'',image:p.image||'',imported:false,plannedMoves:moveSlots(p)}:null}
+ const memberIdentity=takDexPlannerMoves.memberIdentity;
+ function fromTeam(p,i){return p?{originPid:memberIdentity(p),originName:td73IdentityKey(p),originSlot:i,autoOwnedPending:true,id:p.id,name:clean(p.name),types:p.types||[],baseStats:p.baseStats||{},abilities:p.abilities||[],ability:p.ability||'',image:p.image||'',imported:false,plannedMoves:moveSlots(p)}:null}
 
 
  $('td4Seed').onclick=async()=>{const t=actual();if(!t||!state||state.approved)return;if(!await td78Confirmation('Reset this plan to your current team?','','Reset',true))return;++token;++rankRun;state.slots=Array.from({length:6},(_,i)=>fromTeam(t.pokemon[i],i));delete state.legacyHmReview;delete state.editorSlot;$('td4Edit').hidden=true;$('td41MoveSlots').innerHTML='';persist();render();hydrate();};
@@ -6406,8 +6407,8 @@ document.addEventListener('keydown',event=>{
  function routeOptions(slot,includeOwned=true,index=chosenSlot,matched,intent=false){
   const g=state.game,member=matched===undefined?includeOwned&&ownedFor(slot,index):matched,owned=member?[member]:[];
   const previous=slot?.acquisitionRoute;
-  if(previous&&member?.saveStats?.pid!=null&&member.id!==previous.startId&&
-     previous.id===previous.startId+'|owned|'+member.saveStats.pid&&lineage(member.id).has(previous.startId)){
+  if(previous&&memberIdentity(member)!=null&&member.id!==previous.startId&&
+     previous.id===previous.startId+'|owned|'+memberIdentity(member)&&lineage(member.id).has(previous.startId)){
    owned.push({...member,id:previous.startId,level:previous.startLevel||1});
   }
   const claimedChoices={};
@@ -6718,7 +6719,7 @@ document.addEventListener('keydown',event=>{
   if(!plan)return null;
   const pid=planPid(plan);
   const name=plan.originName||(!plan.confirmedCandidate&&plan.name);
-  const matches=party.filter(member=>member&&(pid!=null?member.saveStats?.pid===pid:
+  const matches=party.filter(member=>member&&(pid!=null?memberIdentity(member)===pid:
    name&&td73IdentityKey(member)===name));
   if(matches.length!==1)return null;
   return matches[0];
@@ -6747,7 +6748,7 @@ document.addEventListener('keydown',event=>{
   return [state.slots[i]].filter(Boolean);
  }
  function claimedElsewhere(member,slot){
-  const party=actual()?.pokemon||[],pid=member?.saveStats?.pid;
+  const party=actual()?.pokemon||[],pid=memberIdentity(member);
   return state.slots.some((_,i)=>i!==slot&&ownershipPlans(i).some(p=>
    pid!=null&&planPid(p)===pid||matchingIdentity(p,party)===member));
  }
@@ -6764,11 +6765,12 @@ document.addEventListener('keydown',event=>{
   return (state?.slots||[]).map(acquisitionCandidates);
  }
  function bindable(member){
-  const pid=member?.saveStats?.pid;
+  const pid=memberIdentity(member);
   return pid!=null&&actual()?.pokemon.filter(p=>p?.saveStats?.pid===pid).length===1;
  }
  function ownershipProfile(member){
-  const {pid,nature,ivs}=member.saveStats;
+  const {nature,ivs}=member.saveStats;
+  const pid=memberIdentity(member);
   const attributes={pid,id:member.id,level:member.level,ability:td73MoveKey(member.ability)};
   if(Number.isInteger(nature))attributes.nature=nature;
   if(ivs&&Object.keys(ivs).length===6&&Object.values(ivs).every(iv=>Number.isInteger(iv)&&iv>=0&&iv<=31))attributes.ivs={...ivs};
@@ -6784,7 +6786,7 @@ document.addEventListener('keydown',event=>{
  function replacementCandidates(p,slot){
   if(!pack||!p||planPid(p)==null)return [];
   const oldPid=planPid(p),related=ownershipPlans(slot).filter(plan=>planPid(plan)===oldPid);
-  return (actual()?.pokemon||[]).filter(member=>bindable(member)&&member.saveStats.pid!==oldPid&&
+  return (actual()?.pokemon||[]).filter(member=>bindable(member)&&memberIdentity(member)!==oldPid&&
    !claimedElsewhere(member,slot)&&related.some(plan=>lineage(plan.id).has(Number(member.id)))&&
    related.every(plan=>lineage(plan.id).has(Number(member.id))||lineage(member.id).has(Number(plan.id))));
  }
@@ -6811,7 +6813,7 @@ document.addEventListener('keydown',event=>{
       changed=true;
      }
      if(plan.fulfilledPid==null&&plan.originPid==null&&(planPid(plan)!=null||plan.originName)&&bindable(member)){
-      plan.originPid=member.saveStats.pid;
+      plan.originPid=memberIdentity(member);
       changed=true;
      }
      if(rememberOwnership(plan,member))changed=true;
@@ -6826,7 +6828,7 @@ document.addEventListener('keydown',event=>{
   });
   for(const {plan,member} of choices){
    if(!bindable(member)||claims.get(member).size!==1)continue;
-   plan.fulfilledPid=member.saveStats.pid;
+   plan.fulfilledPid=memberIdentity(member);
    plan.fulfilledStage=member.id;
    delete plan.independentStage;
    rememberOwnership(plan,member);
@@ -6840,15 +6842,15 @@ document.addEventListener('keydown',event=>{
   if(replacements.length)return '<div class="td774-preview-actions"><small>Reassign to a party Pokémon</small>'+
    replacements.map(member=>{
     const position=actual().pokemon.indexOf(member)+1;
-    return '<div class="td77-candidate-actions"><button type="button" class="td774-secondary" data-td78-reassign="'+member.saveStats.pid+'">Use '+
+    return '<div class="td77-candidate-actions"><button type="button" class="td774-secondary" data-td78-reassign="'+memberIdentity(member)+'">Use '+
      safe(td41PokemonLabel(member.name))+' · Lv. '+member.level+' · Party '+position+'</button><small>'+
      safe(replacementEvidence(p,member).join(' · '))+'</small></div>';
    }).join('')+'</div>';
   if(!candidates.length)return matches.length?'<small>Party match needs a unique saved identity.</small>':'';
-  const signature=candidates.map(member=>member.saveStats.pid).sort((a,b)=>a-b).join(',');
+  const signature=candidates.map(member=>memberIdentity(member)).sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true})).join(',');
   if(p.ownershipReviewDismissed===signature)return '';
   return '<div class="td774-preview-actions"><small>Confirm the Pokémon for this plan</small>'+
-   candidates.map(member=>`<button type="button" class="td774-secondary" data-td7721-bind="${member.saveStats.pid}">${safe(td41PokemonLabel(member.name))} · Lv. ${member.level} · Party ${actual().pokemon.indexOf(member)+1}</button>`).join('')+
+   candidates.map(member=>`<button type="button" class="td774-secondary" data-td7721-bind="${memberIdentity(member)}">${safe(td41PokemonLabel(member.name))} · Lv. ${member.level} · Party ${actual().pokemon.indexOf(member)+1}</button>`).join('')+
    `<button type="button" class="td774-secondary" data-td7721-dismiss="${signature}">Dismiss</button></div>`;
  }
  function ownershipConflict(target,i=chosenSlot){
@@ -7111,7 +7113,7 @@ document.addEventListener('keydown',event=>{
  const suggestionViews=new Map();
  function suggestionView(){
   const key=JSON.stringify([token,state.game,actual()?.id||'',state.progress,effectiveProgress(),deadlineRank(),state.includeLegendary,state.slots]);
-  const basis=JSON.stringify((actual()?.pokemon||[]).map(mon=>mon&&[mon.id,mon.name,mon.level,mon.ability,mon.saveStats?.pid,mon.saveStats?.stats,mon.item,mon.statAdjustments,(mon.moves||[]).map(moveKey)]));
+  const basis=JSON.stringify((actual()?.pokemon||[]).map(mon=>mon&&[mon.id,mon.name,mon.level,mon.ability,memberIdentity(mon),mon.saveStats?.stats,mon.item,mon.statAdjustments,(mon.moves||[]).map(moveKey)]));
   const context=JSON.stringify([state.game,actual()?.id||'']);
   const previous=suggestionViews.get(context);
   if(previous?.key===key&&previous.basis===basis)return previous;
@@ -7708,7 +7710,7 @@ document.addEventListener('keydown',event=>{
  }
  async function reassignOwned(pid){
   const slot=chosenSlot,stamp=token,p=state.slots[slot],game=state.game;
-  const member=replacementCandidates(p,slot).find(candidate=>candidate.saveStats.pid===pid);
+  const member=replacementCandidates(p,slot).find(candidate=>memberIdentity(candidate)===pid);
   if(!member||state.approved)return;
   const oldPid=planPid(p),related=ownershipPlans(slot).filter(plan=>planPid(plan)===oldPid);
   const current=()=>stamp===token&&slot===chosenSlot&&p===state.slots[slot]&&
@@ -7747,15 +7749,15 @@ document.addEventListener('keydown',event=>{
  }
  page.addEventListener('click',event=>{
   const replacement=event.target.closest('[data-td78-reassign]');
-  if(replacement){reassignOwned(Number(replacement.dataset.td78Reassign));return;}
+  if(replacement){reassignOwned(takDexPlannerMoves.storedIdentity(replacement.dataset.td78Reassign));return;}
   const button=event.target.closest('[data-td7721-bind],[data-td7721-dismiss]');
   if(!button||state.approved)return;
   const plan=state.slots[chosenSlot];
   if(button.hasAttribute('data-td7721-dismiss'))plan.ownershipReviewDismissed=button.dataset.td7721Dismiss;
   else{
-   const candidate=acquisitionMatches()[chosenSlot]?.find(member=>member.saveStats.pid===Number(button.dataset.td7721Bind));
+   const candidate=acquisitionMatches()[chosenSlot]?.find(member=>memberIdentity(member)===takDexPlannerMoves.storedIdentity(button.dataset.td7721Bind));
    if(!bindable(candidate))return;
-   plan.fulfilledPid=candidate.saveStats.pid;
+   plan.fulfilledPid=memberIdentity(candidate);
    plan.fulfilledStage=candidate.id;
    rememberOwnership(plan,candidate);
   }
@@ -8064,7 +8066,7 @@ document.addEventListener('keydown',event=>{
   const i=chosenSlot,index=Number(button.dataset.td78AddOwned),team=actual(),member=team?.pokemon[index];
   const stamp=token;
   if(!member||state.slots[i]||ownedAssignments().includes(index)||claimedElsewhere(member,i))return;
-  const matching=team.pokemon.filter(p=>p&&(member.saveStats?.pid!=null?p.saveStats?.pid===member.saveStats.pid:
+  const matching=team.pokemon.filter(p=>p&&(memberIdentity(member)!=null?memberIdentity(p)===memberIdentity(member):
    td73IdentityKey(p)===td73IdentityKey(member)));
   if(matching.length>1&&!await td78Confirmation('Use '+td41PokemonLabel(member.name)+' from party slot '+(index+1)+'?',
    'More than one party Pokémon has this identity.','Use Pokémon'))return;

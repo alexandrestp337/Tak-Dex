@@ -9,8 +9,11 @@
   if(plan.autoMoves)next.autoMoves=indices.map((i,destination)=>manual&&i!==destination?'':plan.autoMoves[i]??'');
   return next;
  }
+ const memberIdentity=mon=>mon?.saveStats?.identity??mon?.saveStats?.pid;
+ const storedIdentity=value=>/^\d+$/.test(value)?Number(value):value;
  function movePairing(saved){
-  return Number.isInteger(saved?.pid)&&Array.isArray(saved.moves)?[saved.pid,...slots.map(i=>saved.moves[i]?.id??null)]:null;
+  const key=memberIdentity({saveStats:saved});
+  return key!=null&&Array.isArray(saved.moves)?[key,...slots.map(i=>saved.moves[i]?.id??null)]:null;
  }
  function exchange(plan,from,to,saved){
   if(!plan||!slots.includes(from)||!slots.includes(to)||from===to)return plan;
@@ -53,7 +56,8 @@
  function memberPid(plan){
   const route=plan?.acquisitionRoute;
   const saved=route?.id?.match(/^(\d+)\|owned\|(\d+)$/);
-  const fromRoute=saved&&Number(saved[1])===route.startId&&Number(saved[2])<=0xffffffff?Number(saved[2]):null;
+  const key=saved?storedIdentity(saved[2]):null;
+  const fromRoute=saved&&Number(saved[1])===route.startId&&(typeof key==='string'||key<=0xffffffff)?key:null;
   return plan?.fulfilledPid??plan?.originPid??fromRoute;
  }
  function synchronized(plan,before,after){
@@ -62,8 +66,8 @@
   const slots=plan.slots.map((slot,i)=>{
    const pid=pids[i];
    if(pid==null||pids.filter(value=>value===pid).length!==1)return slot;
-   const previous=before.filter(mon=>mon?.saveStats?.pid===pid);
-   const current=after.filter(mon=>mon?.saveStats?.pid===pid);
+   const previous=before.filter(mon=>memberIdentity(mon)===pid);
+   const current=after.filter(mon=>memberIdentity(mon)===pid);
    if(previous.length!==1||current.length!==1||previous[0].saveStats.egg||current[0].saveStats.egg)return slot;
    const order=permutation(previous[0].saveStats.moves,current[0].saveStats.moves);
    const pairing=movePairing(current[0].saveStats);
@@ -77,7 +81,7 @@
   });
   return slots.some((slot,i)=>slot!==plan.slots[i])?{...plan,slots}:plan;
  }
- const api={exchange,permutation,align,movePairing,memberPid,synchronized};
+ const api={exchange,permutation,align,movePairing,memberPid,memberIdentity,storedIdentity,synchronized};
  if(typeof module==='object')module.exports=api;
  else root.takDexPlannerMoves=api;
 })(globalThis);

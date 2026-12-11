@@ -3869,7 +3869,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     method:'trade or transfer',note:transfer.reason,source:transfer.source});
    if(intent&&!sources.length)sources.push({kind:'unverified',confirmed:false,rank:null});
    for(const p of owned.filter(p=>Number(p?.id)===id)){
-    sources.push({kind:'owned',confirmed:true,rank:0,method:'already owned',minLevel:p.level,member:p.saveStats?.pid??''});
+    sources.push({kind:'owned',confirmed:true,rank:0,method:'already owned',minLevel:p.level,member:p.saveStats?.identity??p.saveStats?.pid??''});
    }
    for(const source of sources){
     const claimed=source.choice&&claimedChoices[source.choice];
