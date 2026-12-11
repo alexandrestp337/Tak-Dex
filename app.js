@@ -3256,8 +3256,12 @@ function td77HeldDamage(a,d,m,gen){
  return item;
 }
 function estimatedHP(p){const hp=p.baseStats?.hp||70,level=Math.max(1,Math.min(100,p.level||50));return p.battleStats?.hp||td74StatEstimate(hp,level,true)}
-function plannerPotentialStab(attacker,defender,gen){
- return [...new Set(attacker.types||[])].map(t=>({type:t,mult:defensiveEffect({type:t,name:'Potential STAB',damageClass:'physical'},defender,gen,attacker)})).filter(x=>x.mult!==null);
+function plannerPotentialStab(attacker,defender,gen,withReport=false){
+ return [...new Set(attacker.types||[])].flatMap(type=>{
+  const move={type,name:'Potential STAB',damageClass:'physical'};
+  const report=td72AbilityReport(move,defender,gen,attacker);
+  return report.effective===null?[]:[{type,mult:report.effective,...(withReport&&{report,move})}];
+ });
 }
 let td70PlannerRequest=0;
 $('planAnalyze').onclick=async()=>{const request=++td70PlannerRequest,result=$('planResults');const game=$('planGame').value,gen=gameGeneration(game);
@@ -6495,59 +6499,8 @@ document.addEventListener('keydown',event=>{
   }
   const [method,location]=r?routeChoice(r).split(' · '):['Saved route needs review',''];
   const requirement=r?.steps.map(step=>step.requirement).join(' · ').replace(/^Level (\d+)$/i,'Evolve at Lv. $1');
-  const groups=[
-   ['Before planning deadline','td41-good',[]],
-   ['Requires an additional condition','td41-warn',[]],
-   ['After planning deadline','td63-danger',[]],
-   ['Acquisition timing unverified','note',[]]
-  ];
-  const external=row=>routeStatus(row)==='conditional';
-  const other=row=>['link-trade','transfer','owned','unverified'].includes(row.initial.kind);
-  const groupsByStatus={within:0,conditional:1,late:2,unknown:3};
-  for(const row of rows)groups[groupsByStatus[routeStatus(row)]][2].push(row);
-  const methodName=value=>({'dark-grass':'Dark Grass','grass-spots':'Rustling Grass'})[value]||pretty(value);
-  const choice=(row,label)=>'<button type="button" class="td774-secondary'+(external(row)?' td5-evo-text':'')+
-   '" data-td77-route="'+context+'" data-route-id="'+safe(row.id)+'" aria-pressed="'+(row.id===r?.id)+'">'+safe(label)+'</button>';
-  const sameArea=row=>row.initial.method==='hidden-grotto'?row.initial.place?.split(' · ')[0]:row.initial.place;
-  const options=groups.filter(([, , routes])=>routes.length).map(([title,tone,routes])=>{
-   const paths=new Map();
-   for(const row of routes){
-    const key=other(row)?row.id:JSON.stringify([row.startId,sameArea(row),row.initial.rank,row.rank]);
-    if(!paths.has(key))paths.set(key,[]);
-    paths.get(key).push(row);
-   }
-   return '<div class="td78-route-group"><b class="'+tone+'">'+title+'</b>'+[...paths.values()].map(area=>{
-    const selected=area.find(row=>row.id===r?.id);
-    const walk=area.find(row=>row.initial.method==='walk'&&!row.initial.note&&!row.initial.conditions?.length);
-    const first=selected||walk||area[0];
-    const level=first.steps.map(step=>step.requirement).join(' · ').replace(/^Level (\d+)$/i,'evolves at Lv. $1');
-    if(other(first))return choice(first,[routeChoice(first),level,!routeFits(first)?routeRestriction(first):''].filter(Boolean).join(' · '));
-    const label='Obtain '+td41PokemonLabel(first.startName)+(first.steps.length?'':' directly');
-    const methods=[...new Set(area.map(row=>row.initial.method))];
-    const preferred=['walk','dark-grass','hidden-grotto'];
-    const methodLabel=[...preferred.filter(key=>methods.includes(key)),...methods.filter(key=>!preferred.includes(key))]
-     .map(methodName).join(', ');
-    const requirements=row=>{
-     // The standard grotto spawn note adds no route gate if unrestricted walking is available.
-     const grotto=walk&&row.initial.method==='hidden-grotto'&&
-      row.initial.note==='Hidden Grotto encounter. Check after the Route 5 tutorial; spawns are random.';
-     return JSON.stringify([grotto?'':row.initial.note||'',row.initial.conditions||[],
-      row.steps.filter(step=>step.level>0&&row.initial.minLevel>=step.level).map(step=>step.id)]);
-    };
-    const needsMethod=area.length>1&&new Set(area.map(requirements)).size>1;
-    const exactMethod=needsMethod?`<select data-td77-route="${context}" aria-label="Encounter method at ${safe(sameArea(first))}">
-     <option value="" ${selected?'':'selected'} disabled>Choose encounter method</option>
-     ${area.map(row=>`<option value="${safe(row.id)}" ${row.id===selected?.id?'selected':''}>${safe([
-      methodName(row.initial.method),row.initial.minLevel?'Lv. '+row.initial.minLevel+(row.initial.maxLevel!==row.initial.minLevel?'–'+row.initial.maxLevel:''):'',
-      row.initial.conditions?.join(', '),row.initial.note].filter(Boolean).join(' · '))}</option>`).join('')}</select>`:'';
-    return `<div class="td78-route-area">
-     ${needsMethod?`<strong>${safe(label)}</strong>`:choice(first,label)}
-     <div class="td78-route-location">${td77AcquisitionLinks(sameArea(first),state.game)} · ${safe(methodLabel)}</div>
-     ${level?`<small>${safe(level)}</small>`:''}${exactMethod}</div>`;
-   }).join('')+'</div>';
-  }).join('');
-  const selector=rows.length?`<details class="td773-disclosure td78-route-picker"><summary class="td774-route-choice"><span>${safe(method)}
-   ${requirement||location?`<small>${safe(location||requirement)}</small>`:''}</span></summary><div class="td78-route-options">${options}</div></details>`:'';
+  const selector=rows.length?`<button type="button" class="td774-route-choice td78-acquisition-control" aria-haspopup="dialog" data-td78-acquisition="${context}"><span>${safe(method)}
+   ${requirement||location?`<small>${safe(location||requirement)}</small>`:''}</span></button>`:'';
   return selector+(r?`<details class="td78-disclosure td773-disclosure td774-route-details"><summary>Acquisition details</summary>${routeDescription(r,r.steps.length>0)}</details>${routeFits(r)?'':`<small class="${routeTone(routeStatus(r))}">${safe(routeRestriction(r))}</small>`}`:
    `<small class="note">${td77AcquisitionLinks(availability(slot),state.game)}</small>`);
 
@@ -7683,6 +7636,13 @@ document.addEventListener('keydown',event=>{
  function moveDrawback(x){const n=moveKey(x?.name);if(['dig','fly','dive','bounce','solar-beam','sky-attack','razor-wind','skull-bash','shadow-force'].includes(n))return 'Two turns';if(n==='dream-eater')return 'Target must sleep';if(n==='foul-play')return 'Uses target Attack';if(['flare-blitz','brave-bird','double-edge','head-smash','wood-hammer','wild-charge','take-down','submission','volt-tackle'].includes(n))return 'Recoil';if(['giga-impact','hyper-beam','blast-burn','hydro-cannon','frenzy-plant','rock-wrecker','roar-of-time'].includes(n))return 'Recharge';if(['superpower','close-combat','overheat','leaf-storm','draco-meteor','hammer-arm','v-create'].includes(n))return 'Stat drop';if(['thrash','outrage','petal-dance'].includes(n))return 'Move lock / confusion';return '—'}
  function moveTradeoff(a,b,added,lost){const val=(x,k)=>k==='accuracy'?(x?.accuracy==null?'—':x.accuracy+'%'):k==='power'?(x?.power??'—'):x?.[k]?pretty(x[k]):'—';return `<span class="td44-trade-table">${[['Power','power'],['Accuracy','accuracy'],['Category','damageClass'],['Type','type'],['Drawback','drawback']].map(([label,k])=>{const x=k==='drawback'?moveDrawback(a):val(a,k),y=k==='drawback'?moveDrawback(b):val(b,k),cls=['power','accuracy'].includes(k)&&Number.isFinite(a?.[k])&&Number.isFinite(b?.[k])?(b[k]>a[k]?'td41-good':b[k]<a[k]?'td41-warn':''):k==='drawback'&&x!==y?(y==='—'?'td41-good':'td41-warn'):x!==y?'td51-changed':'';return `<span>${label}</span><span>${safe(x)}</span><span class="${cls}">${safe(y)}</span>`}).join('')}${added.length?`<span class="td41-good td44-trade-wide">Gains: ${safe(added.map(pretty).join(', '))}</span>`:''}${lost.length?`<span class="td41-warn td44-trade-wide">Loses: ${safe(lost.map(pretty).join(', '))}</span>`:''}</span>`}
 
+ function lowerOffensiveMerit(a,z,attacker,gen){
+  const prior=td5Merit(a,attacker,gen),after=td5Merit(z,attacker,gen);
+  return prior>0&&z&&(!damaging(z)||after>0&&after<prior*.95);
+ }
+ function meritBasis(attacker){
+  return attacker.scoreBasis==='Actual save stats'?'Based on your Pokémon’s actual stats.':'Based on '+attacker.scoreBasis.toLowerCase()+'.';
+ }
  function downgradeReasons(p,slot,prev,n,others,g){
   const a=info(prev),z=info(n),reasons=[];
   if(!prev||prev===n)return reasons;
@@ -7698,10 +7658,8 @@ document.addEventListener('keydown',event=>{
   if(damaging(a)&&p.types?.includes(a.type)&&!others.some(name=>reliable(name)&&info(name).type===a.type)&&
    (!damaging(z)||z.type!==a.type))reasons.push('Removes this Pokémon’s last '+pretty(a.type)+' STAB attack');
   const attacker=td5Attacker(p,slot),gen=gameGeneration(g);
-  const beforeMerit=td5Merit(a,attacker,gen),afterMerit=td5Merit(z,attacker,gen);
-  if(beforeMerit>0&&z&&(!damaging(z)||afterMerit>0&&afterMerit<beforeMerit*.95)){
-   reasons.push('Lower estimated offensive value');
-   reasons.push(attacker.scoreBasis==='Actual save stats'?'Based on your Pokémon’s actual stats.':'Based on '+attacker.scoreBasis.toLowerCase()+'.');
+  if(lowerOffensiveMerit(a,z,attacker,gen)){
+   reasons.push('Lower estimated offensive value',meritBasis(attacker));
   }
   if(damaging(a)&&damaging(z)&&(a.accuracy??100)-(z.accuracy??100)>=15)reasons.push('Lower accuracy');
   if(hms(g).includes(prev)&&!team.includes(prev))reasons.push('Removes the team’s '+pretty(prev)+' HM assignment');
@@ -7711,15 +7669,30 @@ document.addEventListener('keydown',event=>{
  }
  async function moveReplacementWarnings(plan,slot,index,next,g){
   const displayed=displayedMoves(plan),previous=goal(displayed[index]);
-  if(!previous||previous===next)return [];
-  const names=new Set([next,previous,...activeMoves()].filter(Boolean));
+  if(previous===next)return [];
+  const member=ownedFor(plan,slot),learner=plannedLearner(plan);
+  const paired=pairedActualMoves(member,displayed,plan)[index];
+  const actualBasis=paired&&paired!==previous&&paired!==next&&!plan.independentStage&&sameMon(member,learner)&&
+   retainsMove(plan,learner,paired,slot);
+  const names=new Set([next,previous,actualBasis?paired:null,...activeMoves()].filter(Boolean));
   await Promise.all([...names].filter(name=>!info(name)).map(async name=>{
    const value=await enrichMove({name:pretty(name)},gameGeneration(g),g).catch(()=>null);
    if(value?.type&&value.damageClass)moveInfo.set(g+':'+name,value);
   }));
   const evolved=evolvedBeyondTarget(plan,slot);
-  const learner=evolved?.moves.some(move=>moveKey(move)===previous)?evolved:plannedLearner(plan);
-  return downgradeReasons(learner,slot,previous,next,displayed.filter((_,j)=>j!==index).map(goal).filter(Boolean),g);
+  const planned=evolved?.moves.some(move=>moveKey(move)===previous)?evolved:learner;
+  const reasons=downgradeReasons(planned,slot,previous,next,displayed.filter((_,j)=>j!==index).map(goal).filter(Boolean),g);
+  if(actualBasis){
+   const attacker=td5Attacker(member,slot);
+   if(lowerOffensiveMerit(info(paired),info(next),attacker,gameGeneration(g))){
+    const warning='Lower estimated offensive value than '+pretty(paired);
+    const existing=reasons.indexOf('Lower estimated offensive value');
+    if(existing<0)reasons.push(warning,meritBasis(attacker));
+    else if(reasons[existing+1]===meritBasis(attacker))reasons[existing]=warning+' and '+pretty(previous);
+    else reasons.push(warning,meritBasis(attacker));
+   }
+  }
+  return reasons;
  }
  function editableMoveCard(learner,old,target,index,retained=false,timing='',known=false){
   const data=info(target),available=Array.isArray(learner.legalMoves);
@@ -7963,18 +7936,97 @@ document.addEventListener('keydown',event=>{
   return !affected.length||await td78Confirmation('Keep the existing move choices?',
    affected.map(pretty).join(', ')+' · Acquisition is not verified for the selected path. Review these retained choices in the moveset.','Keep');
  }
- async function applyAcquisitionRoute(select,routeId){
-  if(!routeId)return;
-  const {td77Route}=select.dataset;
-  if(td77Route==='preview'&&manualCandidate){stageCandidate(manualCandidate.name,routeId,{scroll:false});return;}
+ function acquisitionStageEvidence(routes,selected){
+  const native=routes.some(route=>!['owned','link-trade','transfer','unverified'].includes(route.initial.kind)&&route.initial.confirmed);
+  const seen=new Set();
+  return routes.flatMap(route=>{
+   const initial=route.initial;
+   if(initial.kind==='link-trade'&&native&&route.id!==selected?.id)return [];
+   const key=JSON.stringify([initial.kind,initial.place,initial.method,initial.minLevel,initial.maxLevel,initial.rank,initial.note,initial.conditions]);
+   if(seen.has(key))return [];
+   seen.add(key);
+   if(initial.kind==='link-trade'){
+    return `<div><small class="td41-warn">${route.id===selected?.id?'Selected · ':''}Local link trade</small>${linkTradePending(route)?'<small>Receive the C-Gear first</small>':''}</div>`;
+   }
+   if(initial.kind==='owned')return '<div><small class="td41-good">Already on team</small></div>';
+   if(initial.kind==='unverified')return '<div><small class="note">Acquisition timing unverified</small></div>';
+   const method=({'dark-grass':'Dark Grass','grass-spots':'Rustling Grass'})[initial.method]||pretty(initial.method);
+   const levels=initial.minLevel?'Obtain at Lv. '+initial.minLevel+
+    (initial.maxLevel&&initial.maxLevel!==initial.minLevel?'–'+initial.maxLevel:''):'';
+   const status=routeStatus({initial,steps:[],rank:initial.rank,conditional:initial.conditional});
+   const gate=Number.isFinite(initial.rank)?window.td62Progress.milestone(initial.rank):'';
+   const secondary=[gate,status==='late'?'After planning deadline':'',initial.note,
+    ...(initial.conditions||[]).filter(condition=>!initial.note||!initial.note.toLowerCase().includes(pretty(condition).toLowerCase()))
+     .map(pretty)].filter(Boolean);
+   return `<div><small>${[td77AcquisitionLinks(initial.place,state.game),safe(method),safe(levels)].filter(Boolean).join(' · ')}</small>
+    ${secondary.length?`<small class="${routeTone(status)}">${td77AcquisitionLinks(secondary.join(' · '),state.game)}</small>`:''}</div>`;
+  }).join('');
+ }
+ function openAcquisitionDialog(trigger){
+  const context=trigger.dataset.td78Acquisition;
+  const i=chosenSlot,stamp=token,deadline=deadlineRank(),g=state.game,party=actual()?.pokemon;
+  const p=context==='preview'?manualCandidate:state.slots[i];
+  if(!p||$('td78AcquisitionDialog')||context!=='preview'&&fulfilledCapture(p))return;
+  const rows=routeOptions(p,true,i,undefined,true),selected=chosenRoute(p);
+  const preferred=intendedStart(p)??selected?.startId;
+  const stages=[...lineage(p.id)].reverse().map(id=>[id,rows.filter(route=>route.startId===id)]).filter(([,routes])=>routes.length);
+  const current=()=>stamp===token&&i===chosenSlot&&g===state.game&&deadline===deadlineRank()&&party===actual()?.pokemon&&
+   (context==='preview'?manualCandidate===p:state.slots[i]===p)&&!page.hidden;
+  const dialog=document.createElement('dialog');
+  dialog.id='td78AcquisitionDialog';
+  dialog.className='td71-quick-dialog td78-evolution-dialog';
+  dialog.setAttribute('aria-labelledby','td78AcquisitionTitle');
+  dialog.innerHTML=`<h3 id="td78AcquisitionTitle">Planned acquisition</h3><div class="td78-evolution-options td78-acquisition-stages">${stages.map(([id,routes])=>{
+   const route=selectRoute(routes,id===preferred?selected?.id:null,id);
+   const name=td41PokemonLabel(routes[0].startName);
+   const owned=route?.initial.kind==='owned';
+   return `<div><button type="button" class="td774-secondary" data-td78-acquisition-stage="${id}" aria-pressed="${id===preferred}">
+    ${safe((owned?(id===preferred?'Keep ':'Use owned '):'Obtain ')+name)}</button>
+    ${acquisitionStageEvidence(routes,selected)}</div>`;
+  }).join('')}</div><button type="button" class="td774-secondary" data-td78-evolution-cancel>Cancel</button>`;
+  dialog.addEventListener('close',()=>{
+   dialog.remove();
+   if(trigger.isConnected&&!page.hidden&&!document.querySelector('dialog[open]'))trigger.focus({preventScroll:true});
+  },{once:true});
+  dialog.addEventListener('click',event=>{
+   const button=event.target.closest('[data-td78-acquisition-stage]');
+   const bounds=dialog.getBoundingClientRect();
+   const outside=event.target===dialog&&(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom);
+   const link=event.target.closest('[data-td74-dex-map]');
+   if(link){
+    event.preventDefault();
+    event.stopPropagation();
+    dialog.close();
+    if(current()){
+     rememberMoveEditor();
+     window.takDexMapsV73?.open(g,link.dataset.td74DexMap);
+    }
+    return;
+   }
+   if(outside||event.target.closest('[data-td78-evolution-cancel]')){dialog.close();return;}
+   if(!button)return;
+   const id=Number(button.dataset.td78AcquisitionStage);
+   dialog.close();
+   if(!current()||id===preferred)return;
+   if(context==='preview'){
+    const route=selectRoute(rows,null,id);
+    if(route)stageCandidate(p.name,route.id,{scroll:false});
+   }else applyAcquisitionStage(trigger,id);
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  (dialog.querySelector('[aria-pressed=true]')||dialog.querySelector('[data-td78-acquisition-stage]'))?.focus({preventScroll:true});
+  dialog.scrollTop=0;
+ }
+ async function applyAcquisitionStage(trigger,startId){
   const i=chosenSlot,g=state.game,p=state.slots[i],stamp=token;
   if(!p||fulfilledCapture(p))return;
   const stage=planSlotCopy(i);
-  const route=routeOptions(stage,true,i,undefined,true).find(row=>row.id===routeId);
+  const route=selectRoute(routeOptions(stage,true,i,undefined,true),null,startId);
   if(!route)return;
   const run=++selectionRun,deadline=deadlineRank(),party=actual()?.pokemon;
   const current=()=>stamp===token&&run===selectionRun&&state.slots[i]===p&&i===chosenSlot&&g===state.game&&deadline===deadlineRank()&&party===actual()?.pokemon;
-  select.disabled=true;
+  trigger.disabled=true;
   try{
    const learner=await details(stage.name,g);
    const result=await plannedFormMoves(learner,i,g,route);
@@ -7987,19 +8039,15 @@ document.addEventListener('keydown',event=>{
    if(i===chosenSlot&&!$('td4Edit').hidden){
     renderMoveSlots();
     if(settings.open&&manualCandidate?.confirmed)restoreConfirmedPreview();
-    else $('td77SlotRoute').querySelector('.td78-route-picker > summary')?.focus({preventScroll:true});
+    else $('td77SlotRoute').querySelector('[data-td78-acquisition]')?.focus({preventScroll:true});
    }
    refreshMoveInfo();
   }catch{if(current()){say('Acquisition route could not be updated.');renderMoveSlots();}}
-  finally{if(select.isConnected)select.disabled=false;}
+  finally{if(trigger.isConnected)trigger.disabled=false;}
  }
- page.addEventListener('click',e=>{
-  const select=e.target.closest('button[data-td77-route]');
-  if(select)applyAcquisitionRoute(select,select.dataset.routeId);
- });
- page.addEventListener('change',e=>{
-  const select=e.target.closest('select[data-td77-route]');
-  if(select)applyAcquisitionRoute(select,select.value);
+ page.addEventListener('click',event=>{
+  const trigger=event.target.closest('[data-td78-acquisition]');
+  if(trigger)openAcquisitionDialog(trigger);
  });
  function renderStageChoices(p){
   const host=$('td78AddOwned');
@@ -8522,10 +8570,8 @@ document.addEventListener('keydown',event=>{
  const valid=()=>input.isConnected&&stamp===token&&slot===chosenSlot&&actual()?.pokemon===party&&deadlineRank()===deadline&&state.slots[slot]===p&&
   moves[index]===selected&&goal(displayedMoves(p)[index])===prev&&legalOptions(p,n).includes(n);
  if(!valid())return;
- if(prev){
-  const reasons=await moveReplacementWarnings(p,slot,index,n,g);
-  if(!valid()||reasons.length&&!await td78Confirmation(pretty(prev)+' → '+pretty(n),reasons.join('\n'),'Replace'))return;
- }
+ const reasons=await moveReplacementWarnings(p,slot,index,n,g);
+ if(!valid()||reasons.length&&!await td78Confirmation(prev?pretty(prev)+' → '+pretty(n):'Add '+pretty(n)+'?',reasons.join('\n'),prev?'Replace':'Add'))return;
  if(!valid())return;
  moves[index]={move:n,purpose:'keep',replacement:''};
  (p.manualSlots??=[])[index]=true;

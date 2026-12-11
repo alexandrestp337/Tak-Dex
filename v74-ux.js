@@ -69,7 +69,7 @@ function potentialThreat(a,d,gen){
   ${Object.entries(STAT_NAMES).map(([key,label])=>`<div><dt>${label}</dt><dd>${escape(stats[key]??'—')}</dd></div>`).join('')}
  </dl>${physical&&special?`<small>${tendency}</small>`:''}</div></section>`;
 }
-function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOrder=null,comparison=null}={}){
+function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOrder=null,comparison=null,double=null}={}){
  m=td71ContextualMove(m,a,gen);
  const report=td72AbilityReport(m,d,gen,a), status=m.damageClass==='status';
  const historicalDelayed=gen<5&&['Future Sight','Doom Desire'].includes(m.name);
@@ -122,6 +122,7 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  if(!historicalDelayed&&report.possibleImmune.length)notes.push('Possible immunity: '+report.possibleImmune.map(pretty).join(' / '));
  if(battle&&power?.min!==power?.max&&power?.note)notes.push(power.note);
  const type=m.type?attackPill(m.type):'';
+ const targeting=double?doubleSpreadNote(m,a,double.opponents,double.ally,gen):null;
  const reductions=historicalDelayed?[]:report.possibleReduced.map(ability=>{
   const reduction=Math.round(100*(1-td72AbilityMultiplier(m,ability,gen,report.base)));
   return pretty(ability)+': possible −'+reduction+'%';
@@ -133,10 +134,10 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
    <small class="td76-move-metrics">PWR ${power?(power.min===power.max?power.min:power.min+'–'+power.max):'—'} · ACC ${escape(accuracyLabel(m))}</small>
    ${battle?`<small class="td76-move-score"><strong>${label}</strong> <span>Score</span></small>`:high===null?'':`<small class="td76-damage-text"><strong>${percent(low)}–${percent(high)}%</strong><span>${low}–${high} HP</span></small>`}
   </div>${high===null?'':`<div class="td76-damage-track ${incoming?'incoming':''}" style="--low:${bound(low)}%;--high:${bound(high)}%" aria-hidden="true"></div>`}
-  ${notes.length||reductions.length?`<small class="td76-move-note">${notes.length?`<span>${notes.map(escape).join(' · ')}</span>`:''}${reductions.length?`<span class="td-v14-reduction">${reductions.map(escape).join(' · ')}</span>`:''}</small>`:''}
+  ${notes.length||reductions.length||targeting?`<small class="td76-move-note">${notes.length?`<span>${notes.map(escape).join(' · ')}</span>`:''}${reductions.length?`<span class="td-v14-reduction">${reductions.map(escape).join(' · ')}</span>`:''}${targeting?`<span class="td76-spread-note${targeting.ally?' td76-spread-ally':''}">${escape(targeting.label)}</span>`:''}</small>`:''}
  </article>`;
 }
-function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=null,comparison=null,firstMove=null}={}){
+function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=null,comparison=null,firstMove=null,double=null}={}){
  if(!a?.moves||!d)return [];
  let moves=a.moves.filter(m=>m?.name);
  if(battle){
@@ -159,7 +160,7 @@ function moveCards(a,d,gen,{incoming=false,battle=false,ranked=[],standardOrder=
   if(seen.has(key))return [];
   seen.add(key);
   const outcome=incoming?outcomes.against(a,d,m,comparison,gen):ranked.find(row=>row.m===m);
-  return [moveCard(m,a,d,gen,{incoming,battle,outcome,standardOrder,comparison})];
+  return [moveCard(m,a,d,gen,{incoming,battle,outcome,standardOrder,comparison,double})];
  });
 }
 function duelCard(own,foe,a,d,gen,status,context='planner'){
@@ -275,18 +276,60 @@ function doubleIdentity(p){
  const name=td41PokemonLabel(p.name);
  return `<div><strong>${escape(name)}</strong><div>${typeBadges(p)}</div><button type="button" class="td-ux-combatant-art td73-poke-link" data-td73-mon="${escape(td73IdentityKey(p))}" data-td73-context="battle" aria-label="Open ${escape(name)} in Pokédex"><img src="${escape(art(p))}" alt=""></button></div>`;
 }
-function doubleAssignment(actors,opponents,assignment,gen,key){
+function doubleSpreadNote(move,actor,opponents,ally,gen){
+ if(!spreadTargets.has(move.target)||move.damageClass==='status'||!move.type||move.power===0)return null;
+ const assess=target=>{
+  const report=td72AbilityReport(move,target,gen,actor);
+  return {affected:report.effective!==0,uncertain:report.effective===null||!target.types?.length||report.possibleImmune.length>0};
+ };
+ const affected=opponents.map(opponent=>({...assess(opponent),name:td41PokemonLabel(opponent.name)})).filter(target=>target.affected);
+ const allyEffect=ally&&allyHitTargets.has(move.target)?assess(ally):null;
+ const target=affected.length===2?'both opponents':affected[0]?.name;
+ const verb=affected.some(row=>row.uncertain)?'May hit':'Hits';
+ let label=target?verb+' '+target:'';
+ if(allyEffect?.affected){
+  if(allyEffect.uncertain)label=label?label+' · May hit ally':'May hit ally only';
+  else label=label?label+' + ally':'Hits ally only';
+ }
+ return {label:label||'Both opponents immune',ally:!!allyEffect?.affected};
+}
+function doubleDefensiveStab(actors,opponents,gen){
+ const columns=actors.map(actor=>{
+  const effects=new Map();
+  if(!actor.types?.length)return [];
+  for(const opponent of opponents)for(const {type,mult,report,move} of plannerPotentialStab(opponent,actor,gen,true)){
+   const possible=report.possibleImmune.length>0?0:report.possibleReduced.length?
+    Math.min(...report.possibleReduced.map(ability=>mult*td72AbilityMultiplier(move,ability,gen,report.base))):null;
+   if(mult===1&&possible===null)continue;
+   const key=JSON.stringify([type,mult,possible]);
+   if(!effects.has(key))effects.set(key,{type,mult,possible,names:new Set()});
+   effects.get(key).names.add(td41PokemonLabel(opponent.name));
+  }
+  return [...effects.values()].sort((a,b)=>Number(b.mult>1)-Number(a.mult>1)||b.mult-a.mult||a.type.localeCompare(b.type));
+ });
+ if(columns.every(rows=>!rows.length))return '';
+ const missing=opponents.some(mon=>!mon.types?.length);
+ return `<section class="td76-double-defense"><h4>Potential STAB · Both opponents</h4><div class="td76-double-defense-grid">
+ ${columns.map((rows,i)=>`<div class="td76-double-defense-col" aria-label="${escape(td41PokemonLabel(actors[i].name))}">${rows.length?rows.map(({type,mult,possible,names})=>{
+  const visible=mult===1?possible:mult;
+  const label=mult===1?'Possible '+effectText(possible):effectText(mult)+(possible===null?'':' · Possible '+effectText(possible));
+  return `<div class="td76-defense-type td74-effect-${visible>1?'danger':'safe'}">${attackPill(type)} <strong>${escape(label)}</strong>
+   ${rows.some(other=>other.type===type&&(other.mult!==mult||other.possible!==possible))?`<small>${escape([...names].join(' / '))}</small>`:''}</div>`;
+ }).join(''):`<small>${missing||!actors[i].types?.length?'Types unavailable':'No non-neutral STAB'}</small>`}</div>`).join('')}
+ </div></section>`;
+}
+function doubleAssignment(actors,opponents,assignment,gen,key,defense){
  const lists=actors.map((a,i)=>{
   const target=opponents[assignment[i]];
   const best=a.moves?.map(m=>moveValue(m,a,target,gen,actors[1-i])).filter(Boolean)
    .filter(move=>!move.spread).sort((x,y)=>y.value-x.value)[0];
-  return moveCards(a,target,gen,{battle:true,firstMove:best?.move});
+  return moveCards(a,target,gen,{battle:true,firstMove:best?.move,double:{opponents,ally:actors[1-i]}});
  });
  const row=i=>`<div class="td-ux-move-row">${lists.map(list=>list[i]||'<div></div>').join('')}</div>`;
  const count=Math.max(...lists.map(list=>list.length));
  const open=expandedMoves.has(key);
  return `<article class="card td-ux-assignment" data-td-ux-assignment="${escape(key)}"><div class="td-ux-matchup-pair">${actors.map((a,i)=>`<div class="td-ux-double-identity">${doubleIdentity(a)}<small>VS</small>${doubleIdentity(opponents[assignment[i]])}</div>`).join('')}</div>
- ${count?row(0):''}${count>1?`<details data-td-ux-assignment-more ${open?'open':''}><summary><span class="td-ux-more-label">More moves</span><span class="td-ux-fewer-label">Fewer moves</span></summary>${Array.from({length:count-1},(_,i)=>row(i+1)).join('')}</details>`:''}</article>`;
+ ${defense}${count?row(0):''}${count>1?`<details data-td-ux-assignment-more ${open?'open':''}><summary><span class="td-ux-more-label">More moves</span><span class="td-ux-fewer-label">Fewer moves</span></summary>${Array.from({length:count-1},(_,i)=>row(i+1)).join('')}</details>`:''}</article>`;
 }
 function reflectDoubleAssignment(assignment,open){
  const key=assignment.dataset.tdUxAssignment;
@@ -321,12 +364,18 @@ window.tdUxRenderDouble=function(team,opponents,gen){
  },0);
  const assignments=[[0,1],[1,0]].sort((a,b)=>assignmentScore(b)-assignmentScore(a));
  const context=JSON.stringify([key,pair,opponents.map(p=>p.name)]);
- const extra=plan?.actions.some(a=>a.spread)||plan?.covered===1;
+ const defense=doubleDefensiveStab(actors,opponents,gen);
+ // Distinct-target cards cannot show a recommendation to focus both single-target attacks on one foe.
+ const affected=plan?.actions.map((action,i)=>action.targets.filter(target=>{
+  const report=td72AbilityReport(action.move,opponents[target],gen,actors[i]);
+  return report.effective>0&&!report.possibleImmune.length;
+ }));
+ const focusFire=affected?.length===2&&affected.every(targets=>targets.length===1&&targets[0]===affected[0][0]);
  host.innerHTML=`${recommended?`<section class="card td-ux-recommended"><h4>Recommended pairs</h4><div>${recommended}</div></section>`:''}
- ${assignments.map(assignment=>doubleAssignment(actors,opponents,assignment,gen,context+'|'+assignment)).join('')}
- ${extra?`<details class="td-ux-other-tactics" data-td-ux-more="${escape(context+'|tactics')}"><summary>Other target combinations</summary>
+ ${assignments.map(assignment=>doubleAssignment(actors,opponents,assignment,gen,context+'|'+assignment,defense)).join('')}
+ ${focusFire?`<details class="td-ux-other-tactics" data-td-ux-more="${escape(context+'|tactics')}"><summary>Other target combinations</summary>
  <p class="note">The cards compare distinct targets. The selected pair also has these modeled actions:</p>
- ${plan.actions.map((action,i)=>`<p class="note">${escape(td41PokemonLabel(actors[i].name))} · <button type="button" class="td76-move-link" data-td76-move="${escape(action.move.name)}">${escape(pretty(action.move.name))}</button> → ${escape(action.targets.map(index=>td41PokemonLabel(opponents[index].name)).join(' + '))}${action.allyRisk>0?' · May hit ally':''}</p>`).join('')}</details>`:''}`;
+ ${plan.actions.map((action,i)=>`<p class="note">${escape(td41PokemonLabel(actors[i].name))} · <button type="button" class="td76-move-link" data-td76-move="${escape(action.move.name)}">${escape(pretty(action.move.name))}</button> → ${escape(affected[i].map(index=>td41PokemonLabel(opponents[index].name)).join(' + '))}${action.allyRisk>0?' · May hit ally':''}</p>`).join('')}</details>`:''}`;
  restoreMoveDisclosures(host);
  for(const assignment of host.querySelectorAll('[data-td-ux-assignment]'))reflectDoubleAssignment(assignment,expandedMoves.has(assignment.dataset.tdUxAssignment));
 };

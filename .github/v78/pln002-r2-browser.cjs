@@ -73,13 +73,16 @@ async function fixture(browser,game,{width=412,light=false,mask={},offline=false
   await preview.locator('[data-td63-manual-select]').press('Enter');
   await stored(slot,target,start);
  };
+ const acquisitionControl=container=>container.locator('[data-td78-acquisition], .td78-route-picker summary');
  const chooseSource=async(container,start,method,slot,target)=>{
-  const picker=container.locator('.td78-route-picker');
-  await show(picker);
-  const button=picker.locator(`[data-route-id^="${start}|${method}"]`).first();
+  const control=acquisitionControl(container);
+  await control.press('Enter');
+  const dialog=page.locator('#td78AcquisitionDialog');
+  const button=await dialog.isVisible()?dialog.locator(`[data-td78-acquisition-stage="${start}"]`):
+   container.locator(`[data-route-id^="${start}|${method}"]`).first();
   await button.press('Enter');
   if(container===selected)await stored(slot,target,start);
-  else await picker.locator('summary').getByText(/Obtain|Trade/).waitFor();
+  else await control.getByText(/Obtain|Trade/).first().waitFor();
  };
  const changeTarget=async(slot,target,start)=>{
   await page.locator('#td77FinalForm [data-td78-evolution]').press('Enter');
@@ -122,7 +125,7 @@ async function fixture(browser,game,{width=412,light=false,mask={},offline=false
   }
  }
  await open();await openSlot();
- return {page,errors,tile,search,preview,selected,find,read,apply,open,openSlot,stored,chooseSource,changeTarget,deadline,filter,show,allCandidates,candidates};
+ return {page,errors,tile,search,preview,selected,find,read,apply,open,openSlot,stored,chooseSource,changeTarget,deadline,filter,show,allCandidates,candidates,acquisitionControl};
 }
 async function using(browser,game,options,body){
  const scope=await fixture(browser,game,options);
@@ -138,7 +141,7 @@ async function paths(browser){
   assert.equal(await s.find('froakie'),'within');
   assert.ok(await s.preview.locator('[data-td63-manual-select]').isVisible());
   assert.equal(await s.find('greninja'),'within');
-  assert.match(await s.preview.locator('.td78-route-picker summary').innerText(),/Obtain Froakie.*Aquacorde/s);
+  assert.match(await s.acquisitionControl(s.preview).innerText(),/Obtain Froakie.*Aquacorde/s);
   await s.apply(0,658,656);
   assert.match(await s.tile(0).innerText(),/Greninja.*Obtain Froakie/s);
   const occupied=await s.allCandidates();
@@ -166,7 +169,7 @@ async function paths(browser){
   const row=s.candidates.locator('[data-candidate-id="697"]');
   await row.locator('[data-td4-candidate]').press('Enter');
   await s.preview.locator('[data-td63-manual-select]').waitFor();
-  assert.match(await s.preview.locator('.td78-route-picker summary').innerText(),/Obtain Tyrunt.*Ambrette/s);
+  assert.match(await s.acquisitionControl(s.preview).innerText(),/Obtain Tyrunt.*Ambrette/s);
   assert.equal(await s.find('tyrantrum'),'within');
   await s.apply(2,697,696);
   await s.show(s.selected.locator('.td774-route-details'));
@@ -194,7 +197,7 @@ async function unknown(browser){
   assert.match(await s.tile(0).innerText(),/Acquisition timing unverified/);
   mask.sources=false;
   await s.page.reload();await s.open();await s.openSlot();
-  await s.selected.locator('.td78-route-picker summary').getByText('Aquacorde Town').waitFor();
+  await s.acquisitionControl(s.selected).getByText('Aquacorde Town').waitFor();
   assert.equal((await s.read()).plan.slots[0].acquisitionStartId,656);
   console.log('Zero-source selection survived deadline and reload; restored evidence kept Froakie intent');
  });
@@ -223,7 +226,7 @@ async function starters(browser){
   ['X',652,'chesnaught',650,'Aquacorde Town'],['Omega Ruby',257,'blaziken',255,'Route 101'],['Alpha Sapphire',260,'swampert',258,'Route 101']
  ])await using(browser,game,{},async s=>{
   assert.equal(await s.find(mon),'within');await s.apply(0,target,start);
-  assert.match(await s.selected.locator('.td78-route-picker summary').innerText(),new RegExp(place));
+  assert.match(await s.acquisitionControl(s.selected).innerText(),new RegExp(place));
   console.log(game,mon,'confirmed starter path');
  });
 }
@@ -236,13 +239,24 @@ async function late(browser){
    assert.match(await s.preview.innerText(),/After planning deadline/);
   }
   await s.find('granbull');await s.apply(0,210,210);
-  assert.match(await s.selected.locator('.td78-route-picker summary').innerText(),/Route 2/);
-  await s.chooseSource(s.selected,210,'link trade',0,210);
-  await s.page.waitForFunction(()=>document.querySelector('#td77SlotRoute .td78-route-picker summary')?.textContent.includes('Trade Granbull'));
+  assert.match(await s.acquisitionControl(s.selected).innerText(),/Route 2/);
+  // A donor chosen in v96 must remain explicit. R3 selects the stage only.
+  if(await s.selected.locator('[data-td78-acquisition]').count()){
+   await s.page.evaluate(async()=>{
+    const key='Black 2:pln002-r2';
+    await td78Store.commit(snapshot=>{
+     const plan=td78Store.entry(snapshot,'plans',key).value;
+     plan.slots[0].acquisitionRoute={id:'210|link trade||0|0',startId:210};
+     return td78Store.replace(snapshot,'plans',key,plan);
+    });
+   });
+   await s.page.reload();await s.open();await s.openSlot();
+  }else await s.chooseSource(s.selected,210,'link trade',0,210);
+  await s.acquisitionControl(s.selected).getByText('Trade Granbull').waitFor();
   assert.match(await s.selected.innerText(),/Requires a donor Pokémon/);
   await s.deadline('After first Pokémon League');
   await s.page.reload();await s.open();await s.openSlot();
-  await s.selected.locator('.td78-route-picker summary').getByText('Trade Granbull').waitFor();
+  await s.acquisitionControl(s.selected).getByText('Trade Granbull').waitFor();
   assert.ok((await s.read()).plan.slots[0].acquisitionRoute.id.includes('|link trade|'));
   await s.openSlot(1);
   assert.equal(await s.find('seadra'),'within');
@@ -254,8 +268,15 @@ async function geometry(browser){
   await s.find('lucario');await s.apply(0,448,447);
   await s.show(s.selected.locator('.td774-route-details'));
   assert.match(await s.selected.innerText(),/Route 22.*friendship|friendship.*Route 22/s);
-  await s.show(s.selected.locator('.td78-route-picker'));
-  assert.match(await s.selected.innerText(),/Tower Of Mastery/i);
+  if(await s.selected.locator('[data-td78-acquisition]').count()){
+   await s.acquisitionControl(s.selected).press('Enter');
+   assert.match(await s.page.locator('#td78AcquisitionDialog').innerText(),/Tower Of Mastery/i);
+   await s.page.keyboard.press('Escape');
+   await s.page.locator('#td78AcquisitionDialog').waitFor({state:'hidden'});
+  }else{
+   await s.show(s.selected.locator('.td78-route-picker'));
+   assert.match(await s.selected.innerText(),/Tower Of Mastery/i);
+  }
   await s.page.locator('#td77FinalForm [data-td78-evolution]').press('Enter');
   const dialog=s.page.locator('.td78-evolution-dialog');
   assert.match(await dialog.innerText(),/Keep Lucario.*friendship|friendship.*Keep Lucario/s);
@@ -320,7 +341,8 @@ async function electivire(browser){
   console.log('Electric filter and Electivire conditional evolution passed');
  });
 }
-(async()=>{
+module.exports={fixture,using};
+if(require.main===module)(async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
  try{
   const cases={paths,unknown,starters,late,geometry,identity,electivire};

@@ -33,6 +33,7 @@ const browserSuites = {
  'battle-navigation': 'ux001',
  'planner-refinements': 'pln001',
  'planner-acquisition-intent': 'pln002-r2',
+ 'planner-double-coherence': 'pln002-r3',
  'planner-owner-corrections': 'pln001-r2',
  'navigation-origins': 'pln001-r3-navigation',
  'release-indicator': 'pln001-release-indicator',
