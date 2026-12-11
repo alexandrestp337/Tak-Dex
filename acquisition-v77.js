@@ -392,6 +392,10 @@
    const place=species==='ho-oh'&&row[0]==='sea-mauville · inside'?'sea-mauville · outside':row[0];
    if(orasFixedRingNotes[place]?.[species])return [place,...row.slice(1,4),[]];
   }
+  if(isKalos(game)){
+   const inside={'kalos-victory-road · unknown-area-322':'inside-1','kalos-victory-road · unknown-area-328':'inside-4'}[row[0]];
+   if(inside)return ['kalos-victory-road · '+inside,...row.slice(1)];
+  }
   if(isKalos(game)&&row[0]==='glittering-cave · unknown-area-303'&&row[1]==='gift'&&row[2]===20&&row[3]===20){
    return ['ambrette-town','fossil',...row.slice(2)];
   }
@@ -932,6 +936,17 @@
   }
   if(place==='kalos-berry-fields'&&method==='berry-trees'){
    return 'Grow berries in the Berry Fields off Route 7. Check shaking trees for Pokémon; the species depends on the berry color.';
+  }
+  if(/^kalos-victory-road · inside-[14]$/.test(place)){
+   const fourth=place.endsWith('4');
+   const rod=method.endsWith('-rod')?title(method)+' required.':'';
+   const rates=method==='horde'?{geodude:60,floatzel:35,lickitung:5}:
+    method==='super-rod'?{poliwhirl:fourth?60:65,poliwrath:fourth?5:undefined,
+     'basculin-red-striped':game==='X'?35:undefined,'basculin-blue-striped':game==='Y'?35:undefined}:{};
+   const slot=rates[species];
+   return ['Earn all eight badges and defeat the entrance guard.',
+    'Victory Road · Inside '+(fourth?'4.':'1.'),rod,
+    slot?slot+'% within this '+(method==='horde'?'horde table.':'fishing table.'):''].filter(Boolean).join(' ');
   }
   if(place.startsWith('kalos-victory-road · '))return 'Earn all eight badges and defeat the entrance guard. Check this subarea’s field-move requirements.';
   if(place.startsWith('reflection-cave · '))return 'Reach Reflection Cave via Route 11 after the Cliff Badge. Exact subarea access is unverified.';
@@ -1639,6 +1654,8 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "buneary":["limber",["hoenn-safari-zone · area-1","additional"],["hoenn-safari-zone · area-1","additional"]],
   "carvanha":["speed-boost",["hoenn-route-118","rod","good-rod"],["hoenn-route-118","rod","good-rod"]],
   "chatot":["big-pecks",["hoenn-route-103","additional"],["hoenn-route-103","additional"]],
+  "chinchou":["water-absorb",["hoenn-route-107 · underwater","underwater","seaweed"],["hoenn-route-107 · underwater","underwater","seaweed"]],
+  "clamperl":["rattled",["hoenn-route-107 · underwater","underwater","seaweed"],["hoenn-route-107 · underwater","underwater","seaweed"]],
   "clefairy":["friend-guard",["hoenn-route-115","additional"],["hoenn-route-115","additional"]],
   "corphish":["adaptability",["hoenn-route-102","rod","good-rod"],["hoenn-route-102","rod","good-rod"]],
   "corsola":["regenerator",["ever-grande-city","rod","super-rod"],["ever-grande-city","rod","super-rod"]],
@@ -1690,6 +1707,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "krabby":["sheer-force",["hoenn-route-105","additional"],["hoenn-route-105","additional"]],
   "kricketune":["technician",["mirage-spot-forest · north-of-route-111","mirage","walk"],["mirage-spot-forest · north-of-route-111","mirage","walk"]],
   "lairon":["heavy-metal",["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"],["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"]],
+  "lanturn":["water-absorb",["hoenn-route-107 · underwater","underwater","seaweed"],["hoenn-route-107 · underwater","underwater","seaweed"]],
   "larvesta":["swarm",["mirage-spot-forest · north-of-route-111","mirage","walk"],["mirage-spot-forest · north-of-route-111","mirage","walk"]],
   "lillipup":["run-away",["hoenn-route-101","additional"],["hoenn-route-101","additional"]],
   "linoone":["quick-feet",["hoenn-route-118","land"],["hoenn-route-118","land"]],
@@ -1713,7 +1731,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "medicham":["telepathy",["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"],["hoenn-victory-road · entrance-1f-and-b1f","cave","walk"]],
   "meditite":["telepathy",["mt-pyre · outside","horde","horde"],["mt-pyre · outside","horde","horde"]],
   "minccino":["skill-link",["mirage-spot-forest · east-of-mossdeep-city","mirage","walk"],["mirage-spot-forest · east-of-mossdeep-city","mirage","walk"]],
-  "minun":["volt-absorb",["hoenn-route-110","land"],null],
+  "minun":["volt-absorb",["hoenn-route-110","land"],["hoenn-route-110","horde","horde"]],
   "munna":["telepathy",["mirage-spot-island · south-of-route-132","mirage","walk"],["mirage-spot-island · south-of-route-132","mirage","walk"]],
   "nincada":["run-away",["hoenn-route-116","land"],["hoenn-route-116","land"]],
   "numel":["own-tempo",["hoenn-route-112 · north","horde","horde"],["hoenn-route-112 · north","horde","horde"]],
@@ -1730,6 +1748,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "pidove":["rivalry",["hoenn-route-104 · north-oras","additional"],["hoenn-route-104 · north-oras","additional"]],
   "pikachu":["lightning-rod",["hoenn-safari-zone · area-1","grass","walk"],["hoenn-safari-zone · area-1","grass","walk"]],
   "pinsir":["moxie",["hoenn-safari-zone · area-4","grass","long-grass"],["hoenn-safari-zone · area-4","grass","long-grass"]],
+  "plusle":["lightning-rod",["hoenn-route-110","horde","horde"],["hoenn-route-110","horde","horde"]],
   "ponyta":["flame-body",["hoenn-route-112 · north","additional"],["hoenn-route-112 · north","additional"]],
   "poochyena":["rattled",["hoenn-route-101","land"],["hoenn-route-101","land"]],
   "porygon":["analytic",["mirage-spot-island · north-of-route-125","mirage","walk"],["mirage-spot-island · north-of-route-125","mirage","walk"]],
@@ -1738,6 +1757,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "ralts":["telepathy",["hoenn-route-102","land"],["hoenn-route-102","land"]],
   "raticate":["hustle",["hoenn-route-118","additional"],["hoenn-route-118","additional"]],
   "rattata":["hustle",["hoenn-route-117","additional"],["hoenn-route-117","additional"]],
+  "relicanth":["sturdy",["hoenn-route-107 · underwater","underwater","seaweed"],["hoenn-route-107 · underwater","underwater","seaweed"]],
   "remoraid":["moody",["battle-resort","rod","good-rod"],["battle-resort","rod","good-rod"]],
   "rhyhorn":["reckless",["hoenn-safari-zone · area-3","grass","walk"],["hoenn-safari-zone · area-3","grass","walk"]],
   "roggenrola":["sand-force",["fiery-path","additional"],["fiery-path","additional"]],
@@ -1768,6 +1788,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   "snorunt":["moody",["shoal-cave · ice-room","horde","horde"],["shoal-cave · ice-room","horde","horde"]],
   "spheal":["oblivious",["shoal-cave · high-tide","horde","horde"],["shoal-cave · high-tide","horde","horde"]],
   "spinda":["contrary",["hoenn-route-113","land"],["hoenn-route-113","land"]],
+  "spoink":["gluttony",["jagged-pass","horde","horde"],["jagged-pass","horde","horde"]],
   "stantler":["sap-sipper",["mirage-spot-mountain · west-of-route-104","mirage","walk"],["mirage-spot-mountain · west-of-route-104","mirage","walk"]],
   "staryu":["analytic",["lilycove-city","rod","super-rod"],["lilycove-city","rod","super-rod"]],
   "sunkern":["early-bird",["mirage-spot-forest · east-of-mossdeep-city","mirage","walk"],["mirage-spot-forest · east-of-mossdeep-city","mirage","walk"]],
@@ -2134,6 +2155,259 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   };
   return locations[requirement]||requirement;
  }
+ const gen6HiddenBreeding={
+  "X":{
+   "azurill":["sap-sipper","azumarill","sap-sipper",{"ditto":false,"incense":"Sea Incense"}],
+   "bagon":["sheer-force","shelgon","overcoat"],
+   "beldum":["light-metal","metang","light-metal",{"ditto":true}],
+   "bidoof":["moody","bibarel","moody"],
+   "binacle":["pickpocket","barbaracle","pickpocket"],
+   "blitzle":["sap-sipper","zebstrika","sap-sipper"],
+   "bonsly":["rattled","sudowoodo","rattled",{"ditto":false,"incense":"Rock Incense"}],
+   "bronzor":["heavy-metal","bronzong","heavy-metal",{"ditto":true}],
+   "budew":["leaf-guard","roselia","leaf-guard",{"ditto":false,"incense":"Rose Incense"}],
+   "buizel":["water-veil","floatzel","water-veil"],
+   "bulbasaur":["chlorophyll","ivysaur","chlorophyll"],
+   "bunnelby":["huge-power","diggersby","huge-power"],
+   "cacnea":["water-absorb","cacturne","water-absorb"],
+   "caterpie":["run-away","butterfree","tinted-lens"],
+   "charmander":["solar-power","charmeleon","solar-power"],
+   "chespin":["bulletproof","quilladin","bulletproof"],
+   "cleffa":["friend-guard","clefairy","friend-guard"],
+   "corphish":["adaptability","crawdaunt","adaptability"],
+   "croagunk":["poison-touch","toxicroak","poison-touch"],
+   "cubone":["battle-armor","marowak","battle-armor"],
+   "deerling":["serene-grace","sawsbuck","serene-grace"],
+   "diglett":["sand-force","dugtrio","sand-force"],
+   "dratini":["marvel-scale","dragonair","marvel-scale"],
+   "drifloon":["flare-boost","drifblim","flare-boost"],
+   "drilbur":["mold-breaker","excadrill","mold-breaker"],
+   "ducklett":["hydration","swanna","hydration"],
+   "duskull":["frisk","dusclops","frisk"],
+   "electrike":["minus","manectric","minus"],
+   "elekid":["vital-spirit","electabuzz","vital-spirit"],
+   "fennekin":["magician","braixen","magician"],
+   "flabebe":["symbiosis","floette","symbiosis"],
+   "fletchling":["gale-wings","fletchinder","gale-wings"],
+   "froakie":["protean","frogadier","protean"],
+   "gible":["rough-skin","gabite","rough-skin"],
+   "golett":["no-guard","golurk","no-guard",{"ditto":true}],
+   "goomy":["gooey","sliggoo","gooey"],
+   "gothita":["shadow-tag","gothorita","shadow-tag"],
+   "grimer":["poison-touch","muk","poison-touch"],
+   "happiny":["friend-guard","chansey","healer",{"ditto":false,"incense":"Luck Incense"}],
+   "igglybuff":["friend-guard","jigglypuff","friend-guard"],
+   "joltik":["swarm","galvantula","swarm"],
+   "klink":["clear-body","klang","clear-body",{"ditto":true}],
+   "litwick":["infiltrator","lampent","infiltrator"],
+   "lotad":["own-tempo","lombre","own-tempo"],
+   "machop":["steadfast","machoke","steadfast"],
+   "magby":["vital-spirit","magmar","vital-spirit"],
+   "magikarp":["rattled","gyarados","moxie"],
+   "magnemite":["analytic","magneton","analytic",{"ditto":true}],
+   "makuhita":["sheer-force","hariyama","sheer-force"],
+   "natu":["magic-bounce","xatu","magic-bounce"],
+   "numel":["own-tempo","camerupt","anger-point"],
+   "pichu":["lightning-rod","pikachu","lightning-rod"],
+   "pidove":["rivalry","tranquill","rivalry"],
+   "pineco":["overcoat","forretress","overcoat"],
+   "poochyena":["rattled","mightyena","moxie"],
+   "purrloin":["prankster","liepard","prankster"],
+   "ralts":["telepathy","kirlia","telepathy"],
+   "remoraid":["moody","octillery","moody"],
+   "rhyhorn":["reckless","rhydon","reckless"],
+   "scatterbug":["friend-guard","vivillon","friend-guard"],
+   "seedot":["pickpocket","nuzleaf","pickpocket"],
+   "seel":["ice-body","dewgong","ice-body"],
+   "sewaddle":["overcoat","swadloon","overcoat"],
+   "shellder":["overcoat","cloyster","overcoat"],
+   "shinx":["guts","luxio","guts"],
+   "shroomish":["quick-feet","breloom","technician"],
+   "skiddo":["grass-pelt","gogoat","grass-pelt"],
+   "solosis":["regenerator","duosion","regenerator"],
+   "spinarak":["sniper","ariados","sniper"],
+   "spoink":["gluttony","grumpig","gluttony"],
+   "squirtle":["rain-dish","wartortle","rain-dish"],
+   "surskit":["rain-dish","masquerain","unnerve"],
+   "swinub":["thick-fat","piloswine","thick-fat"],
+   "trubbish":["aftermath","garbodor","aftermath"],
+   "tympole":["water-absorb","palpitoad","water-absorb"],
+   "venipede":["speed-boost","whirlipede","speed-boost"],
+   "venonat":["run-away","venomoth","wonder-skin"],
+   "voltorb":["aftermath","electrode","aftermath",{"ditto":true}],
+   "vulpix":["drought","ninetales","drought"],
+   "wurmple":["run-away","beautifly","rivalry"],
+   "wynaut":["telepathy","wobbuffet","telepathy",{"ditto":false,"incense":"Lax Incense"}],
+  },
+  "Y":{
+   "azurill":["sap-sipper","azumarill","sap-sipper",{"ditto":false,"incense":"Sea Incense"}],
+   "bagon":["sheer-force","shelgon","overcoat"],
+   "beldum":["light-metal","metang","light-metal",{"ditto":true}],
+   "bidoof":["moody","bibarel","moody"],
+   "binacle":["pickpocket","barbaracle","pickpocket"],
+   "blitzle":["sap-sipper","zebstrika","sap-sipper"],
+   "bonsly":["rattled","sudowoodo","rattled",{"ditto":false,"incense":"Rock Incense"}],
+   "bronzor":["heavy-metal","bronzong","heavy-metal",{"ditto":true}],
+   "buizel":["water-veil","floatzel","water-veil"],
+   "bulbasaur":["chlorophyll","ivysaur","chlorophyll"],
+   "bunnelby":["huge-power","diggersby","huge-power"],
+   "cacnea":["water-absorb","cacturne","water-absorb"],
+   "caterpie":["run-away","butterfree","tinted-lens"],
+   "charmander":["solar-power","charmeleon","solar-power"],
+   "chespin":["bulletproof","quilladin","bulletproof"],
+   "cleffa":["friend-guard","clefairy","friend-guard"],
+   "corphish":["adaptability","crawdaunt","adaptability"],
+   "croagunk":["poison-touch","toxicroak","poison-touch"],
+   "cubone":["battle-armor","marowak","battle-armor"],
+   "deerling":["serene-grace","sawsbuck","serene-grace"],
+   "diglett":["sand-force","dugtrio","sand-force"],
+   "dratini":["marvel-scale","dragonair","marvel-scale"],
+   "drifloon":["flare-boost","drifblim","flare-boost"],
+   "drilbur":["mold-breaker","excadrill","mold-breaker"],
+   "ducklett":["hydration","swanna","hydration"],
+   "duskull":["frisk","dusclops","frisk"],
+   "elekid":["vital-spirit","electabuzz","vital-spirit"],
+   "fennekin":["magician","braixen","magician"],
+   "flabebe":["symbiosis","floette","symbiosis"],
+   "fletchling":["gale-wings","fletchinder","gale-wings"],
+   "froakie":["protean","frogadier","protean"],
+   "gible":["rough-skin","gabite","rough-skin"],
+   "golett":["no-guard","golurk","no-guard",{"ditto":true}],
+   "goomy":["gooey","sliggoo","gooey"],
+   "gothita":["shadow-tag","gothorita","shadow-tag"],
+   "grimer":["poison-touch","muk","poison-touch"],
+   "happiny":["friend-guard","chansey","healer",{"ditto":false,"incense":"Luck Incense"}],
+   "igglybuff":["friend-guard","jigglypuff","friend-guard"],
+   "joltik":["swarm","galvantula","swarm"],
+   "klink":["clear-body","klang","clear-body",{"ditto":true}],
+   "litwick":["infiltrator","lampent","infiltrator"],
+   "lotad":["own-tempo","lombre","own-tempo"],
+   "machop":["steadfast","machoke","steadfast"],
+   "magby":["vital-spirit","magmar","vital-spirit"],
+   "magikarp":["rattled","gyarados","moxie"],
+   "magnemite":["analytic","magneton","analytic",{"ditto":true}],
+   "makuhita":["sheer-force","hariyama","sheer-force"],
+   "natu":["magic-bounce","xatu","magic-bounce"],
+   "numel":["own-tempo","camerupt","anger-point"],
+   "pichu":["lightning-rod","pikachu","lightning-rod"],
+   "pidove":["rivalry","tranquill","rivalry"],
+   "pineco":["overcoat","forretress","overcoat"],
+   "poochyena":["rattled","mightyena","moxie"],
+   "purrloin":["prankster","liepard","prankster"],
+   "ralts":["telepathy","kirlia","telepathy"],
+   "remoraid":["moody","octillery","moody"],
+   "rhyhorn":["reckless","rhydon","reckless"],
+   "scatterbug":["friend-guard","vivillon","friend-guard"],
+   "seedot":["pickpocket","nuzleaf","pickpocket"],
+   "seel":["ice-body","dewgong","ice-body"],
+   "sewaddle":["overcoat","swadloon","overcoat"],
+   "shellder":["overcoat","cloyster","overcoat"],
+   "shinx":["guts","luxio","guts"],
+   "shroomish":["quick-feet","breloom","technician"],
+   "skiddo":["grass-pelt","gogoat","grass-pelt"],
+   "solosis":["regenerator","duosion","regenerator"],
+   "spinarak":["sniper","ariados","sniper"],
+   "spoink":["gluttony","grumpig","gluttony"],
+   "squirtle":["rain-dish","wartortle","rain-dish"],
+   "surskit":["rain-dish","masquerain","unnerve"],
+   "swinub":["thick-fat","piloswine","thick-fat"],
+   "trubbish":["aftermath","garbodor","aftermath"],
+   "tympole":["water-absorb","palpitoad","water-absorb"],
+   "venipede":["speed-boost","whirlipede","speed-boost"],
+   "venonat":["run-away","venomoth","wonder-skin"],
+   "voltorb":["aftermath","electrode","aftermath",{"ditto":true}],
+   "vulpix":["drought","ninetales","drought"],
+   "wurmple":["run-away","beautifly","rivalry"],
+   "wynaut":["telepathy","wobbuffet","telepathy",{"ditto":false,"incense":"Lax Incense"}],
+  },
+  "Omega Ruby":{
+   "azurill":["sap-sipper","azumarill","sap-sipper",{"ditto":false,"incense":"Sea Incense"}],
+   "blitzle":["sap-sipper","zebstrika","sap-sipper"],
+   "budew":["leaf-guard","roselia","leaf-guard",{"ditto":false,"incense":"Rose Incense"}],
+   "cleffa":["friend-guard","clefairy","friend-guard"],
+   "drilbur":["mold-breaker","excadrill","mold-breaker"],
+   "drowzee":["inner-focus","hypno","inner-focus"],
+   "igglybuff":["friend-guard","jigglypuff","friend-guard"],
+   "kricketot":["run-away","kricketune","technician"],
+   "meowth":["unnerve","persian","unnerve"],
+   "natu":["magic-bounce","xatu","magic-bounce"],
+   "phanpy":["sand-veil","donphan","sand-veil"],
+   "pichu":["lightning-rod","pikachu","lightning-rod"],
+   "pidgey":["big-pecks","pidgeotto","big-pecks"],
+   "pineco":["overcoat","forretress","overcoat"],
+   "shinx":["guts","luxio","guts"],
+   "spinarak":["sniper","ariados","sniper"],
+   "venonat":["run-away","venomoth","wonder-skin"],
+   "wynaut":["telepathy","wobbuffet","telepathy",{"ditto":false,"incense":"Lax Incense"}],
+  },
+  "Alpha Sapphire":{
+   "azurill":["sap-sipper","azumarill","sap-sipper",{"ditto":false,"incense":"Sea Incense"}],
+   "blitzle":["sap-sipper","zebstrika","sap-sipper"],
+   "budew":["leaf-guard","roselia","leaf-guard",{"ditto":false,"incense":"Rose Incense"}],
+   "cleffa":["friend-guard","clefairy","friend-guard"],
+   "drilbur":["mold-breaker","excadrill","mold-breaker"],
+   "drowzee":["inner-focus","hypno","inner-focus"],
+   "igglybuff":["friend-guard","jigglypuff","friend-guard"],
+   "kricketot":["run-away","kricketune","technician"],
+   "meowth":["unnerve","persian","unnerve"],
+   "natu":["magic-bounce","xatu","magic-bounce"],
+   "phanpy":["sand-veil","donphan","sand-veil"],
+   "pichu":["lightning-rod","pikachu","lightning-rod"],
+   "pidgey":["big-pecks","pidgeotto","big-pecks"],
+   "pineco":["overcoat","forretress","overcoat"],
+   "shinx":["guts","luxio","guts"],
+   "spinarak":["sniper","ariados","sniper"],
+   "venonat":["run-away","venomoth","wonder-skin"],
+   "wynaut":["telepathy","wobbuffet","telepathy",{"ditto":false,"incense":"Lax Incense"}],
+  },
+ };
+ const gen6EventHiddenOrigins=[
+  ['meganium','leaf-guard',['chikorita','bayleef'],'February 27–November 30, 2015'],
+  ['typhlosion','flash-fire',['cyndaquil','quilava'],'February 27–November 30, 2015'],
+  ['feraligatr','sheer-force',['totodile','croconaw'],'February 27–November 30, 2015'],
+  ['regirock','sturdy',[],'March 4–October 31, 2016'],
+  ['regice','ice-body',[],'March 4–October 31, 2016'],
+  ['registeel','light-metal',[],'March 4–October 31, 2016'],
+  ['articuno','snow-cloak',[],'2016','Aldora regional serial-code gifts'],
+  ['zapdos','static',[],'2016','Aldora regional serial-code gifts'],
+  ['moltres','flame-body',[],'2016','Aldora regional serial-code gifts'],
+  ['serperior','contrary',['snivy','servine'],'2015','the Hidden Ability Present serial-code gift',true],
+  ['emboar','reckless',[['tepig','thick-fat'],['pignite','thick-fat']],'2015','the Hidden Ability Present serial-code gift',true],
+  ['samurott','shell-armor',['oshawott','dewott'],'2015','the Hidden Ability Present serial-code gift',true]
+ ];
+ function gen6HistoricalHidden(game,name,ability){
+  if(!isKalos(game)&&!isOras(game))return '';
+  const origin=gen6EventHiddenOrigins.find(([parent,hidden,descendants])=>
+   (ability===hidden&&(name===parent||descendants.includes(name)))||
+   descendants.some(entry=>Array.isArray(entry)&&entry[0]===name&&entry[1]===ability));
+  if(!origin)return '';
+  const [parent,eventAbility,,dates,method='Pokémon Bank and Pokémon Link',orasOnly]=origin;
+  const edition=orasOnly?(isKalos(game)?' The gift was redeemed in Omega Ruby or Alpha Sapphire; obtain it or a descendant through a trade.':
+   ' The gift was redeemable in Omega Ruby and Alpha Sapphire only.'):'';
+  const route=name===parent?'Requires an existing event Pokémon.':
+   'Breed an existing gift '+title(parent)+' or its Hidden Ability descendants with Ditto, then evolve the offspring where required.';
+  return 'Expired distribution · '+title(parent)+' with '+title(eventAbility)+' was available via '+method+' ('+
+   dates+').'+edition+' '+route;
+ }
+ const gen6DreamRadarHidden={
+  tornadus:['defiant','Catch Tornadus in Eureka Extension α after collecting 400 Dream Orbs.'],
+  thundurus:['defiant','Catch Thundurus in Eureka Extension β after collecting 1,000 more Dream Orbs after Tornadus.'],
+  landorus:['sheer-force','Catch Landorus in Eureka Extension γ after collecting 1,600 more Dream Orbs after Thundurus.'],
+  dialga:['telepathy','After catching Landorus, start with a Pokémon Diamond Game Card inserted for the Temporal Extension.'],
+  palkia:['telepathy','After catching Landorus, start with a Pokémon Pearl Game Card inserted for the Spatial Extension.'],
+  giratina:['telepathy','After catching Landorus, start with a Pokémon Platinum Game Card inserted for the Renegade Extension.'],
+  'ho-oh':['regenerator','After catching Landorus, start with a Pokémon HeartGold Game Card inserted for the Rainbow Extension.'],
+  lugia:['multiscale','After catching Landorus, start with a Pokémon SoulSilver Game Card inserted for the Diving Extension.']
+ };
+ function gen6ExternalHidden(game,name,ability){
+  if(!isKalos(game)&&!isOras(game))return '';
+  const base=name.replace(/-incarnate$|-altered$/,'');
+  const route=gen6DreamRadarHidden[base];
+  if(!route||route[0]!==ability)return '';
+  const form=['tornadus','thundurus','landorus'].includes(base)?' Use the Reveal Glass for the Incarnate Forme ability.':'';
+  return 'External origin · Pokémon Dream Radar. '+route[1]+
+   ' The original transfer used Nintendo 3DS Link in Black 2 or White 2, then Poké Transporter and Pokémon Bank. Requires that transfer setup or a trade for an already transferred specimen.'+form;
+ }
  function hidden(game,name,ability,forEvolution=false){
   if((game==='Black 2'||game==='White 2')&&name==='minccino'&&ability==='skill-link')
    return 'Route 5 Hidden Grotto · Bianca’s tutorial after Elesa.';
@@ -2174,12 +2448,24 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
      cave:'Mobile hidden Pokémon appear after the Balance Badge.',
      surf:'Use DexNav while surfing after the Balance Badge.',
      rod:'Catch the species first, then use DexNav Search while surfing.',
+     underwater:'Search underwater with DexNav after encountering the species.',
      mirage:'Use DexNav Search at the active Mirage spot.',
     };
     return [location+access+(kind==='additional'?conditionalEncounterNote(game,[place,'dexnav'],name):intro[kind])+
      ' Look for the Hidden Ability via DexNav at Search Level 10 or higher.',fixed].filter(Boolean).join(' ');
    }
    if(fixed)return fixed;
+  }
+  const breed=gen6HiddenBreeding[game]?.[name];
+  if(breed?.[0]===ability){
+   const [,parent,parentAbility,condition]=breed;
+   const origin=hidden(game,parent,parentAbility,true);
+   const dayCare=isKalos(game)?'Route 7 Day Care after clearing Snorlax':'Route 117 Day Care west of Mauville City';
+   const ditto=condition?.ditto;
+   const partner=ditto?(isKalos(game)?'Ditto from Pokémon Village':'Ditto from the rotating Mirage Cave north of Route 132 or Mirage Island south of Route 132 after obtaining the Eon Flute'):'a compatible male';
+   const incense=condition?.incense?' The '+title(parent)+' must hold '+condition.incense+' from '+(isKalos(game)?'Coumarine City.':'Slateport Market.'):'';
+   if(origin)return origin+' Obtain '+(ditto?'a ':'a female ')+title(parent)+' with '+title(parentAbility)+
+    ' and breed with '+partner+' at the '+dayCare+' for a chance to inherit the Hidden Ability.'+incense;
   }
   const evolution=(isKalos(game)||isOras(game))&&gen6HiddenEvolutionParents[name];
   if(evolution?.[0]===ability){
@@ -2191,7 +2477,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
     return origin+' '+title(parent)+' → '+title(name)+' · '+options.join(' or ')+'.';
    }
   }
-  return '';
+  return forEvolution?'':gen6HistoricalHidden(game,name,ability)||gen6ExternalHidden(game,name,ability);
  }
  const fossils={omanyte:'Helix Fossil',kabuto:'Dome Fossil',aerodactyl:'Old Amber',lileep:'Root Fossil',
   anorith:'Claw Fossil',cranidos:'Skull Fossil',shieldon:'Armor Fossil'};
@@ -2293,10 +2579,28 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    'dusk-stone':[2,'Mauville City','Reach the Inverse Battle Stop. Score 7–9 points for a chance of a Dusk Stone from Inver.']
   }
  };
+ // The Maison is a repeatable source, even where an earlier field pickup exists.
+ const gen6MaisonEvolutionPrices={
+  'protector':32,'whipped-dream':32,'sachet':32,'electirizer':32,
+  'magmarizer':32,'reaper-cloth':32,'upgrade':32,'dubious-disc':32,
+  'razor-claw':48,'razor-fang':48
+ };
+ function gen6RazorSource(game,item){
+  if(isKalos(game))return [10,'Kiloude City','Exchange 48 BP at the Battle Maison after entering the Hall of Fame.'];
+  const site=item==='razor-claw'?'Mirage Forests':'Mirage Islands';
+  return [7,'Crescent Isle','After the Cave of Origin, obtain the Eon Flute and check Crescent Isle or the documented rotating '+site+
+   '. A fixed alternative costs 48 BP at the Battle Maison in the Battle Resort after the Delta Episode.'];
+ }
  const gen6AreaEvolutionRank={kalos:{'magnetic-field':4,'moss-rock':7,'ice-rock':6},
   oras:{'magnetic-field':7,'moss-rock':1,'ice-rock':5}};
+ // These prerequisite levels were matched against both retail version-group learnsets.
+ const gen6EvolutionTriggerLevels={122:15,185:15,424:32,463:33,465:38,469:33,473:1,700:9};
  function gen6EvolutionStep(game,pack,id,{intent=false}={}){
   const [parent,conditions]=pack.gen6Evolutions?.[id]||[];
+  if(id===350&&parent===349&&isOras(game)&&conditions?.includes('Level up with Beauty at least 170.')){
+   return {parent,rank:2,level:0,requirement:'Raise Beauty to at least 170 with Blue Pokéblocks, then level up. '+
+    'Get the Pokéblock Kit from Lisia in Slateport City after delivering the Devon Parts.'};
+  }
   if(conditions?.length!==1)return intent?{parent,verified:false,rank:null,level:null,requirement:'Evolution requirement unverified'}:null;
   const text=conditions[0],requirement=text.replace(/\.$/,'');
   const region=isKalos(game)?'kalos':'oras';
@@ -2308,11 +2612,27 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    return {parent,rank,level:0,resource:key,requirement:requirement+' · '+place+' · '+note+
     ' Alternative: the matching Secret Super Training regimen with a fully trained Pokémon.'};
   }
+  const razor=/^Level up at night while holding a Razor (Claw|Fang)\.$/.exec(text);
+  if(razor){
+   const resource='razor-'+razor[1].toLowerCase();
+   const [rank,place,note]=gen6RazorSource(game,resource);
+   return {parent,rank,level:0,resource,requirement:requirement+' · '+place+' · '+note};
+  }
   const areaRank=gen6AreaEvolutionRank[region][text];
   if(areaRank!=null)return {parent,rank:areaRank,level:0,requirement:gen6EvolutionRequirement(game,text).replace(/\.$/,'')};
   if(/^Level up with high friendship(?: during the day| at night)?\.$/.test(text)){
    return {parent,rank:0,level:0,requirement};
   }
+  const triggerLevel=gen6EvolutionTriggerLevels[id];
+  if(triggerLevel&&/^Level up while knowing /.test(text)){
+   const reminder=moveReminder(game);
+   if(triggerLevel===1)return {parent,rank:reminder.rank,level:0,
+    requirement:requirement+' · Relearn the move at the '+reminder.text};
+   const lesson=id===700?' · Eevee learns Baby-Doll Eyes at Lv. 9.':' · Learned at Lv. '+triggerLevel+'.';
+   return {parent,rank:0,level:triggerLevel,requirement:requirement+lesson+' If forgotten, use the '+reminder.text+'.'};
+  }
+  const shedinja=/^When Nincada evolves at Level (\d+),/.exec(text);
+  if(shedinja)return {parent,rank:0,level:Number(shedinja[1]),requirement};
   // These conditions can be fulfilled while training an available parent.
   // Held-item, move, partner and trade conditions have separate source requirements.
   const directLevel=/^(?:Level (\d+)(?:\.| with Attack )|Female Pokémon at Level (\d+)\.|Male Pokémon at Level (\d+)\.|Level (\d+) or higher (?:during the day|at night|with another Dark-type Pokémon in the party|while holding the Nintendo 3DS upside down|during rain in the overworld)\.)/.exec(text);
@@ -3743,6 +4063,7 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
    ['Hotel trades',place,'Check the visiting guests. On the fourth conversation, the Hiker trades Magikarp for Gyarados and the Maid trades Eevee for any Pokémon.','service','traveling guest hiker maid hotel magikarp eevee']),
  ];
  const orasMapServices=[
+  ['Pokéblock Kit','Slateport City','After delivering the Devon Parts, try to leave toward Route 110. Lisia gives the kit and a Contest Pass.','item','beauty pokeblock evolution contest milotic'],
   ['Name Rater','Slateport City','In the house northwest of the Pokémon Center.','service','rename nickname'],
   ['Incense Shop','Slateport City','Find the incense vendor on the right side of Slateport Market. Deliver Steven’s Letter before sailing to Slateport.','service','breeding egg incense'],
   ['Massage','Mauville City','Ground-floor shopping area. One Pokémon per day.','service','friendship happiness'],
@@ -3811,13 +4132,18 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   ]:[];
   const stoneSources=Object.entries(gen6EvolutionItems[isKalos(game)?'kalos':'oras']).map(([item,[,place,note]])=>
    [title(item),place,note,'item','evolution stone']);
+  const maisonItems=Object.entries(gen6MaisonEvolutionPrices).map(([item,price])=>[
+   item==='upgrade'?'Up-Grade':title(item),isKalos(game)?'Kiloude City':'Battle Resort',
+   'Battle Maison exchange · '+price+' BP · '+(isKalos(game)?'After entering the Hall of Fame.':'After the Delta Episode.'),
+   'item','evolution item battle maison BP exchange'
+  ]);
   const formServices=[['Rotom Appliances',isKalos(game)?'Lumiose City':'Littleroot Town',
    'Bring Rotom to the appliance boxes in '+rotomApplianceLocation(game)+' to change form and its special move.',
    'service','rotom form appliance']];
   if(isOras(game))for(const town of orasContestHalls)formServices.push(['Contest Hall',town,
    'Take part in a Contest Spectacular. The Pokémon Breeder in the green room can change Cosplay Pikachu’s costume and signature move.',
    'service','contest spectacular cosplay pikachu costume']);
-  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi,...stoneSources,...formServices]
+  return [...rows,['Move Reminder',reminder.place,reminder.text.split(' · ').slice(2).join(' · '),'service','move relearner heart scale relearn'],...trainers,...facility,...multi,...stoneSources,...maisonItems,...formServices]
    .map(([name,place,detail,kind,aliases])=>({name,place,detail,kind,aliases}));
  }
  const hoennOffAtlas={
@@ -3862,5 +4188,5 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
-  lookup,levelPath,verifiedAreaRank,hidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,routeEvidence,selectPlannerRoute,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
+ lookup,levelPath,verifiedAreaRank,hidden,gen6HistoricalHidden,gen6ExternalHidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
 })(globalThis);
