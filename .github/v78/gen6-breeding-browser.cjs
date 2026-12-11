@@ -77,6 +77,7 @@ const {openSix,openGameTeam}=require('./battle-navigation-fixture.cjs');
     const ace=game.length===1?'Gardevoir':'Metagross';
     await page.locator('#td74OppChips').getByRole('button',{name:ace}).waitFor();
     assert.equal(await page.evaluate(()=>plannerOpp.at(-1).item),game.length===1?'gardevoirite':'metagrossite');
+    assert.equal(await page.evaluate(()=>plannerOpp.at(-1).knownBattleForm?.form),game.length===1?10051:10076);
     await page.evaluate(([game,area])=>takDexMapsV73.open(game,area),[game,game.length===1?'Route 7':'Southern Island']);
     await page.waitForFunction(game=>document.querySelector('#mapsPage [data-map-game]')?.dataset.mapGame===game,game);
     await page.locator('#backMaps').press('Enter');

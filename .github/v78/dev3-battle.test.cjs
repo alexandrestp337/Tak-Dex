@@ -350,3 +350,74 @@ test('Speed sweeps respect Sash, multi-hit counters and actual first-action loss
  assert.equal(lethal.incomingPreemptiveKo,.9);
  assert.equal(lethal.acts,.1);
 });
+
+test('Gen VI normal and critical rolls match the Smogon calculator oracle',()=>{
+ const a={level:100,types:['psychic'],battleStats:{hp:289,'special-attack':202,speed:244}};
+ const d={types:['water','dark'],battleStats:{hp:285,'special-defense':178,speed:280}};
+ const m={name:'Thunderbolt',type:'electric',damageClass:'special',power:90,accuracy:100};
+ assert.deepEqual(array(context.td78DamageRolls(a,d,m,6)),[146,148,150,152,154,156,158,160,160,162,164,166,168,170,172,174]);
+ assert.deepEqual(array(context.td78DamageRolls(a,d,m,6,'min',undefined,{critical:true})),
+  [220,222,226,228,230,234,236,238,240,244,246,248,252,254,256,260]);
+ assert.equal(context.td78DamageRolls(a,d,m,5,'min',undefined,{critical:true}).at(-1),348);
+ assert.equal(context.td78DamageRolls(a,{...d,ability:'battle-armor',abilities:['battle-armor']},m,6,'min',undefined,{critical:true}).at(-1),174);
+ assert.equal(context.matchup('fairy',['dragon'],6),2);
+ assert.equal(context.matchup('ghost',['steel'],5),.5);
+ assert.equal(context.matchup('ghost',['steel'],6),1);
+});
+test('Gen VI Parental Bond half power child, Multiscale, accuracy and sash',()=>{
+ const a={level:100,types:['normal'],abilities:['parental-bond'],ability:'parental-bond',
+  battleStats:{hp:351,attack:286,speed:236},friendship:255};
+ const d={level:100,types:['dragon','flying'],abilities:['multiscale'],ability:'multiscale',
+  battleStats:{hp:323,defense:226,speed:196}};
+ const m={name:'Return',type:'normal',damageClass:'physical',power:102,accuracy:100};
+ const atFull={...d,currentHP:323};
+ const prism=engine.damageBounds(a,atFull,m,6);
+ assert.deepEqual(array(prism),[138,164]);
+ assert.equal(engine.hitCounts({...m,hitsMultipleTargets:true},a,d,6)[0][0],1);
+ const target={...d,ability:'inner-focus',abilities:['inner-focus'],heldItem:'Focus Sash',
+  battleStats:{...d.battleStats,hp:100}};
+ const reply={name:'Scratch',type:'normal',damageClass:'physical',power:40,accuracy:100};
+ assert.equal(engine.against(a,target,{...m,accuracy:90},reply,6).firstKo,.9);
+ const b={...a,ability:'scrappy',abilities:['scrappy']};
+ assert.equal(engine.against(b,target,m,reply,6).firstKo,0);
+ assert.equal(engine.against(b,{...target,currentHP:70},m,reply,6).firstKo,1);
+});
+test('Gen VI Primal weather affects both attackers and matches the neutral physical oracle',()=>{
+ const groudon={level:100,types:['ground','fire'],weather:'harsh-sun',battleStats:{hp:341,attack:396,defense:356}};
+ const kyogre={level:100,types:['water'],battleStats:{hp:341,defense:216,'special-attack':336}};
+ const blades={name:'Precipice Blades',type:'ground',damageClass:'physical',power:120,accuracy:85};
+ assert.deepEqual(array(context.td78DamageRolls(groudon,kyogre,blades,6)),
+  [237,238,241,244,247,250,253,256,258,261,264,267,270,273,276,279]);
+ const surf={name:'Surf',type:'water',damageClass:'special',power:90,accuracy:100};
+ assert.deepEqual(array(context.td78DamageRolls(kyogre,groudon,surf,6)),[0]);
+ assert.equal(context.td72AbilityReport(surf,groudon,6,kyogre).reason,'Extreme weather');
+ assert.equal(context.td72AbilityReport({type:'ice'},{types:['flying','dragon'],weather:'strong-winds'},6,kyogre).base,2);
+});
+test('Gen VI transformations are battle-only, edition-safe and use pre-Mega initiative',()=>{
+ const mega=require('../../gen6-battle');
+ const original={id:448,heldItem:'Lucarionite',types:['fighting','steel'],abilities:['steadfast'],
+  ability:'steadfast',battleStats:{hp:281,speed:216},saveStats:{stats:{hp:281,speed:216}}};
+ assert.deepEqual(mega.eligible(original,'Y'),[]);
+ assert.deepEqual(mega.eligible({...original,heldItem:'Charizardite X'},'Y',{megaUnlocked:true}),[]);
+ const [option]=mega.eligible(original,'Y',{megaUnlocked:true});
+ assert.equal(option.form,10059);
+ assert.equal(mega.eligible({id:15,heldItem:'Beedrillite'},'X',{megaUnlocked:true}).length,0);
+ assert.equal(mega.eligible({id:15,heldItem:'Beedrillite'},'Alpha Sapphire',{megaUnlocked:true})[0].form,10090);
+ assert.equal(mega.eligible({id:384,moves:[{name:'Dragon Ascent'}]},'Omega Ruby',{megaUnlocked:true})[0].form,10079);
+ assert.deepEqual(mega.eligible({id:384,moves:[{name:'Dragon Ascent'}]},'X',{megaUnlocked:true}),[]);
+ const form={id:10059,types:original.types,abilities:['adaptability'],baseStats:{speed:112}};
+ const projected=mega.project(original,option,form,{hp:281,speed:260},{activationTurn:true});
+ assert.equal(projected.id,448);assert.equal(projected.saveStats,original.saveStats);
+ assert.equal(projected.ability,'adaptability');
+ const move={name:'Aura Sphere',type:'fighting',damageClass:'special',priority:0};
+ const other={types:['normal'],battleStats:{speed:230}};
+ assert.equal(engine.orderChance(projected,other,move,move,6,1),0);
+ assert.equal(engine.orderChance(projected,other,move,move,6,2),1);
+ assert.equal(engine.orderChance({...other,ability:'gale-wings',abilities:['gale-wings']},projected,{...move,type:'flying'},move,6),1);
+ const side=mega.activate({},'lucario',option);
+ assert.equal(mega.activate(side,'another',option),null);
+ const [primal]=mega.eligible({id:383},'Omega Ruby',{verifiedForm:10078,staticPrimal:true});
+ assert.equal(mega.activate(side,'groudon',primal).primal.groudon,10078);
+ assert.deepEqual(mega.eligible({id:383},'Omega Ruby'),[]);
+ assert.deepEqual(mega.eligible({id:383,heldItem:'Red Orb'},'Y'),[]);
+});

@@ -98,8 +98,8 @@ function moveCard(m,a,d,gen,{incoming=false,battle=false,outcome=null,standardOr
  if(!battle){
   if(!mechanic&&TD2_RECHARGE.has(m.name))notes.push('Recharge after hit');
   if(boosted)notes.push('Boost '+Math.round(outcome.boost*100)+'%');
-  if(outcomes.isMultihit(m)){
-   const hits=outcomes.hitCounts(m,a,d,gen);
+  const hits=outcomes.hitCounts(m,a,d,gen);
+  if(outcomes.isMultihit(m)||hits?.length===1&&hits[0][0]>1){
    notes.push(hits?(hits.length===1?hits[0][0]:hits[0][0]+'–'+hits.at(-1)[0])+' hits per use':'One hit modeled · total uncertain');
   }
   if(outcome){

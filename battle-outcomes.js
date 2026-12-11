@@ -1,12 +1,18 @@
 /* Two-turn estimates for known, entered 1v1 moves. */
 (function () {
  'use strict';
- function orderChance(a,d,m,n,gen) {
+ function orderChance(a,d,m,n,gen,turn=1) {
   if(m.unresolved||n.unresolved)return null;
-  const priority=(mon,move)=> Number(move.priority??0)+(gen>=5&&move.damageClass==='status'&&td2ActualAbility(mon)==='prankster'?1:0);
+  if(gen===6&&turn===1){a=a.originalForInitiative??a;d=d.originalForInitiative??d;}
+  const priority=(mon,move)=>{
+   const ability=td2ActualAbility(mon);
+   return Number(move.priority??0)+Number(gen>=5&&move.damageClass==='status'&&ability==='prankster'||
+    gen===6&&move.type==='flying'&&ability==='gale-wings');
+  };
   const difference=priority(a,m)-priority(d,n);
   if(difference)return Number(difference>0);
-  const own=td2Speed(a,gen),opponent=td2Speed(d,gen);
+  const weather=td72SevereWeather(a,d,gen);
+  const own=td2Speed(weather?{...a,weather}:a,gen),opponent=td2Speed(weather?{...d,weather}:d,gen);
   if(own===null||opponent===null)return null;
   return own===opponent ? .5 : Number(own>opponent);
  }
@@ -27,10 +33,16 @@
  const miss=[{damage:0,weight:1}];
  const fixedTwo=new Set(['Bonemerang','Double Hit','Double Kick','Dual Chop','Gear Grind','Twineedle']);
  const isMultihit=move=>fixedTwo.has(move.name)||(move.meta?.max_hits||0)>1;
+ const bondExclusions=new Set(['Bide','Counter','Endeavor','Explosion','Final Gambit','Fly','Fling','Focus Punch','Future Sight',
+  'Doom Desire','Mirror Coat','Metal Burst','Self Destruct','Rollout','Ice Ball','Uproar','Sky Drop','Struggle','Synchronoise']);
+ const parentalBond=(move,actor,gen)=>gen===6&&td2ActualAbility(actor)==='parental-bond'&&
+  ['physical','special'].includes(move.damageClass)&&!bondExclusions.has(move.name)&&!TD2_CHARGE.has(move.name)&&
+  !isMultihit(move)&&!move.hitsMultipleTargets&&!td71CurrentHPDamage(move);
  function hitCounts(move,actor,target,gen){
+  if(parentalBond(move,actor,gen))return [[2,1]];
   if(!isMultihit(move))return [[1,1]];
-  // Gen V: equal power per strike, one accuracy check per move.
-  if(gen!==5||td73MoveKey(target.heldItem)==='focus-band')return null;
+  // Gen V and VI: supported equal-power strikes share one accuracy check.
+  if(![5,6].includes(gen)||td73MoveKey(target.heldItem)==='focus-band')return null;
   if(fixedTwo.has(move.name)||move.meta?.min_hits===2&&move.meta?.max_hits===2)return [[2,1]];
   if(move.meta?.min_hits===2&&move.meta?.max_hits===5)
    return td2ActualAbility(actor)==='skill-link'?[[5,1]]:[[2,.35],[3,.35],[4,.15],[5,.15]];
@@ -47,9 +59,11 @@
   if(!rolls?.at(-1)||!accuracy)return miss;
   const counts=hitCounts(move,actor,target,gen)||[[1,1]];
   let distribution=new Map(grouped(rolls)),hits=1;
-  const followup=counts.at(-1)[0]>1?grouped(td78DamageRolls(actor,{
+  const bond=parentalBond(move,actor,gen);
+  const child=bond&&move.name==='Power Up Punch'?{...actor,battleStats:{...actor.battleStats,attack:Math.floor(actor.battleStats.attack*1.5)}}:actor;
+  const followup=counts.at(-1)[0]>1?grouped(td78DamageRolls(child,{
    ...target,currentHP:Math.min(target.currentHP,estimatedHP(target)-1)
-  },move,gen,'min',range)||rolls):null;
+  },move,gen,'min',range,{secondBondHit:bond})||rolls):null;
   const combined=new Map();
   for(const [total,probability] of counts){
    while(hits<total){
@@ -66,12 +80,13 @@
  }
  function damageBounds(actor,target,move,gen,range){
   const rolls=td78DamageRolls(actor,target,move,gen,'min',range);
-  if(!isMultihit(move)||!td2Accuracy(move))return rolls?.length?[rolls[0],rolls.at(-1)]:null;
+  if(!isMultihit(move)&&!parentalBond(move,actor,gen)||!td2Accuracy(move))return rolls?.length?[rolls[0],rolls.at(-1)]:null;
   const options=damageOptions(actor,target,move,gen,range).filter(option=>option.damage>0);
   return options.length?[Math.min(...options.map(row=>row.damage)),Math.max(...options.map(row=>row.damage))]:rolls?.length?[rolls[0],rolls.at(-1)]:null;
  }
  const hp=estimatedHP;
- const atFullHP=mon=>({...mon,currentHP:hp(mon)});
+ const liveHP=(mon,gen)=>gen===6&&Number.isFinite(mon.currentHP)?Math.max(0,Math.min(mon.currentHP,hp(mon))):hp(mon);
+ const startingHP=(mon,gen)=>({...mon,currentHP:liveHP(mon,gen)});
  function compare(a,d,m,n,gen,turns=2) {
   const mons=[a,d],moves=[m,n],maxHP=mons.map(hp),distributions=[new Map(),new Map()];
   const abilities=mons.map(td2ActualAbility),items=mons.map(mon=>td73MoveKey(mon.heldItem));
@@ -89,7 +104,7 @@
     result.progress+=weight*(maxHP[1]-state.hp[1])/Math.max(1,maxHP[1]);
     return;
    }
-   const first=fixedOrder;
+   const first=turn===1?fixedOrder:orderChance(a,d,m,n,gen,turn)??fixedOrder;
    if (first) step(0,1,0,state,[false,false],[false,false],weight*first);
    if (first<1) step(1,0,0,state,[false,false],[false,false],weight*(1-first));
    function step(i,j,stepIndex,current,acted,hits,chance) {
@@ -106,7 +121,7 @@
      nextActed[i]=true;
      return next({...current,mode:nextMode},nextActed,hits,chance);
     }
-    const paralyzed=gen===5&&mons[i].status==='paralysis';
+    const paralyzed=(gen===5||gen===6)&&mons[i].status==='paralysis';
     if(paralyzed){
      const skipped=acted.slice();
      skipped[i]=true;
@@ -184,7 +199,7 @@
     }
    }
   }
-  simulate(1,{hp:maxHP,mode:[null,null],usedItems:[false,false],landed:0,usedPP:[0,0]},1);
+  simulate(1,{hp:mons.map(mon=>liveHP(mon,gen)),mode:[null,null],usedItems:[false,false],landed:0,usedPP:[0,0]},1);
   for(const key of ['win','firstKo','incomingFirstKo','incomingPreemptiveKo','preemptiveKo','twoHitKo','survive','acts','progress','openingProgress','boost'])
    result[key]=Math.round(result[key]*1e12)/1e12;
   return result;
@@ -195,7 +210,7 @@
  }
  function threats(a,d,g,reply) {
   if (!a || !d || a.dataMissing || d.dataMissing || !hp(a) || !hp(d)) return [];
-  a=atFullHP(a);d=atFullHP(d);
+  a=startingHP(a,g);d=startingHP(d,g);
   return candidates(a,d,g).map(m=>{
     const limit=forecastNote(m,a,d,g);
    if(limit&&!TD2_RECHARGE.has(m.name))return null;
@@ -228,7 +243,7 @@
  }
  function attacks(a,d,g) {
   if (!a || !d || a.dataMissing || d.dataMissing || !hp(a) || !hp(d)) return [];
-  a=atFullHP(a);d=atFullHP(d);
+  a=startingHP(a,g);d=startingHP(d,g);
   const supported=candidates(d,a,g).filter(n=>!forecastNote(n,d,a,g));
   const incomplete=unsupportedReply(a,d,g);
   if(!supported.length&&incomplete)return [];
@@ -264,7 +279,7 @@
  }
  function against(a,d,move,reply,gen){
   if(!a||!d||a.dataMissing||d.dataMissing)return null;
-  a=atFullHP(a);d=atFullHP(d);
+  a=startingHP(a,gen);d=startingHP(d,gen);
   if(!reply||hp(a)<=0||hp(d)<=0||td2Accuracy(move)<=0||estimateDamage(a,d,move,gen)<=0)return null;
   const limit=forecastNote(move,a,d,gen),replyLimit=forecastNote(reply,d,a,gen);
   if((limit&&!TD2_RECHARGE.has(move.name))||(replyLimit&&!TD2_RECHARGE.has(reply.name)))return null;

@@ -1321,8 +1321,21 @@ function td72AbilityMultiplier(move,ability,gen,base){
  if(['filter','solid-rock'].includes(name)&&gen>=4&&base>1)return .75;
  return 1;
 }
+function td72SevereWeather(attacker,defender,gen){
+ if(gen!==6)return null;
+ const severe=['harsh-sun','heavy-rain','strong-winds'];
+ const explicit=attacker?.fieldWeather??defender?.fieldWeather;
+ if(explicit)return severe.includes(explicit)?explicit:null;
+ const active=[...new Set([attacker?.weather,defender?.weather].filter(value=>severe.includes(value)))];
+ return active.length===1?active[0]:null;
+}
 function td72AbilityReport(move,defender,gen,attacker){
- const base=matchup(move.type,defender.types||[],gen);
+ const severe=td72SevereWeather(attacker,defender,gen);
+ const baseEffect=matchup(move.type,defender.types||[],gen);
+ const base=severe==='strong-winds'&&defender.types?.includes('flying')&&matchup(move.type,['flying'],gen)===2?
+  baseEffect/2:baseEffect;
+ if(severe==='harsh-sun'&&move.type==='water'||severe==='heavy-rain'&&move.type==='fire')
+  return {base,effective:0,possibleImmune:[],possibleReduced:[],knownAbility:null,reason:'Extreme weather'};
  if(gen>=5&&move.type==='ground'&&td73MoveKey(defender.heldItem)==='air-balloon'&&td73MoveKey(move.name)!=='thousand-arrows')
   return {base,effective:0,possibleImmune:[],possibleReduced:[],knownAbility:null,reason:'Air Balloon'};
  if(move.name==='Synchronoise'&&attacker?.types?.length&&defender.types?.length&&!attacker.types.some(t=>defender.types.includes(t)))return {base,effective:0,possibleImmune:[],possibleReduced:[],knownAbility:null,reason:'Requires a shared type'};
@@ -1347,6 +1360,10 @@ function td71ContextualMove(move,actor,gen){
  if(move?.name==='Weather Ball'){
   const type={sun:'fire',rain:'water',sand:'rock',hail:'ice',snow:'ice',none:'normal'}[actor?.weather]||'variable';
   return {...move,type,damageClass:gen<=3?(type==='variable'?'variable':td71TypeCategory(type)):'special'};
+ }
+ if(gen===6&&move?.type==='normal'&&['physical','special'].includes(move.damageClass)&&move.name!=='Natural Gift'){
+  const type={pixilate:'fairy',refrigerate:'ice',aerilate:'flying'}[td2ActualAbility(actor)];
+  if(type)return {...move,type,gen6TypeConverted:true};
  }
  return move;
 }
@@ -1392,7 +1409,8 @@ function td2Speed(mon,gen,policy){
  if(!(speed>0))return null;
  const ability=td2ActualAbility(mon);
  const active=policy!=='base'&&mon.status&&mon.status!=='none';
- const weatherAbility={rain:'swift-swim',sun:'chlorophyll',sand:'sand-rush',hail:'slush-rush'}[mon.weather];
+ const weatherAbility={rain:'swift-swim',sun:'chlorophyll',sand:'sand-rush',hail:'slush-rush',
+  ...(gen===6&&{'heavy-rain':'swift-swim','harsh-sun':'chlorophyll'})}[mon.weather];
  const weather=ability&&ability===weatherAbility?2:1;
  const scarf=gen>=4&&td73MoveKey(mon.heldItem)==='choice-scarf'?1.5:1;
  const status=active&&gen>=4&&ability==='quick-feet'?1.5:active&&mon.status==='paralysis'?(gen>=7?.5:.25):1;
@@ -1400,7 +1418,7 @@ function td2Speed(mon,gen,policy){
 }
 function td2Power(m,a,d,g,policy){
  const n=m.name;let r=movePowerRange({...m,metaGeneration:m.metaGeneration||g});
- if(['Natural Gift','Beat Up','Triple Kick','Water Shuriken','Counter','Mirror Coat','Metal Burst','Bide','Endeavor','Super Fang','Final Gambit','Psywave','Fissure','Guillotine','Horn Drill','Sheer Cold','Present'].includes(n)||!r)return null;
+ if(['Natural Gift','Beat Up','Triple Kick','Counter','Mirror Coat','Metal Burst','Bide','Endeavor','Super Fang','Final Gambit','Psywave','Fissure','Guillotine','Horn Drill','Sheer Cold','Present'].includes(n)||n==='Water Shuriken'&&g!==6||!r)return null;
  const fixed=p=>({min:p,max:p,note:'Resolved from matchup'});
  const base=n==='Assurance'&&g>=4&&g<=5?50:Number.isFinite(m.power)&&m.power>0?m.power:r.min;
  const hp=p=>policy!=='base'&&Number.isFinite(p?.currentHP)&&p.battleStats?.hp>0?p.currentHP/p.battleStats.hp:null;
@@ -1478,6 +1496,7 @@ function td13ComparisonScore(move,member,stats,gen,{onHit=false}={}){
   Number.isFinite(accuracy)&&accuracy>0&&accuracy<=100?(onHit?stat*power*stab:stat*power*stab*accuracy/100):null;
 }
 function td2OffensiveModifier(m,a,g,resolvedPower,policy){const ability=td2ActualAbility(a);if(!ability)return 1;
+ if(g===6&&m.gen6TypeConverted)return 1.3;
  const sheer=new Set(['Flamethrower','Fire Blast','Fire Fang','Ice Fang','Thunder Fang','Rock Slide','Iron Head','Crunch','Shadow Ball','Psychic','Energy Ball','Bug Buzz','Air Slash','Waterfall','Poison Jab','Ice Beam','Blizzard','Thunderbolt','Thunder','Body Slam','Sludge Bomb','Flare Blitz','Fire Punch','Ice Punch','Thunder Punch','Rock Smash','Headbutt','Zen Headbutt','Focus Blast','Ancient Power','Dragon Breath','Dragon Rush','Extrasensory','Signal Beam','Charge Beam','Discharge','Lava Plume','Heat Wave','Scald','Hurricane','Earth Power','Flash Cannon','Metal Claw','Steel Wing','Muddy Water','Octazooka','Acid','Acid Spray','Mud Bomb','Mud Slap','Snarl','Icy Wind','Bulldoze','Low Sweep','Crush Claw','Twister','Bite','Astonish','Dark Pulse','Fake Out','Stomp','Tri Attack','Secret Power','Ominous Wind','Silver Wind','Razor Shell','Flame Charge','Dynamic Punch','Zap Cannon','Inferno','Nuzzle','Power Up Punch','Charge Beam','Octazooka','Bubble Beam','Bubble','Sludge','Smog','Poison Sting','Lick','Ember','Psybeam','Aurora Beam','Confusion']);
  if(g>=5&&ability==='sheer-force'&&(sheer.has(m.name)||m.meta?.flinch_chance>0||m.meta?.ailment_chance>0&&['burn','paralysis','freeze','poison','confusion','sleep'].includes(m.meta?.ailment?.name)))return 1.3;
  if(g>=4&&ability==='technician'&&(resolvedPower??td2Power(m,a,null,g)?.min)<=60)return 1.5;
@@ -2578,16 +2597,9 @@ function td74EntryStats(base,entry,adjustments=entry?.statAdjustments){
  const imported=entry?.saveStats;
  if(imported?.stats&&!imported.egg){
   const level=tdDev1Level(entry.level,imported.level);
-  const at=(key,l)=>{
-   if(key==='hp'&&entry.id===292)return 1;
-   const term=Math.floor((2*base[key]+imported.ivs[key]+Math.floor(imported.evs[key]/4))*l/100);
-   if(key==='hp')return term+l+10;
-   const index=['attack','defense','speed','special-attack','special-defense'].indexOf(key);
-   const up=Math.floor(imported.nature/5),down=imported.nature%5;
-   return Math.floor((term+5)*(up===down?100:index===up?110:index===down?90:100)/100);
-  };
   return Object.fromEntries(TD74_STAT_KEYS.map(key=>[key,Math.max(1,imported.stats[key]+
-   (level===imported.level||!base?.[key]?0:at(key,level)-at(key,imported.level))+Number(adjustments?.[key]||0))]));
+   (level===imported.level||!base?.[key]?0:td74ImportedStat(base,key,level,entry)-
+    td74ImportedStat(base,key,imported.level,entry))+Number(adjustments?.[key]||0))]));
  }
  const offset=Number(entry?.challengeOffset),challenge=Number.isInteger(offset)&&offset>=1&&offset<=5;
  if(entry?.trainerProfile){
@@ -2605,6 +2617,28 @@ function td74EntryStats(base,entry,adjustments=entry?.statAdjustments){
  const level=Math.max(1,Math.min(100,tdDev1Level(entry?.level,50)-offset));
  return Object.fromEntries(TD74_STAT_KEYS.map(k=>[k,Math.max(1,td74StatEstimate(base?.[k],level,k==='hp',30)+Number(adjustments?.[k]||0))]));
 }
+function td74ImportedStat(base,key,level,entry){
+ const imported=entry.saveStats;
+ if(key==='hp'&&entry.id===292)return 1;
+ const term=Math.floor((2*base[key]+imported.ivs[key]+Math.floor(imported.evs[key]/4))*level/100);
+ if(key==='hp')return term+level+10;
+ const index=['attack','defense','speed','special-attack','special-defense'].indexOf(key);
+ const up=Math.floor(imported.nature/5),down=imported.nature%5;
+ return Math.floor((term+5)*(up===down?100:index===up?110:index===down?90:100)/100);
+}
+// Consumers use this only for a verified, explicitly activated battle state.
+window.takDexGen6BattleProjection=async function(original,option,game,context){
+ if(gameGeneration(game)!==6||!option)return null;
+ const data=await api('pokemon/'+option.form);
+ const baseStats=Object.fromEntries(td76HistoricalStats(data,game).map(s=>[s.stat.name,s.base_stat]));
+ const form={id:data.id,baseStats,types:historicalTypes(data,game),abilities:historicalAbilities(data,game),weight:data.weight};
+ const level=tdDev1Level(original.level,50);
+ const stats=original.saveStats?.stats&&!original.saveStats.egg?
+  Object.fromEntries(TD74_STAT_KEYS.map(key=>[key,Math.max(1,td74EntryStats(original.baseStats,original)[key]+
+   td74ImportedStat(baseStats,key,level,original)-td74ImportedStat(original.baseStats,key,level,original))])):
+  td74EntryStats(baseStats,original);
+ return window.takDexGen6Battle.project(original,option,form,stats,context);
+};
 function td74StatsAt(base,level,adjustments={}){
  return Object.fromEntries(TD74_STAT_KEYS.map(k=>[k,Math.max(1,td74StatEstimate(base?.[k],level,k==='hp')+Number(adjustments?.[k]||0))]));
 }
@@ -2871,8 +2905,10 @@ function td79TrainerRecord(game,mode,trainer,version,[name,level,...moves],i){
    ['Bundled preset',moves]
   ].find(([,value])=>value!=null);
   const item=verified?.item??exact?.item;
+  const knownBattleForm=window.takDexGen6Battle?.trainerForm(game,mode,trainer,{name,item});
   return {record:{name,level,...challenge,...(verified?.profile&&{trainerProfile:verified.profile}),id:gen6?.[5]||window.takDexBWCoreV75?.ids?.[name]||null,
    ...(gen6?.[5]?{trainerForm:name}:{}),moves:attacks,item:item??'',ability,verifiedTrainerMoves:!!verified&&verified.moveSource!=='learnset',
+   ...(knownBattleForm&&{knownBattleForm}),
    ...(verified?.moveSource==='learnset'?{trainerMovesInferred:true}:{})},
    fields:{moves:attacks.some(Boolean)?movesSource:null,ability:ability?'Bundled ability evidence':null,
     item:typeof item==='string'?(verified?'Verified Unova table':'Bundled trainer variant'):null}};
@@ -3173,7 +3209,7 @@ const td78ApplyModifier=(value,modifier)=>td78Round(value*modifier/4096);
 function td78ChainModifiers(modifiers){
  return modifiers.reduce((total,modifier)=>Math.floor((total*modifier+2048)/4096),4096);
 }
-function td78DamageRolls(a,d,m,gen,bound='min',range){
+function td78DamageRolls(a,d,m,gen,bound='min',range,{critical=false,secondBondHit=false}={}){
  m=td71ContextualMove(m,a,gen);
  if(!a||!d||a.dataMissing||d.dataMissing||!m?.type||!['physical','special'].includes(m.damageClass)||!d.types?.length||!a.types?.length)return null;
  const report=td72AbilityReport(m,d,gen,a);
@@ -3202,7 +3238,7 @@ function td78DamageRolls(a,d,m,gen,bound='min',range){
  const stab=historicalDelayed?1:td2Stab(m,a,gen),offense=historicalDelayed?1:td2OffensiveModifier(m,a,gen,power),held=historicalDelayed?1:td77HeldDamage(a,d,m,gen);
  const intimidation=td77Intimidate(a,d,m,gen);
  const base=(bp,attack,defense)=>Math.floor(Math.floor((Math.floor(2*level/5)+2)*bp*attack/defense)/50)+2;
- if(gen!==5){
+ if(gen!==5&&gen!==6){
   // Historical fallback retains the prior maximum estimate. The sampled
   // random factors are verified, but this is not historical formula parity.
   const max=base(power,atk*intimidation*offense,Math.max(1,def))*eff*stab*held;
@@ -3224,18 +3260,25 @@ function td78DamageRolls(a,d,m,gen,bound='min',range){
  else if(held>1)powerMods.push(held===1.1?4505:4915);
  const types=report.base??eff;
  if(['filter','solid-rock'].includes(defenderAbility)&&types>1)finalMods.unshift(3072);
+ const crit=critical&&!['battle-armor','shell-armor'].includes(defenderAbility);
+ if(gen===6&&crit&&ability==='sniper')finalMods.push(6144);
  if(defenderAbility==='multiscale'&&(!Number.isFinite(d.currentHP)||d.currentHP>=estimatedHP(d)))finalMods.unshift(2048);
  const final=td78ChainModifiers(finalMods);
  if(m.name==='Solar Beam'&&['rain','sand','hail'].includes(a.weather))powerMods.unshift(2048);
  const adjustedPower=Math.max(1,td78ApplyModifier(power,td78ChainModifiers(powerMods)));
  const attack=Math.max(1,td78ApplyModifier(Math.floor(atk*intimidation),td78ChainModifiers(attackMods)));
- const weather=a.weather;
- const rainSun=weather==='rain'||weather==='sun';
- const strengthened=weather==='rain'?'water':'fire',weakened=weather==='rain'?'fire':'water';
+ const severe=td72SevereWeather(a,d,gen);
+ const weather=severe||a.weather;
+ const rain=weather==='rain'||weather==='heavy-rain';
+ const rainSun=rain||weather==='sun'||weather==='harsh-sun';
+ const strengthened=rain?'water':'fire',weakened=rain?'fire':'water';
  const weatherMod=rainSun&&m.type===strengthened?6144:rainSun&&m.type===weakened?2048:4096;
  const sandBoost=(weather==='sand'||d.weather==='sand')&&special&&dk==='special-defense'&&d.types.includes('rock');
- const damage=td78ApplyModifier(base(adjustedPower,attack,sandBoost?td78ApplyModifier(def,6144):def),weatherMod);
- const burn=!special&&a.status==='burn'&&ability!=='guts';
+ let damage=base(adjustedPower,attack,sandBoost?td78ApplyModifier(def,6144):def);
+ if(gen===6&&secondBondHit)damage=td78ApplyModifier(damage,2048);
+ damage=td78ApplyModifier(damage,weatherMod);
+ if(crit)damage=Math.floor(damage*(gen===6?1.5:2));
+ const burn=!special&&a.status==='burn'&&ability!=='guts'&&(gen!==6||m.name!=='Facade');
  return TD78_PERCENT_ROLLS.map(roll=>{
   const typed=Math.floor(td78Round(Math.floor(damage*roll/100)*stab)*types);
   return td78Round(Math.max(1,(burn?Math.floor(typed/2):typed)*final/4096));
