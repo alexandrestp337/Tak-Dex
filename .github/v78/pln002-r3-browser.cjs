@@ -36,7 +36,15 @@ async function warning(browser){
   console.log('Warning',variant,JSON.stringify(text));
   await modal.getByRole('button',{name:'Cancel'}).press('Enter');
   await modal.waitFor({state:'hidden'});
-  assert.deepEqual(await s.read(),initial);
+  await row.waitFor();
+  // The Planner hydrates species metadata and editor state asynchronously.
+  // Cancel must leave the persisted move decisions and actual party unchanged.
+  const decisions=state=>state.plan.slots.map(slot=>slot&&({
+   id:slot.id,originPid:slot.originPid,plannedMoves:slot.plannedMoves,manualSlots:slot.manualSlots,
+  }));
+  const cancelled=await s.read();
+  assert.deepEqual(decisions(cancelled),decisions(initial));
+  assert.deepEqual(cancelled.party,initial.party);
   if(!baseline&&variant==='physical'){
    await select();
    await modal.getByRole('button',{name:'Replace'}).press('Enter');
