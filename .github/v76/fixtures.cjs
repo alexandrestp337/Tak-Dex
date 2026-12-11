@@ -39,7 +39,7 @@ function bank(bytes,version,offset,sequence,level,progress,roster) {
   mon[0x41]=3;
   mon[0x8c]=record.level??level;
   mon.writeUInt16LE(record.currentHP??29,0x8e);
-  [120,100,73,88,65,71].forEach((n,i)=>mon.writeUInt16LE(n,0x90+2*i));
+  (record.stats??[120,100,73,88,65,71]).forEach((n,i)=>mon.writeUInt16LE(n,0x90+2*i));
   let checksum=0;
   for(let o=8;o<136;o+=2)checksum=(checksum+mon.readUInt16LE(o))%65536;
   mon.writeUInt16LE(checksum,6);

@@ -1,0 +1,120 @@
+{
+  "edition": 27,
+  "ID32": 196740955,
+  "Badges": 19,
+  "PartyCount": 2,
+  "pokemon": [
+    {
+      "species": 479,
+      "form": 1,
+      "pid": 196740953,
+      "encryptionConstant": 591814827,
+      "egg": false,
+      "level": 32,
+      "currentHP": 69,
+      "stats": [
+        80,
+        62,
+        80,
+        79,
+        70,
+        81
+      ],
+      "ivs": [
+        19,
+        31,
+        17,
+        25,
+        14,
+        20
+      ],
+      "evs": [
+        4,
+        80,
+        20,
+        60,
+        20,
+        20
+      ],
+      "nature": 13,
+      "shiny": true,
+      "itemId": 234,
+      "abilityId": 26,
+      "abilitySlot": 1,
+      "moveIds": [
+        85,
+        216,
+        0,
+        0
+      ],
+      "pp": [
+        9,
+        7,
+        0,
+        0
+      ],
+      "ppUps": [
+        2,
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "species": 260,
+      "form": 0,
+      "pid": 196740953,
+      "encryptionConstant": 592330923,
+      "egg": false,
+      "level": 33,
+      "currentHP": 104,
+      "stats": [
+        115,
+        94,
+        71,
+        62,
+        60,
+        72
+      ],
+      "ivs": [
+        19,
+        31,
+        17,
+        25,
+        14,
+        20
+      ],
+      "evs": [
+        4,
+        80,
+        20,
+        60,
+        20,
+        20
+      ],
+      "nature": 13,
+      "shiny": true,
+      "itemId": 234,
+      "abilityId": 6,
+      "abilitySlot": 4,
+      "moveIds": [
+        85,
+        216,
+        0,
+        0
+      ],
+      "pp": [
+        9,
+        7,
+        0,
+        0
+      ],
+      "ppUps": [
+        2,
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

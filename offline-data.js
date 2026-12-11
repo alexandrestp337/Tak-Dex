@@ -45,6 +45,13 @@
   if(file==='machines.json')return Object.keys(value).length>0&&Object.values(value).every(machineRows);
   if(file==='moves.json')return Object.keys(value).length>0&&Object.values(value).every(row=>apiShape('move/'+row?.id,row));
   if(file==='gen5-save-names.json')return ['items','abilities'].every(k=>Array.isArray(value[k])&&value[k].length>1);
+  if(file==='gen6-save-reference.json')return value.items?.length===776&&value.abilities?.length===192&&
+   ['xy','ao'].every(key=>{
+    const layout=value.versions?.[key],length=key==='xy'?0x65400:0x75e00;
+    return object(layout?.forms)&&object(layout.counts)&&layout.blocks?.length===(key==='xy'?55:58)&&
+     layout.blocks.every(row=>Array.isArray(row)&&row.length===2&&row.every(Number.isInteger)&&
+      row[0]>=0&&row[1]>0&&row[0]+row[1]<=length);
+   });
   if(/^p\d+\.json$/.test(file))return Object.keys(value).length>0&&Object.values(value).every(row=>Array.isArray(row)&&text(row[0])&&[4,6,8,10].every(i=>Array.isArray(row[i])));
   if(file==='oras-encounter-additions.json')return ['Omega Ruby','Alpha Sapphire'].every(game=>object(value[game])&&
    Object.entries(value[game]).every(([id,rows])=>/^\d+$/.test(id)&&list(rows,row=>Array.isArray(row)&&row.length===5&&

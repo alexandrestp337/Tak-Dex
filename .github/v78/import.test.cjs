@@ -81,3 +81,11 @@ test('Versioned and previous unsaved recovery files preserve plan identity, move
  assert.throws(()=>recover([{id:'legacy',deleteRequested:true}],[original],{},games),/no team or plan/);
  assert.throws(()=>recover({format:'takdex-recovery',version:2,entries:[{key,plan}]},[],{},games),/recovery format/);
 });
+
+test('Linked move order survives export validation as optional four-slot pairing evidence',()=>{
+ const source=file(),slot=source.plan.slots[0];
+ slot.movePairing=[42,70,280,null,157];
+ assert.deepEqual(validate(source,games).plan,source.plan);
+ slot.movePairing=[42,70,280,null,65536];
+ assert.throws(()=>validate(source,games),/movePairing/);
+});

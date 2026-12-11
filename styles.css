@@ -1616,7 +1616,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 #td41MoveSlots .td77-move-option{padding:5px 7px}
 #td68MovePage .td72-type-move{display:block;text-align:left;min-height:46px}
 #td68MovePage #tmMoveResults button,#td68MovePage #td68MoveSuggest button{min-height:44px}
-#td68MovePage .td64-move-heading{align-items:center}
+#td68MovePage .td64-move-heading,#typeCheckerPage .td64-move-heading{align-items:center}
 #dexResult .td681-level{overflow-wrap:normal}
 .td77-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .td77-quick-actions #td77QuickOpen{background:var(--accent);color:#fff}
@@ -1966,25 +1966,8 @@ button:is(.td774-secondary,#td4Clear,#td59Clear):disabled{opacity:.45}
 .td78-move-classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #td41MoveSlots .td78-move-classes button{min-width:0;padding:5px 0;font-size:.78rem}
 #td41MoveSlots .td78-move-classes [aria-pressed="true"],
-#td4TeamPlannerPage .td78-route-picker [aria-pressed="true"]{border-color:var(--accent)!important}
-#td4TeamPlannerPage .td78-route-picker>.td774-route-choice::after{content:''}
-#td4TeamPlannerPage .td78-route-picker:not([open])>.td774-route-choice::after{transform:rotate(-45deg)}
-#td4TeamPlannerPage .td78-route-picker[open]>.td774-route-choice::after{transform:rotate(45deg)}
-#td4TeamPlannerPage .td78-route-picker>.td774-route-choice{padding-inline:12px}
-.td78-route-options{padding:4px 8px;background:var(--bg);border-radius:8px}
-.td78-route-group{display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--edge);font-size:.79rem}
-.td78-route-group:last-child{border-bottom:0}
-.td78-route-area{display:grid;gap:2px;min-width:0}
-.td78-route-area + .td78-route-area{margin-top:3px}
-.td78-route-area>small,.td78-route-location{color:var(--muted);overflow-wrap:anywhere}
-#td4TeamPlannerPage .td78-route-picker button{min-height:34px;max-width:100%;margin:0;padding:4px 7px;text-align:left;font-size:.75rem}
-#td4TeamPlannerPage .td78-route-location .td74-dex-map-link{box-shadow:none}
-#td4TeamPlannerPage .td78-route-area select{min-width:0;margin:2px 0;font-size:.75rem}
-/* Resolve the shared secondary fill against the active theme for these controls. */
-:is(#newDialog,#backMaps,#mapsPage .td73-map-toolbar,.td78-route-picker,.td78-move-filter-panel,.td774-preview-actions){
- --td-secondary-bg:color-mix(in srgb,var(--text) 6%,var(--card))
-}
-#td4TeamPlannerPage .td78-route-picker button.td5-evo-text{color:#5385db!important}
+body #td78AcquisitionDialog .td78-acquisition-stages button.td774-secondary[aria-pressed="true"]{border-color:var(--accent)!important}
+#td4TeamPlannerPage .td78-acquisition-control{width:100%;text-align:left}
 #mapsPage .td73-map-toolbar>span>button{height:36px}
 @media(max-width:720px){
  #mapsPage .td73-map-toolbar>span>button{height:38px}
@@ -1998,7 +1981,6 @@ body.light :is(.td772-filter-line input,.td772-filter-line select,.td772-filter-
  border-color:var(--td-control-edge)!important
 }
 body.light #td4TeamPlannerPage .td63-danger{color:var(--td-danger)!important}
-body.light #td4TeamPlannerPage .td78-route-picker button.td5-evo-text{color:var(--td-link)!important}
 body.light :is(button,input,select,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .td772-filter-line :is(input,select,.td772-filter-button){height:44px;margin:0;border-radius:9px}
 .td772-filter-line .td772-filter-button{width:44px;padding:0}
@@ -2007,10 +1989,10 @@ body.light :is(button,input,select,summary):focus-visible{outline:2px solid var(
 #td41MoveSlots .td78-editor-search input:focus{border-color:var(--accent)!important}
 #td41MoveSlots .td78-move-actions button{border-color:var(--td-control-edge,var(--edge))}
 #td78Confirmation p{white-space:pre-line}
-#td4TeamPlannerPage :is(.td78-route-group,.td78-route-location,.td80-candidate-acquisition,.td78-route-area) {text-align:left}
+#td4TeamPlannerPage .td80-candidate-acquisition {text-align:left}
 #td4TeamPlannerPage .td74-dex-map-link{text-align:left;display:inline;white-space:normal;overflow-wrap:break-word}
 #td4TeamPlannerPage .td774-route-choice{padding-inline:12px;font-size:.8rem;min-height:36px}
-#td4TeamPlannerPage :is(.td78-route-picker>summary,.td78-evolution-control)::after{
+#td4TeamPlannerPage :is(.td78-acquisition-control,.td78-evolution-control)::after{
  content:'';display:block;width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
  transform:rotate(-45deg);margin-inline:2px;color:var(--muted);pointer-events:none
 }
@@ -2094,6 +2076,13 @@ button:is(.td774-secondary,#td77Lock,#mapsFullscreen):is([aria-pressed="true"],.
 
 .td78-evolution-options>div:not(:last-child){padding-bottom:7px}
 .td78-evolution-options>div+div{border-top:1px solid var(--edge);padding-top:7px}
+#td78AcquisitionDialog .td78-acquisition-stages>div{grid-template-columns:minmax(0,1fr);gap:4px}
+#td78AcquisitionDialog .td78-acquisition-stages>div>div{display:grid;gap:3px}
+#td78AcquisitionDialog .td78-acquisition-stages small{font-size:.69rem}
+#td78AcquisitionDialog .td41-warn{color:var(--warn,#d49a36)}
+#td78AcquisitionDialog button:focus:not(:focus-visible){outline:none}
+#td78AcquisitionDialog button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#td78AcquisitionDialog[data-pointer-open] [aria-pressed="true"]:focus{outline:none}
 .td78-owned-route{display:grid;gap:4px;overflow-wrap:anywhere}
 #td4TeamPlannerPage :is(#td77TypeOptions,.td78-move-filter-panel) .td78-filter-header button{
  width:auto;height:32px;min-height:32px;margin:0;padding:4px 8px;font-size:.77rem;text-align:center
@@ -2123,7 +2112,8 @@ body.light #td71UnsavedPokemon{
  color:inherit;white-space:nowrap;box-shadow:none
 }
 #td71UnsavedPokemon .td71-unsaved-discard{background:transparent;color:var(--td71-red);border-color:currentColor}
-#td71UnsavedPokemon button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#td71UnsavedPokemon:focus{outline:none}
+#td71UnsavedPokemon button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* DEV7.1 · Share color roles while retaining the geometry of each control. */
 button:is([data-edit-card],[data-export-card],.td74-builder-move-link,#evolvePoke,
@@ -2284,7 +2274,7 @@ dialog:is(#newDialog,#editTeamDialog,#td78Confirmation,.td71-quick-dialog) :is(h
 }
 #moveFields .td-vf-builder-search .td74-builder-move-link{width:36px}
 #td4Edit .td77-candidate-search :is(#td4Search,#td77TypeFilter){box-sizing:border-box;height:44px;min-height:44px}
-#td4TeamPlannerPage :is(.td78-route-picker>summary,.td78-evolution-control)::after{
+#td4TeamPlannerPage :is(.td78-acquisition-control,.td78-evolution-control)::after{
  width:.42em;height:.42em;border-width:0 1px 1px 0;margin-inline:2px
 }
 select:not([multiple]):not([size]){
@@ -2659,8 +2649,6 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .td-ux-nav-editor{border:1px solid var(--edge);border-radius:16px;overflow:hidden;margin:6px 0;background:var(--card)}
 .td-ux-nav-editor .td-ux-nav-primary{border-top:1px solid var(--edge)}
 .td-ux-nav-editor button,.td-ux-nav-choices button{min-height:74px;width:100%;min-width:0;padding:8px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:.7rem;text-align:center;position:relative;color:var(--muted);background:transparent;border:0;box-shadow:none;user-select:none;-webkit-touch-callout:none}
-.td-ux-nav-editor .td-ux-nav-icon[data-icon=team],.td-ux-nav-choices .td-ux-nav-icon[data-icon=team]{transform:translateY(-3px) scale(1.35)}
-.td-ux-nav-editor .td-ux-nav-icon[data-icon=dex],.td-ux-nav-choices .td-ux-nav-icon[data-icon=dex]{transform:translateY(-3px) scale(1.1)}
 .td-ux-nav-editor button.selected{outline:2px solid var(--accent);outline-offset:-4px;border-radius:9px;color:var(--accent)}
 .td-ux-nav-lock{position:absolute;right:5px;top:4px}
 .td-ux-nav-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-block:4px}
@@ -2695,11 +2683,11 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #td4TeamPlannerPage .td-pln-suggestion>details>button{min-height:32px;padding:4px 8px;width:100%;font-size:.75rem;margin:4px 0}
 #td4TeamPlannerPage .td-pln-dismiss{position:absolute!important;top:11px;right:7px;width:22px!important;height:22px!important;min-width:22px!important;min-height:0!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;color:var(--muted);border:1px solid var(--edge);background:var(--surface);font-size:16px;line-height:1;box-shadow:none;transform:none}
 
-#td4TeamPlannerPage .td-pln-offense-grid{display:grid;grid-template-columns:minmax(0,.86fr) repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+#td4TeamPlannerPage .td-pln-offense-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
 #td4TeamPlannerPage .td-pln-offense-heading{align-items:center;font-weight:700;font-size:.8rem;padding:3px 0 5px;border-bottom:1px solid var(--edge)}
 #td4TeamPlannerPage .td-pln-offense-heading>small{font-size:.72rem;text-align:center;color:var(--muted)}
 #td4TeamPlannerPage .td-pln-offense-row{padding:6px 0;border-bottom:1px solid var(--edge)}
-#td4TeamPlannerPage .td-pln-offense-row>strong{font-size:.78rem;line-height:1.25;padding-top:2px}
+#td4TeamPlannerPage .td-pln-offense-row>strong{grid-column:1/-1;font-size:.78rem;line-height:1.25;padding-top:2px}
 #td4TeamPlannerPage .td-pln-offense-cell{display:grid;justify-items:center;min-width:0;gap:3px;text-align:center}
 #td4TeamPlannerPage .td-pln-offense-cell>strong{font-size:1rem;line-height:1.1}
 #td4TeamPlannerPage .td-pln-offense-cell>small{font-size:.66rem;color:var(--muted)}
@@ -2742,3 +2730,96 @@ main #battleModes{grid-template-columns:repeat(3,minmax(0,1fr))}
 #td78MoveComparison .td78-comparison-on-hit{grid-column:1/-1;text-align:center;font-size:.85rem;color:var(--muted)}
 #td78MoveComparison .td78-comparison-on-hit.td41-good{color:var(--good,#65d199)}
 #td78MoveComparison .td78-comparison-on-hit.td63-danger{color:var(--danger,#ff6975)}
+
+
+/* Approved R7 navigation masks share one renderer in the bar and editor. */
+.main-tabs .td-ux-nav-art-frame>.td-ux-nav-icon{width:34px;height:34px}
+/* R7 Team's visible horizontal alpha bounds are 8–510 versus 1–510 in its peers. */
+.td-ux-nav-icon[data-icon="team"]{mask-size:101.39165% 100%;mask-position:calc(50% - .237px) center}
+.td-ux-nav-editor .td-ux-nav-icon[data-icon],.td-ux-nav-choices .td-ux-nav-icon[data-icon]{transform:translateY(-3px)}
+
+
+/* V14 Battle R2 move presentation. */
+:is(#battlePage,#plannerPage) .td76-move-card{padding:4px 6px;row-gap:2px}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-summary{padding-inline-end:0;min-height:0}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-head{position:relative;padding-inline-end:45px}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-move-head>.pill{position:absolute;inset:0 0 auto auto;margin:0}
+:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-move-category,.td76-move-metrics){display:block;color:var(--muted);font-size:.69rem}
+:is(#battlePage,#plannerPage) .td76-move-card .td76-damage-text{display:flex;justify-content:space-between;align-items:baseline;gap:3px;flex-wrap:wrap}
+:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) strong{font-size:.93rem}
+:is(#battlePage,#plannerPage) .td76-move-card :is(.td76-damage-text,.td76-move-score) span{color:var(--muted);font-weight:400}
+:is(#battlePage,#plannerPage) .td76-move-card .td-v14-reduction{display:block;color:var(--warn,#d49a36)}
+.td76-move-card.td74-effect-neutral :is(.td76-move-effect,.td76-move-score,.td76-damage-text) strong,.td76-move-card.td74-effect-neutral .td76-move-effect{color:var(--text)}
+:is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid,.td-ux-move-row) .td76-move-card.td74-effect-safe{border-left:3px solid #57ca92;padding-left:6px}
+:is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid,.td-ux-move-row) .td76-move-card.td74-effect-danger{border-left:3px solid #ff7183;padding-left:6px}
+body.light :is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid,.td-ux-move-row) .td76-move-card.td74-effect-safe{border-left-color:#166b44}
+body.light :is(#plannerPage,#battlePage) :is(.td76-duel-grid,.td76-quick-grid,.td-ux-move-row) .td76-move-card.td74-effect-danger{border-left-color:#aa1739}
+#battlePage .td-ux-move-row .td76-move-card{cursor:default}
+.td76-move-note .td76-spread-note{display:block;color:var(--muted)}
+.td76-move-note .td76-spread-ally{color:var(--warn,#d49a36)}
+#battlePage .td76-double-defense{margin:4px 0 6px;display:grid;gap:4px}
+#battlePage .td76-double-defense h4{margin:0;font-size:.72rem;text-align:center;color:var(--muted);font-weight:650}
+.td76-double-defense-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.td76-double-defense-col{display:flex;align-content:start;align-items:flex-start;gap:3px;flex-wrap:wrap;min-width:0}
+.td76-double-defense-col .td76-defense-type{padding:3px 4px;gap:3px;font-size:.72rem;flex:0 1 auto}
+.td76-double-defense-col .pill{font-size:.63rem;padding:1px 3px}
+.td76-double-defense-col small{color:var(--muted);font-size:.67rem}
+
+
+#td14MoveCategories{gap:7px;margin:6px 0}
+#td14MoveCategories>button{min-height:35px;height:35px;min-width:0;padding:0 3px;border-radius:10px;font-weight:700}
+#td14MoveCategories>[aria-pressed="true"]{border-color:var(--accent)}
+
+main :not(#typeCheckerPage) [data-td14-enabled]{cursor:pointer}
+#typeCheckerPage [data-td14-types]{cursor:auto}
+/* Position the upward menu against the input rather than the surrounding grid cell. */
+#battleOpponents .battle-search>.suggestions{bottom:calc(100% - var(--td-opponent-offset,0px))}
+#battleOpponents .battle-search:focus-within{z-index:41}
+
+#td14LeagueTrainers:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:4px 0 0}
+#td14LeagueTrainers .td74-mon-chip{display:grid;justify-items:center;align-content:center;gap:3px;min-width:0;min-height:61px;margin:0;padding:3px 1px}
+#td14LeagueTrainers .td74-mon-art{display:grid;place-items:center;width:100%;height:37px}
+#td14LeagueTrainers img{width:100%;height:37px;object-fit:contain}
+#td14LeagueTrainers .td74-mon-name{font-size:.61rem;text-align:center;overflow-wrap:anywhere}
+#td14LeagueTrainers [aria-pressed="true"]{outline:1px solid var(--accent);outline-offset:-1px}
+
+
+#td4TeamPlannerPage .td-pln-offense>strong{font-size:.8rem}
+#td4TeamPlannerPage .td-pln-coverage-recommendations{margin:4px 0 6px}
+#td4TeamPlannerPage .td-pln-coverage-recommendations>summary{font-size:.8rem;font-weight:700}
+#td4TeamPlannerPage .td-pln-coverage-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) auto;gap:5px;align-items:center;padding:5px 0;font-size:.76rem}
+#td4TeamPlannerPage .td-pln-coverage-group+.td-pln-coverage-group{border-top:1px solid var(--edge)}
+#td4TeamPlannerPage .td-pln-coverage-group .pills{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin:0}
+#td4TeamPlannerPage .td-pln-coverage-group .pill{font-size:.64rem;margin:0;padding:1px 4px}
+#td4TeamPlannerPage .td-pln-no-gain{grid-column:1/-1;color:var(--muted)}
+
+/* Gen VI battle-form controls share the existing secondary action and duel row. */
+.td78-transform-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 0}
+.td78-transform-side{display:grid;gap:4px;min-width:0;align-content:start}
+.td78-transform-side>small{color:var(--muted);font-size:.68rem;text-align:center;font-weight:650}
+#battlePage .td78-transform-double{padding:6px 7px;margin:5px 0;background:var(--panel);border:1px solid var(--edge);border-radius:10px}
+:is(#battlePage,#plannerPage) .td78-transform-row :is(button,.td78-transform-status){
+ box-sizing:border-box;width:100%;min-height:32px;padding:5px 7px;display:flex;align-items:center;justify-content:center;gap:5px;
+ font-size:.75rem;line-height:1.2;font-weight:700;letter-spacing:.01em;
+}
+:is(#battlePage,#plannerPage) .td78-transform-row button{
+ position:relative;isolation:isolate;border:1px solid var(--border,#45414d);
+ background:linear-gradient(110deg,rgba(143,97,220,.10),rgba(224,178,80,.05)),var(--card,#23262e);color:var(--text);
+}
+.td78-transform-row svg{flex:none;width:19px;height:19px;filter:drop-shadow(0 0 3px rgba(173,123,255,.3))}
+:is(#battlePage,#plannerPage) .td78-transform-row .td78-transform-status{border:1px solid;border-radius:8px}
+:is(#battlePage,#plannerPage) .td78-transform-row :is(button[aria-pressed=true],.td78-transform-status){
+ color:#ff7183!important;border-color:#ff5369!important;
+ background:linear-gradient(110deg,rgba(255,72,92,.14),rgba(255,72,92,.045)),var(--card,#23262e)!important;
+ box-shadow:inset 0 0 12px rgba(255,60,85,.13)!important;
+}
+.td78-transform-row :is(button[aria-pressed=true],.td78-transform-status) svg{filter:drop-shadow(0 0 4px rgba(255,70,94,.65))}
+body.light :is(#battlePage,#plannerPage) .td78-transform-row button{background:linear-gradient(110deg,#f5efff,#fffaf0);border-color:#c6b8d8}
+body.light :is(#battlePage,#plannerPage) .td78-transform-row :is(button[aria-pressed=true],.td78-transform-status){
+ color:#aa1739!important;border-color:#aa1739!important;background:linear-gradient(110deg,#ffe3e8,#fff5f6)!important;
+ box-shadow:inset 0 0 9px rgba(170,23,57,.07)!important;
+}
+.td78-transform-row button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.td77-turn-row:has(.td78-mega-order){height:auto;min-height:2rem;align-items:center}
+.td77-turn-row:has(.td78-mega-order) .td76-turn-order{grid-row:1}
+.td77-turn-row:has(.td78-mega-order) [data-side=own]{grid-column:1}

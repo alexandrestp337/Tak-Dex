@@ -13,8 +13,8 @@ function pack(game){
 
 test('All visible X/Y and ORAS grouped encounters have a timing gate or a sourced note',()=>{
  const expected={
-  X:[512,435,0],Y:[512,434,0],
-  'Omega Ruby':[219,182,6],'Alpha Sapphire':[219,182,6]
+  X:[517,430,0],Y:[517,429,0],
+  'Omega Ruby':[222,179,6],'Alpha Sapphire':[222,179,6]
  };
  for(const [game,sizes] of Object.entries(expected)){
   const data=pack(game),species=new Map(data.mons.map(row=>[row[0],row[1]]));
@@ -26,7 +26,7 @@ test('All visible X/Y and ORAS grouped encounters have a timing gate or a source
     const key=JSON.stringify(row);
     if(!row||row!==raw&&normalized.has(key)){filtered++;continue;}
     if(row!==raw)normalized.add(key);
-    if(acquisition.encounterRoute(game,row)){timed++;continue;}
+    if(acquisition.encounterRoute(game,row,name)){timed++;continue;}
     assert.ok(acquisition.conditionalEncounterNote(game,row,name),[game,name,row].join(' / '));
     conditional++;
    }
@@ -46,7 +46,7 @@ test('Egg parent asset validates and remains version scoped',()=>{
  assert.equal(data['Omega Ruby'].ralts.some(row=>row.move==='confuse-ray'&&row.parent==='volbeat'),false);
  assert.equal(data.X.pidgey.find(row=>row.move==='air-cutter').parent,'farfetchd');
  assert.equal(data['Omega Ruby'].poochyena.find(row=>row.move==='covet').parent,'slakoth');
- assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2011,1961,909,883]);
+ assert.deepEqual(Object.values(data).map(game=>Object.values(game).flat().length),[2182,2158,1071,1054]);
  assert.equal(data.X.swirlix.find(row=>row.move==='copycat').parent,'skitty');
  assert.match(data.Y.swirlix[0].motherAccess,/Postgame.*Fairy-type Friend Safari.*slot 2/);
  assert.equal(data.Y.spritzee.find(row=>row.move==='captivate').parent,'skitty');
@@ -203,7 +203,7 @@ test('Reviewed Gen VI hidden abilities name their real acquisition methods',()=>
  assert.match(acquisition.hidden('Y','braixen','magician'),/Braixen.*Fire Friend Safari/);
  assert.equal(acquisition.hidden('Y','braixen','blaze'),'');
  assert.match(acquisition.hidden('Omega Ruby','shroomish','quick-feet'),/Petalburg Woods.*DexNav/);
- assert.equal(acquisition.hidden('X','shroomish','quick-feet'),'');
+ assert.match(acquisition.hidden('X','shroomish','quick-feet'),/Friend Safari.*female Breloom with Technician/);
 });
 
 test('Kalos hordes and Hoenn DexNav use historical abilities and edition-specific paths',()=>{
@@ -472,7 +472,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  vm.runInNewContext(fs.readFileSync(path.join(root,'gen6-route-trainers.js'),'utf8'),context);
  vm.runInNewContext(fs.readFileSync(path.join(root,'acquisition-v77.js'),'utf8'),context);
  const {Kalos,Hoenn}=context.window.takDexGen6RouteTrainers;
- assert.equal(Object.keys(Kalos).length,264);
+ assert.equal(Object.keys(Kalos).length,347);
  assert.equal(Object.keys(Hoenn).length,529);
  const kalos=Kalos['Fisherman Finn · Route 16'];
  assert.equal(kalos.party.map(row=>row[0]).join(','),'basculin-red-striped,basculin-blue-striped');
@@ -485,7 +485,7 @@ test('Numbered-route trainer records retain editions, battle format and exact fo
  const members=[...Object.values(Kalos),...Object.values(Hoenn)].flatMap(row=>row.party);
  const knownMoves=new Set(Object.values(require(path.join(root,'db74','index.json')).moves));
  assert.ok(members.every(row=>row[4].length>=1&&row[4].length<=4&&row[4].every(move=>knownMoves.has(move))));
- assert.equal(members.filter(row=>row[2]).length,535);
+ assert.equal(members.filter(row=>row[2]).length,578);
  assert.equal(Kalos['Hex Maniac Josette · Route 19'].party.map(row=>row[0]).join(','),'pumpkaboo-small,pumpkaboo-large');
  assert.equal(Kalos['Hex Maniac Osanna · Route 16'].party[0][0],'pumpkaboo-small');
  const pyroar=Kalos['Pokémon Ranger Melina · Route 14'].party[1];
@@ -563,7 +563,7 @@ test('Native Egg donors can learn an eligible move by machine or Hoenn tutor',()
 test('Gen VI Egg chains preserve the verified order, version gates and native sources',()=>{
  const data=require(path.join(root,'db74','egg-parents-gen6.json'));
  const counts=Object.values(data).map(game=>Object.values(game).flat().filter(row=>row.chain).length);
- assert.deepEqual(counts,[157,143,47,52]);
+ assert.deepEqual(counts,[174,173,65,67]);
  const chain=data.Y.bagon.find(row=>row.move==='endure');
  assert.equal(chain.rank,10);
  assert.deepEqual(chain.chain.map(step=>step.offspring),['hoppip','bulbasaur','axew']);
@@ -657,7 +657,7 @@ test('Gen VI fossil routes keep edition, level, field requirements and level evo
  assert.equal(accepted.length,1);
  assert.equal(accepted[0].steps[0].level,30);
  assert.equal(accepted[0].initial.method,'fossil');
- assert.equal(acquisition.levelPath('X',700,xy,[]),null); // Move and affection requirement.
+ assert.match(acquisition.levelPath('X',700,xy,[]).note,/two hearts.*Baby-Doll Eyes/);
  assert.equal(acquisition.levelPath('Omega Ruby',139,hoenn,[]),null); // Edition-exclusive fossil.
 });
 
@@ -691,10 +691,10 @@ test('Gen VI grouped battles are mapped in their own format and preserve verifie
  const c={window:{}};
  for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
  const maps=c.window.takDexGen6MapBattles,shared=c.takDexAcquisitionV77;
- assert.equal(Object.keys(maps.Kalos).length,14);
- assert.equal(Object.keys(maps.Hoenn).length,59);
+ assert.equal(Object.keys(maps.Kalos).length,20);
+ assert.equal(Object.keys(maps.Hoenn).length,65);
  assert.ok([...Object.values(maps.Kalos),...Object.values(maps.Hoenn)].every(record=>
-   record.format==='Double'&&record.party.length===2&&record.party.every(mon=>mon[4].length>0)));
+   ['Double','Multi'].includes(record.format)&&record.party.length>=2&&record.party.length<=(record.format==='Multi'?3:2)&&record.party.every(mon=>mon[4].length>0)));
  assert.match(maps.Hoenn['Interviewers Gabby & Ty (After the Hall of Fame) · Route 118'].condition,/Bring Surf.*interview/);
  assert.ok(maps.Hoenn['Ace Duo Jude & Rory (after entering the Hall of Fame) · Victory Road'].party[0][4].includes('slash'));
  const scalls=maps.Hoenn['Mysterious Sisters Scall & Ion (after earning the Rain Badge) · Sea Mauville · Inside'];
@@ -714,4 +714,236 @@ test('Gen VI form moves identify the exact appliance or costume in the selected 
  assert.match(sources('Omega Ruby','thunder-shock','pikachu-cosplay')[0].detail,/old costume move was its only move/);
  assert.match(sources('X','thunder-shock','rotom')[0].detail,/leave it with no moves/);
  assert.equal(sources('Emerald','hydro-pump').length,0);
+});
+
+test('New native Egg routes retain evolved donor levels and regional acquisition',()=>{
+ const data=require(path.join(root,'db74','egg-parents-gen6.json'));
+ for(const game of ['X','Y']){
+  const route=data[game].ralts.find(row=>row.move==='misty-terrain');
+  assert.equal(route.parent,'gardevoir');
+  assert.deepEqual([route.method,route.place,route.min,route.max],['evolution','Route 4',30,30]);
+  assert.match(route.access,/Ralts → Kirlia at Lv\. 20; Kirlia → Gardevoir at Lv\. 30/);
+ }
+ const vigoroth=data['Omega Ruby'].torchic.find(row=>row.move==='endure');
+ assert.deepEqual([vigoroth.parent,vigoroth.place,vigoroth.min],['vigoroth','Petalburg Woods',18]);
+ const sandslash=data['Alpha Sapphire'].torchic.find(row=>row.move==='crush-claw');
+ assert.deepEqual([sandslash.parent,sandslash.place,sandslash.min],['sandslash','Route 113',22]);
+ for(const edition of Object.values(data))for(const rows of Object.values(edition)){
+  assert.equal(new Set(rows.map(row=>row.move)).size,rows.length);
+ }
+});
+
+test('Gen VI maternal inheritance follows native, breedable Hidden Ability sources',()=>{
+ const {hidden}=acquisition;
+ for(const game of ['X','Y']){
+  assert.match(hidden(game,'dratini','marvel-scale'),/Friend Safari.*female Dragonair with Marvel Scale.*Route 7 Day Care.*chance to inherit/);
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire']){
+  const source=hidden(game,'pichu','lightning-rod');
+  assert.match(source,/Safari Zone.*DexNav.*female Pikachu with Lightning Rod.*Route 117 Day Care/);
+  assert.doesNotMatch(source,/Cosplay Pikachu/);
+ }
+ assert.equal(hidden('X','dratini','shed-skin'),'');
+});
+
+test('Essentia Looker battles preserve the Kalos-only ordered parties and rematch schedule',()=>{
+ const context={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),context);
+ const acquisition=context.takDexAcquisitionV77;
+ for(const game of ['X','Y']){
+  const entries=Object.entries(acquisition.routeTrainers(game)).filter(([name])=>name.startsWith('Essentia ·'));
+  assert.equal(entries.length,8);
+  assert.equal(entries.flatMap(([,row])=>row.party).length,16);
+  assert.deepEqual(Array.from(entries[0][1].party,row=>Array.from(row.slice(0,4))),
+   [['jellicent-male',58,'water-absorb',''],['volcarona',60,'flame-body','']]);
+  assert.match(entries.at(-1)[1].condition,/Tuesday, Thursday or Saturday/);
+  assert.ok(entries.every(([,row])=>row.place==='Lumiose City'&&row.party.every(row=>row[4].length)));
+  assert.ok(acquisition.mapServices(game).some(({name,place,detail})=>
+   name==='Essentia'&&place==='Lumiose City'&&/Looker Bureau/.test(detail)));
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire'])
+  assert.ok(!Object.keys(acquisition.routeTrainers(game)).some(name=>name.startsWith('Essentia ·')));
+});
+
+test('Gen VI held evolution items retain scoped BP, night and Mirage requirements',()=>{
+ const rules=require(path.join(root,'db74','gen6-evolutions.json'));
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  const kalos=game.length===1, parent=(id,mon)=>acquisition.levelPath(game,id,
+   {...pack(game),gen6Evolutions:rules},[{id:mon}]);
+  const weavile=parent(461,215),gliscor=parent(472,207);
+  assert.equal(weavile.rank,kalos?10:7);
+  assert.equal(gliscor.rank,kalos?10:7);
+  assert.match(weavile.path.requirement,/at night.*Razor Claw.*48 BP/);
+  assert.match(gliscor.path.requirement,/at night.*Razor Fang.*48 BP/);
+  if(!kalos)assert.match(gliscor.path.requirement,/Eon Flute.*rotating Mirage Islands/);
+  const exchange=acquisition.mapServices(game).filter(row=>row.aliases==='evolution item battle maison BP exchange');
+  assert.equal(exchange.length,10);
+  assert.ok(exchange.some(row=>row.name==='Up-Grade'&&row.place===(kalos?'Kiloude City':'Battle Resort')&&/32 BP/.test(row.detail)));
+ }
+ assert.equal(acquisition.mapServices('Black 2').length,0);
+});
+
+test('Gen VI move and Beauty evolutions use retail triggers and valid regional prerequisites',()=>{
+ const rule=require(path.join(root,'db74','gen6-evolutions.json'));
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  const kalos=game.length===1, route=(id,mon)=>acquisition.levelPath(game,id,{...pack(game),gen6Evolutions:rule},[{id:mon}]);
+  assert.match(route(700,133).path.requirement,/two hearts.*Baby-Doll Eyes at Lv\. 9/);
+  assert.equal(route(700,133).path.level,9);
+  assert.equal(route(424,190).path.level,32);
+  assert.match(route(292,290).path.requirement,/free party slot.*regular Poké Ball/);
+  assert.match(route(473,221).path.requirement,/Ancient Power.*Move Reminder/);
+  assert.equal(route(473,221).rank,kalos?6:3);
+  const milotic=route(350,349);
+  if(kalos)assert.equal(milotic,null);
+  else assert.match(milotic.path.requirement,/Beauty to at least 170.*Pokéblock Kit.*Slateport City/);
+ }
+ const catalog=require(path.join(root,'db74','index.json'));
+ for(const [parent,move,level] of [[439,'mimic',15],[438,'mimic',15],[190,'double-hit',32],
+  [108,'rollout',33],[114,'ancient-power',38],[193,'ancient-power',33],[221,'ancient-power',1],[133,'baby-doll-eyes',9]]){
+  const record=require(path.join(root,'db74','p'+Math.floor(parent/64)+'.json'))[parent];
+  for(const edition of [15,16])assert.ok(record[10].some(([id,group,method,at])=>
+   group===edition&&method===1&&at===level&&catalog.moves[id]===move));
+ }
+});
+
+test('Southern Island keeps the edition-exclusive partner battles out of singles',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ const provider=c.takDexAcquisitionV77;
+ for(const [game,admin,party] of [
+  ['Omega Ruby','Courtney',['camerupt','koffing']],
+  ['Alpha Sapphire','Matt',['sharpedo','grimer']]
+ ]){
+  const rows=Object.values(c.window.takDexGen6MapBattles.Hoenn).filter(row=>row.place==='Southern Island'&&row.edition===game);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].format,'Multi');
+  assert.deepEqual(Array.from(rows[0].party,member=>member[0]),party);
+  assert.ok(provider.mapServices(game).some(row=>row.name.includes(admin)&&row.place==='Southern Island'&&row.detail.includes('Multi Battle')));
+  assert.ok(!Object.keys(provider.routeTrainers(game)).some(name=>name.includes('Southern Island')));
+ }
+ const legacy=fs.readFileSync(path.join(root,'app.js'),'utf8');
+ assert.doesNotMatch(legacy,/"(?:Courtney|Matt) · Southern Island":/);
+});
+
+test('Scripted partner battles remain grouped and do not create false singles',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ const {Kalos,Hoenn}=c.window.takDexGen6MapBattles;
+ assert.deepEqual(Array.from(Kalos['Tierno & Trevor · Route 7'].party,row=>row[0]),['corphish','pikachu','flabebe']);
+ for(const game of ['X','Y']){
+  const singles=Object.keys(c.takDexAcquisitionV77.routeTrainers(game));
+  assert.ok(!singles.some(name=>/Scraggy Lv\. 20|Croagunk Lv\. 20/.test(name)&&name.includes('Glittering Cave')));
+ }
+ for(const [ordinal,party] of [['First',['toxicroak','liepard']],['Second',['manectric','mightyena']],['Third',['houndoom','scrafty']]]){
+  const row=Kalos['Team Flare Admin & Grunt · Secret HQ · '+ordinal+' battle'];
+  assert.deepEqual(Array.from(row.party,member=>member[0]),party);
+  assert.equal(row.place,'Geosenge Town');
+ }
+ assert.ok(!Object.keys(c.takDexAcquisitionV77.routeTrainers('X')).some(name=>name.endsWith(' · Team Flare Secret HQ · Walkway')));
+ assert.equal(Kalos['Celosia & Bryony · Poké Ball Factory'].format,'Multi');
+ assert.equal(Hoenn['Tabitha & Team Magma Grunt · Meteor Falls'].edition,'Omega Ruby');
+ assert.equal(Hoenn['Shelly & Team Aqua Grunt · Meteor Falls'].edition,'Alpha Sapphire');
+ assert.equal(Hoenn['Matt & Team Aqua Grunt · Mossdeep Space Center'].format,'Multi');
+ assert.equal(Hoenn['Courtney & Team Magma Grunt · Mossdeep Space Center'].party[0][1],55);
+});
+
+test('Kalos Victory Road preserves uniquely identified cave rooms and edition-specific fishing odds',()=>{
+ for(const game of ['X','Y']){
+  const raw=pack(game);
+  const before=raw.entries[62].find(row=>row[0].endsWith('328')&&row[1]==='super-rod');
+  assert.deepEqual(before.slice(2,4),[60,60]);
+  const after=acquisition.encounterDisplay(game,before,'poliwrath');
+  assert.equal(after[0],'kalos-victory-road · inside-4');
+  assert.match(acquisition.conditionalEncounterNote(game,after,'poliwrath'),/eight badges.*Inside 4.*Super Rod.*5%/);
+  const first=acquisition.encounterDisplay(game,raw.entries[419].find(row=>
+   row[0].endsWith('322')&&row[1]==='horde'),'floatzel');
+  assert.equal(first[0],'kalos-victory-road · inside-1');
+  assert.match(acquisition.conditionalEncounterNote(game,first,'floatzel'),/Inside 1.*35%/);
+ }
+});
+
+test('Fixed Battle Chateau leader rematches retain base levels and rank gates',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ for(const edition of ['X','Y']){
+  const story=c.takDexAcquisitionV77.routeTrainers(edition);
+  const rows=Object.values(story).filter(row=>row.condition.startsWith('Battle Chateau')&&!row.condition.includes('Visiting trainer'));
+  assert.equal(rows.length,21);
+  assert.equal(rows.flatMap(row=>row.party).length,48);
+  for(const level of [40,50])assert.ok(story['Marquis Grant · Battle Chateau · Lv. '+level]);
+  const diantha=story['Grand Duchess Diantha · Battle Chateau · Lv. 60'];
+  assert.equal(diantha.place,'Route 7');
+  assert.match(diantha.condition,/Grand Duke or Grand Duchess.*no challenge writ/);
+  assert.equal(diantha.party.at(-1)[3],'gardevoirite');
+  assert.ok(c.takDexAcquisitionV77.mapServices(edition).some(row=>row.name==='Grand Duchess Diantha'&&row.place==='Route 7'));
+ }
+ assert.ok(!Object.keys(c.takDexAcquisitionV77.routeTrainers('Omega Ruby')).some(name=>name.includes('Battle Chateau')));
+});
+
+test('Gen VI Ditto and incense Hidden Ability paths keep the required breeding partner or item',()=>{
+ for(const game of ['X','Y']){
+  assert.match(acquisition.hidden(game,'beldum','light-metal'),/Friend Safari.*Metang.*Ditto from Pokémon Village.*Route 7 Day Care/);
+  assert.match(acquisition.hidden(game,'azurill','sap-sipper'),/female Azumarill.*Sea Incense from Coumarine City/);
+ }
+ for(const game of ['Omega Ruby','Alpha Sapphire'])
+  assert.match(acquisition.hidden(game,'wynaut','telepathy'),/female Wobbuffet.*Lax Incense from Slateport Market/);
+});
+test('Battle Chateau normal visitor rosters cover the five published ranks',()=>{
+ const c={window:{}};
+ for(const file of ['gen6-route-trainers.js','acquisition-v77.js'])
+  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),c);
+ for(const game of ['X','Y']){
+  const rows=Object.values(c.takDexAcquisitionV77.routeTrainers(game)).filter(r=>r.condition.includes('Visiting trainer'));
+  assert.equal(rows.length,62);
+  assert.equal(rows.flatMap(row=>row.party).length,106);
+  assert.deepEqual(['Baron or Baroness','Viscount or Viscountess','Earl or Countess','Marquis or Marchioness','Duke or Duchess']
+   .map(rank=>rows.filter(row=>row.condition.includes(rank)).length),[14,14,14,10,10]);
+ }
+});
+
+test('Expired Bank gifts are historical sources and cannot seed a native Hidden Ability path',()=>{
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  assert.match(acquisition.hidden(game,'meganium','leaf-guard'),/Expired distribution.*February 27–November 30, 2015/);
+  assert.match(acquisition.hidden(game,'cyndaquil','flash-fire'),/Expired distribution.*existing gift Typhlosion/);
+  assert.match(acquisition.hidden(game,'regice','ice-body'),/Expired distribution.*March 4–October 31, 2016/);
+  assert.equal(acquisition.hidden(game,'regice','ice-body',true),'');
+ }
+ assert.equal(acquisition.gen6HistoricalHidden('Black 2','regice','ice-body'),'');
+});
+
+test('Gen VI expired event origins distinguish ORAS redemption from Kalos trade',()=>{
+ const {gen6HistoricalHidden,hidden}=acquisition;
+ assert.match(gen6HistoricalHidden('X','snivy','contrary'),/Expired distribution.*redeemed in Omega Ruby or Alpha Sapphire.*trade.*existing gift Serperior/);
+ assert.match(gen6HistoricalHidden('X','tepig','thick-fat'),/Emboar with Reckless.*existing gift Emboar/);
+ assert.equal(gen6HistoricalHidden('X','tepig','reckless'),'');
+ assert.match(gen6HistoricalHidden('Alpha Sapphire','samurott','shell-armor'),/redeemable in Omega Ruby and Alpha Sapphire only/);
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  assert.match(hidden(game,'zapdos','static'),/Expired distribution.*Aldora.*2016/);
+  assert.equal(hidden(game,'zapdos','static',true),'');
+ }
+});
+
+test('Hoenn underwater DexNav and mixed hordes preserve encounter requirements',()=>{
+ for(const game of ['Omega Ruby','Alpha Sapphire']){
+  assert.match(acquisition.hidden(game,'chinchou','water-absorb'),/Route 107.*Dive.*Mind Badge.*DexNav.*Search Level 10/);
+  assert.match(acquisition.hidden(game,'plusle','lightning-rod'),/Route 110.*Horde Encounters/);
+  assert.match(acquisition.hidden(game,'spoink','gluttony'),/Jagged Pass.*Horde Encounters/);
+ }
+ assert.doesNotMatch(acquisition.hidden('X','chinchou','water-absorb'),/Route 107/);
+});
+
+test('Dream Radar Legendary routes remain external and distinguish compatible cards and formes',()=>{
+ for(const game of ['X','Y','Omega Ruby','Alpha Sapphire']){
+  assert.match(acquisition.hidden(game,'lugia','multiscale'),/External origin.*SoulSilver.*Black 2 or White 2.*Poké Transporter/);
+  assert.match(acquisition.hidden(game,'landorus-incarnate','sheer-force'),/1,600 more Dream Orbs.*Reveal Glass.*Incarnate Forme/);
+  assert.match(acquisition.hidden(game,'giratina-altered','telepathy'),/External origin.*Platinum.*Renegade Extension/);
+  assert.equal(acquisition.gen6ExternalHidden(game,'landorus-therian','sheer-force'),'');
+  assert.equal(acquisition.hidden(game,'lugia','multiscale',true),'');
+  assert.equal(acquisition.gen6ExternalHidden(game,'lugia','pressure'),'');
+ }
+ assert.equal(acquisition.gen6ExternalHidden('Black 2','lugia','multiscale'),'');
 });

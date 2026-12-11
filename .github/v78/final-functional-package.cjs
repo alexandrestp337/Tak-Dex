@@ -43,6 +43,8 @@ const server=createServer((req,res)=>{
  try{
   const inspectShell=async(page,stage)=>{
    assert.equal(await page.locator('#td78Build,meta[name="takdex-preview"],meta[name="takdex-map-artwork"]').count(),0);
+   const schema=JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+   assert.equal(schema.softwareVersion,targetVersion);
    assert.equal(await page.locator('meta[name="takdex-version"]').getAttribute('content'),targetVersion);
    assert.equal(await page.locator('footer').innerText(),'Tak-Dex\nDeveloped by WHOASP');
    await openMore(page);
@@ -105,6 +107,16 @@ const server=createServer((req,res)=>{
   await page.waitForFunction(()=>window.upgradeClaimed);
   await page.waitForFunction(async name=>(await caches.keys()).includes(name)&&
    (await (await caches.open(name)).match('/index.html'))?.ok,targetCache);
+  const shell=JSON.parse(readFileSync(resolve(root,'sw.js'),'utf8').match(/const SHELL=(\[[^\n]+\]);/)[1]);
+  const missing=await page.evaluate(async ({name,files})=>{
+   const cache=await caches.open(name);
+   const entries=await Promise.all(files.map(async file=>[file,(await cache.match(file))?.ok]));
+   return entries.filter(([,ok])=>!ok).map(([file])=>file);
+  },{name:targetCache,files:shell});
+  assert.deepEqual(missing,[]);
+  const cachedApp=await page.evaluate(async ({name,asset})=>
+   (await (await caches.open(name)).match(asset)).text(),{name:targetCache,asset:targetAsset});
+  assert.equal(cachedApp,readFileSync(resolve(root,'app.js'),'utf8'));
   await page.waitForFunction(async asset=>{
    const request=await fetch('/index.html');
    return (await request.text()).includes(asset);

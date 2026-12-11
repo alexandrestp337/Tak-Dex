@@ -1,30 +1,17 @@
 /* Bridge for raw save snapshots from a file picker or a future native provider. */
 (function () {
  'use strict';
- const forms = {
-  351:[10013,10014,10015],386:[10001,10002,10003],413:[10004,10005],
-  479:[10008,10009,10010,10011,10012],487:[10007],492:[10006],
-  550:[10016],555:[10017],641:[10019],642:[10020],645:[10021],
-  646:[10023,10022],647:[10024],648:[10018]
- };
  const natureNames=['Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','Relaxed','Impish','Lax','Timid','Hasty','Serious','Jolly','Naive','Modest','Mild','Quiet','Bashful','Rash','Calm','Gentle','Sassy','Careful','Quirky'];
  const intents = new Map();
- let namesRequest;
- async function names() {
-  if (!namesRequest) namesRequest=fetch('./db74/gen5-save-names.json').then(response=>{
-   if (!response.ok) throw Error('Save reference unavailable.');
-   return response.json();
-  }).catch(error=>{namesRequest=null;throw error;});
-  return namesRequest;
- }
+ let manualRequest=0;
  async function hydrate(record,game,lookup,encounters) {
-  const id = forms[record.species]?.[record.form-1] ?? record.species;
+  const gen=takDexSaveFormats.generation(game),id=takDexSaveFormats.pokemonId(record,game,lookup);
   const p = await api('pokemon/'+id);
   const moves = await Promise.all(record.moves.map(async move=>{
    if (!move) return null;
    const m=await api('move/'+move.id);
-   const historical=moveGenerationData(m,5,game);
-   return td71MoveInstance({...historical,name:pretty(m.name),...move},5,game,record.ivs);
+   const historical=moveGenerationData(m,gen,game);
+   return td71MoveInstance({...historical,name:pretty(m.name),...move},gen,game,record.ivs);
   }));
   const evolutions=encounters?.mons.filter(row=>row[4]===record.species).map(row=>({id:row[0],name:row[1]}))??null;
   return {id,level:record.level,name:pretty(p.name),canonicalName:p.name,image:p.sprites.other?.['official-artwork']?.front_default||p.sprites.front_default,
@@ -67,11 +54,25 @@
   return team.saveLink?.signature===mark.signature&&team.pokemon.some(mon=>
    mon?.saveStats&&(mon.level!==mon.saveStats.level||Object.values(mon.statAdjustments||{}).some(Boolean)));
  }
+ function matchesGen6Records(team,records,lookup){
+  const party=team.pokemon;
+  return party.every((mon,i)=>{
+   const record=records[i];
+   if(!record||!mon)return !record&&!mon;
+   return mon.id===takDexSaveFormats.pokemonId(record,team.game,lookup)&&
+    mon.level===record.level&&mon.shiny===record.shiny&&mon.ability===(lookup.abilities[record.abilityId]||'')&&
+    mon.item===(lookup.items[record.itemId]||'')&&
+    !Object.values(mon.statAdjustments||{}).some(Boolean)&&
+    Object.entries(record).every(([key,value])=>td78Store.same(mon.saveStats?.[key],value))&&
+    td78Store.same((mon.moves||[]).map(({id,remainingPP,ppUps})=>({id,remainingPP,ppUps})),record.moves.filter(Boolean));
+  });
+ }
  function carryNicknames(before,after){
-  const imported=before.filter(mon=>Number.isInteger(mon?.saveStats?.pid));
+  const identity=takDexPlannerMoves.memberIdentity;
+  const imported=before.filter(mon=>identity(mon)!=null);
   return after.map(mon=>{
    if(!mon)return mon;
-   const matches=imported.filter(old=>old.saveStats.pid===mon.saveStats.pid);
+   const matches=imported.filter(old=>identity(old)===identity(mon));
    const nickname=matches.length===1?matches[0].nickname:'';
    return nickname?{...mon,nickname}:mon;
   });
@@ -124,9 +125,12 @@
   if(!team)throw invalid('Choose a saved team.','TEAM');
   return team;
  }
- async function synchronize({teamId,bytes,modifiedAt,manual=false,linked=false,relink=false,sourceGeneration,requestId}={}){
+ async function synchronize({teamId,bytes,modifiedAt,manual=false,linked=false,relink=false,sourceGeneration,requestId}={},pickerRequest=null){
+  // Order overlapping user selections by invocation, before reading bytes or
+  // awaiting reference data. This orders observations, not saves in the game.
+  const selection=manual&&!relink?(pickerRequest??++manualRequest):null;
   // The legacy adapter may send a parsed hint. Only the validated raw bytes are authoritative.
-  const parsed=window.takDexGen5Save.parse(bytes);
+  const parsed=await takDexSaveFormats.parse(bytes);
   const next=await observation(parsed,bytes);
   const first=td78Store.read();
   const firstTeam=selectedTeam(first.state,teamId);
@@ -138,6 +142,11 @@
   if(relink&&requestId&&(initialLink.confirmed?.id===requestId||initialLink.acknowledged===requestId)&&
    generation===initialLink.generation-1&&sameObservation(initialLink.relinkObservation,next))return 'unchanged';
   if(generation!==initialLink.generation)return 'stale';
+  if(parsed.generation===6&&(!manual||linked||relink)){
+   const known=initialLink.mark||firstTeam.saveLink;
+   if(known&&known.trainerKey!==next.trainerKey)throw invalid('This source belongs to a different trainer. Use explicit import to replace the team snapshot.','TRAINER');
+   throw invalid('Use Import party save for this Generation VI file. Automatic save order cannot be verified.','SAVE_ORDER');
+  }
   const pending=initialLink.pending;
   if(relink&&requestId&&(pending?.id!==requestId||!sameObservation(pending.observation,next)))return 'superseded';
   if(relink&&!requestId&&(pending||initialLink.confirmed))throw invalid('A replacement is already pending. Resume or cancel it first.','RELINK_PENDING');
@@ -145,7 +154,10 @@
   if(classification==='stale')return 'stale';
   // A valid manual choice invalidates older local display work after validation.
   // A pending relink leaves the old source usable until the generation commits.
-  if(manual&&!relink)intents.set(teamId,(intents.get(teamId)||0)+1);
+  if(selection!==null){
+   if(selection<(intents.get(teamId)||0))return 'superseded';
+   intents.set(teamId,selection);
+  }
   const intent=intents.get(teamId);
   const local=teams.find(team=>team.id===teamId);
   const queued=await td78TeamWriteState(teamId);
@@ -153,10 +165,15 @@
   const basis=td78Store.read().state;
   const baseRow=td78Store.entry(basis,'teams',teamId);
   if(!baseRow.value||baseRow.value.game!==parsed.game)return 'superseded';
+  if(parsed.generation===6&&sameObservation(baseRow.value.saveLink,next)&&
+     matchesGen6Records(baseRow.value,parsed.pokemon,await takDexSaveFormats.reference(6))){
+   status(teamId,description(baseRow.value));
+   return 'unchanged';
+  }
   let hydrated=null;
   try{
    async function hydrateParty(){
-    const lookup=await names();
+    const lookup=await takDexSaveFormats.reference(takDexSaveFormats.generation(parsed.game));
     const encounters=await window.takDexDB74.encounter(parsed.game).catch(()=>null);
     const pokemon=await Promise.all(parsed.pokemon.map(p=>hydrate(p,parsed.game,lookup,encounters)));
     hydrated=Array.from({length:6},(_,i)=>pokemon[i]||null);
@@ -195,6 +212,7 @@
      (next.resourceInventory!==undefined&&previous?.resourceInventoryGame!==parsed.game);
     const difficultyChanged=next.difficulty!==previous?.difficulty||Boolean(next.difficulty&&previous?.difficultyGame!==parsed.game);
     const actualChanged=hydrated!==null&&!partyMatches(team.pokemon,hydrated);
+    if(parsed.generation===6&&sameObservation(previous,next)&&!actualChanged)return {code:'unchanged'};
     const progressChanged=!td78Store.same(progress,previous?.progression||{});
     const pokemon=actualChanged?(previous?.trainerKey===next.trainerKey?carryNicknames(team.pokemon,hydrated):hydrated):team.pokemon;
     const updated={...team,pokemon,saveLink:hydratedLink({...next,progression:progress,
@@ -273,7 +291,7 @@
  }
  async function prepareRelink({teamId,requestId,bytes,sourceGeneration}={}){
   requestKey(requestId);
-  const parsed=window.takDexGen5Save.parse(bytes);
+  const parsed=await takDexSaveFormats.parse(bytes);
   const next=await observation(parsed,bytes);
   const outcome=await td78Store.commit(state=>{
    const team=selectedTeam(state,teamId),link=linkFor(state,teamId,team);
@@ -283,6 +301,7 @@
     return {status:'committed',generation:link.generation};
    }
    if(sourceGeneration!==link.generation)throw invalid('The save source changed. Recheck the active link.','SOURCE');
+   if(parsed.generation===6)throw invalid('Use Import party save for this Generation VI file. Automatic save order cannot be verified.','SAVE_ORDER');
    if(link.cancelled?.includes(requestId))return {status:'cancelled',generation:link.generation};
    if(link.confirmed)throw invalid('A committed replacement needs acknowledgement.','RELINK_PENDING');
    if(link.pending&&(link.pending.id!==requestId||!sameObservation(link.pending.observation,next)))
@@ -327,16 +346,17 @@
   const milestone=progress?.postgame?'Postgame unlocked':Number.isInteger(progress?.badgeCount)?progress.badgeCount+'/8 badges':'';
   return 'Saved-game snapshot · '+new Date(team.saveLink.syncedAt).toLocaleString()+(milestone?' · '+milestone:'');
  }
- window.takDexSaveSync={synchronize,description,nativeLinks:{inspect:nativeState,prepareRelink,finishRelink,unlink}};
+ window.takDexSaveSync={synchronize:options=>synchronize(options),description,nativeLinks:{inspect:nativeState,prepareRelink,finishRelink,unlink}};
  $('teams').addEventListener('change',async event=>{
   const input=event.target.closest('[data-save-file]');
   const file=input?.files?.[0];
   if (!file) return;
   input.value='';
   const teamId=input.dataset.saveFile;
+  const selection=++manualRequest;
   try {
-   if (file.size!==0x80000) throw Error('Choose a 512 KiB raw Generation V save.');
-   const result=await synchronize({teamId,bytes:await file.arrayBuffer(),modifiedAt:file.lastModified,manual:true});
+   if(!takDexSaveFormats.supportsLength(file.size))throw Error('Choose a raw Generation V .sav or a decrypted Generation VI main file.');
+   const result=await synchronize({teamId,bytes:await file.arrayBuffer(),modifiedAt:file.lastModified,manual:true},selection);
    if (result==='unchanged') status(teamId,description(teams.find(t=>t.id===teamId)));
   } catch(error) { status(teamId,error.message); }
  });

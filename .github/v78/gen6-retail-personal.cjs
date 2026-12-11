@@ -28,11 +28,12 @@ for(const [game,tag,width] of [['X/Y','xy',0x40],['ORAS','ao',0x50]]){
  assert.ok(personal.length/width>=722&&personal.length%width===0);
  const summary={baseSpecies:721,indexedForms:0,stats:{},types:{},abilities:{}};
  const lastForm=tag==='xy'?10063:10090;
+ const mappedForms=new Map();
  const ids=[...Array.from({length:721},(_,i)=>i+1),...Array.from({length:lastForm-10000},(_,i)=>10001+i)];
  for(const id of ids){
   const [name,species,,,typing,pastTypes,activeAbilities,pastAbilities,stats,pastStats]=pokemon[id];
   const retailId=retailIndex(personal,width,name,species,id);
-  if(id>721)summary.indexedForms++;
+  if(id>721){summary.indexedForms++;mappedForms.set(retailId,name);}
   const record=personal.subarray(retailId*width,(retailId+1)*width);
   const statNames=['hp','attack','defense','speed','special-attack','special-defense'];
   const localStats=new Map(restore(stats,pastStats,6).map(([stat,base])=>[stat,base]));
@@ -47,6 +48,27 @@ for(const [game,tag,width] of [['X/Y','xy',0x40],['ORAS','ao',0x50]]){
    if(retail.join()!==actual.join())summary[kind][name]={id,retail,actual};
   }
  }
+ // Count only alternates with explicit retail personal records. Cosmetic
+ // alternates with no separate record have no comparable slot here.
+ const distinct=new Set();
+ const unindexed=[];
+ for(let species=1;species<=721;species++){
+  const base=personal.subarray(species*width,(species+1)*width);
+  const formStart=base.readUInt16LE(0x1C),formCount=base[0x20];
+  if(!formStart)continue;
+  for(let form=1;form<formCount;form++){
+   const slot=formStart+form-1;
+   const candidate=personal.subarray(slot*width,(slot+1)*width);
+   assert.equal(candidate.length,width);
+   if(candidate.subarray(0,8).equals(base.subarray(0,8))&&
+      candidate.subarray(0x18,0x1B).equals(base.subarray(0x18,0x1B)))continue;
+   distinct.add(slot);
+   if(!mappedForms.has(slot))unindexed.push({species:index.species[species],form,slot});
+  }
+ }
+ summary.mechanicallyDistinctAlternateSlots={
+  retail:distinct.size,matched:[...distinct].filter(slot=>mappedForms.has(slot)).length,unindexed
+ };
  result[game]=summary;
 }
 console.log(JSON.stringify(result,null,2));

@@ -206,6 +206,27 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   }
   await allFilter.click();
+  await page.locator('#td72MoveTypeToggle').click();
+  await page.locator('#td72MoveTypeGame').selectOption('Black 2');
+  await page.route('https://pokeapi.co/api/v2/type/grass',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:{
+   id:12,name:'grass',moves:['absorb','leaf-blade','sleep-powder'].map(name=>({name}))
+  }}));
+  await page.locator('[data-td72-move-type="grass"]').click();
+  const category=page.locator('#td14MoveCategories');
+  const resultsByType=page.locator('#td72MoveTypeResults');
+  await resultsByType.locator('[data-td72-type-move="absorb"]').waitFor();
+  assert.equal(await category.locator('button').count(),3);
+  for(const [categoryName,example,excluded] of [
+   ['Physical','leaf-blade','absorb'],['Status','sleep-powder','leaf-blade'],['Special','absorb','sleep-powder']
+  ]){
+   const button=category.getByRole('button',{name:categoryName});
+   assert.equal((await button.boundingBox()).height,35);
+   await button.click();
+   await resultsByType.locator('[data-td72-type-move="'+example+'"]').waitFor();
+   assert.equal(await resultsByType.locator('[data-td72-type-move="'+excluded+'"]').count(),0);
+  }
+  await page.locator('#td72MoveTypeToggle').click();
+  await allFilter.click();
   await page.locator('#td72MoveTypeGame').selectOption('Sword');
   await query.fill('TR00');await query.press('Enter');
   await known.getByRole('heading',{name:/^Swords Dance/}).waitFor();

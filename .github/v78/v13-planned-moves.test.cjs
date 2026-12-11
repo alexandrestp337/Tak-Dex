@@ -32,10 +32,31 @@ test('a synchronized reorder uses exact party identity and preserves the old rec
  assert.deepEqual(reordered.slots[0].plannedMoves,target('tackle','bulldoze','ember',''));
  assert.deepEqual(reordered.slots[0].manualSlots,[false,true,false,true]);
  assert.deepEqual(reordered.slots[0].autoMoves,['b','a','d','c']);
+ assert.deepEqual(reordered.slots[0].movePairing,[12,33,91,52,null]);
+ const replaced=model.synchronized(reordered,[member(12,33,91,52)],[member(12,33,52,89)]);
+ assert.equal(replaced.slots[0].movePairing,undefined);
+ assert.deepEqual(replaced.slots[0].plannedMoves,reordered.slots[0].plannedMoves);
  assert.equal(reordered.slots[1],second);
  assert.equal(reordered.slots[2],null);
  assert.equal(reordered.legacyPlanBackup,plan.legacyPlanBackup);
  assert.equal(model.synchronized(plan,[member(12,91,33),member(12,91,33)],[member(12,33,91)]),plan);
  const ambiguous={...plan,slots:[first,{...second,fulfilledPid:12}]};
  assert.equal(model.synchronized(ambiguous,[member(12,91,33)],[member(12,33,91)]),ambiguous);
+});
+
+test('deletion and teaching preserve the three retained pairs and the stored plan across reimports',()=>{
+ const stored={planVersion:1,slots:[{originPid:12,plannedMoves:target('strength','brick-break','flamethrower','rock-slide'),
+  manualSlots:[true,true,true,true],ownershipProfile:{keep:true}}]};
+ const original=member(12,70,280,53,157),deleted=member(12,280,53,157),taught=member(12,280,53,157,523);
+ const planAfterDeletion=model.synchronized(stored,[original],[deleted]);
+ const planAfterTeaching=model.synchronized(planAfterDeletion,[deleted],[taught]);
+ assert.equal(planAfterTeaching,stored);
+ const restored=JSON.parse(JSON.stringify(planAfterTeaching));
+ const targets=restored.slots[0].plannedMoves.map(row=>row.move);
+ assert.deepEqual(model.align(['brick-break','flamethrower','rock-slide',''],targets),
+  ['','brick-break','flamethrower','rock-slide']);
+ assert.deepEqual(model.align(['brick-break','flamethrower','rock-slide','bulldoze'],targets),
+  ['bulldoze','brick-break','flamethrower','rock-slide']);
+ assert.deepEqual(model.synchronized(restored,[taught],[taught]),stored);
+ assert.deepEqual(restored.slots[0].ownershipProfile,{keep:true});
 });

@@ -70,19 +70,19 @@ async function scenario(browser,width,light){
      other:['.td76-move-effect','.td76-move-category','.td76-move-metrics'].map(selector=>[selector,weight(card.querySelector(selector))])};
    }));
    console.log(JSON.stringify({width,light,mode,status,rows}));
-   assert.ok(rows.some(r=>/^Score \d+$/.test(r.score)));
+   assert.ok(rows.some(r=>/^(?:Score \d+|\d+ Score)$/.test(r.score)));
    if(status==='expanded'||mode==='single'){
-    assert.ok(rows.some(r=>/^Score \d+–\d+$/.test(r.score)));
-    assert.ok(rows.some(r=>r.score==='Score —'));
+    assert.ok(rows.some(r=>/^(?:Score \d+–\d+|\d+–\d+ Score)$/.test(r.score)));
+    assert.ok(rows.some(r=>['Score —','— Score'].includes(r.score)));
    }
    if(!baseline)for(const row of rows){
     const numbers=row.score.match(/\d+/g)||[];
-    assert.deepEqual(row.digits.map(([value])=>value),numbers);
+    assert.deepEqual(row.digits.flatMap(([value])=>value.match(/\d+/g)||[]),numbers);
     assert.ok(row.digits.every(([,weight])=>weight>row.scoreWeight));
    }
   };
   await scores('single','collapsed');
-  await matchup.locator('.td76-move-expand').first().click();
+  if(baseline)await matchup.locator('.td76-move-expand').first().click();
   await scores('single','expanded');
   const single=matchup.locator('.td74-clash');
   assert.equal(await single.count(),1);

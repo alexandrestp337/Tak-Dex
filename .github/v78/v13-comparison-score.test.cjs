@@ -17,9 +17,13 @@ vm.runInContext([
  section('function td71MoveInstance','// Guard against saved team records'),
  section('const ALWAYS_HIT_MOVES','function historicalAbilities('),
  section('function td2AllAbilities(','function td72AbilityMultiplier('),
- section('const td13ContextDependentPower','function td2OffensiveModifier'),
- section('function td2Stab','function td2Turns'),
- section('function td78AlwaysHits','function accuracyLabel'),
+ section('function td71ContextualMove','function accuracyLabel'),
+ section('function td77HeldDamage','function estimatedHP'),
+ app.split('\n').find(line=>line.startsWith('const td74TypeItems=')),
+ app.split('\n').find(line=>line.startsWith('const TAK62_AVOID=')),
+ section('function td5Merit','function td51Risk'),
+ section('function moveDrawback','function moveTradeoff'),
+ 'const moveKey=td73MoveKey; const damaging=m=>m?.power>1&&m.damageClass!=="status";',
 ].join('\n'),context);
 const stats={attack:106,'special-attack':79,defense:91};
 const score=(name,game='Black 2',types=['electric'],ivs)=>{
@@ -85,4 +89,24 @@ test('On-hit comparison omits accuracy without changing category stats or suppor
  assert.equal(hit('thunder-wave'),null);
  assert.equal(hit('return'),null);
  assert.equal(hit('wild-charge',{attack:0}),null);
+});
+
+test('Planner uses the same neutral Emboar comparison and applies verified contextual modifiers',()=>{
+ const member={types:['fire','fighting'],ability:'blaze',abilities:['blaze'],heldItem:'Fist Plate',
+  battleStats:{attack:189,'special-attack':134}};
+ const move=name=>context.td13ComparisonMoveData(records[name],5,'Black 2');
+ const fire=move('fire-punch'),flame=move('flamethrower');
+ const neutral=m=>context.td13ComparisonScore(m,member,member.battleStats,5);
+ assert.deepEqual([neutral(fire),neutral(flame)],[21262.5,19095]);
+ assert.equal(((neutral(fire)/neutral(flame)-1)*100).toFixed(2),'11.35');
+ assert.equal(((neutral(flame)/neutral(fire)-1)*100).toFixed(2),'-10.19');
+ const merit=(m,contextMon=member)=>context.td5Merit(m,contextMon,5);
+ assert.equal(merit(fire),neutral(fire)/150);
+ assert.equal(merit(flame),neutral(flame)/150);
+ assert.ok(merit(flame)>0&&merit(flame)<merit(fire));
+ assert.equal(merit(move('thunder-wave')),0);
+ assert.ok(merit(flame,{...member,heldItem:'Choice Specs'})>merit(fire,member));
+ assert.equal(merit(fire,{...member,ability:'iron-fist',abilities:['iron-fist']}),merit(fire)*1.2);
+ assert.equal(merit({...fire,accuracy:80}),merit(fire)*.8);
+ assert.equal(merit(move('brick-break')),merit(move('brick-break'),{...member,heldItem:''})*1.2);
 });

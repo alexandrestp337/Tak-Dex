@@ -6,13 +6,13 @@
 
 Tak-Dex is a free, unofficial Pokémon team builder, battle calculator and playthrough companion. It combines generation-specific reference data, team planning and interactive maps in a mobile-friendly Web app.
 
-**Web build:** **V13.3-WEB STABLE**, shown under More → About Tak-Dex. [Web release notes](.github/v78/V13-WEB.md#v133-web-release-candidate)
+**Web build:** **V14-WEB STABLE**, shown under More → About Tak-Dex. [Web release notes](.github/v78/V13-WEB.md#v14-web-stable-candidate)
 
 ## Find your way around
 
 | Open | What you can do |
 | --- | --- |
-| Team | Build and save six-Pokémon teams, update party details, import/export team JSON, and import supported Generation V saves. Open Team Planner from your team to plan moves and evolutions, check acquisition requirements, and review type, HM and League coverage. |
+| Team | Build and save six-Pokémon teams, update party details, import/export team JSON, and import supported Generation V saves and decrypted Generation VI main files. Open Team Planner from your team to plan moves and evolutions, check acquisition requirements, and review type, HM and League coverage. |
 | Battle | Compare matchups in Single or Double Battle. Check type effectiveness, STAB, move scores and tactical warnings. |
 | Pokédex | Look up species, abilities, base stats, evolutions, learnsets and encounters. |
 | More → 6v6 Battle Planner | Use a saved team or custom roster against trainer presets or saved opponents. Review damage, turn order and attack rankings with configurable opponent and battle stats. |
