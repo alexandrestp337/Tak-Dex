@@ -183,7 +183,7 @@ function duelCard(own,foe,a,d,gen,status,context='planner'){
    <img class="td77-duel-art" src="${escape(art(p))}" alt="" draggable="false">
    <strong>${escape(td41PokemonLabel(p.name))}</strong><div class="td77-duel-types">${typeBadges(profile)}</div>
    <div class="td77-duel-ability">${td3AbilityText(profile)}</div>
-   ${battle?'':`<small class="td31-duel-level">Lv ${Number(stats?.level||p.level)||50}${shiny?' · ✨':''}</small>`}<small class="td77-duel-item">${escape(item||'')}</small>
+   ${battle?'':`<small class="td31-duel-level">Lv ${Number(stats?.level||p.level)||50}${shiny?' · ✨':''}</small>`}<small class="td77-duel-item">${escape(td78ItemLabel(item))}</small>
   </div>`;
  };
  const order=a&&d?`<div class="td77-turn-row"><small class="td76-turn-order ${orderClass}" data-side="${orderSide===1?'own':'opp'}" title="${battle?'Estimate at comparable levels and training':knownOrder===null?'Based on effective Speed':'For the modeled move pair'}">${indicator}</small></div>`:'';
@@ -538,7 +538,7 @@ window.td77BuilderProfile={
   draft={baseStats:mon.baseStats,level:tdDev1Level(previous?.level,previous?.saveStats?.level||50),
    item:previous?.item??'',statAdjustments:same?{...previous.statAdjustments}:{},saveStats:same?previous.saveStats:undefined};
   $('td77BuilderLevelHost').innerHTML=`<label class="td77-builder-level">Level <span class="td3-header-level"><button type="button" data-builder-level-step="-1" aria-label="Decrease level">−</button><input id="td77BuilderLevel" inputmode="numeric" type="text" maxlength="3" value="${draft.level}"><button type="button" data-builder-level-step="1" aria-label="Increase level">+</button></span></label>`;
-  $('td77BuilderItemHost').innerHTML=`<div class="td31-item-field"><label for="td77BuilderItem">Held item</label><div class="search battle-search td74-item-search"><input id="td77BuilderItem" data-field="item" role="combobox" aria-expanded="false" autocomplete="off" placeholder="Search held item…" value="${escape(draft.item)}"><button type="button" class="battle-clear td74-item-clear" aria-label="Unequip held item" ${draft.item?'':'hidden'}>×</button><div class="suggestions td74-item-options" hidden></div></div></div>`;
+  $('td77BuilderItemHost').innerHTML=`<div class="td31-item-field"><label for="td77BuilderItem">Held item</label><div class="search battle-search td74-item-search"><input id="td77BuilderItem" data-field="item" role="combobox" aria-expanded="false" autocomplete="off" placeholder="Search held item…" value="${escape(td78ItemLabel(draft.item))}"><button type="button" class="battle-clear td74-item-clear" aria-label="Unequip held item" ${draft.item?'':'hidden'}>×</button><div class="suggestions td74-item-options" hidden></div></div></div>`;
   builder.hidden=false;renderBuilderStats();
  },
  clear(){
@@ -552,7 +552,7 @@ window.td77BuilderProfile={
   const borrowed=td73SamePokemon(chosen,original);
   const shiny=borrowed&&td71Shiny(original);
   const source=td71StoredArt(borrowed?{...chosen,image:original.image||chosen.image,shiny}:chosen);
-  $('pokePreview').innerHTML=`${source?`<img class="td77-builder-art" src="${escape(source)}" alt="">`:''}<div><div class="pills">${typeBadges(chosen)}</div><div class="td77-builder-summary"><strong>Lv ${draft.level}</strong>${shiny?'<span aria-label="Shiny">✨</span>':''}${ability?`<span>${escape(pretty(ability))}</span>`:''}${draft.item?`<span>${escape(draft.item)}</span>`:''}</div></div>`;
+  $('pokePreview').innerHTML=`${source?`<img class="td77-builder-art" src="${escape(source)}" alt="">`:''}<div><div class="pills">${typeBadges(chosen)}</div><div class="td77-builder-summary"><strong>Lv ${draft.level}</strong>${shiny?'<span aria-label="Shiny">✨</span>':''}${ability?`<span>${escape(pretty(ability))}</span>`:''}${draft.item?`<span>${escape(td78ItemLabel(draft.item))}</span>`:''}</div></div>`;
  },
  stale(member){return !!draft&&member!==original&&(!td73SamePokemon(member,original)||!td78Store.same(member?.saveStats,original?.saveStats));},
  read(){return draft?{level:draft.level,item:draft.item,statAdjustments:draft.statAdjustments}:{};}

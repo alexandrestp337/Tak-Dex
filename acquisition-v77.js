@@ -4185,8 +4185,41 @@ crustle:['dwebble',34],scrafty:['scraggy',39],sunflora:['sunkern','Sun Stone'],
   }
   return null;
  }
+ function compactStageConditions(initial,game){
+  const {source,method,rank}=initial,raw=initial.note||'';
+  const conditions=initial.conditions||[];
+  if(source==='xy-friend-safari')return ['Matching friend',...(conditions.includes('friend-safari-slot-3')?['Slot 3 unlocked']:[])];
+  if(source==='xy-route-22-waterfall-patch')return ['Surf + Waterfall'];
+  if(source==='xy-route-22-upper-river')return ['Surf'];
+  if(source==='xy-story-gift-and-static'&&method==='gift'&&/Korrina’s Mega Evolution battle/.test(raw))return ['Korrina’s battle'];
+  const trade=method==='in-game trade'&&/^After the League, trade (any Pokémon|[^,.]+?) to ([^,.]+?) for [^,.]+ holding ([^.]+)\.$/i.exec(raw);
+  if(trade&&rank===10)return ['Trade '+trade[1]+' to '+trade[2],'Holds '+trade[3]];
+  // Exact provider directions that restate a checked area/method milestone.
+  // Keep encounters with additional story, item or choice conditions verbatim.
+  if(source==='xy-opening-area-and-method'&&conditions.length===0){
+   const badgeNames=['Bug','Cliff','Rumble','Plant','Voltage','Fairy','Psychic','Iceberg'];
+   const badge=badgeNames[rank-1];
+   if(rank===0&&/^Use the upper path east of Santalune City\.$/.test(raw))return [];
+   if(badge && (raw===('Earn the '+badge+' Badge.')||
+    raw===('Earn the '+badge+' Badge to leave Santalune City northward.')||
+    raw===('Leave Coumarine City after earning the '+badge+' Badge.')))return [];
+   if(rank===3&&raw==='Earn the Rumble Badge and cross from Shalour City using Surf.')return ['Surf'];
+  }
+  if(source==='oras-opening-area-and-method'&&conditions.length===0&&
+   (game==='Omega Ruby'||game==='Alpha Sapphire')){
+   const methodOnly={'surf':'Surf','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod','rock-smash':'Rock Smash'};
+   const redundant=[
+    'Obtain Surf after defeating Norman.','Obtain the Old Rod in Dewford Town.',
+    'Obtain the Good Rod on the east bank of Route 118.','Obtain the Super Rod in Mossdeep City.',
+    'Obtain Rock Smash in Mauville and earn the Dynamo Badge.',
+   ];
+   if(methodOnly[method]&&redundant.includes(raw.trim()))return [methodOnly[method]];
+  }
+  const parts=raw.split(' · ').filter(part=>part&&!(rank===10&&/^(postgame|after (?:the )?(?:league|hall of fame))\.?$/i.test(part)));
+  return [...parts,...conditions.filter(condition=>!raw.toLowerCase().includes(title(condition).toLowerCase())).map(title)];
+ }
  root.takDexAcquisitionV77={coverage:game=>['Black','White','Black 2','White 2'].includes(game)?'Curated Unova locations, requirements and evolution paths · Partial':
   isKalos(game)||isOras(game)?'Audited machine, tutor, encounter and form sources · Partial':
   ['Platinum','HeartGold','SoulSilver','Emerald'].includes(game)?'Selected routes and progression rules · Partial':'Encounter and evolution records where indexed',
- lookup,levelPath,verifiedAreaRank,hidden,gen6HistoricalHidden,gen6ExternalHidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,routeEvidence,selectPlannerRoute,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative};
+ lookup,levelPath,verifiedAreaRank,hidden,gen6HistoricalHidden,gen6ExternalHidden,encounterRoute,encounterDisplay,conditionalEncounterNote,formAcquisition,formMoveAcquisition,specialAcquisition,breedingMove,gen6EvolutionRequirement,placeName,machineGate,machineLocation,johtoMoveTiming,limitedSpecies,limitedMachine,evolutionItem,resourceBudget,evolutionTrainingLevel,scheduleEvolutionMoves,plannerRoutes,routeEvidence,selectPlannerRoute,moveReminder,mapGyms,mapServices,mapAlias,mapEncounterContext,routeTrainers,maisonTrainers,transferOnly,documentedUnovaAlternative,compactStageConditions};
 })(globalThis);
