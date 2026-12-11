@@ -18,6 +18,7 @@
   [373,10089,'salamencite'],[15,10090,'beedrillite'],
  ];
  const primals=[[382,10077,'blue-orb','heavy-rain'],[383,10078,'red-orb','harsh-sun']];
+ const megaOption=([base,form,stone])=>({kind:'mega',base,form,stone,...(form===10079&&{weather:'strong-winds'})});
  const forms=new Map([...megas,...primals].map(([base,form])=>[form,base]));
  const baseForForm=id=>forms.get(Number(id));
  const baseNameForForm=name=>slug(name).replace(/^(?:mega|primal)-(.+?)(?:-[xy])?$/,"$1").replace(/-(?:mega(?:-[xy])?|primal)$/,"");
@@ -32,7 +33,7 @@
    (megaUnlocked||verifiedForm===form)&&(stone?item===stone:
     (mon.moves||[]).some(move=>slug(move?.name??move)==='dragon-ascent')));
   const primal=oras?primals.filter(([base,form,orb])=>id===base&&(item===orb||staticPrimal&&verifiedForm===form)):[];
-  return [...mega.map(([base,form,stone])=>({kind:'mega',base,form,stone})),
+  return [...mega.map(megaOption),
    ...primal.map(([base,form,orb,weather])=>({kind:'primal',base,form,orb,weather}))];
  }
  function hypothetical(mon,game){
@@ -41,7 +42,7 @@
   if(!oras&&game!=='X'&&game!=='Y')return [];
   return megas.filter(([base,form,stone])=>Number(mon.id)===base&&(oras||form<=10063)&&
    (stone||(mon.moves||[]).some(move=>slug(move?.name??move)==='dragon-ascent')))
-   .map(([base,form,stone])=>({kind:'mega',base,form,stone,hypothetical:true}));
+   .map(row=>({...megaOption(row),hypothetical:true}));
  }
  function unlocked(game,progress){
   if(progress?.events?.megaUnlocked===true)return true;
@@ -75,10 +76,12 @@
  function project(original,option,form,stats,{activationTurn=false}={}){
   if(!option||Number(original?.id)!==option.base||form?.id!==option.form||!form.types?.length||!form.abilities?.length)return null;
   const ability=form.abilities[0]?.ability?.name??form.abilities[0];
-  return {...original,battleForm:form.id,battleName:form.name,battleImage:form.image,
-   baseSpeed:form.baseStats?.speed??original.baseSpeed,types:form.types,abilities:form.abilities,selectedAbility:ability,ability,
+  const equipped=option.hypothetical&&option.stone?{...original,heldItem:option.stone}:original;
+  return {...equipped,battleForm:form.id,battleName:form.name,battleImage:form.image,
+   baseSpeed:form.baseStats?.speed??original.baseSpeed,types:form.types,
+   abilities:form.abilities,selectedAbility:ability,ability,
    baseStats:form.baseStats,battleStats:stats,weight:form.weight??original.weight,weather:option.weather??original.weather,
-   ...(activationTurn&&option.kind==='mega'&&{originalForInitiative:original})};
+   ...(activationTurn&&option.kind==='mega'&&{originalForInitiative:equipped})};
  }
  const api={eligible,hypothetical,unlocked,battleOnly,baseForForm,baseNameForForm,activate,project,trainerForm};
  if(typeof module==='object')module.exports=api;
