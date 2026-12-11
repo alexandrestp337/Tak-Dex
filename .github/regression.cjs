@@ -20,6 +20,7 @@ const browserSuites = {
  migration: 'v13-migration',
  'gen6-save': 'gen6-save',
  'gen6-data': 'gen6-breeding',
+ 'gen6-acquisition': 'gen6-acquisition',
  opponent: 'v13-opponent',
  recovery: 'v13-rc2-recovery',
  evolution: 'v13-rc2-evolution',

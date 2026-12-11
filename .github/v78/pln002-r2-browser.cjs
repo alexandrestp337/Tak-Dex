@@ -9,7 +9,7 @@ const focus=process.env.TD_PLN2_CASE;
 const stage=process.env.TD_PLN2_CAPTURE_LABEL||'r2';
 const pick=(rows,n)=>rows.find(row=>row.id===n);
 
-async function fixture(browser,game,{width=412,light=false,mask={},offline=false}={}){
+async function fixture(browser,game,{width=412,light=false,mask={},offline=false,mapArtwork=false}={}){
  const page=await browser.newPage({viewport:{width,height:850},serviceWorkers:offline?'allow':'block',reducedMotion:'reduce'});
  page.setDefaultTimeout(18000);
  const errors=[];
@@ -18,6 +18,10 @@ async function fixture(browser,game,{width=412,light=false,mask={},offline=false
   const url=route.request().url();
   if(!url.startsWith(origin))return route.abort();
   const name=new URL(url).pathname.split('/').at(-1);
+  if(mapArtwork&&url===origin){
+   const shell=fs.readFileSync(require.resolve('../../index.html'),'utf8');
+   return route.fulfill({contentType:'text/html',body:shell.replace('<head>','<head><meta name="takdex-map-artwork" content="enabled">')});
+  }
   if(mask.sources&&!offline&&name==='e-y.json'){
    const value=structuredClone(require('../../db74/e-y.json'));
    for(const species of [656,657,658])delete value.entries[species];

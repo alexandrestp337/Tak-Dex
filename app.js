@@ -7979,6 +7979,20 @@ document.addEventListener('keydown',event=>{
   return !affected.length||await td78Confirmation('Keep the existing move choices?',
    affected.map(pretty).join(', ')+' · Acquisition is not verified for the selected path. Review these retained choices in the moveset.','Keep');
  }
+ function compactAcquisitionConditions(initial){
+  const {source,place,method}=initial,conditions=initial.conditions||[],note=initial.note||'';
+  // These provider rules have verified access conditions. The original notes
+  // remain available to Acquisition details and the Maps encounter entries.
+  if(source==='xy-route-22-waterfall-patch')return ['Surf + Waterfall'];
+  if(source==='xy-opening-area-and-method'&&place==='Route 22'&&method==='walk'&&initial.rank===0)return [];
+  if(source==='xy-story-gift-and-static'&&method==='gift'&&/^Tower of Mastery$/i.test(place))
+   return ['Korrina’s battle'];
+  if(source==='xy-friend-safari'){
+   const thirdSlot=conditions.includes('friend-safari-slot-3');
+   return ['Matching friend',...(thirdSlot?['Slot 3 unlocked']:[])];
+  }
+  return [...note.split(' · '),...conditions.filter(condition=>!note.toLowerCase().includes(pretty(condition).toLowerCase())).map(pretty)];
+ }
  function acquisitionStageEvidence(routes,selected){
   const native=routes.some(route=>!['owned','link-trade','transfer','unverified'].includes(route.initial.kind)&&route.initial.confirmed);
   const seen=new Set();
@@ -7993,14 +8007,13 @@ document.addEventListener('keydown',event=>{
    }
    if(initial.kind==='owned')return '<div><small class="td41-good">Already on team</small></div>';
    if(initial.kind==='unverified')return '<div><small class="note">Acquisition timing unverified</small></div>';
-   const method=({'dark-grass':'Dark Grass','grass-spots':'Rustling Grass'})[initial.method]||pretty(initial.method);
+   const method=initial.source==='xy-friend-safari'?'':
+    ({'dark-grass':'Dark Grass','grass-spots':'Rustling Grass'})[initial.method]||pretty(initial.method);
    const levels=initial.minLevel?'Obtain at Lv. '+initial.minLevel+
     (initial.maxLevel&&initial.maxLevel!==initial.minLevel?'–'+initial.maxLevel:''):'';
    const status=routeStatus({initial,steps:[],rank:initial.rank,conditional:initial.conditional});
    const gate=Number.isFinite(initial.rank)?window.td62Progress.milestone(initial.rank):'';
-   const secondary=[gate,status==='late'?'After planning deadline':'',initial.note,
-    ...(initial.conditions||[]).filter(condition=>!initial.note||!initial.note.toLowerCase().includes(pretty(condition).toLowerCase()))
-     .map(pretty)].filter(Boolean);
+   const secondary=[...new Set([gate,status==='late'?'After planning deadline':'',...compactAcquisitionConditions(initial)].filter(Boolean))];
    return `<div><small>${[td77AcquisitionLinks(initial.place,state.game),safe(method),safe(levels)].filter(Boolean).join(' · ')}</small>
     ${secondary.length?`<small class="${routeTone(status)}">${td77AcquisitionLinks(secondary.join(' · '),state.game)}</small>`:''}</div>`;
   }).join('');
