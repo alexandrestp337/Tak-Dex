@@ -232,6 +232,20 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
    await resultsByType.locator('[data-td72-type-move="'+example+'"]').waitFor();
    assert.equal(await resultsByType.locator('[data-td72-type-move="'+excluded+'"]').count(),0);
   }
+  await page.route('https://pokeapi.co/api/v2/type/electric',route=>route.fulfill({headers:{'access-control-allow-origin':'*'},json:{
+   id:13,name:'electric',moves:['discharge','thunderbolt','thunder-wave','wild-charge'].map(name=>({name}))
+  }}));
+  await page.locator('[data-td72-move-type="electric"]').click();
+  const special=category.getByRole('button',{name:'Special'});
+  if(await special.getAttribute('aria-pressed')!=='true')await special.click();
+  await resultsByType.locator('[data-td72-type-move="thunderbolt"]').waitFor();
+  const electricResults=await resultsByType.innerText();
+  await panel.getByRole('tab',{name:'Comparison'}).click();
+  await panel.getByRole('tab',{name:'All Moves'}).click();
+  await resultsByType.locator('[data-td72-type-move="thunderbolt"]').waitFor({timeout:3500});
+  assert.equal(await resultsByType.innerText(),electricResults);
+  assert.equal(await page.locator('#td72MoveTypeGame').inputValue(),'Black 2');
+  assert.equal(await category.getByRole('button',{name:'Special'}).getAttribute('aria-pressed'),'true');
   await page.locator('#td72MoveTypeToggle').click();
   await allFilter.click();
   await page.locator('#td72MoveTypeGame').selectOption('Sword');

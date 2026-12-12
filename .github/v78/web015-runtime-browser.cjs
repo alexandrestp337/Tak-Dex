@@ -10,6 +10,7 @@ function kalosStarter(species,level){
  const bytes=gunzipSync(fs.readFileSync(require.resolve('./fixtures/gen6/y.main.gz')));
  const start=0x14200+260,record=bytes.subarray(start,start+260);
  const ec=record.readUInt32LE(0);
+ const trainer=require("./fixtures/gen6/y.json").ID32;
  const orders=['0123','0132','0213','0312','0231','0321','1023','1032','2013','3012','2031','3021',
   '1203','1302','2103','3102','2301','3201','1230','1320','2130','3120','2310','3210'];
  const order=orders[((ec>>>13)&31)%24];
@@ -26,6 +27,7 @@ function kalosStarter(species,level){
   return 8+Number(order[block])*56+relative%56;
  };
  record.writeUInt16LE(species,field(8));
+ record.writeUInt32LE(trainer,field(0x0c));
  record.writeUInt16LE(0,field(10));
  record[field(20)]=67;
  record[field(21)]=1;
@@ -47,6 +49,10 @@ const {resolve,extname}=require('node:path');
 const root=resolve(__dirname,'../..');
 let origin=process.argv[2];
 const baseline=process.env.TD_WEB015_BASELINE==='1';
+const prior=process.env.TD_WEB015_R2_PRIOR==='1';
+const visual=process.env.TD_WEB015_R2_VISUAL==='1';
+const onlyOwnership=process.env.TD_WEB015_R2_OWNERSHIP==='1';
+const snapshot='27a30b33d469db86053abbb171e88adf19ab5842';
 const editions = [
   ['X','Aquacorde Town'], ['Y','Route 2'], ['Omega Ruby','Fallarbor Town'],
   ['Alpha Sapphire','Route 101'], ['Black 2','Aspertia City'], ['Platinum','Jubilife City'],
@@ -61,9 +67,10 @@ const planned = [
 
 async function start(page, preview=true) {
   await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
-  if(preview)await page.addInitScript(({editions,planned})=>{
+  if(preview)await page.addInitScript(({editions,planned,visual})=>{
     const slots = planned.map(([id,name,types,startId,route])=>({id,name,types,
-      plannedMoves:name==='greninja'?[{move:'night-slash',purpose:'keep',reminderFor:'night-slash'}]:
+      plannedMoves:name==='greninja'?(visual?['surf','dark-pulse','ice-beam','power-up-punch']
+       .map(move=>({move,purpose:'keep'})):[{move:'night-slash',purpose:'keep',reminderFor:'night-slash'}]):
         name==='talonflame'?[{move:'flame-charge',purpose:'keep'}]:[],
       acquisitionRoute:{id:route,startId}}));
     if(!localStorage.getItem('takdex-v78-state-v1')){
@@ -75,7 +82,7 @@ async function start(page, preview=true) {
       const plans={'Y:team1':{revision:1,value:{game:'Y',planVersion:1,slots:[...slots,null],deadline:'badge-2'}}};
       localStorage.setItem('takdex-v78-state-v1',JSON.stringify({schema:2,revision:1,teams,plans,links:{}}));
     }
-  },{editions,planned});
+  },{editions,planned,visual});
   await page.goto(preview?origin:origin+'?production=1');
   await page.locator('#takdex-splash.visible:not(.fade-out)').waitFor({state:'hidden'});
 }
@@ -85,12 +92,14 @@ async function start(page, preview=true) {
   if(!baseline){
    const media={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json',
     '.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'};
+   const overlay=new Map((prior?['index.html','app.js','styles.css','maps.js','sw.js']:[]).map(name=>
+    [resolve(root,name),require('node:child_process').execFileSync('git',['show',snapshot+':'+name],{cwd:root})]));
    server=createServer((request,response)=>{
     const url=new URL(request.url,'http://localhost');
     const file=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
     if(!file.startsWith(root+'/'))return response.writeHead(403).end();
     try{
-     let bytes=fs.readFileSync(file);
+     let bytes=overlay.get(file)||fs.readFileSync(file);
      if(file===resolve(root,'index.html')&&!url.searchParams.has('production')){
       bytes=bytes.toString().replace('<head>','<head><meta name="takdex-preview" content="owner"><meta name="takdex-map-artwork" content="gen6">');
      }
@@ -106,6 +115,11 @@ async function start(page, preview=true) {
     const errors=[];
     page.on('pageerror',error=>errors.push(error.stack));
     await start(page);
+    if(visual){
+     await require('./web015-r2-render.cjs')(page,{prior,evidence});
+     return;
+    }
+    if(!onlyOwnership){
     const team=page.locator('[data-td71-toggle=team1]');
     const panel=page.locator('[data-td9-web-save=team1]');
     const planner=page.locator('[data-td41-team-plan=team1]');
@@ -365,11 +379,14 @@ async function start(page, preview=true) {
       await start(web,false);
       assert.deepEqual(new Set(await web.locator('#mapsGame option').evaluateAll(nodes=>nodes.map(node=>node.value).filter(Boolean))),new Set(legacy));
     }
+    }
     const lifecycle=await browser.newPage({viewport:{width:412,height:850}});
     await start(lifecycle);
     await lifecycle.evaluate(()=>td78Store.commit(state=>{
       const plan=structuredClone(state.plans['Y:team1'].value);
-      plan.slots[1].confirmedCandidate=true;
+      plan.slots[1].plannedMoves=['surf','dark-pulse','ice-beam','power-up-punch']
+       .map(move=>({move,purpose:'keep'}));
+      plan.slots[1].locked=true;
       td78Store.replace(state,'plans','Y:team1',plan);
     }));
     const party=()=>lifecycle.evaluate(()=>td78Store.read().state.teams.team1.value.pokemon);
@@ -383,14 +400,44 @@ async function start(page, preview=true) {
      await lifecycle.waitForFunction(species=>td78Store.read().state.teams.team1.value.pokemon[1]?.id===species,species);
      assert.ok(await details.getAttribute('open')!==null);
     };
-    await upload(656,12);
+    await upload(656,8);
     const identity=(await party())[1].saveStats.identity;
     const originalPlan=await savedPlan();
     await lifecycle.locator('[data-td41-team-plan=team1]').click();
     const target=lifecycle.locator('[data-td4-slot="1"]');
     await target.waitFor();
-    await lifecycle.waitForFunction(()=>td78Store.read().state.plans['Y:team1'].value.slots[1].fulfilledStage===656);
+    await lifecycle.waitForFunction(()=>td78Store.read().state.plans['Y:team1'].value.slots[1].fulfilledStage===656,undefined,{timeout:5000});
     assert.match(await target.innerText(),/Froakie/);
+    assert.doesNotMatch(await target.innerText(),/Obtain Froakie/);
+    assert.equal((await savedPlan()).fulfilledPid,identity);
+    const normalizedPlan=await savedPlan();
+    assert.equal(normalizedPlan.confirmedCandidate,undefined);
+    assert.deepEqual(normalizedPlan.plannedMoves.map(({move,purpose})=>({move,purpose})),originalPlan.plannedMoves);
+    if(evidence)await target.screenshot({path:evidence+'/planner-bound-froakie.png'});
+    const reopen=async()=>{
+     const header=lifecycle.locator('[data-td71-toggle=team1]');
+     if(await header.getAttribute('aria-expanded')!=='true')await header.click();
+     await lifecycle.locator('[data-td41-team-plan=team1]').click();
+     await target.waitFor();
+    };
+    await lifecycle.evaluate(originalPlan=>td78Store.commit(state=>{
+     const plan=structuredClone(state.plans['Y:team1'].value);
+     plan.slots[1]=originalPlan;
+     td78Store.replace(state,'plans','Y:team1',plan);
+    }),originalPlan);
+    await lifecycle.reload();
+    await reopen();
+    await lifecycle.waitForFunction(()=>td78Store.read().state.plans['Y:team1'].value.slots[1].fulfilledStage===656);
+    assert.doesNotMatch(await target.innerText(),/Obtain Froakie/);
+    if(await target.getAttribute('aria-expanded')!=='true')await target.click();
+    const moveRow=lifecycle.locator('#td41MoveSlots .td77-move-comparison').filter({hasText:'Surf'}).first();
+    await moveRow.waitFor();
+    assert.ok(await moveRow.locator('.td-metric-token b').count());
+    if(evidence){
+     await moveRow.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+     const clip=await moveRow.boundingBox();
+     if(clip)await lifecycle.screenshot({path:evidence+'/planner-froakie-paired-moves.png',clip});
+    }
     await lifecycle.locator('#teamsTab').click();
     await upload(657,20);
     assert.equal((await party())[1].saveStats.identity,identity);
@@ -398,11 +445,10 @@ async function start(page, preview=true) {
     assert.equal((await party())[1].id,657);
     const after=await savedPlan();
     assert.equal(after.id,658);
-    assert.deepEqual(after.plannedMoves,originalPlan.plannedMoves);
-    const header=lifecycle.locator('[data-td71-toggle=team1]');
-    if(await header.getAttribute('aria-expanded')!=='true')await header.click();
-    await lifecycle.locator('[data-td41-team-plan=team1]').click();
-    await target.waitFor();
+    assert.deepEqual(after.plannedMoves.map(({move,purpose})=>({move,purpose})),originalPlan.plannedMoves);
+    assert.deepEqual(after.acquisitionRoute,originalPlan.acquisitionRoute);
+    assert.equal(after.locked,true);
+    await reopen();
     await lifecycle.waitForFunction(()=>td78Store.read().state.plans['Y:team1'].value.slots[1].fulfilledStage===657);
     await target.getByText('Frogadier',{exact:true}).waitFor();
     if(evidence)await target.screenshot({path:evidence+'/planner-reopened-frogadier.png'});

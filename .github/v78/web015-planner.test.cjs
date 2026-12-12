@@ -153,3 +153,34 @@ if(!baseline)test('verified Y Thunder Stone route and ORAS Battle Resort tutor p
  c.deadline=10;
  total('Omega Ruby','before','BP',8);
 });
+
+test('Edition Pokédex maxima match the complete historical catalog',()=>{
+ require('node:child_process').execFileSync(process.execPath,[require.resolve('./generate-stat-maxima.cjs'),'--check']);
+});
+
+test('legacy acquisition requires a verified selected route and an unclaimed trainer-owned identity',()=>{
+ const route={id:'656|gift|Aquacorde Town|5|5',startId:656,initial:{kind:'gift',confirmed:true}};
+ const plan={id:658,acquisitionRoute:{id:route.id,startId:route.startId}};
+ const froakie={id:656,saveStats:{identity:'00000001:00000002:00000007',originalTrainerId:7}};
+ const context=vm.createContext({
+  plan,route,party:[froakie],state:{game:'Y'},team:{game:'Y',saveLink:{trainerKey:'[25,7,"Trainer"]'}},
+  gameGeneration:()=>6,planPid:p=>p.fulfilledPid,routeOptions:()=>[route],
+  intendedStart:p=>p.acquisitionRoute.startId,
+  lineage:id=>new Set(id===658?[658,657,656]:id===657?[657,656]:[id]),
+  claimedElsewhere:()=>false,memberIdentity:mon=>mon?.saveStats?.identity
+ });
+ vm.runInContext('const actual=()=>({...team,pokemon:party});'+
+  source('verifiedLegacyAcquisition','ownedAssignments').split(' const planPid=')[0]+
+  source('acquisitionCandidates','ownershipProfile'),context);
+ const matches=()=>vm.runInContext('acquisitionCandidates(plan,0).length',context);
+ assert.equal(matches(),1);
+ route.initial.confirmed=false;assert.equal(matches(),0);route.initial.confirmed=true;
+ plan.acquisitionRoute.startId=657;assert.equal(matches(),0);plan.acquisitionRoute.startId=656;
+ froakie.saveStats.egg=true;assert.equal(matches(),0);delete froakie.saveStats.egg;
+ froakie.saveStats.originalTrainerId=8;assert.equal(matches(),0);froakie.saveStats.originalTrainerId=7;
+ context.team.game='X';assert.equal(matches(),0);context.team.game='Y';
+ context.claimedElsewhere=()=>true;assert.equal(matches(),0);context.claimedElsewhere=()=>false;
+ context.party=[froakie,froakie];assert.equal(matches(),0);
+ context.party=[froakie,{id:656,saveStats:{...froakie.saveStats,identity:'00000003:00000004:00000007'}}];
+ assert.equal(matches(),2,'Two different compatible records reach the chooser, not the unique-candidate path');
+});

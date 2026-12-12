@@ -429,7 +429,7 @@ function recordDescription(row,species){
  const access=window.td62Progress?.encounterAccess(activeMapGame,row,species);
  return [sub&&pretty(sub),pretty(row[1]||'Encounter'),range,conditions,access].filter(Boolean).join(' · ');
 }
-function encounterHTML(found){return found.length?'<details class="td63-map-encounters"><summary>Wild encounters ('+found.length+')</summary>'+found.sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<div><button type="button" class="td73-tutor-move" data-td63-map-mon="${escape(x.name)}">${escape(pretty(x.name))}</button><small>${[...new Set(x.records.map(row=>recordDescription(row,x.name)))].map(escape).join(' · ')}</small></div>`).join('')+'</details>':'';}
+function encounterHTML(found){return found.length?'<details class="td63-map-encounters"><summary>Wild encounters <small>('+found.length+')</small></summary>'+found.sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<div><button type="button" class="td73-tutor-move" data-td63-map-mon="${escape(x.name)}">${escape(pretty(x.name))}</button><small>${[...new Set(x.records.map(row=>recordDescription(row,x.name)))].map(escape).join(' · ')}</small></div>`).join('')+'</details>':'';}
 function findArtworkLocation(raw,g){
  const [source,section]=String(raw||'').trim().split(/ · |[;()]/);
  const name=window.takDexAcquisitionV77?.placeName(source.trim(),g)||source;
@@ -629,7 +629,7 @@ async function loadDirectory(){
 }
 function mapMoveEntries(title,entries,sectionClass='',showCount=true){
  if(!entries.length)return '';
- return `<details class="${sectionClass}"><summary>${title}${showCount?' ('+entries.length+')':''}</summary><div class="td-map-move-entries">${entries.map(({name,move,detail,machine})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}" ${machine?`data-td13-move-machine="${escape(machine)}"`:''}>${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small></article>`).join('')}</div></details>`;
+ return `<details class="${sectionClass}"><summary>${title}${showCount?` <small>(${entries.length})</small>`:''}</summary><div class="td-map-move-entries">${entries.map(({name,move,detail,machine})=>`<article class="td-map-move-entry">${move?`<button type="button" class="td73-tutor-move" data-td73-move-checker="${escape(move)}" ${machine?`data-td13-move-machine="${escape(machine)}"`:''}>${escape(name)}</button>`:`<strong>${escape(name)}</strong>`}<small>${escape(detail)}</small></article>`).join('')}</div></details>`;
 }
 function locationExtras(name){
  const atPlace=row=>locKey(row.place)===locKey(name);

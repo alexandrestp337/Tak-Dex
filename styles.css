@@ -2994,3 +2994,56 @@ body.light #dexResult .td74-mini-battle-icon{filter:brightness(0)}
 #teams .td9-save-disclosure [data-save-status]{color:var(--muted);font-size:.75rem}
 
 #teams :is([data-td41-team-plan].td72-details-toggle,.td9-save-disclosure>summary.td72-details-toggle)>span:last-child{font:400 1rem/1 system-ui,sans-serif;letter-spacing:normal;flex:none}
+
+/* Let the Pokédex advisor disclosures inherit the same typography as Move Reminder. */
+#dexResult #td62SmartMoves .td62-method:has(.td77-dex-acquisition){
+ font-size:inherit;font-weight:inherit;opacity:1;color:var(--muted)
+}
+#dexResult #td62SmartMoves .td62-method:has(.td77-dex-acquisition)>small{font-size:.76rem}
+
+/* Disclosure rows keep their existing full-width hit targets. */
+#mapsDetails details>summary{font-size:.85rem;font-weight:600;padding-block:7px}
+#mapsDetails details>summary>small{display:inline;margin:0;color:var(--muted);font-size:.8em;font-weight:400}
+#mapsPage #mapsDirectory>summary.td71-disclosure{padding-block:7px!important}
+#mapsDirectory .td78-map-directory-label{display:grid;gap:2px;line-height:1.15}
+#mapsDirectory .td78-map-directory-label>strong{font-size:.85rem;font-weight:600}
+#mapsDirectory .td78-map-directory-label>small{color:var(--muted)}
+#typeCheckResults .td78-neutral-damage>summary{
+ font-size:.78rem;font-weight:600;color:var(--muted);padding-block:3px
+}
+
+#td4TeamPlannerPage #td4Slots .td772-plan-status:has(.td78-plan-acquisition-secondary){
+ align-self:end;gap:1px;line-height:1.12
+}
+#td4TeamPlannerPage #td4Slots .td772-plan-status .td78-plan-acquisition-secondary{
+ font-size:.68rem;color:var(--muted)
+}
+#td4TeamPlannerPage #td4Slots .td772-plan-status .td78-plan-acquisition-secondary.td41-warn{
+ color:var(--warn,#d49a36)
+}
+#td4TeamPlannerPage #td4Slots .td772-plan-status .td78-plan-acquisition-secondary.td63-danger{color:var(--danger,#ff6975)}
+:is(#td77CoverageSummary,#td77HmSummary,#td77GymSummary,#td77LeagueSummary)
+ :is(.td41-good,.td41-warn,.td63-danger,[data-readiness-status]){font-weight:700}
+
+#td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)
+ >:is(.td-move-category,.td77-inline-metrics){color:var(--muted);font-size:.68rem;line-height:1.2}
+#td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)
+ >.td77-inline-metrics .td-metric-token>b{color:var(--text);font-weight:700}
+#td41MoveSlots .td77-move-comparison .td77-inline-metrics .td-metric-token{white-space:normal}
+#td41MoveSlots .td77-move-comparison .td77-inline-metrics :is(.td41-good,.td41-warn)>b{
+ color:inherit
+}
+@media(min-width:350px){
+ #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines){
+  grid-template-columns:auto minmax(0,1fr) auto
+ }
+ #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)>strong{grid-column:1/3}
+ #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)>.pill{grid-area:1/3}
+ #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)>.td-move-category{grid-column:1}
+ #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)>.td77-inline-metrics{
+  grid-column:2/4;text-align:right
+ }
+}
+#td4TeamPlannerPage #td41MoveSlots .td41-move-row:has(.td77-move-comparison) .td62-move-timing>summary{
+ font-size:.72rem;padding-block:5px
+}
