@@ -1,12 +1,13 @@
 const {openMore}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
-const {mkdirSync,readFileSync}=require('node:fs');
+const {mkdirSync,readdirSync,readFileSync}=require('node:fs');
 const {createServer}=require('node:http');
 const {execFileSync}=require('node:child_process');
 const {resolve,extname}=require('node:path');
 const {chromium}=require('playwright-core');
 const root=resolve(__dirname,'../..');
 const evidence=process.env.TD_RELEASE_EVIDENCE;
+const productionRoot=process.env.TD_RELEASE_PACKAGE_DIR?resolve(process.env.TD_RELEASE_PACKAGE_DIR):root;
 const baseline=process.env.TD_UPGRADE_BASELINE||'0db535bd8b3c3945052489f75997e1d4987669d9';
 const targetCache=readFileSync(resolve(root,'sw.js'),'utf8').match(/const NAME='([^']+)'/)[1];
 const targetShell=readFileSync(resolve(root,'index.html'),'utf8');
@@ -27,8 +28,9 @@ const server=createServer((req,res)=>{
   res.writeHead(503,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end('Injected unavailable asset');
   return;
  }
- const path=resolve(root,file);
- if(!path.startsWith(root+'/')){res.writeHead(403).end();return;}
+ const servedRoot=upgrade&&!preview?productionRoot:root;
+ const path=resolve(servedRoot,file);
+ if(!path.startsWith(servedRoot+'/')){res.writeHead(403).end();return;}
  try{
   const old=!upgrade&&!preview&&older.get(file);
   const body=old||readFileSync(path);
@@ -138,6 +140,14 @@ const server=createServer((req,res)=>{
   await firstVisit.reload();
   await inspectShell(firstVisit,'reloaded');
   assert.equal((await fresh.request.get(address+'/preview-build.json')).status(),404);
+  if(productionRoot!==root){
+   assert.deepEqual(await firstVisit.locator('#mapsGame option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean)),
+    ['Emerald','Platinum','Black','White','Black 2','White 2']);
+   for(const name of readdirSync(resolve(root,'map-artwork'))){
+    assert.equal((await fresh.request.get(address+'/map-artwork/'+name)).status(),404,name);
+   }
+   console.log('The tested public package preserves the production map catalog and omits all owner-only artwork routes.');
+  }
   const review=await browser.newContext({serviceWorkers:'block'});
   const owner=await review.newPage();await owner.goto(address+'/preview/');
   await owner.locator('#td78Build').waitFor();

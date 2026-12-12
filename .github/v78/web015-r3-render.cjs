@@ -111,7 +111,7 @@ module.exports=async(page,{prior,evidence,sprites,save})=>{
    assert.equal(new Set(padding).size,1);
   }
   await summaries.first().click();
-  await summaries.first().locator('..').getByText(/Planning deadline/).waitFor();
+  await summaries.first().locator('..').locator('.td773-move-route').first().waitFor();
   await view('P02-expanded',summaries.first().locator('..'));
   const shalour=summaries.first().locator('..').getByRole('button',{name:/Shalour City/}).first();
   await link('Planner move timing',shalour,'Shalour City');

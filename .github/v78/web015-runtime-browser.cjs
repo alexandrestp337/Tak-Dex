@@ -59,7 +59,8 @@ const r3=process.env.TD_WEB015_R3_VISUAL==='1';
 const r3Prior=process.env.TD_WEB015_R3_PRIOR==='1';
 const r4=process.env.TD_WEB015_R4_VISUAL==='1';
 const r4Prior=process.env.TD_WEB015_R4_PRIOR==='1';
-const snapshot=r4Prior?'2148a58887564b447f1b0db90833edc032509d2c':r3Prior?'13f6ed8e0adfc1c68fac9447d7de16fc2141f8af':'27a30b33d469db86053abbb171e88adf19ab5842';
+const v103=process.env.TD_WEB016_V103==='1';
+const snapshot=v103?'f845f5d2f83af8440fb5b791ae2513fb074b787d':r4Prior?'2148a58887564b447f1b0db90833edc032509d2c':r3Prior?'13f6ed8e0adfc1c68fac9447d7de16fc2141f8af':'27a30b33d469db86053abbb171e88adf19ab5842';
 const editions = [
   ['X','Aquacorde Town'], ['Y','Route 2'], ['Omega Ruby','Fallarbor Town'],
   ['Alpha Sapphire','Route 101'], ['Black 2','Aspertia City'], ['Platinum','Jubilife City'],
@@ -111,7 +112,7 @@ async function start(page, preview=true,artFixture=false) {
   if(!baseline){
    const media={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json',
     '.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'};
-   const overlay=new Map((prior||r3Prior||r4Prior?['index.html','app.js','styles.css','maps.js','sw.js']:[]).map(name=>
+   const overlay=new Map((prior||r3Prior||r4Prior||v103?['index.html','app.js','styles.css','maps.js','sw.js']:[]).map(name=>
     [resolve(root,name),require('node:child_process').execFileSync('git',['show',snapshot+':'+name],{cwd:root})]));
    server=createServer((request,response)=>{
     const url=new URL(request.url,'http://localhost');
@@ -135,7 +136,7 @@ async function start(page, preview=true,artFixture=false) {
     page.on('pageerror',error=>errors.push(error.stack));
     await start(page,true,r3);
     if(r4){
-     await require('./web015-r4-render.cjs')(page,{prior:r4Prior,evidence,save:kalosStarter(656,8,[45,145,1,98])});
+     await require('./web015-r4-render.cjs')(page,{prior:r4Prior,v103,evidence,save:kalosStarter(656,8,[45,145,1,98])});
      assert.deepEqual(errors,[]);
      return;
     }

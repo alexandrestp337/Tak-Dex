@@ -1,4 +1,4 @@
-const TD78_BUILD='V14-WEB STABLE';
+const TD78_BUILD='V14.1-WEB STABLE';
 if(document.querySelector('meta[name="takdex-preview"][content="owner"]')){
  const build=document.createElement('small');
  build.id='td78Build';build.className='note';build.textContent=TD78_BUILD;
@@ -6843,17 +6843,12 @@ document.addEventListener('keydown',event=>{
    const requirements=route.details||[];
    const routeBody=expandedPlanner?expandedMoveRoute(route,gate,game):
     `${place?line(place):''}${gate?line(gate):''}${requirements.map(line).join('')}`;
-   const details=`${routeBody}
-    ${route.level?line(level!=null&&level>=route.level?'Level reached':'Learn by leveling up.'):''}
-    ${unavailable(route)?'<small class="td63-danger">After planning deadline</small>':''}`;
+   const details=routeBody+(route.level?line(level!=null&&level>=route.level?'Level reached':'Learn by leveling up.'):'');
    const ownership=td78MachineIndicator(game,route.label,actual());
    return i&&ownership?`<details class="td773-move-route td773-disclosure"><summary>${td13MachineDisclosureTitle(route.label,ownership)}</summary>${details}</details>`:
     `<div class="td773-move-route">${i?line(route.level?heading(route):route.label):''}${details}</div>`;
   }).join('')+(lead&&extra?line(extra):'');
-  const deadline=safe($('td77Availability').selectedOptions[0]?.textContent||'');
-  const deadlineMarkup=expandedPlanner?`<small class="td78-move-deadline">Planning deadline · <b>${deadline}</b></small>`:
-   `<small>Planning deadline · ${deadline}</small>`;
-  return `<details class="td78-disclosure td62-move-timing td773-disclosure${expandedPlanner?' td78-planned-move-acquisition':''}"><summary class="${tone}">${td13MachineDisclosureTitle(title,lead?td78MachineIndicator(game,lead.label,actual()):'')}</summary>${detail}${deadlineMarkup}</details>`;
+  return `<details class="td78-disclosure td62-move-timing td773-disclosure${expandedPlanner?' td78-planned-move-acquisition':''}"><summary class="${tone}">${td13MachineDisclosureTitle(title,lead?td78MachineIndicator(game,lead.label,actual()):'')}</summary>${detail}</details>`;
 
  }
 
