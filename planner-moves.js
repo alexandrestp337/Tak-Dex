@@ -55,7 +55,7 @@
  }
  function memberPid(plan){
   const route=plan?.acquisitionRoute;
-  const saved=route?.id?.match(/^(\d+)\|owned\|(\d+)$/);
+  const saved=route?.id?.match(/^(\d+)\|owned\|(\d+|[0-9a-f]{8}:[0-9a-f]{8}:[0-9a-f]{8})$/);
   const key=saved?storedIdentity(saved[2]):null;
   const fromRoute=saved&&Number(saved[1])===route.startId&&(typeof key==='string'||key<=0xffffffff)?key:null;
   return plan?.fulfilledPid??plan?.originPid??fromRoute;

@@ -600,6 +600,7 @@ function td74CloseInline(){
  const form=$('pokeForm');if(form&&form.parentElement!==$('pokeDialog'))$('pokeDialog').appendChild(form);
  return true;
 }
+function tdBundleATileLevel(p){const n=Number(p?.level??p?.saveStats?.level);return Number.isInteger(n)&&n>=1&&n<=100?`<small class="td-a-tile-level">Lv ${n}</small>`:'';}
 function td75UpdateBuilderPreview(mon){
  td75Preview=mon||null;
  if(td74InlineTeam!==current?.id||td74InlineSlot!==slotIndex)return;
@@ -608,17 +609,38 @@ function td75UpdateBuilderPreview(mon){
  const saved=current.pokemon[slotIndex];
  const p=td73SamePokemon(mon,saved)?{...mon,image:saved.image||mon.image,shiny:td71Shiny(saved)}:mon||saved;
  const label=p?(p.nickname||td41PokemonLabel(p.name)):'Add Pokémon';
- tile.innerHTML=(p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>')+`<span class="td74-builder-name">${safe(label)}</span>`;
+ tile.innerHTML=(p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>')+`<span class="td74-builder-name">${safe(label)}</span>${tdBundleATileLevel(td73SamePokemon(p,saved)?saved:p)}`;
  tile.setAttribute('aria-label',p?'Edit '+label:label+' '+(slotIndex+1));
 }
+const td9OpenSaveControls=new Set();
+function td9SaveControls(team){
+ const id=safe(team.id),generation=takDexSaveFormats.generation(team.game);
+ const description=window.takDexSaveSync?.description(team)||'Read-only save snapshot';
+ return `<details class="td9-save-disclosure" data-td9-web-save="${id}" ${td9OpenSaveControls.has(team.id)?'open':''}>
+ <summary class="td72-details-toggle"><span>Save Sync</span><span class="td9-save-chevron" aria-hidden="true">›</span></summary>
+ <div class="td76-save"><button type="button" class="td774-secondary" data-td9-import>Import save</button>
+ <input type="file" ${generation===5?'accept=".sav"':''} data-save-file="${id}" hidden>
+ <small role="status" data-save-status="${id}">${safe(description)}</small></div></details>`;
+}
+$('teams').addEventListener('toggle',event=>{
+ const details=event.target;
+ if(!details.isConnected||!details.matches('[data-td9-web-save]'))return;
+ const id=details.dataset.td9WebSave;
+ if(details.open)td9OpenSaveControls.add(id);
+ else td9OpenSaveControls.delete(id);
+},true);
+$('teams').addEventListener('click',event=>{
+ const button=event.target.closest('[data-td9-import]');
+ if(button)button.parentElement.querySelector('[data-save-file]').click();
+});
 function showTeams(){
  const editor=$('editor');if(editor&&editor.parentElement?.closest('#teams'))$('teamsPage').appendChild(editor);if(editor)editor.hidden=true;
  const form=$('pokeForm');if(form?.parentElement!==$('pokeDialog'))$('pokeDialog').appendChild(form);
  const recovery=td70TeamRecovery?'<div class="card" role="alert"><strong>Saved team recovery needed</strong><p>Stored teams could not be read. The original data was not deleted. Export the recovery copy before creating new teams.</p><button type="button" data-td70-recover>Export recovery JSON</button></div>':'';
  $('teams').innerHTML=recovery+(teams.length?teams.map(t=>{
   const expanded=td71ExpandedTeams.has(t.id),selected=td74InlineTeam===t.id?td74InlineSlot:null;
-  const members=Array.from({length:6},(_,i)=>{const p=selected===i&&td75Preview?td75Preview:t.pokemon[i],label=p?(p.nickname||td41PokemonLabel(p.name)):'Add Pokémon';return `<button type="button" class="td71-team-member td72-overview-mon td74-builder-tile ${selected===i?'td74-builder-selected':''}" data-td74-builder-team="${safe(t.id)}" data-td74-builder-slot="${i}" aria-expanded="${selected===i}" aria-label="${safe(p?'Edit '+label:label+' '+(i+1))}">${p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>'}<span class="td74-builder-name">${safe(label)}</span></button>${selected!==null&&i===(selected<3?2:5)?'<div class="td74-builder-inline" data-td74-builder-editor></div>':''}`;}).join('');
-  return `<article class="card td71-team-card"><button type="button" class="td71-team-header" data-td71-toggle="${safe(t.id)}" aria-expanded="${expanded}"><span><strong>${safe(t.name)}</strong><small>${safe(t.game)}</small></span><span aria-hidden="true">${expanded?'⌃':'⌄'}</span></button>${expanded?`<div class="td71-team-body" data-td71-team-body="${safe(t.id)}"><p>${t.pokemon.filter(Boolean).length}/6 Pokémon</p><div class="td71-team-members td74-builder-grid">${members}</div><button type="button" class="td72-details-toggle" data-td41-team-plan="${safe(t.id)}"><span>Team Planner</span><span aria-hidden="true">›</span></button>${window.takDexSaveFormats?.generation(t.game)?`<div class="td76-save"><label>Import party save <input type="file" ${takDexSaveFormats.generation(t.game)===5?'accept=".sav"':''} data-save-file="${safe(t.id)}"></label><small role="status" data-save-status="${safe(t.id)}">${safe(window.takDexSaveSync?.description(t)||'Read-only save snapshot')}</small></div>`: ''}<div class="team-actions td72-team-actions"><button type="button" data-edit-card="${safe(t.id)}">Edit team</button><button type="button" data-export-card="${safe(t.id)}">Export</button><button type="button" class="delete-team-link" data-delete="${safe(t.id)}">Delete team</button></div></div>`:''}</article>`;
+  const members=Array.from({length:6},(_,i)=>{const p=selected===i&&td75Preview?td75Preview:t.pokemon[i],label=p?(p.nickname||td41PokemonLabel(p.name)):'Add Pokémon';return `<button type="button" class="td71-team-member td72-overview-mon td74-builder-tile ${selected===i?'td74-builder-selected':''}" data-td74-builder-team="${safe(t.id)}" data-td74-builder-slot="${i}" aria-expanded="${selected===i}" aria-label="${safe(p?'Edit '+label:label+' '+(i+1))}">${p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>'}<span class="td74-builder-name">${safe(label)}</span>${tdBundleATileLevel(p)}</button>${selected!==null&&i===(selected<3?2:5)?'<div class="td74-builder-inline" data-td74-builder-editor></div>':''}`;}).join('');
+  return `<article class="card td71-team-card"><button type="button" class="td71-team-header" data-td71-toggle="${safe(t.id)}" aria-expanded="${expanded}"><span class="td-a-team-identity"><strong>${safe(t.name)}</strong><small>${safe(t.game==='X'||t.game==='Y'?'Pokémon '+t.game:t.game)}</small></span><span class="td-a-team-count" aria-label="${t.pokemon.filter(Boolean).length} of 6 Pokémon">${t.pokemon.filter(Boolean).length}<small>/6</small></span></button>${expanded?`<div class="td71-team-body" data-td71-team-body="${safe(t.id)}"><div class="td71-team-members td74-builder-grid">${members}</div><button type="button" class="td72-details-toggle" data-td41-team-plan="${safe(t.id)}"><span>Team Planner</span><span aria-hidden="true">›</span></button>${window.takDexSaveFormats?.generation(t.game)?td9SaveControls(t): ''}<div class="team-actions td72-team-actions"><button type="button" data-edit-card="${safe(t.id)}">Edit team</button><button type="button" data-export-card="${safe(t.id)}">Export</button><button type="button" class="delete-team-link" data-delete="${safe(t.id)}">Delete team</button></div></div>`:''}</article>`;
  }).join(''):'<p>No teams yet.</p>');
  const host=$('teams').querySelector('[data-td74-builder-editor]');if(host&&form)host.appendChild(form);
 }
@@ -702,7 +724,7 @@ function drawMoves(){
   return `<div class="moveRow"><b>${i+1}</b><div><div class="td-vf-builder-search">
    <div class="search"><input data-move-input="${i}" autocomplete="off" placeholder="Search attack ${i+1}" value="${safe(move?.name||'')}"><button type="button" class="clear td7-circle-clear" data-clear="${i}" aria-label="Clear attack ${i+1}">×</button><div class="suggestions" data-results="${i}" hidden></div></div>
    <button type="button" class="td74-builder-move-link" aria-label="Move Checker" data-td74-builder-move="${safe(move?.name||'')}" ${move?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><circle cx="11.5" cy="14.5" r="2.5"/><path d="m13.3 16.3 2.2 2.2"/></svg></button>
-   </div><div class="moveType" data-type="${i}">${move?(move.type?attackPill(move.type):'')+moveStats(move):''}</div></div></div>`;
+   </div><div class="moveType" data-type="${i}">${move?`<span class="td-a-move-kind">${move.type?attackPill(move.type):''}<small>${safe(pretty(move.damageClass||''))}</small></span><span class="td-a-move-metrics"><span>PWR <b>${safe(movePowerText(move))}</b></span><span>ACC <b>${safe(accuracyLabel(move))}</b></span></span>`:''}</div></div></div>`;
  }).join('');
 }
 $('moveFields').addEventListener('input',e=>{const i=e.target.dataset.moveInput;if(i===undefined)return;selectedMoves[+i]=null;const checker=e.target.closest('.td-vf-builder-search').querySelector('[data-td74-builder-move]');checker.disabled=true;checker.dataset.td74BuilderMove='';const results=document.querySelector(`[data-results="${i}"]`),q=e.target.value.toLowerCase();document.querySelector(`[data-type="${i}"]`).innerHTML='';results.hidden=!q;results.innerHTML=td78SearchMatches(validMoves,q).slice(0,12).map(n=>`<button type="button" data-pick="${i}" data-name="${safe(n)}">${safe(td41PokemonLabel(n))}</button>`).join('')||'<p class="note">No matching move for this game</p>'});
@@ -1953,7 +1975,7 @@ async function tak62RenderSmart(host,pokemon,game,isCurrent,evolved){
   const pwr=Number.isFinite(x.hist.power)?x.hist.power:'—';
   const acc=Number.isFinite(x.hist.accuracy)?x.hist.accuracy+'%':'—';
   const pp=Number.isFinite(x.hist.pp)?x.hist.pp:'—';
-  return `<div class="td62-row td681-move-row"><div class="td681-move-head td681-move-head--advisor"><span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(x.name)}">${safe(pretty(x.name))}</button>${isStab?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${x.hist.type?attackPill(x.hist.type):''}</span></div><div class="td681-move-meta"><span>${safe(category)}</span><span>PWR ${safe(pwr)} · ACC ${safe(acc)} · PP ${safe(pp)}</span></div>${method.length?`<div class="td62-method">${method.join('')}</div>`:''}</div>`;
+  return `<div class="td62-row td681-move-row"><div class="td681-move-head td681-move-head--advisor"><span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(x.name)}">${safe(pretty(x.name))}</button>${isStab?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${x.hist.type?attackPill(x.hist.type):''}</span></div><div class="td681-move-meta"><span>${safe(category)}</span><span class="td-b-metrics"><span>PWR <b>${safe(pwr)}</b></span><span>ACC <b>${safe(acc)}</b></span><span>PP <b>${safe(pp)}</b></span></span></div>${method.length?`<div class="td62-method">${method.join('')}</div>`:''}</div>`;
  };
  let html='';
  html+='<h4>Suggested attacking moves</h4>'+(chosen.length?chosen.map(row).join(''):'<p class="note">No reliable fixed-power attack suggestions found for this game.</p>');
@@ -2122,7 +2144,7 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
   const td71Stats=[['HP','hp'],['Attack','attack'],['Defense','defense'],['Sp. Atk','special-attack'],['Sp. Def','special-defense'],['Speed','speed']];
   const td71StatValues=Object.fromEntries(td76HistoricalStats(pokemon,game).map(r=>[r.stat.name,r.base_stat]));
   const td71Total=td71Stats.reduce((sum,[,key])=>sum+(td71StatValues[key]||0),0);
-  const td71StatsHtml=`<section class="td71-base-stats" aria-label="Pokémon base stats"><h3>Base stats</h3>${td71Stats.map(([label,key])=>{const n=td71StatValues[key]||0;return `<div class="td71-stat-row"><span>${safe(label)}</span><b>${n}</b><span class="td71-stat-track"><span style="width:${Math.min(100,n/255*100).toFixed(1)}%"></span></span></div>`}).join('')}<div class="td71-stat-total"><strong>Total BST</strong><strong>${td71Total}</strong></div></section>`;
+  const td71StatsHtml=`<section class="td71-base-stats" aria-label="Pokémon base stats"><div class="td-b-stat-heading"><h3>Base stats</h3><span><small>BST</small> <b>${td71Total}</b></span></div>${td71Stats.map(([label,key])=>{const n=td71StatValues[key]||0;return `<div class="td71-stat-row"><span>${safe(label)}</span><b>${n}</b><span class="td71-stat-track"><span style="width:${Math.min(100,n/255*100).toFixed(1)}%"></span></span></div>`}).join('')}</section>`;
   const matchupHtml=`<details class="card td66-dex-section td66-type-match" data-dex-section="type" ${tak67DexSectionOpen('type')?'open':''}><summary>Type Strengths &amp; Weaknesses <span>⌄</span></summary><div class="td66-section-body"><h4>Defensive matchups</h4><div id="td78DexDefenses">${defensiveMarkup('')}</div><h4>Offensive STAB type coverage</h4>${offenseRows}</div></details>`;
   const abilityGame=game==='All Games'?learnsetReference:game;
   const abilityOptions=new Map();
@@ -2135,7 +2157,7 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
    <select id="td77DexAbility">${onlyAbility?'':'<option value="">Select ability…</option>'}
     ${[...abilityOptions].map(([name,hidden])=>`<option value="${safe(name)}">${safe(pretty(name))}${hidden?' (Hidden)':''}</option>`).join('')}
    </select>${td3AbilityDescriptionHtml(onlyAbility,abilityGame)}<small id="td77HiddenAbility" hidden>Hidden ability · In-game acquisition varies by version.</small></div>`:'';
-  result.innerHTML=`<section class="card td66-pokemon-card"><div class="td71-dex-hero"><article class="dex-entry" data-td71-quick-compare="${safe(pokemon.name)}"><img src="${safe(img)}" alt=""><div><h3>${safe(td41PokemonLabel(pokemon.name))}</h3><div class="pills">${dexTypes.map(pokemonPill).join('')}</div><p>${safe(game)} · #${pokemon.id}</p></div></article>${td71StatsHtml}${abilityHtml}</div>${matchupHtml}</section><details class="card td66-dex-section" data-dex-section="evolutions" ${tak67DexSectionOpen('evolutions')?'open':''}><summary>Evolutions <span>⌄</span></summary><div class="td66-section-body">${!visibleEvo.length?'<p class="note">Evolution details unavailable.</p>':visibleEvo.length===1?'<p class="note">Does not evolve in the selected game.</p>':visibleEvo.map(e=>`<div class="evo-line" style="padding-left:${Math.min(e.depth*14,40)}px">${e.depth?'↳ ':''}<button type="button" class="evo-navigate" data-dex-evolution="${safe(e.name)}" data-td71-quick-compare="${safe(e.name)}" data-dex-evolution-id="${e.id}" aria-label="View ${safe(pretty(e.name))} in Pokédex"><img class="evo-art" loading="lazy" decoding="async" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${e.id}.png" alt=""><span class="evo-description"><strong>${safe(pretty(e.name))}</strong><span class="pills evo-types">${(e.types||[]).map(pokemonPill).join('')||'<small>Type unavailable offline</small>'}</span>${e.conditions.length?' <small>('+safe(e.conditions.join(' / '))+')</small>':''}</span></button></div>`).join('')}</div></details><details class="card td66-dex-section" data-dex-section="learnset" ${tak67DexSectionOpen('learnset')?'open':''}><summary>Level-up learnset · ${safe(learnsetReference)} <span>⌄</span></summary><div class="td66-section-body">${details.length?details.map(m=>`<div class="td681-move-row td681-learn-row"><div class="td681-move-head${m.requirement||m.level===0?' td77-special-learn':''}">${m.requirement||m.level===0?'':'<b class="td681-level">Lv '+safe(m.level)+'</b>'}<span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(m.name)}"${m.requirement?` data-td77-reminder="${safe(m.requirement.text+' · '+td41PokemonLabel(pokemon.name))}"`:''}>${safe(pretty(m.name))}</button>${dexTypes.includes(m.type)&&m.damageClass!=='status'?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${m.type?pill(m.type):''}</span></div><div class="td681-move-meta"><span>${safe(pretty(m.damageClass||'Unverified'))}</span><span>${safe(td77MoveStatsText(m))} · PP ${safe(Number.isFinite(m.pp)?m.pp:'—')}</span></div>${m.requirement?td77ReminderRow(m.requirement,game,m.retainFrom):m.level===0?'<small>On evolution</small>':''}</div>`).join(''):'No level-up moves listed for this version.'}</div></details><details class="card td62-smart" id="td62SmartMoves" data-dex-section="advisor" ${tak67DexSectionOpen('advisor')?'open':''}><summary>✦ Smart Move Advisor <span>⌄</span></summary><div id="td62SmartBody" class="td62-body"><p class="note">Expand to check this Pokémon’s learnable moves in ${safe(learnsetReference)}.</p></div></details><details class="card td66-dex-section" id="td56DexEncounters" data-dex-section="encounters" ${tak67DexSectionOpen('encounters')?'open':''}><summary>Encounter &amp; acquisitions · ${safe(game)} <span>⌄</span></summary><div class="td66-section-body"><p class="note">Checking encounter records…</p></div></details>`;
+  result.innerHTML=`<section class="card td66-pokemon-card"><div class="td71-dex-hero"><article class="dex-entry" data-td71-quick-compare="${safe(pokemon.name)}"><img src="${safe(img)}" alt=""><div><h3>${safe(td41PokemonLabel(pokemon.name))}</h3><div class="pills">${dexTypes.map(pokemonPill).join('')}</div><p>${safe(game)} · #${pokemon.id}</p></div></article>${td71StatsHtml}${abilityHtml}</div>${matchupHtml}</section><details class="card td66-dex-section" data-dex-section="evolutions" ${tak67DexSectionOpen('evolutions')?'open':''}><summary>Evolutions <span>⌄</span></summary><div class="td66-section-body">${!visibleEvo.length?'<p class="note">Evolution details unavailable.</p>':visibleEvo.length===1?'<p class="note">Does not evolve in the selected game.</p>':visibleEvo.map(e=>`<div class="evo-line" style="padding-left:${Math.min(e.depth*14,40)}px">${e.depth?'↳ ':''}<button type="button" class="evo-navigate" data-dex-evolution="${safe(e.name)}" data-td71-quick-compare="${safe(e.name)}" data-dex-evolution-id="${e.id}" aria-label="View ${safe(pretty(e.name))} in Pokédex"><img class="evo-art" loading="lazy" decoding="async" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${e.id}.png" alt=""><span class="evo-description"><strong>${safe(pretty(e.name))}</strong><span class="pills evo-types">${(e.types||[]).map(pokemonPill).join('')||'<small>Type unavailable offline</small>'}</span>${e.conditions.length?' <small>('+safe(e.conditions.join(' / '))+')</small>':''}</span></button></div>`).join('')}</div></details><details class="card td66-dex-section" data-dex-section="learnset" ${tak67DexSectionOpen('learnset')?'open':''}><summary>Level-up learnset · ${safe(learnsetReference)} <span>⌄</span></summary><div class="td66-section-body">${details.length?details.map(m=>`<div class="td681-move-row td681-learn-row"><div class="td681-move-head${m.requirement||m.level===0?' td77-special-learn':''}">${m.requirement||m.level===0?'':'<b class="td681-level">Lv '+safe(m.level)+'</b>'}<span class="td681-move-name-group"><button type="button" class="td68-move-link" data-td68-move="${safe(m.name)}"${m.requirement?` data-td77-reminder="${safe(m.requirement.text+' · '+td41PokemonLabel(pokemon.name))}"`:''}>${safe(pretty(m.name))}</button>${dexTypes.includes(m.type)&&m.damageClass!=='status'?'<span class="td62-stab td681-stab">STAB</span>':''}</span><span class="td681-type">${m.type?pill(m.type):''}</span></div><div class="td681-move-meta"><span>${safe(pretty(m.damageClass||'Unverified'))}</span><span class="td-b-metrics">${td77MoveStatsText(m,null,true).replace(' · ','').replace(/(PWR|ACC) ([^<]+)/g,'$1 <b>$2</b>')}<span>PP <b>${safe(Number.isFinite(m.pp)?m.pp:'—')}</b></span></span></div>${m.requirement?td77ReminderRow(m.requirement,game,m.retainFrom):m.level===0?'<small>On evolution</small>':''}</div>`).join(''):'No level-up moves listed for this version.'}</div></details><details class="card td62-smart" id="td62SmartMoves" data-dex-section="advisor" ${tak67DexSectionOpen('advisor')?'open':''}><summary>✦ Smart Move Advisor <span>⌄</span></summary><div id="td62SmartBody" class="td62-body"><p class="note">Expand to check this Pokémon’s learnable moves in ${safe(learnsetReference)}.</p></div></details><details class="card td66-dex-section" id="td56DexEncounters" data-dex-section="encounters" ${tak67DexSectionOpen('encounters')?'open':''}><summary>Encounter &amp; acquisitions · ${safe(game)} <span>⌄</span></summary><div class="td66-section-body"><p class="note">Checking encounter records…</p></div></details>`;
   const abilitySelect=$('td77DexAbility');
   if(abilitySelect){
    const update=()=>{
@@ -2195,14 +2217,15 @@ $('dexInput').addEventListener('takdex:pokedex-search',async()=>{
       .map(n=>({method:n.kind,detail:n.text})));
     }
     const eggRoutes=await window.takDexDB74?.eggParentRoutes(game,pokemon.name).catch(()=>[])||[];
+    const eggEntries=[];
     for(const route of eggRoutes){
-     entries.push({markup:td77MoveAcquisitionRow('Egg move · '+pretty(route.move),route.dayCare,[
+     eggEntries.push({markup:td77MoveAcquisitionRow('Egg move · '+pretty(route.move),route.dayCare,[
       td71EggDayCareAccess(game),
       ...td63EggDetails(route,pokemon.name)
      ],game)});
     }
     const formatted=cat.format(records,game,matching,pokemon.name);
-    renderEncounter(entries.map(r=>r.markup||td77AcquisitionEntry(r,game)).join('')+(formatted||(!entries.length?noRecords:''))+sourceFoot);
+    renderEncounter(entries.map(r=>r.markup||td77AcquisitionEntry(r,game)).join('')+(formatted||(!entries.length&&!eggEntries.length?noRecords:''))+(eggEntries.length?`<details class="td-b-egg-group"><summary data-inline-disclosure><strong>Egg moves</strong><small>${eggEntries.length}</small><span class="td74-method-chevron" aria-hidden="true"></span></summary>${eggEntries.map(r=>r.markup).join('')}</details>`:'')+sourceFoot);
    }else{
     // An ordinary Pokédex search must not trigger the massive 34-game bulk download.
     const records=game==='All Games'?[]:await api('pokemon/'+pokemon.id+'/encounters');
@@ -3547,7 +3570,7 @@ for(const id of ['foeInput','foeInput2']){
  const allTypes=Object.keys(chart);
  let selected=[];
  const typesForGen=gen=>allTypes.filter(t=>gen>=6||t!=='fairy').filter(t=>gen>=2||(t!=='dark'&&t!=='steel'));
- const chip=(t,m)=>`<span class="tc-chip">${pill(t)} <small>${effectText(m)}</small></span>`;
+ const chip=(t,m)=>`<span class="tc-chip">${pill(t)} <small>${m===0?'0×':effectText(m)}</small></span>`;
  function group(title,items,empty='None'){
   return `<div class="tc-group"><h3>${title}</h3><div class="tc-chips">${items.length?items.map(x=>chip(x.t,x.m)).join(''):`<span class="note">${empty}</span>`}</div></div>`;
  }
@@ -3573,16 +3596,16 @@ for(const id of ['foeInput','foeInput2']){
   const heading='<h3>Defensive matchups</h3>';
   const title=badgeReturn?`<div class="td64-move-heading">${heading}<button type="button" class="td64-move-back" data-td-type-back>← Back</button></div>`:heading;
   results.innerHTML=`<article class="card" data-td-type-section="defense">${title}<p class="note tc-explain">${defenseExplanation}</p>
-   ${group(`Weak to · ${multiplierLabel(defense,m=>m>1)||'None'}`,select(defense,m=>m>1))}
-   ${group(`Resists · ${multiplierLabel(defense,m=>m>0&&m<1)||'None'}`,select(defense,m=>m>0&&m<1))}
-   ${group('Immune · 0×',select(defense,m=>m===0))}
+   ${group('Weak to',select(defense,m=>m>1))}
+   ${group('Resists',select(defense,m=>m>0&&m<1))}
+   ${group('Immune',select(defense,m=>m===0))}
    <details><summary>Neutral incoming attacks</summary>${group('Normal damage · 1×',select(defense,m=>m===1))}</details>
   </article>
   <article class="card" data-td-type-section="offense"><h3>Offensive matchups</h3>
   ${offense.map(o=>`<h3>${attackPill(o.type)} attacks</h3>
-  ${group('Strong against · 2×',select(o.rows,m=>m>1))}
-  ${group('Not very effective · ½×',select(o.rows,m=>m>0&&m<1))}
-  ${group('No effect · 0×',select(o.rows,m=>m===0))}`).join('')}</article>
+  ${group('Strong against',select(o.rows,m=>m>1))}
+  ${group('Not very effective',select(o.rows,m=>m>0&&m<1))}
+  ${group('No effect',select(o.rows,m=>m===0))}`).join('')}</article>
   <p class="note tc-explain">Type chart only: abilities (such as Levitate), items, weather, Terastallization and move-specific exceptions can change the result. Generation-specific type rules are used for the selected game. STAB usually boosts a same-type attack by 1.5×, but does not change type effectiveness.</p>`;
  }
  g.addEventListener('change',render);
@@ -3619,7 +3642,9 @@ for(const id of ['foeInput','foeInput2']){
    target.querySelector('[data-td-type-back]')?.focus({preventScroll:true});
    const align=()=>{
     if(page.hidden||badgeReturn!==previous||!heading.isConnected)return;
-    window.scrollTo({top:scrollY+heading.getBoundingClientRect().top-12,behavior:'instant'});
+    const back=target.querySelector('[data-td-type-back]');
+    const top=Math.min(heading.getBoundingClientRect().top,back?.getBoundingClientRect().top??Infinity);
+    window.scrollTo({top:scrollY+top-12,behavior:'instant'});
    };
    align();
    requestAnimationFrame(align);
@@ -4006,7 +4031,7 @@ function td77AcquisitionEntry({location,place,method,levels,detail},game){
  method=TD77_ACQUISITION_METHOD_LABELS[method]||pretty(method||'');
  const map=place&&window.takDexMapsV73?.resolveLocation(location||place,game);
  const title=map?`<button type="button" class="td74-dex-map-link" data-td74-dex-map="${safe(map)}">${safe(place)} <span aria-hidden="true">⌖</span></button>`:safe(place||'');
- return `<p class="td77-acquisition-entry"><b>${title||safe(method||'')}</b>${[title&&method,levels].filter(Boolean).map(value=>' · '+safe(value)).join('')}${detail?`<small class="td77-encounter-access">${td77AcquisitionLinks(detail,game)}</small>`:''}</p>`;
+ return `<p class="td77-acquisition-entry"><span class="td-b-acquisition-head"><b>${title||safe(method||'')}</b>${levels?`<strong class="td-b-acquisition-level">${safe(levels)}</strong>`:''}</span>${title&&method?`<span class="td-b-acquisition-method">${safe(method)}</span>`:''}${detail?`<small class="td77-encounter-access">${td77AcquisitionLinks(detail,game)}</small>`:''}</p>`;
 }
 
 // V64 — Shared, game-specific acquisition evidence. This supplements, never replaces,
@@ -5438,7 +5463,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   const {collected,compatible,missing,game,type}=td14TypeRows;
   const shown=td14MoveClass?collected.filter(move=>move.damageClass===td14MoveClass):collected;
   td72TypeStatus.textContent=`${shown.length} ${pretty(type)} move${shown.length===1?'':'s'} · ${game}${missing.length?' · '+missing.length+' records unavailable offline':''}`;
-  td72TypeResults.innerHTML=shown.length?shown.map(m=>`<button type="button" class="td72-type-move ${td52EvolutionOnly(compatible,m.name)?'td52-evo-only':''}" data-td72-type-move="${safe(m.name)}"><span class="td774-move-lines">${compactMoveLines(m)}</span>${filterLabel(compatible,m.name)?`<small class="td51-filter-members">${td52FilterMarkup(compatible,m.name)}</small>`:''}</button>`).join(''):'<p class="note">No confirmed moves in the available records.</p>';
+  td72TypeResults.innerHTML=shown.length?shown.map(m=>`<button type="button" class="td72-type-move ${td52EvolutionOnly(compatible,m.name)?'td52-evo-only':''}" data-td72-type-move="${safe(m.name)}"><span class="td774-move-lines">${td77MoveResultLines(m).replace(/(PWR|ACC) ([^<]+)/g,' $1 <b>$2</b>')}<small class="td-c-type-pp">PP <b>${Number.isFinite(m.pp)?m.pp:'—'}</b></small></span>${filterLabel(compatible,m.name)?`<small class="td51-filter-members">${td52FilterMarkup(compatible,m.name)}</small>`:''}</button>`).join(''):'<p class="note">No confirmed moves in the available records.</p>';
  }
  async function td72LoadType(){
   const game=td72Game.value,type=td72Type,request=++td72TypeRequest;
@@ -5659,10 +5684,9 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   const max=Math.max(currentScore||0,candidateScore||0,1);
   const card=(move,score)=>`<article class="td76-move-card td13-comparison-move" data-td14-game="${safe(team.game)}"><div class="td76-move-head"><strong>${safe(move?pretty(move.name):'Choose a move')}</strong>${move?.type?attackPill(move.type):''}</div>
    <small class="td76-move-category">${safe(pretty(move?.damageClass||''))}</small>
-   <small>PWR ${move?.powerLabel||move?.power||'—'} · ACC ${td78AlwaysHits(move)?'Always hits':Number.isFinite(move?.accuracy)?move.accuracy+'%':'—'}</small>
-   <small>${move&&!td13NoDelayedStab(move.name,gen)&&td2Stab(move,member,gen)>1?td2Stab(move,member,gen)+'× STAB':'—'}</small>
-   <small>${move?Number.isInteger(move.pp)?'Base PP '+move.pp:'Base PP unknown':'Base PP —'}</small>
-   <div><small>Offensive score</small><strong class="td13-comparison-score" ${score==null?'':`data-td78-offensive-score="${score}"`}>${score==null?'Score unavailable':number(score)}</strong></div>
+   <div class="td-c-compare-metrics"><span><small>PWR</small><b>${move?.powerLabel||move?.power||'—'}</b></span><span><small>ACC</small><b>${td78AlwaysHits(move)?'Always hits':Number.isFinite(move?.accuracy)?move.accuracy+'%':'—'}</b></span></div>
+   <div class="td-c-compare-secondary"><small>${move&&!td13NoDelayedStab(move.name,gen)&&td2Stab(move,member,gen)>1?td2Stab(move,member,gen)+'× STAB':''}</small><small>${move?Number.isInteger(move.pp)?'Base PP '+move.pp:'Base PP unknown':'Base PP —'}</small></div>
+   <div class="td-c-score"><small>Offensive score</small><strong class="td13-comparison-score" ${score==null?'':`data-td78-offensive-score="${score}"`}>${score==null?'Score unavailable':number(score)}</strong></div>
    <div class="td76-damage-track" aria-hidden="true" style="--low:${100*(score||0)/max}%;--high:${100*(score||0)/max}%"></div>
    <div class="td13-comparison-effect">${move?.meta?.ailment_chance&&move.meta?.ailment?.name?`<small>${move.meta.ailment_chance}% chance of ${safe(pretty(move.meta.ailment.name))}</small>`:
     move?.detail?`<small>${safe(move.detail.replace(/\s+/g,' ').replace(/\$effect_chance/g,Number.isFinite(move.meta?.ailment_chance)?move.meta.ailment_chance+'%':'a conditional chance'))}</small>`:''}
@@ -5676,7 +5700,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   host.innerHTML='<small>Current move</small><small>Comparison move</small>'+card(a,currentScore)+
    card(b,candidateScore)+
    (b?`<small class="td78-comparison-on-hit ${tone(hitDelta)}">Power on hit: ${hitLabel}</small>`:'')+
-   (delta==null?'':`<small class="td78-comparison-delta ${tone(delta)}">${delta===0?'Equal offensive scores':safe(pretty(b.name))+' '+(delta>0?'+':'')+number(delta)+'%'}</small>`);
+   (delta==null?'':`<small class="td78-comparison-delta ${tone(delta)}"><span class="td-c-delta-label">Offensive score difference</span><strong>${delta===0?'Equal scores':safe(pretty(b.name))+' '+(delta>0?'+':'')+number(delta)+'%'}</strong></small>`);
 
  }
  comparisonPage.addEventListener('click',event=>{
@@ -5844,7 +5868,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
    // PokeAPI's effect placeholders must never be displayed literally as numbers.
    effectText=effectText.replace(/\$effect_chance/g,Number.isFinite(data.effect_chance)?String(data.effect_chance)+'%':'a conditional chance').replace(/\$min_hits|\$max_hits|\$min_turns|\$max_turns|\$chance/g,'a variable number');
    const contact=(data.flags||[]).some(f=>f.name==='contact');
-   res.innerHTML=`<article class="card" data-td14-game="${safe(game)}"><h2>${safe(pretty(data.name))} ${attackPill(present.type)}</h2>${introducedYet?unavailable?'<p class="note">Not obtainable in Generation VI.</p>':'':`<p class="note">${safe(game)} · ${laterInGen6?'Introduced in Omega Ruby and Alpha Sapphire':'Not yet introduced'}</p>`}<div class="td68-facts">${[['Power',present.powerLabel||statDesc(present.power)],['Accuracy',Number.isFinite(present.accuracy)?present.accuracy+'%':introducedYet&&td78AlwaysHits({...present,name})?'Always hits':'—'],['PP',statDesc(present.pp)]].map(([label,val])=>`<div class="td68-fact"><strong>${val}</strong><small>${label}</small></div>`).join('')}</div><h3>What it does</h3><div class="td68-effect">${paragraphs(effectText)}</div><p class="td68-minor">Target: ${safe(pretty(present.target||data.target?.name||'Unknown'))} · Priority: ${Number(present.priority??data.priority)||0} · Contact: ${contact?'Yes':'No / unlisted'}</p><h3>Changes between generations</h3><div style="overflow-x:auto"><table class="td68-history${name==='hidden-power'?' td72-hidden-power':''}"><thead><tr><th>Generation</th><th>PWR</th><th>ACC</th><th>PP</th><th>Category</th><th>Type</th></tr></thead><tbody>${rows.map(row=>`<tr class="${row.g===selectedGen?'td68-current':''}"><td>${row.g} ${row.g===selectedGen?'· '+safe(game):''}</td><td>${row.unavailable?'See game':row.powerLabel||statDesc(row.power)}</td><td>${Number.isFinite(row.accuracy)?row.accuracy+'%':'—'}</td><td>${statDesc(row.pp)}</td><td>${safe(pretty(row.damageClass))}</td><td>${safe(pretty(row.type))}</td></tr>`).join('')}</tbody></table></div></article>`;
+   res.innerHTML=`<article class="card" data-td14-game="${safe(game)}"><h2 class="td-c-detail-title">${safe(pretty(data.name))} ${attackPill(present.type)}</h2>${introducedYet?unavailable?'<p class="note">Not obtainable in Generation VI.</p>':'':`<p class="note">${safe(game)} · ${laterInGen6?'Introduced in Omega Ruby and Alpha Sapphire':'Not yet introduced'}</p>`}<div class="td68-facts">${[['Power',present.powerLabel||statDesc(present.power)],['Accuracy',Number.isFinite(present.accuracy)?present.accuracy+'%':introducedYet&&td78AlwaysHits({...present,name})?'Always hits':'—'],['PP',statDesc(present.pp)]].map(([label,val])=>`<div class="td68-fact"><small>${label}</small><strong>${val}</strong></div>`).join('')}</div><h3 class="td-c-section-title">What it does</h3><div class="td68-effect">${paragraphs(effectText)}</div><p class="td68-minor">Target: ${safe(pretty(present.target||data.target?.name||'Unknown'))} · Priority: ${Number(present.priority??data.priority)||0} · Contact: ${contact?'Yes':'No / unlisted'}</p><h3 class="td-c-section-title">Changes between generations</h3><div style="overflow-x:auto"><table class="td68-history${name==='hidden-power'?' td72-hidden-power':''}"><thead><tr><th>Generation</th><th>PWR</th><th>ACC</th><th>PP</th><th>Category</th><th>Type</th></tr></thead><tbody>${rows.map(row=>`<tr class="${row.g===selectedGen?'td68-current':''}"><td>${row.g} ${row.g===selectedGen?'· '+safe(game):''}</td><td>${row.unavailable?'See game':row.powerLabel||statDesc(row.power)}</td><td>${Number.isFinite(row.accuracy)?row.accuracy+'%':'—'}</td><td>${statDesc(row.pp)}</td><td>${safe(pretty(row.damageClass))}</td><td>${safe(pretty(row.type))}</td></tr>`).join('')}</tbody></table></div></article>`;
 
     // Move acquisition guide — reuse verified TM/HM locations.
     const locationBox = document.createElement('details');
@@ -6718,7 +6742,9 @@ document.addEventListener('keydown',event=>{
    if(availableHM.used)details.push('Mandatory use completed');
    routes.push({label:machine?.label||'HM',place,rank:availableHM.rank,details});
   }
-  const levels=methods.filter(([method,n])=>method==='level-up'&&n>0).map(([,n])=>n);
+  const evolvedReminder=lineage(p.id).size>1&&!before&&routes.some(route=>route.label==='Move Reminder');
+  const levels=methods.filter(([method,n])=>method==='level-up'&&n>0&&
+   !(n===1&&evolvedReminder)).map(([,n])=>n);
   if(level!=null&&levels.some(n=>n<=level)){
    const reminder=window.takDexAcquisitionV77?.moveReminder(game);
    if(reminder&&!routes.some(route=>route.label==='Move Reminder'))routes.push(td773ReminderRoute(reminder));
@@ -6793,7 +6819,7 @@ document.addEventListener('keydown',event=>{
 
  function goal(m){return m?.purpose==='temporary'?(m.replacement||''):(m?.move||'')}
  function eligibleAcquisition(plan,member){
-  if(!plan?.confirmedCandidate||!member||!lineage(plan.id).has(Number(member.id)))return false;
+  if(!plan?.confirmedCandidate||!member||member.saveStats?.egg||!lineage(plan.id).has(Number(member.id)))return false;
   const start=intendedStart(plan)||plan.id;
   return lineage(member.id).has(Number(start));
  }
@@ -6805,7 +6831,7 @@ document.addEventListener('keydown',event=>{
   const name=plan.originName||(!plan.confirmedCandidate&&plan.name);
   const matches=party.filter(member=>member&&(pid!=null?memberIdentity(member)===pid:
    name&&td73IdentityKey(member)===name));
-  if(matches.length!==1)return null;
+  if(matches.length!==1||matches[0].saveStats?.egg)return null;
   return matches[0];
  }
  function ownedAssignments(){
@@ -6850,7 +6876,7 @@ document.addEventListener('keydown',event=>{
  }
  function bindable(member){
   const pid=memberIdentity(member);
-  return pid!=null&&actual()?.pokemon.filter(p=>p?.saveStats?.pid===pid).length===1;
+  return pid!=null&&!member.saveStats.egg&&actual()?.pokemon.filter(p=>memberIdentity(p)===pid).length===1;
  }
  function ownershipProfile(member){
   const {nature,ivs}=member.saveStats;
@@ -7029,8 +7055,8 @@ document.addEventListener('keydown',event=>{
   return ['Black','White'].includes(game)?Math.max(0,index-2):index;
  }
  function readinessPlan(t,before,gym){
-  const checkpoint=Math.min(gym?before:9,deadlineRank()??9);
-  const levelCap=Math.min(Math.max(gym?0:60,...t.rows.map(mon=>mon.level||0)),deadlineLevel());
+  const checkpoint=gym?before:9;
+  const levelCap=Math.max(gym?0:60,...t.rows.map(mon=>mon.level||0));
   return state.slots.flatMap((p,slot)=>{
    if(!p)return [];
    const member=ownedFor(p,slot);
@@ -7041,12 +7067,13 @@ document.addEventListener('keydown',event=>{
      unverifiedReadiness:moves.map(goal).filter(move=>move&&!known.has(move))}];
    }
    const route=chosenRoute(p,true,slot),timing=route||acquisition(p,false);
-   if(route&&['conditional','unknown'].includes(routeStatus(route)))return [{partialReadiness:true}];
+   if(route&&(!route.initial.confirmed||route.initial.conditional||!Number.isFinite(route.initial.rank)))return [{partialReadiness:true}];
    if(!route&&(intendedStart(p)!=null||!timing.confirmed&&!sameMon(member,p)))return ['trade','event'].includes(timing.kind)?[]:[{partialReadiness:true}];
    if(route?.initial.rank>checkpoint||!route&&timing.rank>checkpoint)return [];
    let name=route?.startName||p.name;
    for(const step of route?.steps||[]){
-    if(step.rank>checkpoint||step.level>Math.max(levelCap,route.initial.minLevel||1))break;
+    if(step.conditional||step.verified===false||!Number.isFinite(step.rank)||step.rank>checkpoint||
+       step.level>Math.max(levelCap,route.initial.minLevel||1))break;
     name=step.name;
    }
    const routeNames=route?[route.startName,...route.steps.map(step=>step.name)]:[p.name];
@@ -7056,7 +7083,7 @@ document.addEventListener('keydown',event=>{
    if(last<first)return [];
    if(!stages.length||stages.some(stage=>!stage))return [{partialReadiness:true}];
    const stage=stages.at(-1),source=displayedMoves(p);
-   const projected=route&&{...route,rank:route.initial.rank,steps:route.steps.slice(0,last)};
+   const projected=route&&routeThroughLearner(route,stage);
    const pool=collectMoveRoutes(stage,slot,state.game,stages.slice(0,-1),projected,checkpoint,{levelLimit:levelCap,wanted:new Set((source||[]).map(goal).filter(Boolean))});
    if(!pool)return [];
    const data=window.takDexAcquisitionV77,choices=(source||[]).filter(entry=>pool.routes.get(goal(entry))
@@ -7567,8 +7594,10 @@ document.addEventListener('keydown',event=>{
   const actualCue=owned&&!pair.some(mon=>sameMon(mon,owned))?
    '<small class="td78-actual-stage">Actual · '+safe(td41PokemonLabel(owned.name))+'</small>':'';
   const lock=p.locked?plannerLockIcon('td81-plan-lock')+'<span class="td773-sr-only">Locked</span>':'';
-  const status=safe(progressFor(p));
-  return `<button type="button" class="td4-planned-slot td42-plan-tile" data-td4-slot="${i}" data-td77-hold>${lock}<div class="td42-mon-pair">${artwork}</div><div class="td772-plan-status">${actualCue}<small>${status}</small>${p.fulfilledPid==null&&start&&stageRoute?.initial.kind!=='owned'?`<small>Obtain ${safe(td41PokemonLabel(start))}</small>`:''}${p.fulfilledPid==null&&stageRoute&&!routeFits(stageRoute)?`<small class="${routeTone(routeStatus(stageRoute))}">${safe(routeRestriction(stageRoute))}</small>`:''}</div><div class="td42-tile-moves">${alignedMoves(p,i).map(tileMove).join('')}</div></button>`;
+  const status=progressFor(p);
+  const obtain=p.fulfilledPid==null&&start&&stageRoute?.initial.kind!=='owned';
+  const warning=p.fulfilledPid==null&&stageRoute&&!routeFits(stageRoute);
+  return `<button type="button" class="td4-planned-slot td42-plan-tile" data-td4-slot="${i}" data-td77-hold>${lock}<div class="td42-mon-pair">${artwork}</div><div class="td772-plan-status">${actualCue}${warning&&obtain&&status==='Planned acquisition'?'':`<small>${safe(status)}</small>`}${obtain?`<small>Obtain ${safe(td41PokemonLabel(start))}</small>`:''}${warning?`<small class="${routeTone(routeStatus(stageRoute))}">${safe(compactTileRestriction(stageRoute))}</small>`:''}</div><div class="td42-tile-moves">${alignedMoves(p,i).map(tileMove).join('')}</div></button>`;
  });
  const existing=[...grid.querySelectorAll(':scope > [data-td4-slot]')];
  // Refresh tiles without detaching the active editor and its focused search field.
@@ -7587,8 +7616,11 @@ document.addEventListener('keydown',event=>{
   terminalSpecies.some(([id])=>id===Number(member.saveStats?.species||member.id))).length:0;
  const learned=state.slots.reduce((n,p,i)=>n+(p?alignedMoves(p,i).filter(row=>row.known).length:0),0);
  const plannedMoveCount=activeMoves().length;
- const counter=(label,n,total)=>`<span><strong class="${countTone(n,total)}">${n}/${total}</strong><small>${label}</small></span>`;
- $('td4PlanProgress').innerHTML='<h4>Team Progress</h4><div>'+counter('Final form',finalForms,6)+counter('Acquired',acquired,6)+'</div><div>'+counter('Moves planned',plannedMoveCount,24)+counter('Planned moves already known',learned,plannedMoveCount)+'</div>';
+ const counter=(label,n,total)=>{
+  const width=total>0?Math.max(0,Math.min(100,n/total*100)):0;
+  return `<span class="${countTone(n,total)}"><small>${label}</small><strong>${n}/${total}</strong><i aria-hidden="true"><b style="width:${width}%"></b></i></span>`;
+ };
+ $('td4PlanProgress').innerHTML='<h4>Team Progress</h4><div>'+counter('Final forms',finalForms,6)+counter('Acquired',acquired,6)+'</div><div>'+counter('Moves planned',plannedMoveCount,24)+counter('Moves learned',learned,plannedMoveCount)+'</div>';
  const m=metrics(intendedTeam(),state.game),potentialStab=m.covered;
  const living=actual()?.pokemon||[],actualMetrics=metrics(living,state.game);
  const actualStab={types:actualMetrics.covered},plannedStab={types:potentialStab};
@@ -7603,12 +7635,12 @@ document.addEventListener('keydown',event=>{
  const typeCount=typesFor(state.game).length,moveCount=coverageFor(activeMoves()).types.length;
  const gaps=m.weak.filter(x=>x.weak>1&&x.severity==='uncovered').length;
  const partial=m.weak.filter(x=>x.weak>1&&x.severity==='partial').length;
- $('td77CoverageSummary').innerHTML=`<span class="td77-coverage-line"><span class="${countTone(potentialStab.length,typeCount)}">STAB ${potentialStab.length}/${typeCount}</span> · <span class="${countTone(moveCount,typeCount)}">Moves ${moveCount}/${typeCount}</span></span><span class="td77-coverage-line"><span class="${gaps?'td63-danger':'td41-good'}">${gaps} uncovered</span> · <span class="${partial?'td41-warn':'td41-good'}">${partial} partially compensated</span></span>`;
+ $('td77CoverageSummary').innerHTML=`<span class="td77-coverage-line">STAB <span class="${countTone(potentialStab.length,typeCount)}">${potentialStab.length}/${typeCount}</span> · Moves <span class="${countTone(moveCount,typeCount)}">${moveCount}/${typeCount}</span></span><span class="td77-coverage-line"><span class="${gaps?'td63-danger':'td41-good'}">${gaps}</span> uncovered · <span class="${partial?'td41-warn':'td41-good'}">${partial}</span> partially compensated</span>`;
  const assigned=hms(state.game).filter(name=>activeMoves().includes(name));
 
  const expected=hms(state.game).length;
- $('td77HmSummary').textContent=expected?assigned.length+'/'+expected+' planned':'No party HMs';
- $('td77HmSummary').className=countTone(assigned.length,expected);
+ $('td77HmSummary').innerHTML=expected?`<span class="${countTone(assigned.length,expected)}">${assigned.length}/${expected}</span> planned`:'No party HMs';
+ $('td77HmSummary').className='';
  const rosters=leagueTargets(state.game),gymCount=new Set(rosters.filter(t=>t.gym).map((_,i)=>gymBefore(state.game,i))).size,badges=actual()?.saveLink?.progression?.badgeCount;
  const nextGym=Number.isInteger(badges)?rosters.filter(t=>t.gym).find((_,i)=>gymBefore(state.game,i)===badges):null;
  $('td77GymSummary').textContent=nextGym?'Next: '+(badges===0&&['Black','White'].includes(state.game)?'Striaton Gym':nextGym.name):
@@ -7616,12 +7648,13 @@ document.addEventListener('keydown',event=>{
  const gymSummary=$('td77GymSummary');
  const actualCoverage=nextGym?nextGym.rows.map(row=>leagueHits(actual()?.pokemon||[],row,false)):[];
  const nextStatus=readinessStatus(actualCoverage.map(result=>result.status));
- if(nextGym)gymSummary.textContent+=' · '+actualCoverage.filter(result=>result.hits.length).length+'/'+actualCoverage.length;
- gymSummary.dataset.readinessStatus=nextStatus;gymSummary.title=readinessLabels[nextStatus];
+ if(nextGym)gymSummary.innerHTML+=' · <span '+readinessAttributes(nextStatus)+'>'+actualCoverage.filter(result=>result.hits.length).length+'/'+actualCoverage.length+'</span>';
+ else if(Number.isInteger(badges)&&gymCount)gymSummary.innerHTML=`<span class="${countTone(Math.min(badges,gymCount),gymCount)}">${Math.min(badges,gymCount)}/${gymCount}</span> completed`;
+ delete gymSummary.dataset.readinessStatus;gymSummary.title=readinessLabels[nextStatus];
  $('td77LeagueSummary').innerHTML=rosters.filter(t=>!t.gym).map(t=>{
   const planned=readinessPlan(t,9,false);
   const covered=t.rows.filter(r=>['good','nonstab'].includes(leagueHits(planned,r,true).status)).length;
-  return `<span class="${countTone(covered,t.rows.length)}" ${readinessAttributes(readinessStatus(t.rows.map(row=>leagueHits(planned,row,true).status)))}>${safe(t.name)} ${covered}/${t.rows.length}</span>`;
+  return `${safe(t.name)} <span class="${countTone(covered,t.rows.length)}" ${readinessAttributes(readinessStatus(t.rows.map(row=>leagueHits(planned,row,true).status)))}>${covered}/${t.rows.length}</span>`;
  }).join(' · ')||'No indexed roster';
  renderReadiness($('td77Gyms'),true);renderReadiness($('td4League'),false);renderHM();
  renderImprovements(m);}
@@ -7974,6 +8007,22 @@ document.addEventListener('keydown',event=>{
   document.body.append(dialog);dialog.showModal();
   dialog.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});dialog.scrollTop=0;
  });
+ function compactTileRestriction(path){
+  const status=routeStatus(path),limit=deadlineRank(),cap=deadlineLevel(),initial=path.initial;
+  if(status==='unknown')return routeRestriction(path);
+  if(status==='conditional'){
+   if(initial.place?.startsWith('Friend Safari')&&initial.rank===10)return 'Friend Safari · Postgame';
+   return routeRestriction(path);
+  }
+  if(Number.isFinite(initial.rank)&&initial.rank>limit){
+   if(initial.rank===10)return 'Postgame acquisition';
+   if(initial.rank>=1&&initial.rank<=8)return 'After Badge '+initial.rank;
+   return routeRestriction(path);
+  }
+  const late=path.steps.filter(s=>s.level>Math.max(cap,initial.kind==='owned'?initial.minLevel||0:0));
+  if(late.length)return 'Evolution · Lv. '+Math.max(...late.map(s=>s.level));
+  return routeRestriction(path);
+  }
  function routeRestriction(path){
   const status=routeStatus(path);
   if(status==='unknown')return path?.initial.confirmed?'Evolution timing unverified':'Acquisition timing unverified';
@@ -8067,11 +8116,13 @@ document.addEventListener('keydown',event=>{
    dialog.addEventListener('keydown',()=>dialog.removeAttribute('data-pointer-open'),{once:true});
   }
   dialog.innerHTML=`<h3 id="td78AcquisitionTitle">Planned acquisition</h3><div class="td78-evolution-options td78-acquisition-stages">${stages.map(([id,routes])=>{
-   const route=selectRoute(routes,id===preferred?selected?.id:null,id);
+   const route=routes.find(candidate=>candidate.initial.kind==='owned')??
+    selectRoute(routes,id===preferred?selected?.id:null,id);
    const name=td41PokemonLabel(routes[0].startName);
    const owned=route?.initial.kind==='owned';
-   return `<div><button type="button" class="td774-secondary" data-td78-acquisition-stage="${id}" aria-pressed="${id===preferred}">
-    ${safe((owned?(id===preferred?'Keep ':'Use owned '):'Obtain ')+name)}</button>
+   const active=route?.id===selected?.id;
+   return `<div><button type="button" class="td774-secondary" data-td78-acquisition-stage="${id}" data-route="${safe(route?.id||'')}" aria-pressed="${active}">
+    ${safe((owned?(active?'Keep ':'Use owned '):'Obtain ')+name)}</button>
     ${acquisitionStageEvidence(routes,selected)}</div>`;
   }).join('')}</div><button type="button" class="td774-secondary" data-td78-evolution-cancel>Cancel</button>`;
   dialog.addEventListener('close',()=>{
@@ -8097,22 +8148,21 @@ document.addEventListener('keydown',event=>{
    if(!button)return;
    const id=Number(button.dataset.td78AcquisitionStage);
    dialog.close();
-   if(!current()||id===preferred)return;
-   if(context==='preview'){
-    const route=selectRoute(rows,null,id);
-    if(route)stageCandidate(p.name,route.id,{scroll:false});
-   }else applyAcquisitionStage(trigger,id);
+   const route=rows.find(row=>row.startId===id&&row.id===button.dataset.route);
+   if(!current()||!route||route.id===selected?.id)return;
+   if(context==='preview')stageCandidate(p.name,route.id,{scroll:false});
+   else applyAcquisitionStage(trigger,id,route.id);
   });
   document.body.append(dialog);
   dialog.showModal();
   (dialog.querySelector('[aria-pressed=true]')||dialog.querySelector('[data-td78-acquisition-stage]'))?.focus({preventScroll:true});
   dialog.scrollTop=0;
  }
- async function applyAcquisitionStage(trigger,startId){
+ async function applyAcquisitionStage(trigger,startId,routeId){
   const i=chosenSlot,g=state.game,p=state.slots[i],stamp=token;
   if(!p||fulfilledCapture(p))return;
   const stage=planSlotCopy(i);
-  const route=selectRoute(routeOptions(stage,true,i,undefined,true),null,startId);
+  const route=routeOptions(stage,true,i,undefined,true).find(route=>route.startId===startId&&route.id===routeId);
   if(!route)return;
   const run=++selectionRun,deadline=deadlineRank(),party=actual()?.pokemon;
   const current=()=>stamp===token&&run===selectionRun&&state.slots[i]===p&&i===chosenSlot&&g===state.game&&deadline===deadlineRank()&&party===actual()?.pokemon;
@@ -9072,6 +9122,7 @@ document.addEventListener('keydown',event=>{
   const unova=['Black','White','Black 2','White 2'].includes(game);
   const deadline=deadlineRank()??9,cap=deadlineLevel(),data=window.takDexAcquisitionV77;
   const claims=[],currencies=new Map(),machines=new Map();
+  const reminderService=data.moveReminder(game);
   const spend=(item,n,projected,mon)=>{
    const row=currencies.get(item)||{item,total:0,projected:0,members:new Set()};
    row.total+=n;if(projected)row.projected+=n;row.members.add(mon);currencies.set(item,row);
@@ -9088,19 +9139,33 @@ document.addEventListener('keydown',event=>{
    const needs=route?route.steps.slice(completed+1).filter(step=>step.resource).map(step=>({item:step.resource,requirement:step.requirement})):
     p.acquisitionRoute?[]:[{item:data.evolutionItem(timing),requirement:timing.path?.requirement}].filter(step=>step.item);
    const mon=td41PokemonLabel(learner.name);
-   if(unova&&!evolved)for(const {item,requirement} of needs){
-    const source=requirement?.split(' in ').at(1);
-    claims.push({item,member:mon,projected,source});
+   if(!evolved)for(const {item,requirement} of needs){
+    if(unova){
+     const source=requirement?.split(' in ').at(1);
+     claims.push({item,member:mon,projected,source});
+    }else if(route&&gameGeneration(game)===6){
+     spend(pretty(item),1,projected,mon);
+    }
    }
    const moves=displayedMoves(p);
    for(const move of new Set(moves.map(goal).filter(Boolean))){
     if(retainsMove(p,learner,move,slot,route))continue;
     const methods=learner.learnMethods?.[move]||[];
-    const reminder=moves.some(m=>goal(m)===move&&m.reminderFor===move)||
-     lineage(learner.id).size>1&&methods.length&&methods.every(([method,level])=>method==='level-up'&&level===1);
-    if(unova&&reminder)spend('Heart Scale',1,projected||deadline<5,mon);
     const {routes}=moveAcquisitionRoutes(learner,move,slot,route);
-    const bp=tdPlnBattlePointRoute(routes,{deadline,cap:Math.max(cap,member?.level||0),projected,
+    const moveCap=Math.max(cap,member?.level||0);
+    const reminder=routes.find(option=>option.label==='Move Reminder');
+    const explicitReminder=moves.some(m=>goal(m)===move&&m.reminderFor===move);
+    const free=routes.filter(option=>option!==reminder&&!option.uncertain&&
+     (!option.resource||/^free$/i.test(option.resource))&&moveRouteLate(option,deadline,moveCap)!==null);
+    const reminderLate=projected||reminderService?.rank>deadline;
+    const fieldAlternative=routes.some(option=>option!==reminder&&!option.uncertain&&
+     moveRouteLate(option,deadline,moveCap)===false);
+    if(reminder&&reminderService&&(explicitReminder||(!free.some(option=>reminderLate||
+       moveRouteLate(option,deadline,moveCap)===false)&&(!reminderLate||!fieldAlternative)))){
+     spend('Heart Scale',1,reminderLate,mon);
+     continue;
+    }
+    const bp=tdPlnBattlePointRoute(routes.filter(option=>option!==reminder),{deadline,cap:moveCap,projected,
      owned:item=>td78MachineState(game,item,actual())==='owned'});
     if(bp?.cost){
      if(gameGeneration(game)>=5&&/^TM\d+$/.test(bp.label)){
@@ -9108,11 +9173,12 @@ document.addEventListener('keydown',event=>{
       prior.projected=prior.projected&&bp.projected;prior.members.add(mon);machines.set(bp.label,prior);
      }else spend('BP',bp.cost,bp.projected,mon);
     }
-    if(!unova)continue;
     if(!methods.length||!methods.every(([method])=>method==='tutor'))continue;
-    const tutor=window.takDexTutorV73?.find(game,move)?.[0],timing=window.td62Progress.moveTiming(game,move,methods);
-    const cost=tutor?.cost?.match(/^(\d+)\s+(.+)$/);
-    if(cost&&cost[2]!=='BP'&&timing?.rank!=null)spend(cost[2],Number(cost[1]),projected||timing.rank>deadline,mon);
+    if(bp?.cost||routes.some(option=>option.rank!=null&&/^free$/i.test(option.resource||'')))continue;
+    const tutor=routes.filter(option=>option.label==='Tutor'&&option.rank!=null&&/^\d+\s+(?!BP\b).+/i.test(option.resource||''))
+     .sort((a,b)=>a.rank-b.rank)[0];
+    const cost=tutor?.resource.match(/^(\d+)\s+(.+)$/);
+    if(cost)spend(cost[2],Number(cost[1]),projected||tutor.rank>deadline,mon);
    }
   }
   for(const purchase of machines.values()){
@@ -9139,7 +9205,8 @@ document.addEventListener('keydown',event=>{
     ${row.renewable?`<small>Repeatable · ${td77AcquisitionLinks(row.renewable.replace(/ at the Battle Subway/, ' · Battle Subway ·').replace(/· after/, '· After'),game)}</small>`:''}</details>`;
   });
   const tutor=[...currencies.values()].map(row=>{
-   const source=row.item==='Heart Scale'?'Daily request · Driftveil City':/shard/i.test(row.item)?'Dust clouds and repeatable missions':'';
+   const source=row.item==='Heart Scale'?(unova?'Daily request · Driftveil City':reminderService?.place||''):
+    unova&&/shard/i.test(row.item)?'Dust clouds and repeatable missions':'';
    return `<details data-td77-resource="${safe(row.item)}"><summary>${safe(row.item)} · ${row.total} needed</summary><small>${safe([...row.members].join(', '))}</small>
     <dl>${requirement(row.total,row.projected)}${quantities(row.item,row.total)}</dl>${source?`<small>${td77AcquisitionLinks(source,game)}</small>`:''}</details>`;
   });
@@ -9189,7 +9256,7 @@ document.addEventListener('keydown',event=>{
    levelLimit??(deadline===Infinity?100:Math.max(...(gym?.rows||[]).map(r=>r.level||1),deadline>=9?60:1)));
   const routes=new Map(),unverified=new Set();
   const data=window.takDexAcquisitionV77;
-  const inUnova=['Black','White','Black 2','White 2'].includes(g);
+  const reminder=data.moveReminder(g);
   const stages=[...earlier,p];
   const actualStage=actualMon?.saveStats&&(!selected||selected.initial.kind==='owned')&&sameMon(actualMon,stages[0]);
   const startingLevel=selected?.initial.kind==='owned'&&!actualStage?1:selected?.initial.minLevel|| (actualStage?actualMon.level||1:1);
@@ -9219,13 +9286,12 @@ document.addEventListener('keydown',event=>{
     }
     for(const [method,level] of methods){
      if(method!=='level-up'||level<1||level>practicalLevel)continue;
-     if(!inUnova||stage!==0||level>startingLevel||!actualStage&&level>0){
+     if(!reminder||!actualStage||stage!==0||level>startingLevel){
       if(stage===0&&!actualStage&&level<=startingLevel){
        const later=Object.entries(learner.learnMethods||{}).filter(([,list])=>list.some(([method,n])=>method==='level-up'&&n>level&&n<=startingLevel)).length;
        if(later<4)add(name,{stage,level,at:startingLevel});
       }else if(level>1||stage===0)add(name,{stage,level,at:level});
      }
-     const reminder=inUnova&&data.moveReminder(g);
      if(reminder&&deadline>=reminder.rank){
       add(name,{stage,level,minimum:level,timing:reminder,reminder:true});
      }

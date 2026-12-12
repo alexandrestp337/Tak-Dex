@@ -284,11 +284,20 @@
      if(tile.dataset.td74BuilderTeam!==teamId||tile.getAttribute('aria-expanded')==='true')continue;
      const p=team.pokemon[Number(tile.dataset.td74BuilderSlot)];
      const label=p?td41PokemonLabel(p.name):'Add Pokémon';
-     tile.innerHTML=(p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>')+`<span class="td74-builder-name">${safe(label)}</span>`;
+     tile.innerHTML=(p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>')+`<span class="td74-builder-name">${safe(label)}</span>${window.tdBundleATileLevel?.(p)??''}`;
      tile.setAttribute('aria-label',p?'Edit '+label:label+' '+(Number(tile.dataset.td74BuilderSlot)+1));
     }
-    const body=[...document.querySelectorAll('[data-td71-team-body]')].find(node=>node.dataset.td71TeamBody===teamId);
-    if(body)body.firstElementChild.textContent=team.pokemon.filter(Boolean).length+'/6 Pokémon';
+    const header=[...document.querySelectorAll('[data-td71-toggle]')].find(node=>node.dataset.td71Toggle===teamId);
+    const count=header?.querySelector('.td-a-team-count');
+    const occupied=team.pokemon.filter(Boolean).length;
+    if(count){
+     count.firstChild.textContent=String(occupied);
+     count.setAttribute('aria-label',occupied+' of 6 Pokémon');
+    }else{
+     const body=[...document.querySelectorAll('[data-td71-team-body]')].find(node=>node.dataset.td71TeamBody===teamId);
+     const legacyCount=body?.querySelector(':scope > p');
+     if(legacyCount)legacyCount.textContent=occupied+'/6 Pokémon';
+    }
    }
    status(teamId,description(team));
    return code;

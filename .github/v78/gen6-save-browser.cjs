@@ -26,6 +26,10 @@ const bytes=key=>gunzipSync(fs.readFileSync(__dirname+'/fixtures/gen6/'+key+'.ma
     await page.waitForFunction(()=>navigator.serviceWorker.controller);
     const team=page.locator('[data-td71-toggle=oracle]');
     if(await team.getAttribute('aria-expanded')!=='true')await team.click();
+    const panel=page.locator('[data-td9-web-save=oracle]');
+    const summary=panel.locator('summary');
+    await summary.press('Enter');
+    await panel.locator('[data-td9-import]').waitFor();
     const input=page.locator('[data-save-file=oracle]');
     const status=page.locator('[data-save-status=oracle]');
     const state=()=>page.evaluate(()=>td78Store.read().state);
