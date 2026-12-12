@@ -1,0 +1,470 @@
+{
+  "v102": {
+    "360-dark": {
+      "collapsed": {
+        "left": 35,
+        "width": 290,
+        "height": 20.390625,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "cards": [
+        [
+          133,
+          87
+        ],
+        [
+          133,
+          87
+        ]
+      ],
+      "expanded": {
+        "left": 35,
+        "width": 290,
+        "height": 109.53125,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "title": {
+        "left": 35,
+        "width": 264,
+        "height": 22,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "3px"
+      },
+      "place": {
+        "left": 35,
+        "width": 98.53125,
+        "height": 21.046875,
+        "size": "13.3333px",
+        "weight": "750",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "repeats": 2,
+      "content": "TM98 Shalour Gym \u2316 \u00b7 defeat Korrina After badge 3 Defeat Korrina for the Rumble Badge. Planning deadline \u00b7 Before Elite Four"
+    },
+    "360-light": {
+      "collapsed": {
+        "left": 35,
+        "width": 290,
+        "height": 20.390625,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "cards": [
+        [
+          133,
+          87
+        ],
+        [
+          133,
+          87
+        ]
+      ],
+      "expanded": {
+        "left": 35,
+        "width": 290,
+        "height": 109.53125,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "title": {
+        "left": 35,
+        "width": 264,
+        "height": 22,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "3px"
+      },
+      "place": {
+        "left": 35,
+        "width": 98.53125,
+        "height": 21.046875,
+        "size": "13.3333px",
+        "weight": "750",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "repeats": 2,
+      "content": "TM98 Shalour Gym \u2316 \u00b7 defeat Korrina After badge 3 Defeat Korrina for the Rumble Badge. Planning deadline \u00b7 Before Elite Four"
+    },
+    "412-dark": {
+      "collapsed": {
+        "left": 38,
+        "width": 336,
+        "height": 20.390625,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "cards": [
+        [
+          156,
+          73
+        ],
+        [
+          156,
+          73
+        ]
+      ],
+      "expanded": {
+        "left": 38,
+        "width": 336,
+        "height": 109.53125,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "title": {
+        "left": 38,
+        "width": 310,
+        "height": 22,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "3px"
+      },
+      "place": {
+        "left": 38,
+        "width": 98.53125,
+        "height": 21.046875,
+        "size": "13.3333px",
+        "weight": "750",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "repeats": 2,
+      "content": "TM98 Shalour Gym \u2316 \u00b7 defeat Korrina After badge 3 Defeat Korrina for the Rumble Badge. Planning deadline \u00b7 Before Elite Four"
+    },
+    "412-light": {
+      "collapsed": {
+        "left": 38,
+        "width": 336,
+        "height": 20.390625,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "cards": [
+        [
+          156,
+          73
+        ],
+        [
+          156,
+          73
+        ]
+      ],
+      "expanded": {
+        "left": 38,
+        "width": 336,
+        "height": 109.53125,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "title": {
+        "left": 38,
+        "width": 310,
+        "height": 22,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "3px"
+      },
+      "place": {
+        "left": 38,
+        "width": 98.53125,
+        "height": 21.046875,
+        "size": "13.3333px",
+        "weight": "750",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "repeats": 2,
+      "content": "TM98 Shalour Gym \u2316 \u00b7 defeat Korrina After badge 3 Defeat Korrina for the Rumble Badge. Planning deadline \u00b7 Before Elite Four"
+    }
+  },
+  "r4": {
+    "360-dark": {
+      "collapsed": {
+        "left": 35,
+        "width": 290,
+        "height": 20.390625,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "cards": [
+        [
+          133,
+          87
+        ],
+        [
+          133,
+          87
+        ]
+      ],
+      "expanded": {
+        "left": 35,
+        "width": 290,
+        "height": 105.875,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "title": {
+        "left": 35,
+        "width": 264,
+        "height": 17,
+        "size": "12px",
+        "weight": "400",
+        "color": "rgb(163, 166, 177)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "2px"
+      },
+      "place": {
+        "left": 35,
+        "width": 99.34375,
+        "height": 22.140625,
+        "size": "13.44px",
+        "weight": "750",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "repeats": 1,
+      "content": "TM98 Shalour Gym \u2316 After badge 3 \u00b7 Defeat Korrina for the Rumble Badge. Planning deadline \u00b7 Before Elite Four"
+    },
+    "360-light": {
+      "collapsed": {
+        "left": 35,
+        "width": 290,
+        "height": 20.390625,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "cards": [
+        [
+          133,
+          87
+        ],
+        [
+          133,
+          87
+        ]
+      ],
+      "expanded": {
+        "left": 35,
+        "width": 290,
+        "height": 105.875,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "title": {
+        "left": 35,
+        "width": 264,
+        "height": 17,
+        "size": "12px",
+        "weight": "400",
+        "color": "rgb(107, 105, 112)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "2px"
+      },
+      "place": {
+        "left": 35,
+        "width": 99.34375,
+        "height": 22.140625,
+        "size": "13.44px",
+        "weight": "750",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "repeats": 1,
+      "content": "TM98 Shalour Gym \u2316 After badge 3 \u00b7 Defeat Korrina for the Rumble Badge. Planning deadline \u00b7 Before Elite Four"
+    },
+    "412-dark": {
+      "collapsed": {
+        "left": 38,
+        "width": 336,
+        "height": 20.390625,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "cards": [
+        [
+          156,
+          73
+        ],
+        [
+          156,
+          73
+        ]
+      ],
+      "expanded": {
+        "left": 38,
+        "width": 336,
+        "height": 89.46875,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "title": {
+        "left": 38,
+        "width": 310,
+        "height": 17,
+        "size": "12px",
+        "weight": "400",
+        "color": "rgb(163, 166, 177)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "2px"
+      },
+      "place": {
+        "left": 38,
+        "width": 99.34375,
+        "height": 22.140625,
+        "size": "13.44px",
+        "weight": "750",
+        "color": "rgb(247, 247, 248)",
+        "muted": "#a3a6b1",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "repeats": 1,
+      "content": "TM98 Shalour Gym \u2316 After badge 3 \u00b7 Defeat Korrina for the Rumble Badge. Planning deadline \u00b7 Before Elite Four"
+    },
+    "412-light": {
+      "collapsed": {
+        "left": 38,
+        "width": 336,
+        "height": 20.390625,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "cards": [
+        [
+          156,
+          73
+        ],
+        [
+          156,
+          73
+        ]
+      ],
+      "expanded": {
+        "left": 38,
+        "width": 336,
+        "height": 89.46875,
+        "size": "16px",
+        "weight": "400",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "title": {
+        "left": 38,
+        "width": 310,
+        "height": 17,
+        "size": "12px",
+        "weight": "400",
+        "color": "rgb(107, 105, 112)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "2px"
+      },
+      "place": {
+        "left": 38,
+        "width": 99.34375,
+        "height": 22.140625,
+        "size": "13.44px",
+        "weight": "750",
+        "color": "rgb(37, 38, 43)",
+        "muted": "#6b6970",
+        "padding": "0px",
+        "margin": "0px"
+      },
+      "repeats": 1,
+      "content": "TM98 Shalour Gym \u2316 After badge 3 \u00b7 Defeat Korrina for the Rumble Badge. Planning deadline \u00b7 Before Elite Four"
+    }
+  }
+}

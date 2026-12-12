@@ -57,7 +57,9 @@ const visual=process.env.TD_WEB015_R2_VISUAL==='1';
 const onlyOwnership=process.env.TD_WEB015_R2_OWNERSHIP==='1';
 const r3=process.env.TD_WEB015_R3_VISUAL==='1';
 const r3Prior=process.env.TD_WEB015_R3_PRIOR==='1';
-const snapshot=r3Prior?'13f6ed8e0adfc1c68fac9447d7de16fc2141f8af':'27a30b33d469db86053abbb171e88adf19ab5842';
+const r4=process.env.TD_WEB015_R4_VISUAL==='1';
+const r4Prior=process.env.TD_WEB015_R4_PRIOR==='1';
+const snapshot=r4Prior?'2148a58887564b447f1b0db90833edc032509d2c':r3Prior?'13f6ed8e0adfc1c68fac9447d7de16fc2141f8af':'27a30b33d469db86053abbb171e88adf19ab5842';
 const editions = [
   ['X','Aquacorde Town'], ['Y','Route 2'], ['Omega Ruby','Fallarbor Town'],
   ['Alpha Sapphire','Route 101'], ['Black 2','Aspertia City'], ['Platinum','Jubilife City'],
@@ -109,7 +111,7 @@ async function start(page, preview=true,artFixture=false) {
   if(!baseline){
    const media={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json',
     '.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'};
-   const overlay=new Map((prior||r3Prior?['index.html','app.js','styles.css','maps.js','sw.js']:[]).map(name=>
+   const overlay=new Map((prior||r3Prior||r4Prior?['index.html','app.js','styles.css','maps.js','sw.js']:[]).map(name=>
     [resolve(root,name),require('node:child_process').execFileSync('git',['show',snapshot+':'+name],{cwd:root})]));
    server=createServer((request,response)=>{
     const url=new URL(request.url,'http://localhost');
@@ -128,10 +130,15 @@ async function start(page, preview=true,artFixture=false) {
   }
   const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
   try{
-    const page=await browser.newPage({viewport:{width:360,height:850},isMobile:true,hasTouch:true,...(r3&&{serviceWorkers:'block'})});
+    const page=await browser.newPage({viewport:{width:360,height:850},isMobile:true,hasTouch:true,...((r3||r4)&&{serviceWorkers:'block'})});
     const errors=[];
     page.on('pageerror',error=>errors.push(error.stack));
     await start(page,true,r3);
+    if(r4){
+     await require('./web015-r4-render.cjs')(page,{prior:r4Prior,evidence,save:kalosStarter(656,8,[45,145,1,98])});
+     assert.deepEqual(errors,[]);
+     return;
+    }
     if(r3){
      const sprites=process.env.TD_WEB015_R3_SPRITES;
      await require('./web015-r3-render.cjs')(page,{prior:r3Prior,evidence,sprites,save:kalosStarter(656,8,[45,145,1,98])});
@@ -484,6 +491,11 @@ async function start(page, preview=true,artFixture=false) {
      await start(review,true,true);
      await require('./web015-r3-render.cjs')(review,{save:kalosStarter(656,8,[45,145,1,98])});
      await review.close();
+     const expanded=await browser.newPage({viewport:{width:360,height:850},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+     expanded.on('pageerror',error=>errors.push(error.stack));
+     await start(expanded);
+     await require('./web015-r4-render.cjs')(expanded,{save:kalosStarter(656,8,[45,145,1,98])});
+     await expanded.close();
     }
     assert.deepEqual(errors,[]);
     console.log('Save Sync geometry, Team names, five acquisition tiles, contextual Back and four hashed maps passed');

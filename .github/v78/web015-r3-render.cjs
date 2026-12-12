@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 
-module.exports=async(page,{prior,evidence,sprites,save})=>{
+async function preparePlanner(page,save,deadline){
  page.setDefaultTimeout(10000);
  const team=page.locator('[data-td71-toggle=team1]');
  const planner=page.locator('[data-td41-team-plan=team1]');
@@ -15,11 +15,17 @@ module.exports=async(page,{prior,evidence,sprites,save})=>{
  await sync.locator('summary').click();
  await sync.locator('input').setInputFiles({name:'main',mimeType:'application/octet-stream',buffer:save});
  await page.waitForFunction(()=>td78Store.read().state.teams.team1.value.pokemon[1]?.id===656);
- await page.evaluate(()=>td78Store.commit(state=>{
+ await page.evaluate(deadline=>td78Store.commit(state=>{
   const plan=structuredClone(state.plans['Y:team1'].value);
   plan.slots[1].plannedMoves=['surf','dark-pulse','ice-beam','power-up-punch'].map(move=>({move,purpose:'keep'}));
+  if(deadline)plan.deadline=deadline;
   td78Store.replace(state,'plans','Y:team1',plan);
- }));
+ }),deadline);
+ return {openTeam,planner,tile,moves};
+}
+
+module.exports=async(page,{prior,evidence,sprites,save})=>{
+ const {openTeam,planner,tile,moves}=await preparePlanner(page,save);
  const captures={};
  for(const width of [360,412])for(const light of [false,true]){
   const mode=width+'-'+(light?'light':'dark');
@@ -163,3 +169,5 @@ module.exports=async(page,{prior,evidence,sprites,save})=>{
  assert.equal(await unindexed.locator('.td77-inline-metrics').count(),1,'Only the actual card has verified metrics');
  console.log('WEB-015 R3 results '+JSON.stringify(captures));
 };
+
+module.exports.preparePlanner=preparePlanner;

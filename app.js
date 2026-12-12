@@ -6802,7 +6802,19 @@ document.addEventListener('keydown',event=>{
   const steps=routes.map(route=>moveRouteLate(route,rank,cap));
   return steps.includes(false)?'within':steps.length&&steps.every(value=>value===true)?'late':'unknown';
  }
- function moveTimingMarkup(p,target){
+ function expandedMoveRoute(route,gate,game){
+  const [place,...inline]=(route.place||'').split(' · ');
+  const lines=[route.resource,...inline,...(route.details||[])].filter(Boolean);
+  const normalized=lines.map(text=>text.trim().toLowerCase().replace(/[.!]+$/,''));
+  // A machine location may repeat the short action described by its story gate.
+  // Keep the fuller requirement and all distinct conditions.
+  const requirements=lines.filter((_,i)=>normalized.indexOf(normalized[i])===i&&
+   !(normalized[i].startsWith('defeat ')&&normalized.some(text=>text.startsWith(normalized[i]+' for '))));
+  const metadata=[gate,...requirements].filter(Boolean).join(' · ');
+  return (place?`<div class="td78-move-location">${td77AcquisitionLinks(place,game)}</div>`:'')+
+   (metadata?`<small class="td78-move-requirements">${td77AcquisitionLinks(metadata,game)}</small>`:'');
+ }
+ function moveTimingMarkup(p,target,expandedPlanner=false){
   const plan=state.slots[chosenSlot];
   if(!target||retainsMove(plan,p,target,chosenSlot))return '';
   const game=state.game;
@@ -6829,14 +6841,19 @@ document.addEventListener('keydown',event=>{
    const place=[route.place,route.resource].filter(Boolean).join(' · ');
    const gate=route.rank!=null?window.td62Progress.milestone(route.rank):route.uncertain?'Timing unverified':'';
    const requirements=route.details||[];
-   const details=`${place?line(place):''}${gate?line(gate):''}${requirements.map(line).join('')}
+   const routeBody=expandedPlanner?expandedMoveRoute(route,gate,game):
+    `${place?line(place):''}${gate?line(gate):''}${requirements.map(line).join('')}`;
+   const details=`${routeBody}
     ${route.level?line(level!=null&&level>=route.level?'Level reached':'Learn by leveling up.'):''}
     ${unavailable(route)?'<small class="td63-danger">After planning deadline</small>':''}`;
    const ownership=td78MachineIndicator(game,route.label,actual());
    return i&&ownership?`<details class="td773-move-route td773-disclosure"><summary>${td13MachineDisclosureTitle(route.label,ownership)}</summary>${details}</details>`:
     `<div class="td773-move-route">${i?line(route.level?heading(route):route.label):''}${details}</div>`;
   }).join('')+(lead&&extra?line(extra):'');
-  return `<details class="td78-disclosure td62-move-timing td773-disclosure"><summary class="${tone}">${td13MachineDisclosureTitle(title,lead?td78MachineIndicator(game,lead.label,actual()):'')}</summary>${detail}<small>Planning deadline · ${safe($('td77Availability').selectedOptions[0]?.textContent||'')}</small></details>`;
+  const deadline=safe($('td77Availability').selectedOptions[0]?.textContent||'');
+  const deadlineMarkup=expandedPlanner?`<small class="td78-move-deadline">Planning deadline · <b>${deadline}</b></small>`:
+   `<small>Planning deadline · ${deadline}</small>`;
+  return `<details class="td78-disclosure td62-move-timing td773-disclosure${expandedPlanner?' td78-planned-move-acquisition':''}"><summary class="${tone}">${td13MachineDisclosureTitle(title,lead?td78MachineIndicator(game,lead.label,actual()):'')}</summary>${detail}${deadlineMarkup}</details>`;
 
  }
 
@@ -7924,7 +7941,7 @@ document.addEventListener('keydown',event=>{
  });
  function movePreview(p,{move:m,from:old,index:i,retained,known}){
   const target=goal(m);
-  const timing=moveTimingMarkup(p,target);
+  const timing=moveTimingMarkup(p,target,true);
   return editableMoveCard(p,old,target,i,retained,timing,known)+timing;
  }
  function updateMovePreviews(){

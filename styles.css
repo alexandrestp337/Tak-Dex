@@ -1136,7 +1136,6 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 /* DEV6.3: shared acquisition and warning states, compact per-Pokémon planner. */
 #td4TeamPlannerPage .td63-danger{color:#ef565e!important}
 #td4TeamPlannerPage .td63-danger:where(summary){color:#ef565e!important}
-#td4TeamPlannerPage #td63SelectedReplacement{margin:3px 0 8px}
 #td4TeamPlannerPage #td63SelectedReplacement small{display:block;margin:3px 0}
 #td4TeamPlannerPage #td63ManualCandidate:not(:empty){margin:8px 0}
 #td4TeamPlannerPage .td41-move-row{padding:8px 0;overflow:visible}
@@ -1162,7 +1161,7 @@ body.td63-map-full-body{overflow:hidden!important}
 #td4TeamPlannerPage #td4Slots>#td4Edit{grid-column:1/-1;margin:0;padding:12px;border-color:var(--accent);background:var(--card);width:100%}
 #td4TeamPlannerPage #td4Slots>[data-td4-slot].td64-selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 #td4TeamPlannerPage .td42-mon-pair strong{display:grid;place-items:center;width:100%;min-width:0;line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:clamp(.65rem,2.95vw,.87rem)}
-#td4TeamPlannerPage #td63SelectedReplacement{display:block;margin:3px 0 0;font-weight:normal}
+#td4TeamPlannerPage #td63SelectedReplacement{display:block;margin:2px 0 0;font-size:.75rem;font-weight:400;color:var(--muted)}
 #td4TeamPlannerPage #td63SelectedReplacement:empty{display:none}
 #td4TeamPlannerPage .td64-league-legend{font-size:.72rem;color:var(--muted);line-height:1.35;margin:0 0 8px}
 #td4TeamPlannerPage .td64-league-pair{display:grid;grid-template-columns:1fr 1fr;gap:3px;width:90%;margin:3px auto 0}
@@ -3061,3 +3060,18 @@ body.light #dexResult .td74-mini-battle-icon{filter:brightness(0)}
   aspect-ratio:1;object-fit:contain;object-view-box:inset(23% 4.5%)
  }
 }
+
+#td41MoveSlots .td78-planned-move-acquisition .td773-move-route{
+ gap:3px;margin:7px 0 5px;line-height:1.35
+}
+#td41MoveSlots .td78-planned-move-acquisition .td78-move-location{
+ font-size:.84rem;font-weight:750;text-align:left
+}
+#td41MoveSlots .td78-planned-move-acquisition>small:not(.td78-move-deadline),
+#td41MoveSlots .td78-planned-move-acquisition :is(.td78-move-requirements,.td773-move-route>small:not(.td63-danger)){
+ font-size:.76rem;line-height:1.35;color:var(--muted)
+}
+#td41MoveSlots .td78-planned-move-acquisition .td78-move-deadline{
+ display:block;font-size:.72rem;line-height:1.35;color:var(--muted)
+}
+#td41MoveSlots .td78-planned-move-acquisition .td78-move-deadline>b{font-weight:550}
