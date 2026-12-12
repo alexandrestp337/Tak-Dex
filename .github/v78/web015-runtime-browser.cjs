@@ -69,7 +69,8 @@ async function start(page, preview=true) {
     if(!localStorage.getItem('takdex-v78-state-v1')){
       const teams=Object.fromEntries(editions.map(([game],i)=>['team'+i,{revision:1,value:{
         id:'team'+i,name:i%2?'Y':'A longer team name',game,
-        pokemon:[{id:25,name:'pikachu',types:['electric'],level:5,moves:[]},null,null,null,null,null]
+        pokemon:Array.from({length:6},(_,slot)=>slot<[2,4,6,2,4,0][i]?
+          {id:25,name:'pikachu',types:['electric'],level:5+slot,moves:[]}:null)
       }}]));
       const plans={'Y:team1':{revision:1,value:{game:'Y',planVersion:1,slots:[...slots,null],deadline:'badge-2'}}};
       localStorage.setItem('takdex-v78-state-v1',JSON.stringify({schema:2,revision:1,teams,plans,links:{}}));
@@ -147,6 +148,7 @@ async function start(page, preview=true) {
         if(evidence)await panel.screenshot({path:`${evidence}/save-sync-${width}-${light?'light':'dark'}.png`});
         for(let i=0;i<editions.length;i++){
           const header=page.locator('[data-td71-toggle=team'+i+']');
+          assert.equal(await header.locator('.td-a-team-count').getAttribute('aria-label'),[2,4,6,2,4,0][i]+' of 6 Pokémon');
           for(let pass=0;pass<2;pass++){
             const delta=await header.locator('.td-a-team-identity').evaluate(el=>
               Math.abs(el.querySelector('strong').getBoundingClientRect().left-el.querySelector('small').getBoundingClientRect().left));
@@ -202,8 +204,12 @@ async function start(page, preview=true) {
     const checkBadge=async(selector,label)=>{
       const badge=page.locator(selector).first();
       await badge.scrollIntoViewIfNeeded();
-      const before=(await badge.boundingBox()).y;
+      await badge.evaluate(el=>window.addEventListener('click',()=>{
+       window.web015Origin={y:el.getBoundingClientRect().top,section:el.closest('main > section').id,
+        types:el.dataset.td14Types};
+      },{capture:true,once:true}));
       await badge.click();
+      const before=await page.evaluate(()=>window.web015Origin);
       const back=page.locator('[data-td-type-back]');
       await back.waitFor();
       await page.waitForFunction(()=>{
@@ -214,7 +220,10 @@ async function start(page, preview=true) {
       console.log(label,'Back y =',(await back.boundingBox()).y);
       await back.click();
       await badge.waitFor();
-      await page.waitForFunction(({selector,y})=>Math.abs(document.querySelector(selector).getBoundingClientRect().y-y)<=1,{selector,y:before});
+      await page.waitForFunction(({selector,y,section,types})=>{
+       const link=document.querySelector(selector);
+       return link?.closest('main > section').id===section&&link.dataset.td14Types===types&&Math.abs(link.getBoundingClientRect().y-y)<=2;
+      },{selector,...before});
     };
     for(const light of [false,true]){
       await page.locator('body').evaluate((el,value)=>el.classList.toggle('light',value),light);
@@ -257,10 +266,42 @@ async function start(page, preview=true) {
       await page.locator('#mapsDetails h3').getByText('Route 2',{exact:true}).waitFor();
       await page.locator('#backMaps').click();
       await route2.waitFor();
+      await page.evaluate(()=>takDexBattleNavigationV73.showDex('greninja','team',{game:'Y',id:658}));
+      const learnset=page.locator('[data-dex-section=learnset]');
+      if(await learnset.getAttribute('open')===null)await learnset.locator(':scope > summary').click();
+      const reminder=learnset.locator('[data-td74-dex-map="Dendemille Town"]').first();
+      await reminder.waitFor({state:'attached'});
+      const reminderDisclosure=reminder.locator('xpath=ancestor::details[1]');
+      if(await reminderDisclosure.getAttribute('open')===null)await reminderDisclosure.locator(':scope > summary').click();
+      await reminder.click();
+      await page.locator('#mapsDetails h3').getByText('Dendemille Town',{exact:true}).waitFor();
+      await page.locator('#backMaps').click();
+      await reminder.waitFor();
+      await page.locator('#teamsTab').click();
+      await expand(page.locator('[data-td71-toggle=team4]'));
+      await page.locator('[data-td41-team-plan=team4]').click();
+      await gym.evaluate(node=>{node.closest('details').open=true;});
+      await readiness.selectOption('Roxie');
+      const gymMap=gym.locator('.td775-gym-header .td74-dex-map-link');
+      await gymMap.click();
+      await page.locator('#mapsCanvas svg[data-map-game="Black 2"]').waitFor();
+      await page.locator('#mapsDetails h3').getByText('Virbank City',{exact:true}).waitFor();
+      await page.locator('#backMaps').click();
+      await gymMap.waitFor();
       await page.locator('#teamsTab').click();
       await expand(team);
       await planner.click();
       await page.locator('#td4TeamPlannerPage').waitFor();
+      const riolu=page.locator('[data-td4-slot="4"]');
+      if(await riolu.getAttribute('aria-expanded')!=='true')await riolu.click();
+      await page.locator('#td77SlotRoute [data-td78-acquisition]').click();
+      const acquisition=page.locator('#td78AcquisitionDialog');
+      const route22=acquisition.getByRole('button',{name:/Route 22/}).first();
+      await route22.click();
+      await page.locator('#mapsDetails h3').getByText('Route 22',{exact:true}).waitFor();
+      await page.locator('#backMaps').click();
+      await riolu.waitFor();
+      if(await acquisition.isVisible())await acquisition.press('Escape');
       const localDownloads=[];
       page.on('request',request=>{
         if(request.headers()['x-takdex-map-download'])localDownloads.push(request.url());
