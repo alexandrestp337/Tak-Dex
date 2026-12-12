@@ -2932,9 +2932,6 @@ body.light :is(#battlePage,#plannerPage) .td78-transform-row :is(button[aria-pre
 #td68MoveResult .td68-history .td68-current{font-weight:750}
 #td78MoveComparison .td78-comparison-cards article{padding:7px;gap:3px}
 #td78MoveComparison .td78-comparison-cards>.td13-comparison-move{grid-row:2/span 7;grid-template-rows:subgrid}
-#td78MoveComparison .td13-comparison-move .td76-move-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:3px}
-#td78MoveComparison .td13-comparison-move .td76-move-head strong{font-size:clamp(.8rem,3.5vw,.96rem);min-width:0;overflow-wrap:anywhere;margin:0}
-#td78MoveComparison .td13-comparison-move .td76-move-head .pill{order:0;margin:0;font-size:.66rem}
 #td78MoveComparison .td-c-compare-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #td78MoveComparison .td-c-compare-metrics>span{display:grid;gap:1px;min-width:0}
 #td78MoveComparison .td-c-compare-metrics small,#td78MoveComparison .td-c-compare-secondary small{font-size:.68rem;color:var(--muted)}
@@ -2995,3 +2992,5 @@ body.light #dexResult .td74-mini-battle-icon{filter:brightness(0)}
 #teams .td9-save-disclosure>.td76-save{margin:0;padding:0 10px 8px}
 #teams .td9-save-disclosure [data-td9-import]{justify-self:start}
 #teams .td9-save-disclosure [data-save-status]{color:var(--muted);font-size:.75rem}
+
+#teams :is([data-td41-team-plan].td72-details-toggle,.td9-save-disclosure>summary.td72-details-toggle)>span:last-child{font:400 1rem/1 system-ui,sans-serif;letter-spacing:normal;flex:none}
