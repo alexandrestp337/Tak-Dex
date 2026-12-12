@@ -6,7 +6,7 @@
 
 Tak-Dex is a free, unofficial Pokémon team builder, battle calculator and playthrough companion. It combines generation-specific reference data, team planning and interactive maps in a mobile-friendly Web app.
 
-**Web build:** **V14.1-WEB STABLE**, shown under More → About Tak-Dex. [Web release notes](.github/v78/WEB-016-R1.md)
+**Web build:** **V14.1-WEB STABLE**, shown under More → About Tak-Dex. [Web release notes](.github/v78/WEB-016-R2.md)
 
 ## Find your way around
 
@@ -43,7 +43,7 @@ More → Send feedback requires a configured public Formspree form ID in `feedba
 
 - [PokéAPI](https://pokeapi.co/) supplies core Pokémon, move, machine, encounter and artwork data. See the [bundled PokéAPI license](db74/LICENSE-PokeAPI.md).
 - [Pokémon Database](https://pokemondb.net/), [Bulbapedia](https://bulbapedia.bulbagarden.net/) and [Serebii](https://www.serebii.net/) are references for mechanics, trainers, moves and locations.
-- [MewMaps](https://www.mewmaps.org/) supplies the original Unova map artwork for Black, White, Black 2 and White 2. Preserve the source attribution and original image resolution.
+- [MewMaps](https://www.mewmaps.org/) supplies the original Unova map artwork for Black, White, Black 2 and White 2. The supplied Gen II–IV and Gen VI originals retain the MewMaps mark. The Gen I stitched originals were supplied by the owner. See the [artwork provenance record](.github/v78/GEN1-6-MAP-INTEGRATION.md).
 - Pokémon and associated names, images and trademarks belong to their respective owners. Tak-Dex is an unofficial fan project independent of Nintendo, Game Freak and The Pokémon Company.
 
 **Developed by WHOASP**

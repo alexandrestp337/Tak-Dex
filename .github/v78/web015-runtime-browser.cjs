@@ -296,8 +296,8 @@ async function start(page, preview=true,artFixture=false) {
       await status.first().waitFor();
     }
     const options=await page.locator('#mapsGame option').evaluateAll(nodes=>nodes.map(node=>node.value));
-    const legacy=['Emerald','Platinum','Black','White','Black 2','White 2'];
-    assert.deepEqual(new Set(options.filter(Boolean)),new Set([...legacy,...editions.slice(0,4).map(([game])=>game)]));
+    const mapEditions=['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire'];
+    assert.deepEqual(options.filter(Boolean),mapEditions);
     {
       await page.evaluate(()=>takDexBattleNavigationV73.showDex('fletchling','team',{game:'Y',id:661}));
       const mapButton=page.getByRole('button',{name:'Encounter map',exact:true});
@@ -409,7 +409,7 @@ async function start(page, preview=true,artFixture=false) {
       await page.locator('.td82-map-bitmap[data-ready=true]').waitFor();
       const web=await browser.newPage();
       await start(web,false);
-      assert.deepEqual(new Set(await web.locator('#mapsGame option').evaluateAll(nodes=>nodes.map(node=>node.value).filter(Boolean))),new Set(legacy));
+      assert.deepEqual(await web.locator('#mapsGame option').evaluateAll(nodes=>nodes.map(node=>node.value).filter(Boolean)),mapEditions);
     }
     }
     const lifecycle=await browser.newPage({viewport:{width:412,height:850}});

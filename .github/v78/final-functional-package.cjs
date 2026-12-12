@@ -1,6 +1,6 @@
 const {openMore}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
-const {mkdirSync,readdirSync,readFileSync}=require('node:fs');
+const {mkdirSync,readFileSync}=require('node:fs');
 const {createServer}=require('node:http');
 const {execFileSync}=require('node:child_process');
 const {resolve,extname}=require('node:path');
@@ -41,6 +41,7 @@ const server=createServer((req,res)=>{
 (async()=>{
  await new Promise(done=>server.listen(0,'127.0.0.1',done));
  const address='http://127.0.0.1:'+server.address().port;
+ const priorVersion=older.get('index.html')?.toString().match(/name="takdex-version" content="([^"]+)"/)?.[1];
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
   const inspectShell=async(page,stage)=>{
@@ -125,12 +126,30 @@ const server=createServer((req,res)=>{
   },targetAsset);
   await context.setOffline(true);await page.reload();
   await inspectShell(page,'offline-upgraded');
-  const restored=await page.evaluate(async()=>{
+  const readPersisted=()=>page.evaluate(async()=>{
    const state=td78Store.read().state,asset=await (await caches.open('takdex-map-artwork-v1')).match('unova-black-2-v74.jpg');
    return {teams:state.teams,plans:state.plans,artwork:(await asset.arrayBuffer()).byteLength,theme:localStorage.getItem('poketact-light')};
   });
-  assert.deepEqual(restored,{...saved,theme:'true'});
+  assert.deepEqual(await readPersisted(),{...saved,theme:'true'});
   await context.setOffline(false);
+  if(priorVersion&&process.env.TD_UPGRADE_BASELINE){
+   await page.evaluate(()=>takDexMapArtwork.download('X'));
+   upgrade=false;
+   await page.evaluate(async()=>{
+    window.rollbackClaimed=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{window.rollbackClaimed=true;},{once:true});
+    await (await navigator.serviceWorker.getRegistration()).update();
+   });
+   await page.waitForFunction(()=>window.rollbackClaimed);
+   await context.setOffline(true);
+   await page.reload();
+   assert.equal(await page.locator('meta[name="takdex-version"]').getAttribute('content'),priorVersion);
+   assert.deepEqual(await readPersisted(),{...saved,theme:'true'});
+   const packKeys=await page.evaluate(async()=> (await (await caches.open('takdex-map-artwork-v1')).keys()).map(key=>new URL(key.url).pathname));
+   assert.ok(packKeys.includes('/map-artwork/receipts/X')&&packKeys.includes('/map-artwork/Gen6_XY.jpg'));
+   console.log('Rollback to the previous shell retained user data and both existing and newly downloaded map assets.');
+   upgrade=true;
+  }
   const fresh=await browser.newContext({viewport:{width:412,height:850},isMobile:true,hasTouch:true});
   await fresh.route('**/*',r=>r.request().url().startsWith(address)?r.continue():r.abort());
   const firstVisit=await fresh.newPage();
@@ -140,14 +159,8 @@ const server=createServer((req,res)=>{
   await firstVisit.reload();
   await inspectShell(firstVisit,'reloaded');
   assert.equal((await fresh.request.get(address+'/preview-build.json')).status(),404);
-  if(productionRoot!==root){
-   assert.deepEqual(await firstVisit.locator('#mapsGame option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean)),
-    ['Emerald','Platinum','Black','White','Black 2','White 2']);
-   for(const name of readdirSync(resolve(root,'map-artwork'))){
-    assert.equal((await fresh.request.get(address+'/map-artwork/'+name)).status(),404,name);
-   }
-   console.log('The tested public package preserves the production map catalog and omits all owner-only artwork routes.');
-  }
+  assert.deepEqual(await firstVisit.locator('#mapsGame option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean)),
+   ['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire']);
   const review=await browser.newContext({serviceWorkers:'block'});
   const owner=await review.newPage();await owner.goto(address+'/preview/');
   await owner.locator('#td78Build').waitFor();

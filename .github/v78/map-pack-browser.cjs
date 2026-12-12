@@ -1,3 +1,4 @@
+const {openMore}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright-core');
 (async()=>{
@@ -9,7 +10,7 @@ const {chromium}=require('playwright-core');
  try{
   await page.goto(origin);
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  await page.locator('#moreTab').click();
+  await openMore(page);
   await page.locator('#td59OpenOffline').click();
   await page.locator('#td59Game').selectOption('Red');
   await page.waitForFunction(()=>document.querySelector('#td59State').textContent.includes('12.0 MB'));
