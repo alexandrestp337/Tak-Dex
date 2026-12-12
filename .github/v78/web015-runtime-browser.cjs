@@ -6,7 +6,7 @@ const {gunzipSync}=require('node:zlib');
 const {crc16}=require('../../gen6-save.js');
 const reference=require('../../db74/gen6-save-reference.json');
 
-function kalosStarter(species,level){
+function kalosStarter(species,level,moves=[352,216]){
  const bytes=gunzipSync(fs.readFileSync(require.resolve('./fixtures/gen6/y.main.gz')));
  const start=0x14200+260,record=bytes.subarray(start,start+260);
  const ec=record.readUInt32LE(0);
@@ -31,8 +31,11 @@ function kalosStarter(species,level){
  record.writeUInt16LE(0,field(10));
  record[field(20)]=67;
  record[field(21)]=1;
- record.writeUInt16LE(352,field(0x5a));
- record.writeUInt16LE(216,field(0x5c));
+ for(let slot=0;slot<4;slot++){
+  record.writeUInt16LE(moves[slot]??0,field(0x5a+2*slot));
+  record[field(0x62+slot)]=moves[slot]?10:0;
+  record[field(0x66+slot)]=0;
+ }
  record[0xec]=level;
  let checksum=0;
  for(let i=8;i<232;i+=2)checksum+=record.readUInt16LE(i);
@@ -52,7 +55,9 @@ const baseline=process.env.TD_WEB015_BASELINE==='1';
 const prior=process.env.TD_WEB015_R2_PRIOR==='1';
 const visual=process.env.TD_WEB015_R2_VISUAL==='1';
 const onlyOwnership=process.env.TD_WEB015_R2_OWNERSHIP==='1';
-const snapshot='27a30b33d469db86053abbb171e88adf19ab5842';
+const r3=process.env.TD_WEB015_R3_VISUAL==='1';
+const r3Prior=process.env.TD_WEB015_R3_PRIOR==='1';
+const snapshot=r3Prior?'13f6ed8e0adfc1c68fac9447d7de16fc2141f8af':'27a30b33d469db86053abbb171e88adf19ab5842';
 const editions = [
   ['X','Aquacorde Town'], ['Y','Route 2'], ['Omega Ruby','Fallarbor Town'],
   ['Alpha Sapphire','Route 101'], ['Black 2','Aspertia City'], ['Platinum','Jubilife City'],
@@ -65,8 +70,20 @@ const planned = [
   [448,'lucario',['fighting','steel'],447,'447|walk|Route 22|6|7','Riolu',''],
 ];
 
-async function start(page, preview=true) {
-  await page.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+async function start(page, preview=true,artFixture=false) {
+  await page.route('**/*',route=>{
+   const url=route.request().url();
+   if(url.startsWith(origin))return route.continue();
+   const sprites=artFixture&&process.env.TD_WEB015_R3_SPRITES;
+   const prefix='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+   if(artFixture&&url.startsWith(prefix)){
+    const asset=url.slice(prefix.length);
+    const path=sprites?resolve(sprites,asset.replaceAll('/','_')):
+     /^(?:other\/official-artwork\/)(?:shiny\/)?(?:656|658)\.png$/.test(asset)?resolve(root,'icon-192.png'):null;
+    if(path&&fs.existsSync(path))return route.fulfill({path,contentType:'image/png',headers:{'access-control-allow-origin':'*'}});
+   }
+   return route.abort();
+  });
   if(preview)await page.addInitScript(({editions,planned,visual})=>{
     const slots = planned.map(([id,name,types,startId,route])=>({id,name,types,
       plannedMoves:name==='greninja'?(visual?['surf','dark-pulse','ice-beam','power-up-punch']
@@ -92,7 +109,7 @@ async function start(page, preview=true) {
   if(!baseline){
    const media={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json',
     '.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'};
-   const overlay=new Map((prior?['index.html','app.js','styles.css','maps.js','sw.js']:[]).map(name=>
+   const overlay=new Map((prior||r3Prior?['index.html','app.js','styles.css','maps.js','sw.js']:[]).map(name=>
     [resolve(root,name),require('node:child_process').execFileSync('git',['show',snapshot+':'+name],{cwd:root})]));
    server=createServer((request,response)=>{
     const url=new URL(request.url,'http://localhost');
@@ -111,10 +128,17 @@ async function start(page, preview=true) {
   }
   const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
   try{
-    const page=await browser.newPage({viewport:{width:360,height:850},isMobile:true,hasTouch:true});
+    const page=await browser.newPage({viewport:{width:360,height:850},isMobile:true,hasTouch:true,...(r3&&{serviceWorkers:'block'})});
     const errors=[];
     page.on('pageerror',error=>errors.push(error.stack));
-    await start(page);
+    await start(page,true,r3);
+    if(r3){
+     const sprites=process.env.TD_WEB015_R3_SPRITES;
+     await require('./web015-r3-render.cjs')(page,{prior:r3Prior,evidence,sprites,save:kalosStarter(656,8,[45,145,1,98])});
+     if(process.env.TD_WEB015_R3_ART==='1')await require('./web015-r3-art.cjs')(page,{prior:r3Prior,sprites});
+     assert.deepEqual(errors,[]);
+     return;
+    }
     if(visual){
      await require('./web015-r2-render.cjs')(page,{prior,evidence});
      return;
@@ -454,6 +478,13 @@ async function start(page, preview=true) {
     if(evidence)await target.screenshot({path:evidence+'/planner-reopened-frogadier.png'});
     console.log('Y manual Froakie import, planned Greninja, Frogadier identity and reload passed');
     await lifecycle.close();
+    if(!onlyOwnership){
+     const review=await browser.newPage({viewport:{width:360,height:850},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+     review.on('pageerror',error=>errors.push(error.stack));
+     await start(review,true,true);
+     await require('./web015-r3-render.cjs')(review,{save:kalosStarter(656,8,[45,145,1,98])});
+     await review.close();
+    }
     assert.deepEqual(errors,[]);
     console.log('Save Sync geometry, Team names, five acquisition tiles, contextual Back and four hashed maps passed');
   }finally{

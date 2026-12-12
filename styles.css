@@ -741,7 +741,7 @@ footer::after { content: "Developed by WHOASP"; display: block; margin-top: 6px;
 .td74-move-detail{display:grid;gap:2px;padding-bottom:5px;border-bottom:1px solid var(--edge)}
 .td74-move-detail strong{font-size:.77rem}.td74-move-detail span{font-size:.72rem;color:var(--muted)}
 .td74-calc-error{color:#f58c99!important}.td74-calc-error button{width:auto!important;margin-left:8px;font-size:.7rem!important}
-.td74-dex-map-link{padding:2px 5px!important;width:auto!important;min-height:0!important;display:inline!important;background:transparent!important;border:0!important;text-decoration:underline;font:inherit!important;font-weight:750!important}
+.td74-dex-map-link{padding:2px 0!important;text-align:left;max-width:100%;white-space:normal;overflow-wrap:break-word;width:auto!important;min-height:0!important;display:inline!important;background:transparent!important;border:0!important;text-decoration:underline;font:inherit!important;font-weight:750!important}
 .td74-tm-map-link{width:auto!important;padding:8px 10px!important;font-size:.8rem!important;margin-bottom:8px}
 @media(max-width:720px){.td74-rank-pane{margin:10px 0!important}.td74-rank-head{display:block}.td74-rank-head small{display:block;text-align:left;margin-top:3px}}
 
@@ -1925,13 +1925,6 @@ button:is(.td774-secondary,#td4Clear,#td59Clear):disabled{opacity:.45}
 #td4TeamPlannerPage .td41-move-row:has(> [data-td42-preview] > .td62-move-timing:last-child){
  padding-bottom:0;row-gap:0
 }
-/* Use the surrounding row space only when both sides are free of interactive content. */
-#td4TeamPlannerPage #td41MoveSlots .td41-move-row:has(+ .td41-move-row)
- details.td62-move-timing:not([open]):last-child{display:flow-root}
-#td41MoveSlots .td41-move-row:has(+ .td41-move-row)
- details.td62-move-timing:not([open]):last-child>summary{
- margin-block:-6px;padding-block:14px
-}
 #openTypeExplorer{background:var(--td-secondary-bg)!important;color:var(--text)!important;border:1px solid var(--edge)!important;box-shadow:none}
 .td775-improvement-route{display:grid;gap:2px;margin-block:5px}
 .td775-alternative{color:var(--muted);font-size:.73rem}
@@ -2995,11 +2988,15 @@ body.light #dexResult .td74-mini-battle-icon{filter:brightness(0)}
 
 #teams :is([data-td41-team-plan].td72-details-toggle,.td9-save-disclosure>summary.td72-details-toggle)>span:last-child{font:400 1rem/1 system-ui,sans-serif;letter-spacing:normal;flex:none}
 
-/* Let the Pokédex advisor disclosures inherit the same typography as Move Reminder. */
-#dexResult #td62SmartMoves .td62-method:has(.td77-dex-acquisition){
- font-size:inherit;font-weight:inherit;opacity:1;color:var(--muted)
+/* Static and expandable acquisition methods share a baseline and type scale. */
+#dexResult #td62SmartMoves .td62-method{
+ display:grid;gap:3px;margin-top:5px;color:var(--muted);opacity:1
 }
-#dexResult #td62SmartMoves .td62-method:has(.td77-dex-acquisition)>small{font-size:.76rem}
+#dexResult #td62SmartMoves .td62-method>.td74-dex-method{margin:0}
+#dexResult #td62SmartMoves .td62-method>small,
+#dexResult #td62SmartMoves .td62-method .td74-dex-method>summary{
+ font-size:.76rem;font-weight:500;line-height:1.25
+}
 
 /* Disclosure rows keep their existing full-width hit targets. */
 #mapsDetails details>summary{font-size:.85rem;font-weight:600;padding-block:7px}
@@ -3027,23 +3024,40 @@ body.light #dexResult .td74-mini-battle-icon{filter:brightness(0)}
 
 #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)
  >:is(.td-move-category,.td77-inline-metrics){color:var(--muted);font-size:.68rem;line-height:1.2}
-#td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)
- >.td77-inline-metrics .td-metric-token>b{color:var(--text);font-weight:700}
-#td41MoveSlots .td77-move-comparison .td77-inline-metrics .td-metric-token{white-space:normal}
-#td41MoveSlots .td77-move-comparison .td77-inline-metrics :is(.td41-good,.td41-warn)>b{
- color:inherit
+#td41MoveSlots .td77-move-comparison .td77-inline-metrics .td-metric-token{
+ display:inline-block;white-space:nowrap;color:var(--muted)
 }
-@media(min-width:350px){
- #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines){
-  grid-template-columns:auto minmax(0,1fr) auto
- }
- #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)>strong{grid-column:1/3}
- #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)>.pill{grid-area:1/3}
- #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)>.td-move-category{grid-column:1}
- #td41MoveSlots .td77-move-comparison :is(.td77-planner-move-info,.td77-move-result-lines)>.td77-inline-metrics{
-  grid-column:2/4;text-align:right
- }
+#td41MoveSlots .td77-move-comparison .td77-inline-metrics .td-metric-token>b{
+ color:var(--td78-metric-ink,var(--text));font-weight:700
 }
+#td41MoveSlots .td77-move-comparison .td77-inline-metrics .td41-good{--td78-metric-ink:var(--good,#36ab65)}
+#td41MoveSlots .td77-move-comparison .td77-inline-metrics .td41-warn{--td78-metric-ink:var(--warn,#d49a36)}
+#td41MoveSlots .td77-move-comparison .td77-planner-move-info>.td-move-category{grid-row:2}
+#td41MoveSlots .td77-move-comparison .td77-planner-move-info>.td77-inline-metrics{grid-row:3}
 #td4TeamPlannerPage #td41MoveSlots .td41-move-row:has(.td77-move-comparison) .td62-move-timing>summary{
- font-size:.72rem;padding-block:5px
+ font-size:.72rem;margin-block:0;padding-block:3px
+}
+
+#typeCheckResults .td78-neutral-damage>.tc-chips{margin-block-start:4px}
+
+#td4TeamPlannerPage .td78-owned-route{gap:2px}
+#td4TeamPlannerPage .td78-owned-route .td78-route-label{display:block;color:var(--muted)}
+#td4TeamPlannerPage .td774-route-details>summary{padding-block:5px}
+#td4TeamPlannerPage .td774-route-details .td77-evolution-path{
+ gap:2px;padding:2px 0 5px;text-align:left
+}
+#td4TeamPlannerPage .td774-route-details .td77-evolution-path>small{color:var(--muted)}
+#td4TeamPlannerPage .td78-route-place{font-size:.84rem;font-weight:700}
+
+/* These two source files share 475px square canvases and the same alpha bounds
+   (x 22–453, y 110–365). Fit the visible area inside existing artwork boxes. */
+@supports(object-view-box:inset(1%)){
+ img:is(
+  [src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/658.png"],
+  [src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/658.png"],
+  [data-td60-source="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/658.png"],
+  [data-td60-source="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/658.png"]
+ ){
+  aspect-ratio:1;object-fit:contain;object-view-box:inset(23% 4.5%)
+ }
 }

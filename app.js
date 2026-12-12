@@ -3572,8 +3572,11 @@ for(const id of ['foeInput','foeInput2']){
  let selected=[];
  const typesForGen=gen=>allTypes.filter(t=>gen>=6||t!=='fairy').filter(t=>gen>=2||(t!=='dark'&&t!=='steel'));
  const chip=(t,m)=>`<span class="tc-chip">${pill(t)} <small>${m===0?'0×':effectText(m)}</small></span>`;
- function group(title,items,empty='None'){
-  return `<div class="tc-group"><h3>${title}</h3><div class="tc-chips">${items.length?items.map(x=>chip(x.t,x.m)).join(''):`<span class="note">${empty}</span>`}</div></div>`;
+ function chips(items,empty='None'){
+  return `<div class="tc-chips">${items.length?items.map(x=>chip(x.t,x.m)).join(''):`<span class="note">${empty}</span>`}</div>`;
+ }
+ function group(title,items,empty){
+  return `<div class="tc-group"><h3>${title}</h3>${chips(items,empty)}</div>`;
  }
  function render(){
   const gen=gameGeneration(g.value);
@@ -3600,7 +3603,7 @@ for(const id of ['foeInput','foeInput2']){
    ${group('Weak to',select(defense,m=>m>1))}
    ${group('Resists',select(defense,m=>m>0&&m<1))}
    ${group('Immune',select(defense,m=>m===0))}
-   <details class="td78-neutral-damage"><summary>Neutral damage</summary>${group('Normal damage · 1×',select(defense,m=>m===1))}</details>
+   <details class="td78-neutral-damage"><summary>Neutral damage</summary>${chips(select(defense,m=>m===1))}</details>
   </article>
   <article class="card" data-td-type-section="offense"><h3>Offensive matchups</h3>
   ${offense.map(o=>`<h3>${attackPill(o.type)} attacks</h3>
@@ -4894,7 +4897,7 @@ function td772BindFilter(button,panel,clear){
 (function initOfflineArtworkV60(){
  const blobURLs=new Map(),pending=new Map(),rejected=new Set();let artEpoch=0;
  const allowed=url=>{try{const u=new URL(url,location.href);return u.hostname==='raw.githubusercontent.com'&&u.pathname.startsWith('/PokeAPI/sprites/master/sprites/pokemon/')&&u.pathname.endsWith('.png')}catch{return false}};
- function reset(){++artEpoch;for(const img of document.images){if(img.src.startsWith("blob:")&&img.dataset.td60Original)img.src=img.dataset.td60Original;}for(const url of blobURLs.values())URL.revokeObjectURL(url);blobURLs.clear();pending.clear();rejected.clear()}
+ function reset(){++artEpoch;for(const img of document.images){if(img.src.startsWith("blob:")&&img.dataset.td60Original)img.src=img.dataset.td60Original;}for(const {url} of blobURLs.values())URL.revokeObjectURL(url);blobURLs.clear();pending.clear();rejected.clear()}
  async function resolve(src){
   if(!allowed(src)||rejected.has(src))return null;
   if(blobURLs.has(src))return blobURLs.get(src);
@@ -4911,7 +4914,7 @@ function td772BindFilter(button,panel,clear){
     const response=await preferred?.match(candidate)||await caches.match(candidate);
     if(!response||response.type==='opaque'||!response.ok)continue;
     const blob=await response.blob();if(!blob.size||!blob.type.startsWith('image/')||epoch!==artEpoch)continue;
-    const url=URL.createObjectURL(blob);blobURLs.set(src,url);return url;
+    const entry={url:URL.createObjectURL(blob),source:candidate};blobURLs.set(src,entry);return entry;
    }
    return null;
   })().catch(()=>null).finally(()=>pending.delete(src));
@@ -4920,17 +4923,23 @@ function td772BindFilter(button,panel,clear){
  async function replace(img){
   if(!img||img.tagName!=='IMG'||!img.isConnected)return;
   const original=img.getAttribute('src')||'';
+  if(!original.startsWith('blob:'))delete img.dataset.td60Source;
   if(!allowed(original)||img.dataset.td60Pending===original)return;
   img.dataset.td60Pending=original;
   const local=await resolve(original);
-  if(img.isConnected&&(img.getAttribute('src')||'')===original&&local){img.dataset.td60Original=original;img.style.visibility='';img.src=local}
+  if(img.isConnected&&(img.getAttribute('src')||'')===original&&local){
+   img.dataset.td60Original=original;
+   img.dataset.td60Source=local.source;
+   img.style.visibility='';
+   img.src=local.url;
+  }
   if(img.dataset.td60Pending===original)delete img.dataset.td60Pending;
  }
  function scan(node){if(node.nodeType!==1)return;
   if(node.tagName==='IMG')replace(node);
   if(node.querySelectorAll)node.querySelectorAll('img').forEach(replace);
  }
- document.addEventListener('error',e=>{const img=e.target;if(img?.tagName!=='IMG')return;if(img.src.startsWith('blob:')&&img.dataset.td60Original){const src=img.dataset.td60Original;rejected.add(src);const bad=blobURLs.get(src);blobURLs.delete(src);if(bad)URL.revokeObjectURL(bad);return;}replace(img)},true);
+ document.addEventListener('error',e=>{const img=e.target;if(img?.tagName!=='IMG')return;if(img.src.startsWith('blob:')&&img.dataset.td60Original){const src=img.dataset.td60Original;rejected.add(src);const bad=blobURLs.get(src);blobURLs.delete(src);if(bad)URL.revokeObjectURL(bad.url);return;}replace(img)},true);
  const observer=new MutationObserver(records=>{
   for(const r of records){if(r.type==='attributes')scan(r.target);else for(const n of r.addedNodes)scan(n)}
  });
@@ -4939,7 +4948,7 @@ function td772BindFilter(button,panel,clear){
  window.addEventListener('offline',()=>scan(document.body));
  window.addEventListener('pageshow',e=>{if(e.persisted){reset();scan(document.body);}});
  window.addEventListener('td58-pack-update',()=>{reset();scan(document.body)});
- window.takDexArtV60={reset,resolve};
+ window.takDexArtV60={reset,resolve:async src=>(await resolve(src))?.url??null};
 })();
 
 // V65 mobile polish: four-slot editor and consistent two-line attack rows.
@@ -6576,10 +6585,11 @@ document.addEventListener('keydown',event=>{
   const evolutionGate=initial.rank!=null&&r.rank>initial.rank&&gate(r.rank)?'Evolution from '+gate(r.rank):'';
   const details=[method,levels].filter(Boolean).join(' · ');
   const deadlineWarning=!history&&limit!=null&&routeStatus(r)==='late';
-  return '<div class="td77-evolution-path">'+(showPath?'<strong>'+safe(evolutionPath(r,{levels:true}))+'</strong>'+[evolutionRequirements(r,{omitLevel:true})].filter(Boolean).map(value=>'<small>'+value+'</small>').join(''):'')+[
-     place,
-     [access,evolutionGate].filter(Boolean).map(safe).join(' · '),
-     [safe(details),td77AcquisitionLinks(initial.note,state.game)].filter(Boolean).join(' · ')
+  const requirements=showPath?evolutionRequirements(r,{omitLevel:true}):'';
+  return '<div class="td77-evolution-path">'+(showPath?'<strong>'+safe(evolutionPath(r,{levels:true}))+'</strong>':'')+
+    (place?'<div class="td78-route-place">'+place+'</div>':'')+
+    [safe([details,access].filter(Boolean).join(' · ')),safe(evolutionGate),
+     td77AcquisitionLinks(initial.note,state.game),requirements
     ].filter(Boolean).map(line=>'<small>'+line+'</small>').join('')+
     (!history?`<small>Planning deadline · ${safe($('td77Availability').selectedOptions[0]?.textContent||'')}</small>`:'')+
     (deadlineWarning?'<small class="td63-danger">'+safe(routeRestriction(r))+'</small>':'')+'</div>';
@@ -6609,11 +6619,11 @@ document.addEventListener('keydown',event=>{
    const requirement=step=>{
     const level=step.requirement.match(/^Level (\d+)$/i);
     const target=safe(td41PokemonLabel(step.name));
-    return level?target+' at Lv. '+level[1]:target+' · '+td77AcquisitionLinks(step.requirement,state.game);
+    return level?target+' · Lv. '+level[1]:target+' · '+td77AcquisitionLinks(step.requirement,state.game);
    };
    if(!member&&!pending.length)return '';
    return '<div class="td78-owned-route">'+(member?'<small class="td41-good">On team'+(Number.isInteger(member.level)?' · Lv. '+member.level:'')+'</small>':'')+
-    (pending.length?`<small>Evolution remaining · ${pending.map(requirement).join(' · ')}</small>`:'')+'</div>'+
+    (pending.length?`<div><small class="td78-route-label">Evolution remaining</small><small>${pending.map(requirement).join(' → ')}</small></div>`:'')+'</div>'+
     (r?.initial.place&&r.initial.kind!=='owned'?`<details class="td78-disclosure td773-disclosure td774-route-details"><summary>Acquisition details</summary>${routeDescription(r,false,true)}</details>`:'');
   }
   const [method,location]=r?routeChoice(r).split(' · '):['Saved route needs review',''];
