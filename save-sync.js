@@ -3,6 +3,7 @@
  'use strict';
  const natureNames=['Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','Relaxed','Impish','Lax','Timid','Hasty','Serious','Jolly','Naive','Modest','Mild','Quiet','Bashful','Rash','Calm','Gentle','Sassy','Careful','Quirky'];
  const intents = new Map();
+ const linkedRequests = new Map();
  let manualRequest=0;
  async function hydrate(record,game,lookup,encounters) {
   const gen=takDexSaveFormats.generation(game),id=takDexSaveFormats.pokemonId(record,game,lookup);
@@ -120,15 +121,33 @@
   }
   return equivalent&&sameInventory&&sameResources&&sameDifficulty?'equivalent':'new';
  }
+ // A Gen VI link authorizes its current contents, regardless of game progress.
+ // Revision checks below order observations in the writer lane.
+ function classifyGen6(mark,next,team){
+  if(mark?.trainerKey!==next.trainerKey)throw invalid('This source belongs to a different trainer.','TRAINER');
+  return sameObservation(mark,next)&&sameObservation(team.saveLink,next)?'retry':'new';
+ }
+ function validateGen6Replacement(team,link,next){
+  const known=link.mark||team.saveLink;
+  if(known&&known.trainerKey!==next.trainerKey)
+   throw invalid('This source belongs to a different trainer. Use explicit import to replace the team snapshot.','TRAINER');
+ }
  function selectedTeam(state,id){
   const team=td78Store.entry(state,'teams',id).value;
   if(!team)throw invalid('Choose a saved team.','TEAM');
   return team;
  }
- async function synchronize({teamId,bytes,modifiedAt,manual=false,linked=false,relink=false,sourceGeneration,requestId}={},pickerRequest=null){
+ async function synchronize({teamId,bytes,modifiedAt,manual=false,linked=false,relink=false,sourceGeneration,requestId,sourceRevision,isCurrent}={},pickerRequest=null){
   // Order overlapping user selections by invocation, before reading bytes or
   // awaiting reference data. This orders observations, not saves in the game.
   const selection=manual&&!relink?(pickerRequest??++manualRequest):null;
+  const initialState=td78Store.read().state;
+  const initialRow=td78Store.entry(initialState,'links',teamId);
+  const initialTeam=td78Store.entry(initialState,'teams',teamId).value;
+  const request=!manual&&!relink&&takDexSaveFormats.generation(initialTeam?.game)===6?
+   (linkedRequests.get(teamId)||0)+1:null;
+  if(request!==null)linkedRequests.set(teamId,request);
+  const currentRequest=()=>linkedRequests.get(teamId)===request&&isCurrent?.()!==false;
   // The legacy adapter may send a parsed hint. Only the validated raw bytes are authoritative.
   const parsed=await takDexSaveFormats.parse(bytes);
   const next=await observation(parsed,bytes);
@@ -142,15 +161,19 @@
   if(relink&&requestId&&(initialLink.confirmed?.id===requestId||initialLink.acknowledged===requestId)&&
    generation===initialLink.generation-1&&sameObservation(initialLink.relinkObservation,next))return 'unchanged';
   if(generation!==initialLink.generation)return 'stale';
-  if(parsed.generation===6&&(!manual||linked||relink)){
-   const known=initialLink.mark||firstTeam.saveLink;
-   if(known&&known.trainerKey!==next.trainerKey)throw invalid('This source belongs to a different trainer. Use explicit import to replace the team snapshot.','TRAINER');
-   throw invalid('Use Import party save for this Generation VI file. Automatic save order cannot be verified.','SAVE_ORDER');
+  const gen6=parsed.generation===6;
+  const gen6Read=gen6&&linkedRead;
+  const observedRevision=sourceRevision??initialRow.revision;
+  if(gen6Read){
+   if(initialLink.intent!=='linked')throw invalid('Choose a Generation VI source to link first.','SOURCE');
+   if(td78Store.entry(first.state,'links',teamId).revision!==observedRevision||!currentRequest())return 'superseded';
   }
+  if(gen6&&relink)validateGen6Replacement(firstTeam,initialLink,next);
   const pending=initialLink.pending;
   if(relink&&requestId&&(pending?.id!==requestId||!sameObservation(pending.observation,next)))return 'superseded';
   if(relink&&!requestId&&(pending||initialLink.confirmed))throw invalid('A replacement is already pending. Resume or cancel it first.','RELINK_PENDING');
-  const classification=linkedRead?classify(initialLink.mark,next):'new';
+  const classification=gen6Read?classifyGen6(initialLink.mark,next,firstTeam):
+   linkedRead?classify(initialLink.mark,next):'new';
   if(classification==='stale')return 'stale';
   // A valid manual choice invalidates older local display work after validation.
   // A pending relink leaves the old source usable until the generation commits.
@@ -165,7 +188,7 @@
   const basis=td78Store.read().state;
   const baseRow=td78Store.entry(basis,'teams',teamId);
   if(!baseRow.value||baseRow.value.game!==parsed.game)return 'superseded';
-  if(parsed.generation===6&&sameObservation(baseRow.value.saveLink,next)&&
+  if(gen6&&manual&&!relink&&sameObservation(baseRow.value.saveLink,next)&&
      matchesGen6Records(baseRow.value,parsed.pokemon,await takDexSaveFormats.reference(6))){
    status(teamId,description(baseRow.value));
    return 'unchanged';
@@ -180,7 +203,7 @@
    }
    function retainsParty(team){
     const previous=team.saveLink;
-    return linkedRead&&previous?.trainerKey===next.trainerKey&&previous.signature===next.signature&&
+    return !gen6&&linkedRead&&previous?.trainerKey===next.trainerKey&&previous.signature===next.signature&&
      !equivalentNeedsRepair(team,next);
    }
    if(classification==='new'&&!retainsParty(baseRow.value))await hydrateParty();
@@ -194,7 +217,10 @@
     if((link.manualRevision||0)!==(initialLink.manualRevision||0))return {code:'superseded'};
     if(row.revision!==baseRow.revision&&(!linkedRead||link.publishedRevision!==row.revision))
      throw invalid('The team was edited while the save was loading. Retry synchronization.','CONFLICT');
-    const verdict=linkedRead?classify(link.mark,next):'new';
+    if(gen6Read&&(td78Store.entry(state,'links',teamId).revision!==observedRevision||!currentRequest()))
+     return {code:'superseded'};
+    if(gen6&&relink)validateGen6Replacement(team,link,next);
+    const verdict=gen6Read?classifyGen6(link.mark,next,team):linkedRead?classify(link.mark,next):'new';
     if(verdict==='stale')return {code:'stale'};
     if(verdict==='retry')return {code:'unchanged'};
     if(verdict==='equivalent'&&!equivalentNeedsRepair(team,link.mark)){
@@ -204,7 +230,7 @@
     if(!hydrated&&!retainsParty(team))return {retryHydration:true};
     const previous=team.saveLink;
     const previousProgress=previous?.trainerKey===next.trainerKey?previous.progression:{};
-    const progress={...previousProgress,...next.progression};
+    const progress=gen6?next.progression:{...previousProgress,...next.progression};
     const inventory=next.machineInventory??(previous?.trainerKey===next.trainerKey&&previous.machineInventoryGame===parsed.game?previous.machineInventory:undefined);
     const inventoryChanged=!td78Store.same(inventory??null,previous?.machineInventory??null)||
      (inventory!==undefined&&previous?.machineInventoryGame!==parsed.game);
@@ -212,7 +238,6 @@
      (next.resourceInventory!==undefined&&previous?.resourceInventoryGame!==parsed.game);
     const difficultyChanged=next.difficulty!==previous?.difficulty||Boolean(next.difficulty&&previous?.difficultyGame!==parsed.game);
     const actualChanged=hydrated!==null&&!partyMatches(team.pokemon,hydrated);
-    if(parsed.generation===6&&sameObservation(previous,next)&&!actualChanged)return {code:'unchanged'};
     const progressChanged=!td78Store.same(progress,previous?.progression||{});
     const pokemon=actualChanged?(previous?.trainerKey===next.trainerKey?carryNicknames(team.pokemon,hydrated):hydrated):team.pokemon;
     const updated={...team,pokemon,saveLink:hydratedLink({...next,progression:progress,
@@ -223,6 +248,9 @@
     const rearranged=actualChanged&&previous?.trainerKey===next.trainerKey?
      window.takDexPlannerMoves.synchronized(priorPlan.value,team.pokemon,pokemon):priorPlan.value;
     const planChanged=rearranged!==priorPlan.value;
+    if(gen6&&(linkedRead||relink)&&(actualChanged||planChanged))updated.previousLinkedSnapshot={
+     pokemon:team.pokemon,saveLink:team.saveLink??null,plan:priorPlan.value
+    };
     if(planChanged)td78Store.replace(state,'plans',planKey,rearranged);
     if(linked||relink)updated.nativeSaveCheckpoint=updated.saveLink;
     const saved=td78Store.replace(state,'teams',teamId,updated);
@@ -232,7 +260,7 @@
      manualRevision:(link.manualRevision||0)+Number(manual||relink),publishedRevision:saved.revision});
     return {code:actualChanged||progressChanged||inventoryChanged||resourcesChanged||difficultyChanged||!previous?'updated':'unchanged',
      actualChanged,progressChanged,inventoryChanged,resourcesChanged,difficultyChanged,published:true,
-     badgeTransition:!relink&&previous?.trainerKey===next.trainerKey&&Number.isInteger(previous.sequence)&&
+     badgeTransition:!gen6&&!relink&&previous?.trainerKey===next.trainerKey&&Number.isInteger(previous.sequence)&&
       ((next.sequence-previous.sequence)&0xffff)<0x8000?
       {before:previous?.progression,after:next.progression}:null,
      ...(planChanged&&{planKey,priorPlan,previousParty:team.pokemon})};
@@ -256,11 +284,20 @@
      if(tile.dataset.td74BuilderTeam!==teamId||tile.getAttribute('aria-expanded')==='true')continue;
      const p=team.pokemon[Number(tile.dataset.td74BuilderSlot)];
      const label=p?td41PokemonLabel(p.name):'Add Pokémon';
-     tile.innerHTML=(p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>')+`<span class="td74-builder-name">${safe(label)}</span>`;
+     tile.innerHTML=(p?`<img loading="lazy" src="${safe(td71StoredArt(p))}" alt="">`:'<span class="td74-builder-add" aria-hidden="true">＋</span>')+`<span class="td74-builder-name">${safe(label)}</span>${window.tdBundleATileLevel?.(p)??''}`;
      tile.setAttribute('aria-label',p?'Edit '+label:label+' '+(Number(tile.dataset.td74BuilderSlot)+1));
     }
-    const body=[...document.querySelectorAll('[data-td71-team-body]')].find(node=>node.dataset.td71TeamBody===teamId);
-    if(body)body.firstElementChild.textContent=team.pokemon.filter(Boolean).length+'/6 Pokémon';
+    const header=[...document.querySelectorAll('[data-td71-toggle]')].find(node=>node.dataset.td71Toggle===teamId);
+    const count=header?.querySelector('.td-a-team-count');
+    const occupied=team.pokemon.filter(Boolean).length;
+    if(count){
+     count.firstChild.textContent=String(occupied);
+     count.setAttribute('aria-label',occupied+' of 6 Pokémon');
+    }else{
+     const body=[...document.querySelectorAll('[data-td71-team-body]')].find(node=>node.dataset.td71TeamBody===teamId);
+     const legacyCount=body?.querySelector(':scope > p');
+     if(legacyCount)legacyCount.textContent=occupied+'/6 Pokémon';
+    }
    }
    status(teamId,description(team));
    return code;
@@ -284,7 +321,7 @@
   if(sourceGeneration!=null&&sourceGeneration!==active.generation&&!active.confirmed)
    return {status:'quarantined',reason:'source-generation-mismatch',generation:active.generation};
   return {status:active.confirmed?'awaiting-native':active.pending?'pending':'associated',generation:active.generation,
-   pending:active.pending?.id||null,confirmed:active.confirmed?.id||null};
+   revision:td78Store.entry(state,'links',teamId).revision,trainerKey:(active.mark||team.saveLink)?.trainerKey,pending:active.pending?.id||null,confirmed:active.confirmed?.id||null};
  }
  function requestKey(requestId){
   if(typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(requestId))throw invalid('A valid replacement request ID is required.','RELINK_ID');
@@ -301,7 +338,7 @@
     return {status:'committed',generation:link.generation};
    }
    if(sourceGeneration!==link.generation)throw invalid('The save source changed. Recheck the active link.','SOURCE');
-   if(parsed.generation===6)throw invalid('Use Import party save for this Generation VI file. Automatic save order cannot be verified.','SAVE_ORDER');
+   if(parsed.generation===6)validateGen6Replacement(team,link,next);
    if(link.cancelled?.includes(requestId))return {status:'cancelled',generation:link.generation};
    if(link.confirmed)throw invalid('A committed replacement needs acknowledgement.','RELINK_PENDING');
    if(link.pending&&(link.pending.id!==requestId||!sameObservation(link.pending.observation,next)))
