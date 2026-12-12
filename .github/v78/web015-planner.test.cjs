@@ -115,3 +115,41 @@ test('edition Reminder gates and explicit, free, retained and late Heart Scale b
   assert.equal(reminder(),false);
  }
 });
+
+if(!baseline)test('verified Y Thunder Stone route and ORAS Battle Resort tutor produce deadline-specific costs',()=>{
+ const kalos={...require('../../db74/e-y.json'),gen6Evolutions:require('../../db74/gen6-evolutions.json')};
+ const learner={id:135,name:'jolteon',learnMethods:{}};
+ const stone=data.plannerRoutes('Y',learner,kalos).find(route=>
+  route.initial.place==='Route 10'&&route.steps.some(step=>step.resource==='thunder-stone'));
+ assert.equal(stone.rank,2);
+ assert.equal(stone.initial.place,'Route 10');
+
+ const tutors=vm.createContext({window:{}});
+ vm.runInContext(read('tutor-locations.js'),tutors);
+ const ironTail=tutors.window.takDexTutorV73.find('Omega Ruby','iron-tail').find(row=>row.place==='Battle Resort');
+ assert.equal(ironTail.cost,'8 BP');
+ assert.match(ironTail.condition,/Delta Episode/);
+ const tutorLearner={id:135,name:'jolteon',learnMethods:{'iron-tail':[['tutor',0]]}};
+ const c=vm.createContext({state:{slots:[learner]},deadline:1,learner,route:stone,move:null,
+  window:{takDexAcquisitionV77:data,takDexGen5Save:{resourceCount:()=>null}},
+  deadlineRank:()=>c.deadline,deadlineLevel:()=>55,ownedFor:()=>null,plannedLearner:p=>p,
+  chosenRoute:()=>c.route,acquisition:()=>({rank:0}),evolvedBeyondTarget:()=>null,
+  routeStatus:route=>route.rank>c.deadline?'late':'within',lineage:()=>new Set([133,135]),
+  td41PokemonLabel:x=>x,displayedMoves:()=>c.move?[{move:c.move}]:[],goal:m=>m.move,retainsMove:()=>false,
+  moveAcquisitionRoutes:()=>({routes:[{label:'Tutor',place:ironTail.place,rank:10,resource:ironTail.cost}]}),
+  td78MachineState:()=>null,actual:()=>null,safe:String,pretty:x=>x,milestoneOptions:()=>[],
+  $:()=>({value:''}),td77AcquisitionLinks:x=>x,gameGeneration:()=>6});
+ vm.runInContext(source('tdPlnBattlePointRoute','limitedSpeciesClaims')+source('moveRouteLate','moveDeadlineStatus'),c);
+ const total=(game,kind,item,n)=>{
+  const html=vm.runInContext('plannerResourceSummary('+JSON.stringify(game)+')',c);
+  assert.match(html,new RegExp(item+' · '+n+' needed'));
+  assert.match(html,new RegExp('Required '+kind+' deadline</dt><dd[^>]*>'+n+'</dd>'));
+ };
+ total('Y','after','thunder-stone',1);
+ c.deadline=2;
+ total('Y','before','thunder-stone',1);
+ c.route=null;c.state.slots=[tutorLearner];c.move='iron-tail';c.deadline=9;
+ total('Omega Ruby','after','BP',8);
+ c.deadline=10;
+ total('Omega Ruby','before','BP',8);
+});

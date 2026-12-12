@@ -2,6 +2,45 @@ const assert = require('node:assert/strict');
 const {chromium} = require('playwright-core');
 const fs=require('node:fs');
 const evidence=process.env.TD_WEB015_EVIDENCE;
+const {gunzipSync}=require('node:zlib');
+const {crc16}=require('../../gen6-save.js');
+const reference=require('../../db74/gen6-save-reference.json');
+
+function kalosStarter(species,level){
+ const bytes=gunzipSync(fs.readFileSync(require.resolve('./fixtures/gen6/y.main.gz')));
+ const start=0x14200+260,record=bytes.subarray(start,start+260);
+ const ec=record.readUInt32LE(0);
+ const orders=['0123','0132','0213','0312','0231','0321','1023','1032','2013','3012','2031','3021',
+  '1203','1302','2103','3102','2301','3201','1230','1320','2130','3120','2310','3210'];
+ const order=orders[((ec>>>13)&31)%24];
+ const crypt=(from,to)=>{
+  let seed=ec;
+  for(let i=from;i<to;i+=2){
+   seed=(Math.imul(seed,0x41c64e6d)+0x6073)>>>0;
+   record.writeUInt16LE(record.readUInt16LE(i)^(seed>>>16),i);
+  }
+ };
+ crypt(8,232);crypt(232,260);
+ const field=offset=>{
+  const relative=offset-8,block=Math.floor(relative/56);
+  return 8+Number(order[block])*56+relative%56;
+ };
+ record.writeUInt16LE(species,field(8));
+ record.writeUInt16LE(0,field(10));
+ record[field(20)]=67;
+ record[field(21)]=1;
+ record.writeUInt16LE(352,field(0x5a));
+ record.writeUInt16LE(216,field(0x5c));
+ record[0xec]=level;
+ let checksum=0;
+ for(let i=8;i<232;i+=2)checksum+=record.readUInt16LE(i);
+ record.writeUInt16LE(checksum&0xffff,6);
+ crypt(8,232);crypt(232,260);
+ const [offset,length]=reference.versions.xy.blocks[18];
+ bytes.writeUInt16LE(crc16(bytes.subarray(offset,offset+length)),bytes.length-0x200+20+18*8+6);
+ return bytes;
+}
+
 
 const {createServer}=require('node:http');
 const {resolve,extname}=require('node:path');
@@ -10,7 +49,7 @@ let origin=process.argv[2];
 const baseline=process.env.TD_WEB015_BASELINE==='1';
 const editions = [
   ['X','Aquacorde Town'], ['Y','Route 2'], ['Omega Ruby','Fallarbor Town'],
-  ['Alpha Sapphire','Route 101'], ['Black 2','Aspertia City'],
+  ['Alpha Sapphire','Route 101'], ['Black 2','Aspertia City'], ['Platinum','Jubilife City'],
 ];
 const planned = [
   [445,'garchomp',['dragon','ground'],443,'443|ground-ambush|Route 13|26|28','Gible','After Badge 4'],
@@ -77,6 +116,9 @@ async function start(page, preview=true) {
       return;
     }
     await panel.locator('summary').waitFor();
+    await expand(page.locator('[data-td71-toggle=team5]'));
+    assert.equal(await page.locator('[data-td9-web-save=team5]').count(),0);
+    await expand(team);
     const geometry=()=>page.evaluate(()=>{
       const node=document.querySelector('[data-td9-web-save=team1]');
       const summary=node.querySelector('summary');
@@ -122,6 +164,7 @@ async function start(page, preview=true) {
       assert.equal(await picker.element().getAttribute('data-save-file'),'team1');
       await picker.setFiles([]);
       await panel.getByText(/Actual progression not synchronized|Read-only save snapshot/).waitFor();
+      if(evidence)await panel.screenshot({path:evidence+'/save-sync-expanded.png'});
       await panel.locator('summary').click();
     }
     await expand(team);
@@ -132,6 +175,7 @@ async function start(page, preview=true) {
       await page.setViewportSize({width,height:850});
       await page.locator('body').evaluate((el,value)=>el.classList.toggle('light',value),light);
       for(const [i,item] of planned.entries()){
+        await status.nth(i).getByText('Obtain '+item[5],{exact:true}).waitFor();
         const lines=(await status.nth(i).innerText()).trim().split('\n');
         assert.ok(lines.includes('Obtain '+item[5]),lines.join('/'));
         if(item[6])assert.deepEqual(lines,['Obtain '+item[5],item[6]]);
@@ -200,6 +244,23 @@ async function start(page, preview=true) {
     const legacy=['Emerald','Platinum','Black','White','Black 2','White 2'];
     assert.deepEqual(new Set(options.filter(Boolean)),new Set([...legacy,...editions.slice(0,4).map(([game])=>game)]));
     {
+      await page.evaluate(()=>takDexBattleNavigationV73.showDex('fletchling','team',{game:'Y',id:661}));
+      const mapButton=page.getByRole('button',{name:'Encounter map',exact:true});
+      await mapButton.click();
+      await page.locator('#mapsCanvas svg[data-map-game=Y]').waitFor();
+      await page.locator('#backMaps').click();
+      await mapButton.waitFor();
+      const encounters=page.locator('#td56DexEncounters');
+      if(await encounters.getAttribute('open')===null)await encounters.locator(':scope > summary').click();
+      const route2=encounters.locator('[data-td74-dex-map]').filter({hasText:'Route 2'}).first();
+      await route2.click();
+      await page.locator('#mapsDetails h3').getByText('Route 2',{exact:true}).waitFor();
+      await page.locator('#backMaps').click();
+      await route2.waitFor();
+      await page.locator('#teamsTab').click();
+      await expand(team);
+      await planner.click();
+      await page.locator('#td4TeamPlannerPage').waitFor();
       const localDownloads=[];
       page.on('request',request=>{
         if(request.headers()['x-takdex-map-download'])localDownloads.push(request.url());
@@ -263,6 +324,49 @@ async function start(page, preview=true) {
       await start(web,false);
       assert.deepEqual(new Set(await web.locator('#mapsGame option').evaluateAll(nodes=>nodes.map(node=>node.value).filter(Boolean))),new Set(legacy));
     }
+    const lifecycle=await browser.newPage({viewport:{width:412,height:850}});
+    await start(lifecycle);
+    await lifecycle.evaluate(()=>td78Store.commit(state=>{
+      const plan=structuredClone(state.plans['Y:team1'].value);
+      plan.slots[1].confirmedCandidate=true;
+      td78Store.replace(state,'plans','Y:team1',plan);
+    }));
+    const party=()=>lifecycle.evaluate(()=>td78Store.read().state.teams.team1.value.pokemon);
+    const savedPlan=()=>lifecycle.evaluate(()=>td78Store.read().state.plans['Y:team1'].value.slots[1]);
+    const upload=async (species,level)=>{
+     const card=lifecycle.locator('[data-td71-toggle=team1]');
+     if(await card.getAttribute('aria-expanded')!=='true')await card.click();
+     const details=lifecycle.locator('[data-td9-web-save=team1]');
+     if(await details.getAttribute('open')===null)await details.locator('summary').click();
+     await details.locator('input').setInputFiles({name:'main',mimeType:'application/octet-stream',buffer:kalosStarter(species,level)});
+     await lifecycle.waitForFunction(species=>td78Store.read().state.teams.team1.value.pokemon[1]?.id===species,species);
+     assert.ok(await details.getAttribute('open')!==null);
+    };
+    await upload(656,12);
+    const identity=(await party())[1].saveStats.identity;
+    const originalPlan=await savedPlan();
+    await lifecycle.locator('[data-td41-team-plan=team1]').click();
+    const target=lifecycle.locator('[data-td4-slot="1"]');
+    await target.waitFor();
+    await lifecycle.waitForFunction(()=>td78Store.read().state.plans['Y:team1'].value.slots[1].fulfilledStage===656);
+    assert.match(await target.innerText(),/Froakie/);
+    await lifecycle.locator('#teamsTab').click();
+    await upload(657,20);
+    assert.equal((await party())[1].saveStats.identity,identity);
+    await lifecycle.reload();
+    assert.equal((await party())[1].id,657);
+    const after=await savedPlan();
+    assert.equal(after.id,658);
+    assert.deepEqual(after.plannedMoves,originalPlan.plannedMoves);
+    const header=lifecycle.locator('[data-td71-toggle=team1]');
+    if(await header.getAttribute('aria-expanded')!=='true')await header.click();
+    await lifecycle.locator('[data-td41-team-plan=team1]').click();
+    await target.waitFor();
+    await lifecycle.waitForFunction(()=>td78Store.read().state.plans['Y:team1'].value.slots[1].fulfilledStage===657);
+    await target.getByText('Frogadier',{exact:true}).waitFor();
+    if(evidence)await target.screenshot({path:evidence+'/planner-reopened-frogadier.png'});
+    console.log('Y manual Froakie import, planned Greninja, Frogadier identity and reload passed');
+    await lifecycle.close();
     assert.deepEqual(errors,[]);
     console.log('Save Sync geometry, Team names, five acquisition tiles, contextual Back and four hashed maps passed');
   }finally{

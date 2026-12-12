@@ -159,7 +159,7 @@ const team={id,name:'Unova',game,pokemon:[pokemon,null,null,null,null,null]};
   await checkTone('Shadow Ball','Shadow Ball +25.07%','td41-good');
   assert.deepEqual(await cards.locator('[data-td78-offensive-score]').evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.td78OffensiveScore))),[7420,9280]);
   await panel.getByRole('button',{name:'Shadow Ball',exact:true}).click();
-  await checkTone('Shadow Ball','Equal offensive scores','note');
+  await checkTone('Shadow Ball','Equal scores','note');
   if(rc3)return;
   await page.evaluate(member=>{current.pokemon[0]=member;},comparisonMember);
   await panel.getByRole('tab',{name:'All Moves'}).click();
