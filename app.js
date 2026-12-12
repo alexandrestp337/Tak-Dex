@@ -5441,7 +5441,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   return stillValid;
  }
  function td72SwitchMoveView(byType,{retainResults=false}={}){
-  const changing=td72TypeMode!==Boolean(byType);td72TypeMode=Boolean(byType);if(changing)filter.hidden=true;filterLayout();$('td774CheckerHeading').textContent=td72TypeMode?'Moves by Type':'Move Checker';td72TypeToggle.setAttribute('aria-pressed',String(td72TypeMode));
+  const changing=td72TypeMode!==Boolean(byType);td72TypeMode=Boolean(byType);if(changing)filter.hidden=true;filterLayout();td72TypeToggle.setAttribute('aria-pressed',String(td72TypeMode));
   td72TypeToggle.textContent=td72TypeMode?'⌕ Search Moves':'◈ By Type';
   const typeDetail=td72TypeMode&&td72DetailOrigin==='type';
   const hideCatalog=td72TypeMode||comparisonMode;
@@ -5449,7 +5449,7 @@ async function td5LearnRecords(mon,game,evolve=true,machineOnly=false){const key
   res.hidden=comparisonMode||td72TypeMode&&!typeDetail;
   td72TypePanel.hidden=!td72TypeMode||comparisonMode||typeDetail;
   comparisonPage.hidden=!comparisonMode;td72TypeToggle.hidden=comparisonMode||typeDetail;
-  if(typeDetail)$('td774CheckerHeading').textContent='Move Checker';
+  $('td774CheckerHeading').textContent=td72TypeMode&&!comparisonMode&&!typeDetail?'Moves by Type':'Move Checker';
   if(td72TypeMode&&!comparisonMode){
    td72Game.value=td72Game.value||current?.game||td66SavedGame()||'';
    filterMenus();td72SyncGameTypes();
