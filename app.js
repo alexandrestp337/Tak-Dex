@@ -617,7 +617,7 @@ function td9SaveControls(team){
  const id=safe(team.id),generation=takDexSaveFormats.generation(team.game);
  const description=window.takDexSaveSync?.description(team)||'Read-only save snapshot';
  return `<details class="td9-save-disclosure" data-td9-web-save="${id}" ${td9OpenSaveControls.has(team.id)?'open':''}>
- <summary class="td72-details-toggle"><span>Save Sync</span><span class="td9-save-chevron" aria-hidden="true">›</span></summary>
+ <summary class="td72-details-toggle" data-inline-disclosure><span>Save Sync</span><span class="td9-save-chevron" aria-hidden="true">›</span></summary>
  <div class="td76-save"><button type="button" class="td774-secondary" data-td9-import>Import save</button>
  <input type="file" ${generation===5?'accept=".sav"':''} data-save-file="${id}" hidden>
  <small role="status" data-save-status="${id}">${safe(description)}</small></div></details>`;

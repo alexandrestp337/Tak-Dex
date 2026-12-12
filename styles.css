@@ -2993,4 +2993,4 @@ body.light #dexResult .td74-mini-battle-icon{filter:brightness(0)}
 #teams .td9-save-disclosure [data-td9-import]{justify-self:start}
 #teams .td9-save-disclosure [data-save-status]{color:var(--muted);font-size:.75rem}
 
-#teams :is([data-td41-team-plan].td72-details-toggle,.td9-save-disclosure>summary.td72-details-toggle)>span:last-child{font:400 1rem/1 system-ui,sans-serif;letter-spacing:normal;display:grid;place-items:center;box-sizing:border-box;width:12px;height:12px;flex:0 0 12px;transform-origin:center}
+#teams :is([data-td41-team-plan].td72-details-toggle,.td9-save-disclosure>summary.td72-details-toggle)>span:last-child{font:400 1rem/1 system-ui,sans-serif;letter-spacing:normal;flex:none}
