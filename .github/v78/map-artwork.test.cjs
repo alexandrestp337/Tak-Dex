@@ -13,27 +13,26 @@ const expected=new Map([
  ['Gen6_ORAS.jpg',['Omega Ruby','Alpha Sapphire']]
 ]);
 const source=fs.readFileSync(path.join(__dirname,'../../map-artwork.js'),'utf8');
-function context(enabled){
- const global={window:{},document:{querySelector:()=>enabled?{}:null}};
+function context(){
+ const global={window:{}};
  vm.runInNewContext(source,global);
  return global.window.takDexMapArtwork;
 }
-test('Restricted map assets require opt-in and reuse one original per edition group',()=>{
- const disabled=context(false),enabled=context(true);
+test('Public map registry reuses one original per edition group',()=>{
+ const maps=context();
  let bytes=0;
  for(const [filename,games] of expected){
-  assert.equal(disabled.forGame(games[0]),undefined);
-  const image=enabled.forGame(games[0]);
+  const image=maps.forGame(games[0]);
   assert.equal(image.file,filename);
-  for(const game of games)assert.equal(enabled.forGame(game),image);
-  assert.match(enabled.urlFor(image),/^\.\/map-artwork\/[a-z\d_]+\.(png|jpg)\?v=[0-9a-f]{12}$/i);
+  for(const game of games)assert.equal(maps.forGame(game),image);
+  assert.match(maps.urlFor(image),/^\.\/map-artwork\/[a-z\d_]+\.(png|jpg)\?v=[0-9a-f]{12}$/i);
   bytes+=image.bytes;
  }
  assert.equal(bytes,88472847);
- for(const g of ['Black','White','Black 2','White 2','Moon','Shield','Scarlet'])assert.equal(enabled.forGame(g),undefined);
+ for(const g of ['Black','White','Black 2','White 2','Moon','Shield','Scarlet'])assert.equal(maps.forGame(g),undefined);
 });
 test('Digitized locations and route hit regions stay in the corresponding original image',()=>{
- const maps=context(true);
+ const maps=context();
  for(const [name,games] of expected){
   const image=maps.forGame(games[0]),[w,h]=image.dimensions;
   const kinds=new Set(),names=new Set();
@@ -44,15 +43,13 @@ test('Digitized locations and route hit regions stay in the corresponding origin
    for(const [i,value] of coords.entries())assert.ok(value>=0&&value<(i%2?h:w),`${name}: ${place}`);
   }
   for(const kind of ['town','route','landmark'])assert.ok(kinds.has(kind),`${name}: ${kind}`);
-  if(process.env.TD_MAP_ORIGINALS){
-   const bytes=fs.readFileSync(path.join(process.env.TD_MAP_ORIGINALS,name));
-   assert.equal(bytes.length,image.bytes,name);
-   assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),image.sha256,name);
-  }
+  const bytes=fs.readFileSync(path.join(__dirname,'../../map-artwork',name));
+  assert.equal(bytes.length,image.bytes,name);
+  assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),image.sha256,name);
  }
 });
 test('Explicit Unova downloads preserve accepted URLs and original file hashes',()=>{
- const maps=context(false);
+ const maps=context();
  for(const [game,url] of [
   ['Black','./unova-black-v78.jpg?v=74.8.3'],['White','./unova-white-v78.jpg?v=74.8.3'],
   ['Black 2','./unova-black-2-v74.jpg?v=74.6.1'],['White 2','./unova-white-2-v74.jpg?v=74.6.1']

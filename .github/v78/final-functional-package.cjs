@@ -7,6 +7,7 @@ const {resolve,extname}=require('node:path');
 const {chromium}=require('playwright-core');
 const root=resolve(__dirname,'../..');
 const evidence=process.env.TD_RELEASE_EVIDENCE;
+const productionRoot=process.env.TD_RELEASE_PACKAGE_DIR?resolve(process.env.TD_RELEASE_PACKAGE_DIR):root;
 const baseline=process.env.TD_UPGRADE_BASELINE||'0db535bd8b3c3945052489f75997e1d4987669d9';
 const targetCache=readFileSync(resolve(root,'sw.js'),'utf8').match(/const NAME='([^']+)'/)[1];
 const targetShell=readFileSync(resolve(root,'index.html'),'utf8');
@@ -27,8 +28,9 @@ const server=createServer((req,res)=>{
   res.writeHead(503,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end('Injected unavailable asset');
   return;
  }
- const path=resolve(root,file);
- if(!path.startsWith(root+'/')){res.writeHead(403).end();return;}
+ const servedRoot=upgrade&&!preview?productionRoot:root;
+ const path=resolve(servedRoot,file);
+ if(!path.startsWith(servedRoot+'/')){res.writeHead(403).end();return;}
  try{
   const old=!upgrade&&!preview&&older.get(file);
   const body=old||readFileSync(path);
@@ -39,6 +41,7 @@ const server=createServer((req,res)=>{
 (async()=>{
  await new Promise(done=>server.listen(0,'127.0.0.1',done));
  const address='http://127.0.0.1:'+server.address().port;
+ const priorVersion=older.get('index.html')?.toString().match(/name="takdex-version" content="([^"]+)"/)?.[1];
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
   const inspectShell=async(page,stage)=>{
@@ -123,12 +126,30 @@ const server=createServer((req,res)=>{
   },targetAsset);
   await context.setOffline(true);await page.reload();
   await inspectShell(page,'offline-upgraded');
-  const restored=await page.evaluate(async()=>{
+  const readPersisted=()=>page.evaluate(async()=>{
    const state=td78Store.read().state,asset=await (await caches.open('takdex-map-artwork-v1')).match('unova-black-2-v74.jpg');
    return {teams:state.teams,plans:state.plans,artwork:(await asset.arrayBuffer()).byteLength,theme:localStorage.getItem('poketact-light')};
   });
-  assert.deepEqual(restored,{...saved,theme:'true'});
+  assert.deepEqual(await readPersisted(),{...saved,theme:'true'});
   await context.setOffline(false);
+  if(priorVersion&&process.env.TD_UPGRADE_BASELINE){
+   await page.evaluate(()=>takDexMapArtwork.download('X'));
+   upgrade=false;
+   await page.evaluate(async()=>{
+    window.rollbackClaimed=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{window.rollbackClaimed=true;},{once:true});
+    await (await navigator.serviceWorker.getRegistration()).update();
+   });
+   await page.waitForFunction(()=>window.rollbackClaimed);
+   await context.setOffline(true);
+   await page.reload();
+   assert.equal(await page.locator('meta[name="takdex-version"]').getAttribute('content'),priorVersion);
+   assert.deepEqual(await readPersisted(),{...saved,theme:'true'});
+   const packKeys=await page.evaluate(async()=> (await (await caches.open('takdex-map-artwork-v1')).keys()).map(key=>new URL(key.url).pathname));
+   assert.ok(packKeys.includes('/map-artwork/receipts/X')&&packKeys.includes('/map-artwork/Gen6_XY.jpg'));
+   console.log('Rollback to the previous shell retained user data and both existing and newly downloaded map assets.');
+   upgrade=true;
+  }
   const fresh=await browser.newContext({viewport:{width:412,height:850},isMobile:true,hasTouch:true});
   await fresh.route('**/*',r=>r.request().url().startsWith(address)?r.continue():r.abort());
   const firstVisit=await fresh.newPage();
@@ -138,6 +159,8 @@ const server=createServer((req,res)=>{
   await firstVisit.reload();
   await inspectShell(firstVisit,'reloaded');
   assert.equal((await fresh.request.get(address+'/preview-build.json')).status(),404);
+  assert.deepEqual(await firstVisit.locator('#mapsGame option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean)),
+   ['Red','Blue','Yellow','Gold','Silver','Crystal','Ruby','Sapphire','Emerald','FireRed','LeafGreen','Diamond','Pearl','Platinum','HeartGold','SoulSilver','Black','White','Black 2','White 2','X','Y','Omega Ruby','Alpha Sapphire']);
   const review=await browser.newContext({serviceWorkers:'block'});
   const owner=await review.newPage();await owner.goto(address+'/preview/');
   await owner.locator('#td78Build').waitFor();

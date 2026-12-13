@@ -1,4 +1,4 @@
-/* Full-resolution owner-provided artwork is enabled only by an authorized preview host.
+/* Full-resolution owner-provided artwork retains the source attribution on the originals.
  * Overlay coordinates are measured on the supplied images, in original artwork pixels. */
 (function(){
 'use strict';
@@ -399,7 +399,7 @@ for(const [game,image] of bundled)image.editions=[game];
 const editions=new Map(catalog.flatMap(image=>image.editions.map(edition=>[edition,image])));
 const urlFor=image=>image.version?'./'+image.file+'?v='+image.version:'./map-artwork/'+image.file+'?v='+image.sha256.slice(0,12);
 const cacheName='takdex-map-artwork-v1';
-const forGame=game=>document.querySelector('meta[name=takdex-map-artwork][content=enabled]')?editions.get(game):undefined;
+const forGame=game=>editions.get(game);
 const forPack=game=>bundled.get(game)||forGame(game);
 const receipt=game=>'./map-artwork/receipts/'+encodeURIComponent(game);
 const exclusive=action=>navigator.locks?navigator.locks.request(cacheName,action):action();

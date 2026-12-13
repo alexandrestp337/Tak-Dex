@@ -825,7 +825,7 @@ const dexRecords=$('dexResult');
 function linkDexEncounters(){
  const region=dexRecords.querySelector('#td56DexEncounters .td66-section-body');
  if(!region)return;
- for(const bold of region.querySelectorAll('p > b:not([data-map-checked])')){
+ for(const bold of region.querySelectorAll('p > b:not([data-map-checked]), p > .td-b-acquisition-head > b:not([data-map-checked])')){
   bold.dataset.mapChecked='';
   if(bold.querySelector('button'))continue;
   const raw=bold.textContent.trim(),mapped=window.takDexMapsV73?.resolveLocation(raw,$('dexGame').value);
@@ -835,7 +835,8 @@ function linkDexEncounters(){
 function linkDexActions(){const hero=dexRecords.querySelector('.td71-dex-hero'),name=hero?.querySelector('[data-td71-quick-compare]')?.dataset.td71QuickCompare||hero?.querySelector('h3')?.textContent.trim(),game=$('dexGame').value;
  if(!hero||!name||hero.querySelector('.td74-dex-actions'))return;
  const bar=document.createElement('div');bar.className='td74-dex-actions';
- bar.innerHTML=(['Emerald','Platinum','Black','White','Black 2','White 2'].includes(game)?`<button type="button" data-td74-dex-map-search="${escape(name)}" data-td76-species-map><span class="td76-dex-icon" aria-hidden="true">⌖</span> Encounter map</button>`:'')+`<button type="button" data-td74-dex-battle="${escape(name)}"><img src="takdex-battle-nav.png" alt="" class="td74-mini-battle-icon td76-dex-icon"> Battle</button>`;
+ const mapSupported=Boolean(window.takDexMapsV73?.inventory(game));
+ bar.innerHTML=`<button type="button" data-td74-dex-battle="${escape(name)}"><img src="takdex-battle-nav.png" alt="" class="td74-mini-battle-icon td76-dex-icon"> Battle</button>`+`<button type="button" ${mapSupported?`data-td74-dex-map-search="${escape(name)}" data-td76-species-map`:'disabled title="Interactive map unavailable for this game" aria-label="Encounter map — unavailable for this game"'}><span class="td76-dex-icon" aria-hidden="true">⌖</span> Encounter map</button>`;
  hero.appendChild(bar);
 }
 const debouncedDex=new MutationObserver(()=>{linkDexEncounters();linkDexActions();});debouncedDex.observe(dexRecords,{childList:true,subtree:true});

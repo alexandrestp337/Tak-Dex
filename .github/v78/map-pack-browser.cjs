@@ -1,4 +1,6 @@
+const {openMore}=require('./battle-navigation-fixture.cjs');
 const assert=require('node:assert/strict');
+const {setTimeout:delay}=require('node:timers/promises');
 const {chromium}=require('playwright-core');
 (async()=>{
  const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
@@ -9,14 +11,19 @@ const {chromium}=require('playwright-core');
  try{
   await page.goto(origin);
   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  await page.locator('#moreTab').click();
+  await openMore(page);
   await page.locator('#td59OpenOffline').click();
   await page.locator('#td59Game').selectOption('Red');
   await page.waitForFunction(()=>document.querySelector('#td59State').textContent.includes('12.0 MB'));
   await page.locator('#td59Download').click();
-  await page.waitForFunction(async()=>(await takDexMapArtwork.status('Red')).complete);
-  const download=page.locator('#td59Download').filter({hasText:'Cancel download'});
-  if(await download.count())await download.click();
+  const redMapSaved=()=>page.evaluate(async()=>(await takDexMapArtwork.status('Red')).complete);
+  const deadline=Date.now()+30000;
+  while(!(await redMapSaved())&&Date.now()<deadline)await delay(100);
+  assert.equal(await redMapSaved(),true,'Red map and receipt must be stored before reloading');
+  await page.reload();
+  await openMore(page);
+  await page.locator('#td59OpenOffline').click();
+  await page.locator('#td59Game').selectOption('Red');
   await page.locator('[data-td59-remove=Red]').waitFor();
   await page.waitForFunction(()=>document.querySelector('#td59State').textContent.includes('Partial download'));
   await page.locator('[data-td59-remove=Red]').click();
